@@ -1592,8 +1592,12 @@
     var m = String((e && e.message) || '');
     for (var k in NB_MSG) if (m.indexOf(k) >= 0) return NB_MSG[k];
     if (e && e.status === 0) return 'Sin conexión. Revisa internet y vuelve a probar.';
-    if (/not authori[sz]ed|address not/i.test(m)) return 'A ese correo todavía no se le pueden mandar códigos (falta configurar el envío de correos).';
-    if (/rate limit|too many|security purposes|seconds/i.test(m)) return 'Has pedido varios códigos seguidos. Espera un minuto y vuelve a probar.';
+    if (/invalid login credentials|invalid_credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
+    if (/email not confirmed|email_not_confirmed/i.test(m)) return 'Todavía no has confirmado tu correo: toca el enlace que te mandamos y vuelve a entrar.';
+    if (/password should|weak_password|at least \d+ char/i.test(m)) return 'La contraseña es demasiado corta: pon al menos 8 caracteres.';
+    if (/same_password|should be different/i.test(m)) return 'La contraseña nueva tiene que ser distinta de la anterior.';
+    if (/not authori[sz]ed|address not/i.test(m)) return 'A ese correo todavía no se le pueden mandar correos (falta configurar el envío de correos).';
+    if (/email rate limit|over_email_send_rate_limit|rate limit|too many|security purposes|seconds/i.test(m)) return 'Se han pedido demasiados correos seguidos. Espera un rato y vuelve a probar.';
     if (/expired|invalid|otp|token/i.test(m)) return 'El código no es correcto o ha caducado. Pide otro.';
     return 'Algo no ha ido bien: ' + m.slice(0, 90);
   }
@@ -1665,6 +1669,41 @@
   function nbVerify(email, code) {
     return nbRaw('/auth/v1/verify', { method: 'POST', body: { type: 'email', email: email, token: code }, anon: true }).then(function (j) { nbSetSession(j); return nbAfterLogin(); });
   }
+  /* Correo y contraseña */
+  function nbRedirect() { return '?redirect_to=' + qv(location.origin + location.pathname); }
+  function nbSignIn(email, pw) {
+    return nbRaw('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: pw }, anon: true }).then(function (j) { nbSetSession(j); return nbAfterLogin(); });
+  }
+  function nbSignUp(email, pw) {
+    return nbRaw('/auth/v1/signup' + nbRedirect(), { method: 'POST', body: { email: email, password: pw }, anon: true }).then(function (j) {
+      if (j && j.access_token) { nbSetSession(j); return nbAfterLogin().then(function () { return 'dentro'; }); }
+      var u = j && (j.user || j);
+      if (u && Array.isArray(u.identities) && !u.identities.length) return 'existe';
+      return 'confirmar';
+    });
+  }
+  function nbRecover(email) { return nbRaw('/auth/v1/recover' + nbRedirect(), { method: 'POST', body: { email: email }, anon: true }); }
+  function nbSetPassword(pw) { return nbApi('/auth/v1/user', { method: 'PUT', body: { password: pw } }); }
+  function pwInput(label, auto) {
+    var inp = h('input', { class: 'i', type: 'password', autocomplete: auto, autocapitalize: 'off', maxlength: '72', 'aria-label': label, placeholder: auto === 'new-password' ? 'Mínimo 8 caracteres' : '' });
+    var eye = h('button', { class: 'pw-eye', type: 'button', 'aria-label': 'Mostrar contraseña', text: 'Ver', onclick: function () { var s = inp.type === 'password'; inp.type = s ? 'text' : 'password'; eye.textContent = s ? 'Ocultar' : 'Ver'; } });
+    return { el: h('label', { class: 'f', style: 'margin-top:10px' }, [label, h('span', { class: 'pw-w' }, [inp, eye])]), inp: inp };
+  }
+  function askNewPassword(title, text) {
+    var p = pwInput('Contraseña nueva', 'new-password');
+    var save = h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar contraseña' });
+    save.onclick = function () {
+      if (p.inp.value.length < 8) { p.inp.focus(); toast('Pon al menos 8 caracteres'); return; }
+      busy(save, 'Guardando…');
+      nbSetPassword(p.inp.value).then(function () { closeModal(); toast('Contraseña guardada ✓ Ya puedes entrar con ella en cualquier aparato'); }, function (e) { unbusy(save); toast(nbMsg(e)); });
+    };
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
+      h('h3', { text: title }), h('p', { class: 'muted', text: text }), p.el,
+      h('div', { class: 'bar', style: 'margin-top:14px' }, [save, h('button', { class: 'btn ghost', type: 'button', text: 'Ahora no', onclick: closeModal })])
+    ]));
+    setTimeout(function () { try { p.inp.focus(); } catch (e) {} }, 60);
+  }
   /* Pegar el enlace del correo dentro de la app (en iPhone/iPad el enlace se abre en Safari, no en la app) */
   function nbVerifyLink(text) {
     var m = /[?&#]token=([^&\s]+)/.exec(text), t = /[?&#]type=([a-z_]+)/.exec(text);
@@ -1679,14 +1718,17 @@
     var p = {};
     hs.replace(/^#/, '').split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) { try { p[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' ')); } catch (e) {} } });
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-    S.view = 'box';
-    if (!p.access_token) { setTimeout(function () { toast('Ese enlace ya no vale. Pide otro código.'); }, 900); return; }
+    var recovery = p.type === 'recovery';
+    S.view = recovery ? 'hoy' : 'box';
+    if (!p.access_token) { setTimeout(function () { toast('Ese enlace ya no vale o ya se usó. Pide otro.'); }, 900); return; }
     NB.s = { access_token: p.access_token, refresh_token: p.refresh_token || '', expires_at: p.expires_at ? +p.expires_at * 1000 : Date.now() + toNum(p.expires_in, 3600) * 1000, user: null };
     return nbRaw('/auth/v1/user').then(function (u) {
       NB.s.user = { id: u.id, email: u.email || '' }; nbSaveSes();
-      toast('¡Dentro! ✓');
+      render();
+      if (recovery) setTimeout(function () { askNewPassword('Pon tu contraseña nueva', 'Con ella entrarás en Wodia desde cualquier aparato.'); }, 400);
+      else toast(p.type === 'signup' ? 'Correo confirmado ✓ ¡Bienvenido!' : '¡Dentro! ✓');
       return nbAfterLogin();
-    }, function () { NB.s = null; nbSaveSes(); toast('No se pudo entrar con el enlace. Prueba con el código.'); rerender(true); });
+    }, function () { NB.s = null; nbSaveSes(); toast('No se pudo entrar con el enlace. Entra con tu correo y contraseña.'); rerender(true); });
   }
   /* Después de entrar: une el diario de este aparato con el de la cuenta y carga el box */
   function nbAfterLogin() {
@@ -2226,46 +2268,79 @@
     return h('div', { class: 'bx-acc' }, [
       h('span', { class: 'muted small', text: 'Has entrado como ' + nbUser().email }),
       h('span', { class: 'bx-sync', id: 'nb-sync', text: syncText() }),
-      h('button', { class: 'btn sm ghost', type: 'button', text: 'Cerrar sesión', onclick: nbLogout })
+      h('span', { class: 'bx-accb' }, [
+        h('button', { class: 'btn sm ghost', type: 'button', text: 'Cambiar contraseña', onclick: function () { askNewPassword('Cambiar contraseña', 'La usarás para entrar en Wodia desde cualquier aparato.'); } }),
+        h('button', { class: 'btn sm ghost', type: 'button', text: 'Cerrar sesión', onclick: nbLogout })
+      ])
     ]);
   }
   function boxLogin() {
-    var card = h('div', { class: 'card bx-login' }, [h('h3', { class: 'bx-h3', text: 'Entra en Wodia' }),
-      h('p', { class: 'muted', text: 'Entra con tu correo. Tu diario se guarda en tu cuenta y, si tu box usa Wodia, verás sus entrenos y el ranking.' })]);
-    if (BX.step === 'code') {
-      var code = h('input', { class: 'i bx-code', autocomplete: 'one-time-code', autocapitalize: 'off', maxlength: '2000', placeholder: '12345678', 'aria-label': 'Código del correo' });
-      var go = h('button', { class: 'btn pri wide', type: 'button', text: 'Entrar' });
-      go.onclick = function () {
-        var v = code.value.trim(), c = v.replace(/\D/g, '');
-        var link = /token=/.test(v);
-        if (!link && c.length < 6) { code.focus(); toast('Escribe el código o pega el enlace del correo'); return; }
-        busy(go, 'Entrando…');
-        (link ? nbVerifyLink(v) : nbVerify(BX.email, c)).then(function () { BX.step = 'mail'; toast('¡Dentro! ✓'); render(); }, function (e) { unbusy(go); toast(nbMsg(e)); });
+    var st = BX.step;
+    if (st !== 'signup' && st !== 'forgot' && st !== 'sent-signup' && st !== 'sent-forgot') st = 'login';
+    var card = h('div', { class: 'card bx-login' });
+    function go(s) { BX.step = s; render(); }
+    function mailInput() { return h('input', { class: 'i', type: 'email', inputmode: 'email', autocomplete: 'email', autocapitalize: 'off', placeholder: 'tu@correo.com', value: BX.email || '', 'aria-label': 'Tu correo' }); }
+    function okMail(inp) { var e = inp.value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { inp.focus(); toast('Escribe bien tu correo'); return ''; } BX.email = e; return e; }
+    function onEnter(inp, btn) { inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') btn.click(); }); }
+    if (st === 'login' || st === 'signup') {
+      card.appendChild(h('div', { class: 'seg seg-w', role: 'tablist' }, [
+        h('button', { type: 'button', role: 'tab', 'aria-pressed': st === 'login' ? 'true' : 'false', text: 'Entrar', onclick: function () { go('login'); } }),
+        h('button', { type: 'button', role: 'tab', 'aria-pressed': st === 'signup' ? 'true' : 'false', text: 'Crear cuenta', onclick: function () { go('signup'); } })
+      ]));
+    }
+    if (st === 'login') {
+      var m1 = mailInput(), p1 = pwInput('Contraseña', 'current-password'), b1 = h('button', { class: 'btn pri wide', type: 'button', text: 'Entrar' });
+      b1.onclick = function () {
+        var e = okMail(m1); if (!e) return;
+        if (!p1.inp.value) { p1.inp.focus(); toast('Escribe tu contraseña'); return; }
+        busy(b1, 'Entrando…');
+        nbSignIn(e, p1.inp.value).then(function () { BX.step = 'login'; toast('¡Dentro! ✓'); render(); }, function (err) { unbusy(b1); toast(nbMsg(err)); });
       };
-      code.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') go.click(); });
-      var again = h('button', { class: 'lnk', type: 'button', text: 'Mandar otro correo', onclick: function () {
-        if (Date.now() - BX.sentAt < 60000) { toast('Espera un minuto antes de pedir otro'); return; }
-        nbSendCode(BX.email).then(function () { BX.sentAt = Date.now(); toast('Correo enviado otra vez'); }, function (e) { toast(nbMsg(e)); });
-      } });
-      card.appendChild(h('p', { class: 'bx-sent', html: '📩 Te hemos mandado un correo a <b></b>. Ábrelo en este aparato y toca el enlace para entrar.' }));
-      card.lastChild.querySelector('b').textContent = BX.email;
-      card.appendChild(h('label', { class: 'f', style: 'margin-top:12px' }, ['Código del correo, o pega aquí el enlace', code]));
-      card.appendChild(h('div', { style: 'margin-top:10px' }, go));
-      card.appendChild(h('div', { class: 'bar', style: 'margin-top:8px;justify-content:space-between' }, [h('button', { class: 'lnk', type: 'button', text: 'Cambiar de correo', onclick: function () { BX.step = 'mail'; render(); } }), again]));
-      card.appendChild(h('p', { class: 'muted small', style: 'margin-top:8px', text: 'En iPhone o iPad con la app instalada, el enlace se abre en Safari: mantén pulsado el enlace del correo, toca «Copiar» y pégalo aquí. Si no te llega, mira en «Spam».' }));
+      onEnter(p1.inp, b1);
+      card.appendChild(h('label', { class: 'f', style: 'margin-top:12px' }, ['Tu correo', m1]));
+      card.appendChild(p1.el);
+      card.appendChild(h('div', { style: 'margin-top:12px' }, b1));
+      card.appendChild(h('div', { class: 'bar', style: 'margin-top:8px;justify-content:space-between' }, [
+        h('button', { class: 'lnk', type: 'button', text: '¿Has olvidado la contraseña?', onclick: function () { BX.email = m1.value.trim().toLowerCase(); go('forgot'); } }),
+        h('button', { class: 'lnk', type: 'button', text: 'Soy nuevo: crear cuenta', onclick: function () { BX.email = m1.value.trim().toLowerCase(); go('signup'); } })
+      ]));
+    } else if (st === 'signup') {
+      var m2 = mailInput(), p2 = pwInput('Elige una contraseña', 'new-password'), b2 = h('button', { class: 'btn pri wide', type: 'button', text: 'Crear cuenta' });
+      b2.onclick = function () {
+        var e = okMail(m2); if (!e) return;
+        if (p2.inp.value.length < 8) { p2.inp.focus(); toast('La contraseña tiene que tener al menos 8 caracteres'); return; }
+        busy(b2, 'Creando…');
+        nbSignUp(e, p2.inp.value).then(function (r) {
+          if (r === 'dentro') { toast('¡Cuenta creada! ✓'); render(); return; }
+          if (r === 'existe') { unbusy(b2); toast('Ese correo ya tiene cuenta: entra con tu contraseña o pulsa «¿Has olvidado la contraseña?»'); go('login'); return; }
+          go('sent-signup');
+        }, function (err) { unbusy(b2); toast(nbMsg(err)); });
+      };
+      onEnter(p2.inp, b2);
+      card.appendChild(h('label', { class: 'f', style: 'margin-top:12px' }, ['Tu correo', m2]));
+      card.appendChild(p2.el);
+      card.appendChild(h('div', { style: 'margin-top:12px' }, b2));
+      card.appendChild(h('p', { class: 'muted small', style: 'margin-top:8px', text: 'Te mandaremos un correo para confirmar que es tuyo. Puedes abrirlo en cualquier aparato; después ya entras con tu correo y tu contraseña.' }));
+    } else if (st === 'forgot') {
+      var m3 = mailInput(), b3 = h('button', { class: 'btn pri wide', type: 'button', text: 'Enviarme el correo' });
+      b3.onclick = function () {
+        var e = okMail(m3); if (!e) return;
+        busy(b3, 'Enviando…');
+        nbRecover(e).then(function () { go('sent-forgot'); }, function (err) { unbusy(b3); toast(nbMsg(err)); });
+      };
+      onEnter(m3, b3);
+      card.appendChild(h('h3', { class: 'bx-h3', text: 'Poner contraseña nueva' }));
+      card.appendChild(h('p', { class: 'muted', text: 'Te mandamos un correo con un enlace para poner una contraseña nueva. Sirve también si tu cuenta aún no tiene contraseña.' }));
+      card.appendChild(h('label', { class: 'f' }, ['Tu correo', m3]));
+      card.appendChild(h('div', { style: 'margin-top:12px' }, b3));
+      card.appendChild(h('div', { style: 'margin-top:8px' }, h('button', { class: 'lnk', type: 'button', text: '‹ Volver a entrar', onclick: function () { go('login'); } })));
     } else {
-      var mail = h('input', { class: 'i', type: 'email', inputmode: 'email', autocomplete: 'email', autocapitalize: 'off', placeholder: 'tu@correo.com', value: BX.email || '', 'aria-label': 'Tu correo' });
-      var send = h('button', { class: 'btn pri wide', type: 'button', text: 'Enviarme el correo para entrar' });
-      send.onclick = function () {
-        var e = mail.value.trim().toLowerCase();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { mail.focus(); toast('Escribe bien tu correo'); return; }
-        busy(send, 'Enviando…');
-        nbSendCode(e).then(function () { BX.email = e; BX.step = 'code'; BX.sentAt = Date.now(); render(); }, function (err) { unbusy(send); toast(nbMsg(err)); });
-      };
-      mail.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') send.click(); });
-      card.appendChild(h('label', { class: 'f' }, ['Tu correo', mail]));
-      card.appendChild(h('div', { style: 'margin-top:10px' }, send));
-      card.appendChild(h('p', { class: 'muted small', style: 'margin-top:8px', text: 'Sin contraseñas: cada vez que entres en un aparato nuevo te llega un correo para entrar.' }));
+      var sentTo = h('p', { class: 'bx-sent', html: st === 'sent-signup' ? '📩 Te hemos mandado un correo a <b></b>. Toca el enlace para confirmar tu cuenta (da igual en qué aparato lo abras).' : '📩 Te hemos mandado un correo a <b></b>. Toca el enlace y pon tu contraseña nueva.' });
+      sentTo.querySelector('b').textContent = BX.email;
+      card.appendChild(h('h3', { class: 'bx-h3', text: 'Mira tu correo' }));
+      card.appendChild(sentTo);
+      card.appendChild(h('p', { class: 'muted small', style: 'margin-top:8px', text: st === 'sent-signup' ? 'Cuando lo hayas confirmado, entra aquí con tu correo y tu contraseña. Si no te llega, mira en «Spam».' : 'Si el enlace se abre en el navegador y no en la app, pon allí la contraseña y luego entra aquí con ella. Si no te llega, mira en «Spam».' }));
+      card.appendChild(h('div', { style: 'margin-top:12px' }, h('button', { class: 'btn pri wide', type: 'button', text: 'Ya está: entrar', onclick: function () { go('login'); } })));
     }
     return card;
   }
@@ -2656,7 +2731,7 @@
     Store.init().then(function () {
       render();
       try { if (location.hash === '#pantalla') openProj(null, true); } catch (e) {}
-      window.addEventListener('hashchange', function () { try { if (location.hash === '#pantalla' && !PJ.el) openProj(null, true); } catch (e) {} });
+      window.addEventListener('hashchange', function () { try { if (location.hash === '#pantalla' && !PJ.el) openProj(null, true); else if (CLOUD && /access_token=/.test(location.hash)) nbFromHash(); } catch (e) {} });
       var timer = setTimeout(function () { if (!S.fresh) { S.slow = true; if (S.view !== 'edit') render(); } }, 10000);
       Store.sub('sesiones', function (docs, meta) {
         if (docs === null) { S.slow = true; if (S.view !== 'edit') render(); return; }

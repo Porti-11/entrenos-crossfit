@@ -564,3 +564,11 @@ nav.tabs button span{white-space:nowrap}
 .adm-bn{font:700 20px/1.1 var(--disp);letter-spacing:.04em;text-transform:uppercase}
 .adm-rows{margin-top:6px}
 .bx-coachnote{max-width:520px;margin:10px 2px}
+/* contraseña */
+.seg-w{display:flex;width:100%}
+.seg-w button{flex:1;min-height:44px;font-size:15px}
+.pw-w{position:relative;display:block}
+.pw-w .i{padding-right:78px;width:100%}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:6px 10px;font:700 12.5px/1 var(--body);text-transform:none;letter-spacing:0}
+.bx-accb{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.bx-acc .bx-accb .btn{margin-left:0}
