@@ -287,7 +287,7 @@
         id: c.id, n: c.nombre || (base && base.n) || c.id, cat: c.cat || (base && base.cat) || 'otr',
         alias: c.alias.length ? c.alias : (base ? base.alias : []), tip: c.tip || (base && base.tip) || '',
         lab: c.lab.length ? c.lab : (base ? base.lab : []), f: hasF ? c.f : (base ? base.f : []),
-        loop: hasF ? c.loop : !!(base && base.loop), custom: true, also: base ? base.also : undefined,
+        loop: hasF ? c.loop : !!(base && base.loop), custom: true, also: base ? base.also : undefined, para: base ? base.para : undefined,
         m: hasF ? (c.m.length ? c.m : undefined) : (base ? base.m : undefined), md: hasF ? (c.md || undefined) : (base ? base.md : undefined),
         ti: hasF ? (c.ti == null ? undefined : c.ti) : (base ? base.ti : undefined), ik: hasF ? (c.ik.length ? c.ik : undefined) : (base ? base.ik : undefined)
       };
@@ -435,6 +435,12 @@
       kids.push(h('div', { class: 'nodraw' }, 'Todavía no tiene dibujo. Pídele a Claude que dibuje «' + ex.n + '» y aparecerá aquí.'));
     }
     if (ex.tip) kids.push(h('p', { class: 'tip', text: ex.tip }));
+    // relación calentamiento ↔ ejercicio de fuerza
+    var L0 = lib().list, byId = {}; L0.forEach(function (e) { byId[e.id] = e; });
+    var rel = ex.para ? ex.para.map(function (id) { return byId[id]; }).filter(Boolean) : L0.filter(function (w) { return w.para && w.para.indexOf(ex.id) >= 0; });
+    if (rel.length) kids.push(h('div', { class: 'rel' }, [h('span', { class: 'rel-l', text: ex.para ? 'Calienta para' : 'Para calentar' })].concat(rel.map(function (r) {
+      return h('button', { class: 'chipbtn sm', type: 'button', text: r.n, onclick: function () { openDetail(r); } });
+    }))));
     if (ex.alias && ex.alias.length) kids.push(h('p', { class: 'muted small', text: 'También: ' + ex.alias.join(', ') }));
     if (ex.custom) {
       kids.push(h('div', { class: 'bar', style: 'margin-top:12px' }, h('button', {

@@ -64,6 +64,10 @@
     return '<circle class="' + cls + '"' + (w ? ' stroke-width="' + w + '"' : '') + ' cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + n1(r) + '"/>';
   }
 
+  function quad(c, u, v, L, W) {
+    var q = [add(add(c, u, L), v, W), add(add(c, u, L), v, -W), add(add(c, u, -L), v, -W), add(add(c, u, -L), v, W)];
+    return '<polygon class="ef" stroke-width="2.5" stroke-linejoin="round" points="' + q.map(function (z) { return n1(z[0]) + ',' + n1(z[1]); }).join(' ') + '"/>';
+  }
   function drawProp(p, P, pts) {
     var k = p && p.k, out = '', c, r, q;
     if (k === 'bar' || k === 'db') {
@@ -97,7 +101,7 @@
       pts.push([bx0, -bh - 9, 2], [bx1, 0, 2]);
     } else if (k === 'wall') {
       var wx = num(p.x, 110), wh = num(p.h, 215);
-      out += ln(wx, 0, wx, -wh, 'e', 4) + ln(wx - 22, -(wh - 12), wx, -(wh - 12), 'e', 2);
+      out += ln(wx, 0, wx, -wh, 'e', 4) + (p.nm ? '' : ln(wx - 22, -(wh - 12), wx, -(wh - 12), 'e', 2));
       pts.push([wx, -wh, 2], [wx - 22, -(wh - 12), 2]);
     } else if (k === 'rope') {
       c = attach(p, P);
@@ -168,6 +172,12 @@
       c = attach({ at: 'hand' }, P);
       out += ln(c[0], c[1], 104, -40, 'e', 1.5);
       pts.push([-70, -10, 2], [128, -36, 2], [104, -60, 2]);
+    } else if (k === 'plate') {
+      // disco visto de canto: rot = hacia dónde apunta su lado largo (0 = vertical)
+      c = attach(p, P);
+      var pro = num(p.rot, 0), pu = dir(pro), pv = dir(pro + 90), pl = Math.max(8, Math.min(30, num(p.r, 20)));
+      out += quad(c, pu, pv, pl, 4.5) + quad(c, pu, pv, 5, 7.5);
+      pts.push([c[0], c[1], pl + 2]);
     } else if (k === 'ln') {
       var a = pt(p.a), z = pt(p.z);
       out += ln(a[0], a[1], z[0], z[1], 'e', 3); pts.push([a[0], a[1], 2], [z[0], z[1], 2]);

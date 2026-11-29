@@ -424,6 +424,10 @@ nav.tabs button{font-size:11px}
 .spl-fig svg{width:100%;height:100%}
 .spl-t{font:700 clamp(22px,4.4vw,40px)/1 var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
 .spl-t i{font-style:normal;color:var(--acc)}
+/* calentamiento ↔ fuerza en la ficha del ejercicio */
+.rel{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 4px}
+.rel-l{width:100%;font:700 12px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.chipbtn.sm{min-height:34px;padding:6px 11px;font-size:13px}
 
 </style>
 </head>
@@ -497,6 +501,10 @@ nav.tabs button{font-size:11px}
     return '<circle class="' + cls + '"' + (w ? ' stroke-width="' + w + '"' : '') + ' cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + n1(r) + '"/>';
   }
 
+  function quad(c, u, v, L, W) {
+    var q = [add(add(c, u, L), v, W), add(add(c, u, L), v, -W), add(add(c, u, -L), v, -W), add(add(c, u, -L), v, W)];
+    return '<polygon class="ef" stroke-width="2.5" stroke-linejoin="round" points="' + q.map(function (z) { return n1(z[0]) + ',' + n1(z[1]); }).join(' ') + '"/>';
+  }
   function drawProp(p, P, pts) {
     var k = p && p.k, out = '', c, r, q;
     if (k === 'bar' || k === 'db') {
@@ -530,7 +538,7 @@ nav.tabs button{font-size:11px}
       pts.push([bx0, -bh - 9, 2], [bx1, 0, 2]);
     } else if (k === 'wall') {
       var wx = num(p.x, 110), wh = num(p.h, 215);
-      out += ln(wx, 0, wx, -wh, 'e', 4) + ln(wx - 22, -(wh - 12), wx, -(wh - 12), 'e', 2);
+      out += ln(wx, 0, wx, -wh, 'e', 4) + (p.nm ? '' : ln(wx - 22, -(wh - 12), wx, -(wh - 12), 'e', 2));
       pts.push([wx, -wh, 2], [wx - 22, -(wh - 12), 2]);
     } else if (k === 'rope') {
       c = attach(p, P);
@@ -601,6 +609,12 @@ nav.tabs button{font-size:11px}
       c = attach({ at: 'hand' }, P);
       out += ln(c[0], c[1], 104, -40, 'e', 1.5);
       pts.push([-70, -10, 2], [128, -36, 2], [104, -60, 2]);
+    } else if (k === 'plate') {
+      // disco visto de canto: rot = hacia dónde apunta su lado largo (0 = vertical)
+      c = attach(p, P);
+      var pro = num(p.rot, 0), pu = dir(pro), pv = dir(pro + 90), pl = Math.max(8, Math.min(30, num(p.r, 20)));
+      out += quad(c, pu, pv, pl, 4.5) + quad(c, pu, pv, 5, 7.5);
+      pts.push([c[0], c[1], pl + 2]);
     } else if (k === 'ln') {
       var a = pt(p.a), z = pt(p.z);
       out += ln(a[0], a[1], z[0], z[1], 'e', 3); pts.push([a[0], a[1], 2], [z[0], z[1], 2]);
@@ -1399,6 +1413,169 @@ nav.tabs button{font-size:11px}
     lab: ['Abajo', 'Un pie arriba', 'Arriba'], ti: 1, tip: 'Apoya un pie entero en el cajón y sube empujando con esa pierna hasta quedar de pie arriba. Baja con control, pie a pie.',
     f: [ST0, ST1, ST2], m: [S2(ST0, 0.3), S2(ST0, 0.4), S2(ST1, 0.5), S2(ST2, 0.3), S2(ST2, 0.45), S2(ST1, 0.45)] });
 
+  // ===== Calentamiento y movilidad (pensados para preparar los ejercicios de fuerza) =====
+  var PL = function (rot) { return { k: 'plate', at: 'hand', rot: rot || 0 }; };
+  var PVC = function () { return bar(5); };
+  var ST2 = function (o) { return cp({ hip: [0, -88], b: 180, L: { t: [2, -4], s: 1 }, L2: { t: [-2, -4], s: 1 } }, o); };
+  function kneeHand(p, dx, dy) { var s = Fig.solve(p), k = s.legs[1].j; return cp(p, { A: { t: [k[0] + (dx || 0), k[1] + (dy || -6)], s: -1 } }); }
+
+  // --- Con disco ---
+  var PSQ0 = F({ A: { r: [18, 24], s: -1 }, P: [PL(0)] });
+  var PSQ1 = { hip: [-22, -48], b: 160, L: { t: [0, -4], s: 1 }, A: { r: [46, 8], s: -1 }, P: [PL(0)] };
+  addEx({ id: 'plate-squat', n: 'Plate Squat', cat: 'mov', alias: ['sentadilla con disco', 'sentadilla disco', 'squat con disco'],
+    para: ['sentadilla-trasera', 'sentadilla-frontal', 'thruster', 'wall-ball'],
+    lab: ['De pie', 'Abajo'], tip: 'Sujeta un disco ligero a la altura del pecho y baja en sentadilla profunda. Abajo, estira los brazos hacia delante para mantener el pecho alto y los talones en el suelo.',
+    f: [PSQ0, PSQ1], m: [S2(PSQ0, 0.3), S2(PSQ0, 0.8), S2(PSQ1, 0.3), S2(PSQ1, 0.75)] });
+
+  var POH0 = F({ A: { r: [2, -53], s: -1 }, P: [PL(0)] }), POH1 = cp(OHSQ, { P: [PL(0)] });
+  addEx({ id: 'plate-overhead-squat', n: 'Plate Overhead Squat', cat: 'mov', alias: ['sentadilla overhead con disco', 'ohs con disco', 'sentadilla con disco arriba'],
+    para: ['sentadilla-overhead', 'snatch', 'snatch-balance'],
+    lab: ['De pie', 'Abajo'], tip: 'Disco sobre la cabeza con los brazos bloqueados. Baja en sentadilla manteniendo el disco encima de los pies y el pecho alto.',
+    f: [POH0, POH1], m: [S2(POH0, 0.3), S2(POH0, 0.9), S2(POH1, 0.3), S2(POH1, 0.8)] });
+
+  var POL0 = ST2({ A: UP, P: [PL(0)] });
+  var POLM = { hip: [-14, -80], b: 180, L: { t: [2, -4], s: 1 }, L2: { t: [-52, -30], s: 1 }, ft2: 50, A: UP, P: [PL(0)] };
+  var POL1 = { hip: [-32, -62], b: 180, L: { t: [2, -4], s: 1 }, L2: { t: [-94, -16], s: 1 }, ft2: 20, A: UP, P: [PL(0)] };
+  addEx({ id: 'plate-overhead-lunge', n: 'Plate Overhead Lunge', cat: 'mov', alias: ['zancada con disco arriba', 'zancada overhead con disco', 'zancada con disco'],
+    para: ['split-jerk', 'sentadilla-overhead', 'snatch'],
+    lab: ['De pie', 'Zancada'], tip: 'Disco arriba con los brazos estirados. Da un paso atrás y baja la rodilla casi hasta el suelo sin que el disco se vaya hacia delante. Alterna las piernas.',
+    f: [POL0, POL1], m: [S2(POL0, 0.3), S2(POL0, 0.5), S2(POLM, 0.25), S2(POL1, 0.3), S2(POL1, 0.6), S2(POLM, 0.25)] });
+
+  var HAL0 = F({ A: { r: [22, -12], s: -1 }, P: [PL(0)] }), HAL1 = F({ A: { r: [0, -44], s: -1 }, P: [PL(90)] }), HAL2 = F({ A: { r: [-22, -14], s: 1 }, P: [PL(180)] });
+  addEx({ id: 'plate-halo', n: 'Plate Halo', cat: 'mov', alias: ['halo con disco', 'halo', 'círculos con disco'], loop: true,
+    para: ['press-estricto', 'push-press', 'sentadilla-overhead', 'snatch'],
+    lab: ['Delante', 'Por encima', 'Detrás'], tip: 'Sujeta el disco delante de la cara y rodea la cabeza con él, pasando por detrás de la nuca. Abdomen firme y cadera quieta. Cambia de sentido a mitad.',
+    f: [HAL0, HAL1, HAL2], m: [S2(HAL0, 0.45, true), S2(HAL1, 0.45, true), S2(HAL2, 0.45, true), S2(HAL1, 0.45, true)] });
+
+  var FR = function (a) { return F({ A: { a: [a, a] }, P: [PL(a)] }); };
+  addEx({ id: 'plate-front-raise', n: 'Plate Front Raise', cat: 'mov', alias: ['elevación frontal con disco', 'elevaciones con disco', 'subir disco'],
+    para: ['press-estricto', 'push-press', 'push-jerk'],
+    lab: ['Abajo', 'Al frente', 'Arriba'], tip: 'Con los brazos estirados, sube el disco desde los muslos hasta encima de la cabeza y baja despacio. Sin arquear la espalda.',
+    f: [FR(8), FR(90), FR(172)], md: 0.6 });
+
+  // --- Con pica o barra vacía ---
+  var PT = function (a) { return F({ A: { a: [a, a] }, P: [PVC()] }); };
+  addEx({ id: 'pvc-pass-through', n: 'PVC Pass-through', cat: 'mov', alias: ['dislocaciones de hombro', 'pase de pica', 'pasar la pica', 'shoulder dislocates', 'pass through'],
+    para: ['snatch', 'sentadilla-overhead', 'press-estricto', 'press-de-banca'],
+    lab: ['Delante', 'Arriba', 'Detrás'], tip: 'Agarre muy ancho de la pica y brazos estirados: pásala por encima de la cabeza hasta detrás de la cadera y vuelve. Cuanto más cierres el agarre, más cuesta.',
+    f: [PT(15), PT(180), PT(345)],
+    m: [S2(PT(15), 0.45), S2(PT(100), 0.32, true), S2(PT(180), 0.32, true), S2(PT(262), 0.32), S2(PT(345), 0.45), S2(PT(262), 0.32, true), S2(PT(180), 0.32, true), S2(PT(100), 0.32)] });
+
+  var GM0 = F({ A: { r: [-8, -2], s: 1 }, P: [PVC()] }), GM1 = { hip: [-32, -79], b: 100, L: { t: [0, -4], s: 1 }, A: { r: [0.6, -8.2], s: -1 }, P: [PVC()] };
+  addEx({ id: 'good-morning', n: 'Good Morning', cat: 'mov', also: ['bar'], alias: ['buenos días', 'good morning con pica', 'good morning con barra', 'bisagra de cadera'],
+    para: ['peso-muerto', 'romanian-deadlift', 'sentadilla-trasera', 'clean'],
+    lab: ['De pie', 'Abajo'], tip: 'Pica o barra en la espalda y rodillas un poco flexionadas. Lleva la cadera atrás con la espalda recta hasta notar los isquios y sube apretando glúteos.',
+    f: [GM0, GM1], m: [S2(GM0, 0.3), S2(GM0, 0.8), S2(GM1, 0.3), S2(GM1, 0.8)] });
+
+  var DU0 = F({ A: { a: [6, 6] }, P: [PVC()] }), DU1 = cp(HDIP, { P: [PVC()] }), DU2 = cp(EXT0, { P: [PVC()] });
+  addEx({ id: 'burgener-down-and-up', n: 'Burgener Down and Up', cat: 'mov', also: ['wl'], alias: ['calentamiento burgener', 'burgener', 'down and up', 'abajo y arriba'],
+    para: ['snatch', 'clean', 'power-snatch', 'hang-snatch'],
+    lab: ['De pie', 'Flexión', 'Extensión'], tip: 'Pica con agarre de arrancada. Flexiona un poco las rodillas con el torso recto y extiende rápido cadera y piernas hasta ponerte de puntillas, encogiendo los hombros. Brazos siempre estirados.',
+    f: [DU0, DU1, DU2], m: [S2(DU0, 0.3), S2(DU0, 0.4), S2(DU1, 0.4), S2(DU1, 0.14), S2(DU2, 0.2), S2(DU2, 0.5)] });
+
+  var MS2 = { hip: [0, -89], b: 180, L: { t: [0, -6], s: 1 }, ft: 70, A: { r: [14, 12], s: 1 }, P: [bar(20)] };
+  var MS3 = F({ A: { r: [8, -26], s: 1 }, P: [bar(19)] }), MSD = F({ A: { r: [34, 4], s: -1 }, P: [bar(20)] });
+  addEx({ id: 'muscle-snatch', n: 'Muscle Snatch', cat: 'mov', also: ['wl'], alias: ['arrancada de brazos', 'muscle snatch', 'arrancada sin flexionar'], ti: 2,
+    para: ['snatch', 'power-snatch', 'hang-snatch'],
+    lab: ['Colgado', 'Codos arriba', 'Arriba'], tip: 'Con barra vacía o pica: extiende la cadera, sube los codos altos y por fuera y gira la barra hasta bloquearla sobre la cabeza, sin volver a flexionar las piernas.',
+    f: [HANG, MS2, OHST], m: [S2(HANG, 0.3), S2(HANG, 0.35), S2(EXT0, 0.16), S2(MS2, 0.16), S2(MS3, 0.16), S2(OHST, 0.3), S2(OHST, 0.7), S2(MSD, 0.4)] });
+
+  addEx({ id: 'muscle-clean', n: 'Muscle Clean', cat: 'mov', also: ['wl'], alias: ['cargada de brazos', 'muscle clean', 'cargada sin flexionar'], ti: 2,
+    para: ['clean', 'power-clean', 'hang-clean'],
+    lab: ['Colgado', 'Codos arriba', 'Rack'], tip: 'Con barra vacía: extiende la cadera, sube los codos altos y gira rápido para dejar la barra sobre los hombros, sin volver a flexionar las piernas.',
+    f: [HANG, CEXT, RACKST], m: [S2(HANG, 0.3), S2(HANG, 0.35), S2(EXT0, 0.16), S2(CEXT, 0.16), S2(RACKST, 0.3), S2(RACKST, 0.7), S2(RACKST, 0.4)] });
+
+  var BN0 = F({ A: { r: [-8, -2], s: 1 }, P: [bar(20)] }), BN1 = F({ A: { r: [-6, -30], s: 1 }, P: [bar(19)] }), BN2 = F({ A: { r: [-2, -53], s: -1 }, P: [bar(18)] });
+  addEx({ id: 'behind-the-neck-press', n: 'Behind the Neck Press', cat: 'mov', also: ['bar'], alias: ['press tras nuca', 'press detrás de la nuca', 'snatch press', 'press con agarre de arrancada'],
+    para: ['snatch', 'sentadilla-overhead', 'split-jerk', 'push-jerk'],
+    lab: ['Barra en la espalda', 'Arriba'], tip: 'Barra vacía en la espalda con agarre ancho. Empújala hacia arriba por detrás de la cabeza hasta bloquear los brazos y baja despacio.',
+    f: [BN0, BN2], m: [S2(BN0, 0.3), S2(BN0, 0.5), S2(BN1, 0.3), S2(BN2, 0.3), S2(BN2, 0.6), S2(BN1, 0.35)] });
+
+  // --- Movilidad y activación con el propio cuerpo ---
+  var WG0 = ST2({ A: DOWN, A2: DOWN });
+  var WG1 = { hip: [-52, -36], b: 105, L: { t: [2, -4], s: 1 }, L2: { t: [-118, -14], s: 1 }, ft2: -20, A: { t: [8, -3], s: -1 }, A2: { t: [8, -3], s: -1 } };
+  var WGM = { hip: [-22, -70], b: 150, L: { t: [2, -4], s: 1 }, L2: { t: [-70, -30], s: 1 }, ft2: 50, A: { r: [20, 44], s: -1 }, A2: { r: [20, 44], s: -1 } };
+  var WG2 = cp(WG1, { b: 110, A: { a: [178, 178] } });
+  addEx({ id: 'worlds-greatest-stretch', n: "World's Greatest Stretch", cat: 'mov', alias: ['el mejor estiramiento del mundo', 'estiramiento spiderman', 'spiderman', 'spiderman lunge', 'zancada con rotación'], ti: 2,
+    para: ['sentadilla-trasera', 'sentadilla-frontal', 'peso-muerto'],
+    lab: ['De pie', 'Manos al suelo', 'Rotación'], tip: 'Zancada larga con las dos manos en el suelo por dentro del pie de delante. Gira el pecho y sube el brazo hacia el techo mirando la mano. Vuelve y cambia de lado.',
+    f: [WG0, WG1, WG2], m: [S2(WG0, 0.3), S2(WG0, 0.4), S2(WGM, 0.3), S2(WG1, 0.4), S2(WG1, 0.5), S2(WG2, 0.4), S2(WG2, 0.8), S2(WG1, 0.4), S2(WG1, 0.3), S2(WGM, 0.3)] });
+
+  var SS0 = { hip: [-20, -46], b: 180, L: { t: [24, -4], s: 1 }, L2: { t: [-74, -6], s: 1 }, ft2: 270, A: { r: [10, 50], s: -1 } };
+  var SS1 = { hip: [-10, -42], b: 186, L: { t: [24, -4], s: 1 }, L2: { t: [-74, -6], s: 1 }, ft2: 270, A: { a: [184, 184] } };
+  addEx({ id: 'samson-stretch', n: 'Samson Stretch', cat: 'mov', alias: ['estiramiento samson', 'samson', 'estiramiento de psoas', 'zancada con brazos arriba'],
+    para: ['split-jerk', 'sentadilla-overhead', 'sentadilla-frontal'],
+    lab: ['Rodilla al suelo', 'Estiramiento'], tip: 'Con una rodilla en el suelo, sube los brazos estirados y lleva la cadera hacia delante apretando el glúteo de atrás. Notarás el estiramiento delante de la cadera. Aguanta y cambia de pierna.',
+    f: [SS0, SS1], m: [S2(SS0, 0.3), S2(SS0, 0.5), S2(SS1, 0.5), S2(SS1, 1.4)] });
+
+  var KWW = { k: 'wall', x: 68, h: 150, nm: 1 };
+  var KW0 = kneeHand({ hip: [0, -46], b: 182, L: { t: [44, -4], s: 1 }, L2: { t: [-42, -4], s: 1 }, ft2: 270, P: [KWW] }, -2);
+  var KW1 = kneeHand({ hip: [20, -44], b: 172, L: { t: [44, -4], s: 1 }, L2: { t: [-42, -4], s: 1 }, ft2: 270, P: [KWW] }, -2);
+  addEx({ id: 'knee-to-wall', n: 'Knee-to-Wall Ankle Mobilization', cat: 'mov', alias: ['movilidad de tobillo', 'rodilla a la pared', 'tobillo a la pared', 'ankle mobility', 'dorsiflexión'],
+    para: ['sentadilla-trasera', 'sentadilla-frontal', 'sentadilla-overhead', 'clean'],
+    lab: ['Inicio', 'Rodilla a la pared'], tip: 'Con una rodilla en el suelo y el pie de delante a un palmo de la pared, lleva la rodilla hacia la pared sin levantar el talón. Si llegas fácil, aleja un poco el pie.',
+    f: [KW0, KW1], m: [S2(KW0, 0.3), S2(KW0, 0.4), S2(KW1, 0.4), S2(KW1, 0.6)] });
+
+  var QR0 = { hip: [-30, -46], b: 104, L: { t: [-72, -6], s: 1 }, ft: 270, A: { t: [21, -3], s: -1 } };
+  var QR1 = { hip: [-64, -30], b: 100, L: { t: [-72, -6], s: 1 }, ft: 270, A: { t: [21, -3], s: -1 } };
+  addEx({ id: 'quadruped-rockback', n: 'Quadruped Rockback', cat: 'mov', alias: ['balanceo en cuadrupedia', 'rockback', 'rock back', 'cuadrupedia atrás'],
+    para: ['sentadilla-trasera', 'peso-muerto'], ik: ['A', 'L'],
+    lab: ['Cuadrupedia', 'Cadera atrás'], tip: 'A cuatro patas, con la espalda recta, lleva la cadera hacia los talones sin redondear la zona lumbar y vuelve. Es la misma bisagra de cadera de la sentadilla.',
+    f: [QR0, QR1], md: 0.75 });
+
+  var GB0 = { hip: [0, -8], b: 270, L: { t: [38, -4], s: 1 }, A: { t: [4, -3], s: -1 } };
+  var GB1 = { hip: [-6, -38], b: 302, hd: -32, L: { t: [38, -4], s: 1 }, A: { t: [4, -3], s: -1 } };
+  addEx({ id: 'glute-bridge', n: 'Glute Bridge', cat: 'mov', also: ['gim'], alias: ['puente de glúteo', 'puente de glúteos', 'elevación de cadera', 'hip bridge'],
+    para: ['peso-muerto', 'romanian-deadlift', 'sentadilla-trasera'], ik: ['A', 'L'],
+    lab: ['Tumbado', 'Cadera arriba'], tip: 'Boca arriba, rodillas dobladas y pies apoyados. Empuja con los talones y sube la cadera apretando glúteos hasta formar una línea de rodillas a hombros. Baja despacio.',
+    f: [GB0, GB1], m: [S2(GB0, 0.3), S2(GB0, 0.5), S2(GB1, 0.4), S2(GB1, 0.8)] });
+
+  var QB = { hip: [-30, -46], b: 104, L: { t: [-72, -6], s: 1 }, ft: 270, L2: { t: [-72, -6], s: 1 }, ft2: 270, A: { t: [21, -3], s: -1 }, A2: { t: [21, -3], s: -1 } };
+  var BD1 = cp(QB, { A: { a: [95, 95] }, L2: { a: [272, 272] }, ft2: 276 }), BD2 = cp(QB, { A2: { a: [95, 95] }, L: { a: [272, 272] }, ft: 276 });
+  addEx({ id: 'bird-dog', n: 'Bird Dog', cat: 'mov', alias: ['perro de caza', 'pájaro perro', 'superman a cuatro patas', 'bird-dog'], loop: true,
+    para: ['peso-muerto', 'sentadilla-trasera'],
+    lab: ['Cuadrupedia', 'Brazo y pierna contraria', 'Cambio'], tip: 'A cuatro patas, estira a la vez un brazo hacia delante y la pierna contraria hacia atrás, sin mover la cadera. Aguanta un segundo y cambia de lado.',
+    f: [QB, BD1, BD2], m: [S2(QB, 0.5), S2(BD1, 0.9), S2(QB, 0.5), S2(BD2, 0.9)] });
+
+  var DG0 = { hip: [0, -8], b: 270, A: { a: [180, 180] }, A2: { a: [180, 180] }, L: { a: [180, 90] }, ft: 170, L2: { a: [180, 90] }, ft2: 170 };
+  var DG1 = cp(DG0, { A: { a: [262, 262] }, L2: { a: [88, 88] }, ft2: 150 }), DG2 = cp(DG0, { A2: { a: [262, 262] }, L: { a: [88, 88] }, ft: 150 });
+  addEx({ id: 'dead-bug', n: 'Dead Bug', cat: 'mov', also: ['cal'], alias: ['bicho muerto', 'insecto muerto', 'deadbug'], loop: true,
+    para: ['peso-muerto', 'sentadilla-trasera', 'press-estricto'],
+    lab: ['Inicio', 'Brazo y pierna contraria', 'Cambio'], tip: 'Boca arriba con los brazos al techo y las rodillas a 90 grados. Baja un brazo atrás y la pierna contraria hacia delante sin despegar la zona lumbar del suelo. Vuelve y cambia.',
+    f: [DG0, DG1, DG2], m: [S2(DG0, 0.5), S2(DG1, 0.8), S2(DG0, 0.5), S2(DG2, 0.8)] });
+
+  var IW0 = F({ A: DOWN });
+  var IW1 = { hip: [-14, -84], b: 28, L: { t: [0, -4], s: 1 }, A: { t: [28, -3], s: -1 } };
+  var IW2 = { hip: [-4, -84], b: 50, L: { t: [0, -4], s: 1 }, A: { t: [60, -3], s: -1 } };
+  var IW4 = { hip: [34.7, -82.3], b: 62, L: { t: [0, -4], s: 1 }, A: { t: [90, -3], s: -1 } };
+  var IW5 = { hip: [62.8, -60.7], b: 85, L: { t: [0, -8], s: 1 }, ft: 40, A: { t: [112, -3], s: -1 } };
+  var IW3 = { hip: [82.2, -38.9], b: 107, L: { t: [0, -14], s: -1 }, ft: -25, A: { r: [0, 54], s: -1 } };
+  addEx({ id: 'inchworm', n: 'Inchworm', cat: 'mov', also: ['gim'], alias: ['gusano', 'oruga', 'caminar con las manos', 'inch worm'], ti: 2,
+    para: ['peso-muerto', 'romanian-deadlift', 'press-de-banca'], ik: ['A', 'L'],
+    lab: ['De pie', 'Manos al suelo', 'Plancha'], tip: 'Con las piernas casi estiradas, lleva las manos al suelo y camina con ellas hasta la plancha. Vuelve caminando con las manos hacia los pies y ponte de pie.',
+    f: [IW0, IW1, IW3], m: [S2(IW0, 0.3), S2(IW0, 0.4), S2(IW1, 0.4), S2(IW2, 0.3), S2(IW4, 0.3), S2(IW5, 0.3), S2(IW3, 0.35), S2(IW3, 0.6), S2(IW5, 0.3), S2(IW4, 0.3), S2(IW2, 0.3), S2(IW1, 0.4)] });
+
+  var AC = function (a) { return F({ A: { a: [a, a] } }); };
+  addEx({ id: 'arm-circles', n: 'Arm Circles', cat: 'mov', alias: ['círculos de brazos', 'circulos de brazos', 'molinos', 'rotación de hombros'], loop: true,
+    para: ['press-estricto', 'press-de-banca', 'dominada'],
+    lab: ['Abajo', 'Delante', 'Arriba', 'Detrás'], tip: 'Brazos estirados, dibuja círculos grandes desde el hombro. Empieza pequeño, hazlos cada vez más amplios y cambia de sentido a mitad.',
+    f: [AC(0), AC(90), AC(180), AC(270)], m: [S2(AC(0), 0.3, true), S2(AC(90), 0.3, true), S2(AC(180), 0.3, true), S2(AC(270), 0.3, true)] });
+
+  var LS0 = { hip: [0, -88], b: 180, L2: { t: [0, -4], s: 1 }, L: { a: [326, 326] }, ft: 56, A: { r: [6, 46], s: -1 } };
+  var LS1 = { hip: [0, -88], b: 180, L2: { t: [0, -4], s: 1 }, L: { a: [62, 62] }, ft: 152, A: { r: [6, 46], s: -1 } };
+  addEx({ id: 'leg-swings', n: 'Leg Swings', cat: 'mov', alias: ['balanceo de piernas', 'patadas al frente', 'swing de pierna', 'balanceos de pierna'],
+    para: ['sentadilla-trasera', 'peso-muerto'],
+    lab: ['Atrás', 'Delante'], tip: 'De pie sobre una pierna (apóyate en algo si hace falta), balancea la otra estirada adelante y atrás, cada vez más alto. Cambia de pierna.',
+    f: [LS0, LS1], md: 0.55 });
+
+  var SPU0 = { hip: [8, -105], b: 180, L: { t: [8, -19], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] };
+  var SPU1 = { hip: [6, -112], b: 185, L: { t: [8, -26], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] };
+  addEx({ id: 'scap-pull-up', n: 'Scap Pull-up', cat: 'mov', also: ['gym'], alias: ['dominada escapular', 'escapulares en barra', 'scapular pull up', 'activación escapular'],
+    para: ['dominada', 'chest-to-bar', 'toes-to-bar', 'bar-muscle-up'],
+    lab: ['Colgado', 'Hombros abajo'], tip: 'Colgado con los brazos estirados, baja los hombros alejándolos de las orejas y junta las escápulas: el cuerpo sube unos centímetros sin doblar los codos. Vuelve despacio.',
+    f: [SPU0, SPU1], m: [S2(SPU0, 0.3), S2(SPU0, 0.5), S2(SPU1, 0.35), S2(SPU1, 0.6)] });
+
+
   // categorías nuevas y ejercicios que también pertenecen a otras
   set('clean', { cat: 'wl' }); set('snatch', { cat: 'wl' });
   set('kettlebell-swing', { cat: 'kb' }); set('goblet-squat', { cat: 'kb' });
@@ -1407,7 +1584,7 @@ nav.tabs button{font-size:11px}
   set('sentadilla-al-aire', { also: ['cal'] }); set('burpee', { also: ['hyx'] }); set('zancada', { also: ['hyx'] });
   set('sentadilla-overhead', { also: ['wl'] }); set('sentadilla-frontal', { also: ['wl'] }); set('push-press', { also: ['wl'] });
 
-  Fig.CATS = [['gim', 'Peso corporal'], ['gym', 'Gymnastics'], ['cal', 'Calistenia'], ['bar', 'Barra'], ['wl', 'Weightlifting'], ['kb', 'Kettlebell'], ['pes', 'Mancuernas y balón'], ['hyx', 'Hyrox'], ['car', 'Cardio']];
+  Fig.CATS = [['mov', 'Calentamiento y movilidad'], ['gim', 'Peso corporal'], ['gym', 'Gymnastics'], ['cal', 'Calistenia'], ['bar', 'Barra'], ['wl', 'Weightlifting'], ['kb', 'Kettlebell'], ['pes', 'Mancuernas y balón'], ['hyx', 'Hyrox'], ['car', 'Cardio']];
 })(typeof window !== 'undefined' ? window.Fig : require('./engine.js'));
 
 </script>
@@ -1701,7 +1878,7 @@ nav.tabs button{font-size:11px}
         id: c.id, n: c.nombre || (base && base.n) || c.id, cat: c.cat || (base && base.cat) || 'otr',
         alias: c.alias.length ? c.alias : (base ? base.alias : []), tip: c.tip || (base && base.tip) || '',
         lab: c.lab.length ? c.lab : (base ? base.lab : []), f: hasF ? c.f : (base ? base.f : []),
-        loop: hasF ? c.loop : !!(base && base.loop), custom: true, also: base ? base.also : undefined,
+        loop: hasF ? c.loop : !!(base && base.loop), custom: true, also: base ? base.also : undefined, para: base ? base.para : undefined,
         m: hasF ? (c.m.length ? c.m : undefined) : (base ? base.m : undefined), md: hasF ? (c.md || undefined) : (base ? base.md : undefined),
         ti: hasF ? (c.ti == null ? undefined : c.ti) : (base ? base.ti : undefined), ik: hasF ? (c.ik.length ? c.ik : undefined) : (base ? base.ik : undefined)
       };
@@ -1849,6 +2026,12 @@ nav.tabs button{font-size:11px}
       kids.push(h('div', { class: 'nodraw' }, 'Todavía no tiene dibujo. Pídele a Claude que dibuje «' + ex.n + '» y aparecerá aquí.'));
     }
     if (ex.tip) kids.push(h('p', { class: 'tip', text: ex.tip }));
+    // relación calentamiento ↔ ejercicio de fuerza
+    var L0 = lib().list, byId = {}; L0.forEach(function (e) { byId[e.id] = e; });
+    var rel = ex.para ? ex.para.map(function (id) { return byId[id]; }).filter(Boolean) : L0.filter(function (w) { return w.para && w.para.indexOf(ex.id) >= 0; });
+    if (rel.length) kids.push(h('div', { class: 'rel' }, [h('span', { class: 'rel-l', text: ex.para ? 'Calienta para' : 'Para calentar' })].concat(rel.map(function (r) {
+      return h('button', { class: 'chipbtn sm', type: 'button', text: r.n, onclick: function () { openDetail(r); } });
+    }))));
     if (ex.alias && ex.alias.length) kids.push(h('p', { class: 'muted small', text: 'También: ' + ex.alias.join(', ') }));
     if (ex.custom) {
       kids.push(h('div', { class: 'bar', style: 'margin-top:12px' }, h('button', {
