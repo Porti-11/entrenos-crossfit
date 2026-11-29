@@ -1,0 +1,1313 @@
+/* Diario de entrenos de CrossFit: sesiones, bloques, ejercicios y biblioteca de dibujos. */
+(function () {
+  'use strict';
+  var Fig = window.Fig;
+  var reduce = false;
+  try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+  /* ---------- utilidades ---------- */
+  function $(s, el) { return (el || document).querySelector(s); }
+  function h(tag, a, k) {
+    var el = document.createElement(tag);
+    a = a || {};
+    Object.keys(a).forEach(function (n) {
+      var v = a[n];
+      if (v == null || v === false) return;
+      if (n === 'class') el.className = v;
+      else if (n === 'text') el.textContent = v;
+      else if (n === 'html') el.innerHTML = v;
+      else if (n.slice(0, 2) === 'on') el.addEventListener(n.slice(2), v);
+      else if (n === 'value') el.value = v;
+      else el.setAttribute(n, v === true ? '' : v);
+    });
+    (function add(c) {
+      if (c == null || c === false) return;
+      if (Array.isArray(c)) { c.forEach(add); return; }
+      el.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+    })(k);
+    return el;
+  }
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  function todayStr() { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+  function uid() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+  function norm(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function slug(s) { return norm(s).replace(/ /g, '-').slice(0, 60) || 'ejercicio'; }
+  function toNum(v, d) { v = Number(v); return isFinite(v) ? v : (d || 0); }
+  function str(v, max) { return (v == null ? '' : String(v)).slice(0, max || 200); }
+  function okId(s) { return typeof s === 'string' && /^[A-Za-z0-9_\-.~:@+]{1,120}$/.test(s) && s !== '.' && s !== '..'; }
+  function fmtDate(f) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f || '');
+    if (!m) return f || '';
+    try { return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return f; }
+  }
+  var DN = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
+  var DL = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  var MN = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  function dParse(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; }
+  function dStr(t) { var d = new Date(t); return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()); }
+  function addDays(s, n) { return dStr(dParse(s) + n * 864e5); }
+  function wd(s) { return (new Date(dParse(s)).getUTCDay() + 6) % 7; }
+  function monday(s) { return addDays(s, -wd(s)); }
+  function dayNum(s) { return +s.slice(8, 10); }
+  function monIdx(s) { return +s.slice(5, 7) - 1; }
+  function shortD(s) { return dayNum(s) + ' ' + MN[monIdx(s)].slice(0, 3); }
+  function longD(s) { return DL[wd(s)] + ', ' + dayNum(s) + ' de ' + MN[monIdx(s)]; }
+  var HRE = /^([01]\d|2[0-3]):[0-5]\d$/;
+  function fixT(x) { x = String(x == null ? '' : x).trim(); if (/^\d:\d\d$/.test(x)) x = '0' + x; return HRE.test(x) ? x : ''; }
+  /* Cada clase se guarda como "07:00-08:00" (o "07:00" si no tiene fin). */
+  function cleanHoras(a) {
+    var o = [], seen = {}, src = Array.isArray(a) ? a.slice(0, 24) : (typeof a === 'string' ? [a] : []);
+    src.forEach(function (x) {
+      var s = (x && typeof x === 'object') ? [x.ini, x.fin] : String(x == null ? '' : x).split(/\s*[-–]\s*/);
+      var ini = fixT(s[0]), fin = fixT(s[1]);
+      if (!ini || seen[ini]) return;
+      seen[ini] = 1; o.push(ini + (fin && fin > ini ? '-' + fin : ''));
+    });
+    return o.sort().slice(0, 12);
+  }
+  function tMin(t) { return +t.slice(0, 2) * 60 + +t.slice(3, 5); }
+  function addMin(t, m) { var x = Math.max(0, Math.min(1439, tMin(t) + m)); return p2(Math.floor(x / 60)) + ':' + p2(x % 60); }
+  function fmtH(v) { return String(v).replace('-', ' – '); }
+  function nextHour(a) {
+    var c = cleanHoras(a); if (!c.length) return '';
+    var l = c[c.length - 1], dur = l.length > 5 ? tMin(l.slice(6)) - tMin(l.slice(0, 5)) : 60, ini = l.length > 5 ? l.slice(6) : addMin(l, 60);
+    return ini + '-' + addMin(ini, dur || 60);
+  }
+  /* ---------- Tipos de bloque: cada uno pide sus datos, calcula los minutos y guarda su resultado ---------- */
+  // [clave, nombre, grupo, explicación, nombre corto]
+  var TIPOS = [
+    ['', 'Normal', '', 'Ejercicios con su tiempo, series, repeticiones, peso y descanso.', ''],
+    ['series', 'Series × reps', 'Fuerza', 'Las mismas series y repeticiones en cada ejercicio, con su descanso.', ''],
+    ['rm', 'Buscar RM', 'Fuerza', 'Ir subiendo de peso hasta el máximo que puedas mover en las repeticiones marcadas.', 'RM'],
+    ['emomf', 'EMOM de fuerza', 'Fuerza', 'Al empezar cada minuto haces las repeticiones marcadas, con el mismo peso o subiendo.', 'EMOM'],
+    ['amrap', 'AMRAP', 'WOD', 'Tantas rondas y repeticiones como puedas en el tiempo marcado.', 'AMRAP'],
+    ['emom', 'EMOM', 'WOD', 'Al empezar cada minuto haces lo que toca y descansas lo que te sobre.', 'EMOM'],
+    ['fortime', 'For Time', 'WOD', 'Terminar todo lo más rápido posible, con un tiempo límite.', 'For Time'],
+    ['rft', 'Rondas por tiempo (RFT)', 'WOD', 'Repetir la ronda las veces marcadas lo más rápido posible.', 'RFT'],
+    ['tabata', 'Tabata', 'WOD', 'Trabajo y descanso cortos (20 s / 10 s) durante 8 rondas por ejercicio.', 'Tabata'],
+    ['chipper', 'Chipper', 'WOD', 'Una lista larga de ejercicios que se hace de principio a fin una sola vez.', 'Chipper'],
+    ['escalera', 'Escalera', 'WOD', 'Las repeticiones cambian en cada ronda: 21-15-9, 1-2-3-4…', 'Escalera'],
+    ['deathby', 'Death By', 'WOD', 'El minuto 1 haces 1 repetición, el 2 haces 2… hasta que no llegues dentro del minuto.', 'Death By'],
+    ['intervalos', 'Intervalos', 'WOD', 'Tiempo de trabajo y de descanso que se repite varias series.', 'Intervalos']
+  ];
+  // p: datos del bloque [clave, etiqueta, ejemplo]; ex: datos de cada ejercicio; res: resultado; min: de dónde salen los minutos
+  var TCFG = {
+    '': { ex: ['tiempo', 'series', 'reps', 'peso', 'descanso'] },
+    series: { ex: ['series', 'reps', 'peso', 'descanso'], res: ['Resultado', 'Peso usado, sensaciones…'] },
+    rm: { p: [['rmReps', 'Máximo de', '1 rep'], ['dur', 'Tiempo (min)', '15']], ex: ['peso'], lab: { peso: 'Mejor peso' }, res: ['Mejor marca', '100 kg'], min: 'dur' },
+    emomf: { p: [['dur', 'Minutos', '10'], ['cada', 'Cada (min)', '1']], ex: ['minuto', 'reps', 'peso'], res: ['Resultado', 'Peso final, sensaciones…'], min: 'dur' },
+    amrap: { p: [['dur', 'Minutos', '12']], ex: ['reps', 'peso'], res: ['Rondas + reps', '5 + 12'], min: 'dur' },
+    emom: { p: [['dur', 'Minutos', '12'], ['cada', 'Cada (min)', '1']], ex: ['minuto', 'reps', 'peso'], res: ['Resultado', 'Todo completado'], min: 'dur' },
+    fortime: { p: [['cap', 'Tiempo límite (min)', '15']], ex: ['reps', 'peso'], res: ['Tiempo final', '12:34'], min: 'cap' },
+    rft: { p: [['rondas', 'Rondas', '5'], ['cap', 'Tiempo límite (min)', '20']], ex: ['reps', 'peso'], res: ['Tiempo final', '14:05'], min: 'cap' },
+    tabata: { p: [['trab', 'Trabajo (s)', '20'], ['desc', 'Descanso (s)', '10'], ['rondas', 'Rondas', '8']], ex: ['peso'], res: ['Reps (la peor ronda)', '12'], min: 'tabata' },
+    chipper: { p: [['cap', 'Tiempo límite (min)', '25']], ex: ['reps', 'peso'], res: ['Tiempo final', '18:40'], min: 'cap' },
+    escalera: { p: [['esquema', 'Repeticiones', '21-15-9'], ['cap', 'Tiempo límite (min)', '12']], ex: ['peso'], res: ['Tiempo final', '8:15'], min: 'cap' },
+    deathby: { p: [['inc', 'Suma cada minuto', '1 rep']], ex: ['peso'], res: ['Último minuto completo', '11'] },
+    intervalos: { p: [['trab', 'Trabajo (min)', '3'], ['desc', 'Descanso (min)', '1'], ['rondas', 'Series', '5']], ex: ['reps', 'peso'], res: ['Resultado', 'Rondas, metros…'], min: 'int' }
+  };
+  var WKEYS = ['dur', 'cada', 'cap', 'rondas', 'trab', 'desc', 'esquema', 'rmReps', 'inc'];
+  var EXF = { tiempo: ['Tiempo', '40 s'], series: ['Series', '4'], reps: ['Reps', '10'], peso: ['Peso', '40 kg'], descanso: ['Descanso', '1 min'], minuto: ['Minuto', '1'] };
+  function cleanWod(w) {
+    var o = {};
+    if (w && typeof w === 'object') WKEYS.forEach(function (k) { if (w[k] != null && w[k] !== '') o[k] = str(w[k], 30); });
+    return o;
+  }
+  function newBlock(n) { return { nombre: n, min: '', tipo: n === 'Fuerza' ? 'series' : '', wod: {}, res: '', ejercicios: [] }; }
+  function tipoInfo(t) { for (var i = 0; i < TIPOS.length; i++) if (TIPOS[i][0] === (t || '')) return TIPOS[i]; return TIPOS[0]; }
+  function pnum(v) { var m = /(\d+(?:[.,]\d+)?)/.exec(String(v == null ? '' : v)); return m ? parseFloat(m[1].replace(',', '.')) : NaN; }
+  function autoMin(b) {
+    var c = TCFG[b.tipo || ''], w = b.wod || {}, v;
+    if (!c || !c.min) return null;
+    if (c.min === 'tabata') v = Math.max(1, b.ejercicios.length) * (pnum(w.rondas) || 8) * ((pnum(w.trab) || 20) + (pnum(w.desc) || 10)) / 60;
+    else if (c.min === 'int') { var r = pnum(w.rondas), t = pnum(w.trab), d = pnum(w.desc) || 0; if (!(r > 0 && t > 0)) return null; v = r * (t + d) - d; }
+    else v = pnum(w[c.min]);
+    return isFinite(v) && v > 0 ? Math.round(v * 2) / 2 : null;
+  }
+  function recalc(b) { var m = autoMin(b); if (m != null) b.min = m; }
+  function mins(v) { v = String(v).trim(); return /[a-z']/i.test(v) ? v : v + ' min'; }
+  function reps(v) { v = String(v).trim(); return /^\d+$/.test(v) ? v + (v === '1' ? ' rep' : ' reps') : v; }
+  function tipoLine(b) {
+    var w = b.wod || {}, t = b.tipo, p = [];
+    function has(k) { return w[k] != null && String(w[k]).trim() !== ''; }
+    if (t === 'amrap' && has('dur')) p.push(mins(w.dur));
+    if ((t === 'emom' || t === 'emomf') && has('dur')) p.push(mins(w.dur) + (has('cada') && pnum(w.cada) !== 1 ? ', cada ' + mins(w.cada) : ''));
+    if (t === 'rm' && has('rmReps')) p.push('máximo de ' + reps(w.rmReps));
+    if (t === 'rft' && has('rondas')) p.push(w.rondas + ' rondas');
+    if (t === 'escalera' && has('esquema')) p.push(w.esquema);
+    if (t === 'tabata') p.push((w.trab || '20') + ' s / ' + (w.desc || '10') + ' s × ' + (w.rondas || '8'));
+    if (t === 'intervalos' && has('rondas') && has('trab')) p.push(w.rondas + ' × ' + mins(w.trab) + ' de trabajo' + (has('desc') ? ' / ' + mins(w.desc) + ' de descanso' : ''));
+    if (t === 'deathby' && has('inc')) p.push('+' + reps(w.inc) + ' cada minuto');
+    if (/^(fortime|rft|chipper|escalera)$/.test(t) && has('cap')) p.push('límite ' + mins(w.cap));
+    return p.join(' · ');
+  }
+  function tagOf(s) {
+    var best = null;
+    s.bloques.forEach(function (b) { var t = tipoInfo(b.tipo); if (t[4] && (!best || (t[2] === 'WOD' && best[0][2] !== 'WOD'))) best = [t, b]; });
+    return best ? best[0][4] + (best[1].min ? ' ' + best[1].min + '′' : '') : '';
+  }
+  function exGrid(b, e, mini) {
+    var c = TCFG[b.tipo || ''] || TCFG[''], lab = c.lab || {};
+    return h('div', { class: 'grid5', style: '--n:' + Math.max(2, c.ex.length) }, c.ex.map(function (k) { return mini(lab[k] || EXF[k][0], k, e, EXF[k][1]); }));
+  }
+  function typeRow(b, minInput) {
+    var c = TCFG[b.tipo || ''] || TCFG[''], sel = h('select', { class: 'i tsel', 'aria-label': 'Tipo de bloque' }), grp = {};
+    TIPOS.forEach(function (t) {
+      var opt = h('option', { value: t[0], text: t[1] });
+      if ((b.tipo || '') === t[0]) opt.selected = true;
+      if (!t[2]) sel.appendChild(opt);
+      else { if (!grp[t[2]]) { grp[t[2]] = h('optgroup', { label: t[2] }); sel.appendChild(grp[t[2]]); } grp[t[2]].appendChild(opt); }
+    });
+    sel.addEventListener('change', function () { b.tipo = sel.value; recalc(b); touch(); drawEditor(); });
+    var params = (c.p || []).map(function (p) {
+      var inp = h('input', { class: 'i', value: b.wod[p[0]] || '', placeholder: p[2], maxlength: '30', autocomplete: 'off', inputmode: /esquema|rmReps|inc/.test(p[0]) ? 'text' : 'decimal', 'aria-label': p[1] });
+      inp.addEventListener('input', function () {
+        b.wod[p[0]] = inp.value;
+        var m = autoMin(b);
+        if (m != null) { b.min = m; minInput.value = String(m); refreshTotal(); }
+        touch();
+      });
+      return h('label', { class: 'f' }, [p[1], inp]);
+    });
+    return h('div', { class: 'bt' }, [
+      h('label', { class: 'f' }, ['Tipo', sel]),
+      h('p', { class: 'tdesc', text: tipoInfo(b.tipo)[3] }),
+      params.length ? h('div', { class: 'bp', style: '--n:' + params.length }, params) : null
+    ]);
+  }
+  function resRow(b) {
+    var c = TCFG[b.tipo || ''] || TCFG[''];
+    if (!c.res) return null;
+    var inp = h('input', { class: 'i', value: b.res || '', placeholder: c.res[1], maxlength: '80', autocomplete: 'off', 'aria-label': c.res[0] });
+    inp.addEventListener('input', function () { b.res = inp.value; touch(); });
+    return h('div', { class: 'bres' }, h('label', { class: 'f' }, [c.res[0], inp]));
+  }
+  /* ---------- Tipo de entreno (disciplina) y su color ---------- */
+  var DISC = [['crossfit', 'CrossFit'], ['hyrox', 'Hyrox'], ['funcional', 'Funcional'], ['pump', 'Pump'], ['calistenia', 'Calistenia'], ['weightlifting', 'Weightlifting'], ['gymnastics', 'Gymnastics']];
+  function discOk(d) { for (var i = 0; i < DISC.length; i++) if (DISC[i][0] === d) return d; return 'crossfit'; }
+  function discName(d) { d = discOk(d); for (var i = 0; i < DISC.length; i++) if (DISC[i][0] === d) return DISC[i][1]; return ''; }
+  function dvar(d) { return '--dc:var(--d-' + discOk(d) + ')'; }
+  function discChip(d) { return h('span', { class: 'dchip', style: dvar(d) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), discName(d)]); }
+  var toastT = 0;
+  function toast(msg) {
+    var old = $('.toast'); if (old) old.remove();
+    var t = h('div', { class: 'toast', role: 'status', text: msg });
+    document.body.appendChild(t);
+    clearTimeout(toastT); toastT = setTimeout(function () { t.remove(); }, 3200);
+  }
+
+  /* ---------- guardado: base de datos de la página, o este navegador si no está disponible ---------- */
+  var Store = { mode: 'local', db: null, dl: null, subs: {} };
+  function localRead(col) { try { return JSON.parse(localStorage.getItem('cf_' + col) || '{}') || {}; } catch (e) { return {}; } }
+  function localWrite(col, o) { try { localStorage.setItem('cf_' + col, JSON.stringify(o)); } catch (e) {} }
+  function localNotify(col) {
+    var o = localRead(col), docs = Object.keys(o).map(function (id) { var d = o[id]; d = d && typeof d === 'object' ? d : {}; return Object.assign({}, d, { id: id }); });
+    (Store.subs[col] || []).forEach(function (cb) { cb(docs, { fromCache: false }); });
+  }
+  Store.init = function () {
+    var cl = window.claude;
+    function useCap(name) {
+      if (!cl || typeof cl.use !== 'function') return Promise.resolve(null);
+      return Promise.race([Promise.resolve(cl.use(name)).catch(function () { return null; }), new Promise(function (r) { setTimeout(function () { r(null); }, 10000); })]);
+    }
+    return Promise.all([useCap('db'), useCap('downloads')]).then(function (r) {
+      Store.db = r[0] || null; Store.dl = r[1] || null; Store.mode = Store.db ? 'db' : 'local';
+      // en la app instalada, pedir al sistema que no borre los datos guardados
+      if (window.CF_APP && !Store.db) { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} }
+    });
+  };
+  Store.sub = function (col, cb) {
+    if (Store.db) {
+      return Store.db.collection(col).onSnapshot(function (snap) {
+        cb(snap.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); }), snap.metadata || {});
+      }, function () { cb(null, { error: true }); });
+    }
+    (Store.subs[col] = Store.subs[col] || []).push(cb);
+    localNotify(col);
+    return function () {};
+  };
+  Store.set = function (col, id, data) {
+    if (Store.db) return Store.db.doc(col + '/' + id).set(data);
+    var o = localRead(col); o[id] = data; localWrite(col, o); localNotify(col); return Promise.resolve();
+  };
+  Store.del = function (col, id) {
+    if (Store.db) return Store.db.doc(col + '/' + id).delete();
+    var o = localRead(col); delete o[id]; localWrite(col, o); localNotify(col); return Promise.resolve();
+  };
+
+  /* ---------- datos ---------- */
+  var QUICK = ['Calentamiento', 'Fuerza', 'Técnica', 'WOD', 'Accesorios', 'Vuelta a la calma', 'Otro'];
+  var S = { view: 'ses', sessions: [], custom: [], loaded: false, fresh: false, slow: false, lib: null, cat: 'all', q: '', editing: null, touched: false, timer: 0, idx: null, day: null, dayRet: 'ses', editRet: 'ses', wkN: 6, moN: 4, us: {}, pos: {} };
+
+  function normSes(id, d) {
+    d = d && typeof d === 'object' ? d : {};
+    var bl = Array.isArray(d.bloques) ? d.bloques.slice(0, 20) : [];
+    return {
+      id: id, fecha: /^\d{4}-\d{2}-\d{2}$/.test(d.fecha || '') ? d.fecha : todayStr(), titulo: str(d.titulo, 80), disc: discOk(d.disc), notas: str(d.notas, 2000), horas: cleanHoras(d.horas != null ? d.horas : d.hora),
+      creado: toNum(d.creado, 0), mod: toNum(d.mod, 0),
+      bloques: bl.map(function (b) {
+        b = b && typeof b === 'object' ? b : {};
+        var ex = Array.isArray(b.ejercicios) ? b.ejercicios.slice(0, 60) : [];
+        return {
+          nombre: str(b.nombre, 60), min: (b.min === '' || b.min == null) ? '' : toNum(b.min, 0),
+          tipo: Object.prototype.hasOwnProperty.call(TCFG, b.tipo) ? b.tipo : '', wod: cleanWod(b.wod), res: str(b.res, 80),
+          ejercicios: ex.map(function (e) {
+            e = e && typeof e === 'object' ? e : {};
+            return { nombre: str(e.nombre, 80), tiempo: str(e.tiempo, 30), series: str(e.series, 20), reps: str(e.reps, 30), peso: str(e.peso, 30), descanso: str(e.descanso, 30), minuto: str(e.minuto, 20), notas: str(e.notas, 300) };
+          })
+        };
+      })
+    };
+  }
+  function normCustom(id, d) {
+    d = d && typeof d === 'object' ? d : {};
+    return {
+      id: id, nombre: str(d.nombre, 80), cat: str(d.cat, 10), tip: str(d.tip, 600), loop: !!d.loop,
+      alias: (Array.isArray(d.alias) ? d.alias : []).slice(0, 12).map(function (a) { return str(a, 60); }),
+      lab: (Array.isArray(d.lab) ? d.lab : []).slice(0, 6).map(function (a) { return str(a, 40); }),
+      f: (Array.isArray(d.f) ? d.f : []).slice(0, 6).filter(function (x) { return x && typeof x === 'object'; }),
+      m: (Array.isArray(d.m) ? d.m : []).slice(0, 32).filter(function (x) { return typeof x === 'number' || (x && typeof x === 'object' && !Array.isArray(x)); }),
+      md: toNum(d.md, 0) || null, ti: d.ti == null ? null : toNum(d.ti, 0),
+      ik: (Array.isArray(d.ik) ? d.ik : []).filter(function (x) { return x === 'A' || x === 'A2' || x === 'L' || x === 'L2'; })
+    };
+  }
+  function serialize(s) {
+    return { fecha: s.fecha, disc: discOk(s.disc), horas: cleanHoras(s.horas), titulo: s.titulo, notas: s.notas, creado: s.creado, mod: s.mod, bloques: s.bloques };
+  }
+  function totalMin(s) { return s.bloques.reduce(function (a, b) { return a + (toNum(b.min, 0) || 0); }, 0); }
+  function nEx(s) { return s.bloques.reduce(function (a, b) { return a + b.ejercicios.length; }, 0); }
+
+  /* ---------- biblioteca ---------- */
+  function buildLib() {
+    var map = {}, order = [];
+    Fig.LIB.forEach(function (e) { map[e.id] = e; order.push(e.id); });
+    S.custom.forEach(function (c) {
+      var base = map[c.id], hasF = c.f.length > 0;
+      var o = {
+        id: c.id, n: c.nombre || (base && base.n) || c.id, cat: c.cat || (base && base.cat) || 'otr',
+        alias: c.alias.length ? c.alias : (base ? base.alias : []), tip: c.tip || (base && base.tip) || '',
+        lab: c.lab.length ? c.lab : (base ? base.lab : []), f: hasF ? c.f : (base ? base.f : []),
+        loop: hasF ? c.loop : !!(base && base.loop), custom: true, also: base ? base.also : undefined,
+        m: hasF ? (c.m.length ? c.m : undefined) : (base ? base.m : undefined), md: hasF ? (c.md || undefined) : (base ? base.md : undefined),
+        ti: hasF ? (c.ti == null ? undefined : c.ti) : (base ? base.ti : undefined), ik: hasF ? (c.ik.length ? c.ik : undefined) : (base ? base.ik : undefined)
+      };
+      if (!base) order.push(c.id);
+      map[c.id] = o;
+    });
+    var list = order.map(function (id) { return map[id]; }), idx = {};
+    list.forEach(function (e) {
+      [e.n].concat(e.alias || []).forEach(function (nm) {
+        [nm, String(nm).replace(/\s*\([^)]*\)\s*/g, ' '), (String(nm).match(/\(([^)]*)\)/) || [])[1]].forEach(function (x) { var k = norm(x); if (k && !idx[k]) idx[k] = e; });
+      });
+    });
+    S.lib = { list: list, idx: idx };
+  }
+  function lib() { if (!S.lib) buildLib(); return S.lib; }
+  function findEx(name) {
+    var k = norm(name); if (!k) return null;
+    var L = lib(); return L.idx[k] || L.idx[k.replace(/s$/, '')] || null;
+  }
+  function suggest(q) {
+    var n = norm(q); if (!n) return [];
+    var res = [];
+    lib().list.forEach(function (e) {
+      var names = [e.n].concat(e.alias || []).map(norm), best = 9;
+      names.forEach(function (nm) { var p = nm.indexOf(n); if (p === 0) best = Math.min(best, 0); else if (p > 0) best = Math.min(best, 1); });
+      if (best < 9) res.push([best, e]);
+    });
+    res.sort(function (a, b) { return a[0] - b[0]; });
+    return res.slice(0, 6).map(function (r) { return r[1]; });
+  }
+  function catName(id) { var c = Fig.CATS.filter(function (x) { return x[0] === id; })[0]; return c ? c[1] : 'Mis ejercicios'; }
+  function tIdx(ex) { var n = ex.f ? ex.f.length : 0, i = ex.ti != null ? ex.ti : (n > 1 ? 1 : 0); return Math.max(0, Math.min(n - 1, i | 0)); }
+  function thumbHTML(ex) { return figHTML(ex, tIdx(ex)); }
+  function figHTML(ex, i) { try { return Fig.svgKey(ex, i, { cls: 'fig', label: ex.n }); } catch (e) { return ''; } }
+  function hasPic(ex) { return !!(ex && ex.f && ex.f.length); }
+
+  /* ---------- animación del detalle ---------- */
+  var anim = { raf: 0, ex: null, host: null, t: 0, prev: 0, playing: false, speed: 1 };
+  function stopAnim() { anim.playing = false; if (anim.raf) cancelAnimationFrame(anim.raf); anim.raf = 0; }
+  function drawAnim() { try { anim.host.innerHTML = Fig.svgFrame(anim.ex, Fig.pose(anim.ex, anim.t), { cls: 'fig', label: anim.ex.n }); } catch (e) {} }
+  function startAnim() {
+    if (!anim.ex || !anim.host) return;
+    stopAnim(); anim.playing = true; anim.prev = performance.now();
+    (function tick(now) {
+      if (!anim.playing) return;
+      anim.t += Math.min(0.1, Math.max(0, (now - anim.prev) / 1000)) * anim.speed; anim.prev = now;
+      drawAnim();
+      anim.raf = requestAnimationFrame(tick);
+    })(anim.prev);
+  }
+
+  /* Dibujos que repiten el ejercicio sin parar (solo los que están a la vista) */
+  var Live = { list: [], raf: 0, io: null, t0: 0, last: 0 };
+  function liveTick(now) {
+    Live.raf = 0;
+    if (document.hidden) return;
+    if (now - Live.last >= 33) {
+      Live.last = now;
+      var t = (now - Live.t0) / 1000, keep = [];
+      Live.list.forEach(function (it) {
+        if (!it.el.isConnected) { if (Live.io) Live.io.unobserve(it.el); return; }
+        keep.push(it);
+        if (it.vis) { try { it.el.innerHTML = Fig.svgFrame(it.ex, Fig.pose(it.ex, t), { cls: 'fig', label: it.ex.n }); } catch (e) {} }
+      });
+      Live.list = keep;
+    }
+    if (Live.list.length) Live.raf = requestAnimationFrame(liveTick);
+  }
+  function liveAdd(el, ex) {
+    if (reduce || !ex || !(Fig.period(ex) > 0)) return;
+    var it = { el: el, ex: ex, vis: true };
+    if (typeof IntersectionObserver !== 'undefined') {
+      if (!Live.io) Live.io = new IntersectionObserver(function (ents) {
+        ents.forEach(function (en) { var x = en.target._live; if (x) x.vis = en.isIntersecting; });
+      }, { rootMargin: '80px' });
+      it.vis = false; el._live = it; Live.io.observe(el);
+    }
+    Live.list.push(it);
+    if (!Live.t0) Live.t0 = performance.now();
+    if (!Live.raf) Live.raf = requestAnimationFrame(liveTick);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && Live.list.length && !Live.raf) Live.raf = requestAnimationFrame(liveTick);
+  });
+
+  /* ---------- ventanas ---------- */
+  var modalEl = null, lastFocus = null;
+  function closeModal() {
+    stopAnim(); anim.ex = null; anim.host = null;
+    if (modalEl) { modalEl.remove(); modalEl = null; }
+    if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
+  }
+  function openModal(sheet) {
+    closeModal(); lastFocus = document.activeElement;
+    modalEl = h('div', { class: 'modal', onclick: function (ev) { if (ev.target === modalEl) closeModal(); } }, sheet);
+    sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
+    document.body.appendChild(modalEl);
+    var f = $('button,input,select,textarea', sheet); if (f) f.focus();
+  }
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && modalEl) closeModal(); });
+  function ask(o) {
+    return new Promise(function (res) {
+      function end(v) { closeModal(); res(v); }
+      openModal(h('div', { class: 'sheet' }, [
+        h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { end(false); } }),
+        h('h3', { text: o.title }), h('p', { class: 'muted', text: o.text || '' }),
+        h('div', { class: 'bar', style: 'margin-top:14px' }, [
+          h('button', { class: 'btn ' + (o.danger ? 'danger' : 'pri') + ' grow', type: 'button', text: o.ok || 'Aceptar', onclick: function () { end(true); } }),
+          h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { end(false); } })
+        ])
+      ]));
+    });
+  }
+
+  function openDetail(ex) {
+    var stage = h('div', { class: 'stage' });
+    var kids = [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
+      h('h3', { text: ex.n }), h('div', { class: 'muted small', text: catName(ex.cat) })
+    ];
+    if (hasPic(ex)) {
+      kids.push(stage);
+      if (Fig.period(ex) > 0) {
+        stage.innerHTML = Fig.svgFrame(ex, Fig.pose(ex, 0), { cls: 'fig', label: ex.n });
+        var willAnim = true;
+        var pb = h('button', { class: 'btn sm', type: 'button', text: reduce ? 'Reproducir' : 'Pausar' });
+        pb.addEventListener('click', function () {
+          if (anim.playing) { stopAnim(); pb.textContent = 'Reproducir'; } else { startAnim(); pb.textContent = 'Pausar'; }
+        });
+        var sb = h('button', { class: 'btn sm', type: 'button', 'aria-pressed': 'false', text: 'Lento' });
+        sb.addEventListener('click', function () {
+          anim.speed = anim.speed === 1 ? 0.4 : 1;
+          sb.setAttribute('aria-pressed', anim.speed === 1 ? 'false' : 'true');
+          sb.textContent = anim.speed === 1 ? 'Lento' : 'Velocidad normal';
+          if (!anim.playing) { startAnim(); pb.textContent = 'Pausar'; }
+        });
+        kids.push(h('div', { class: 'bar' }, [pb, sb]));
+      } else stage.innerHTML = figHTML(ex, 0);
+      var fr = h('div', { class: 'frames' });
+      ex.f.forEach(function (_, i) {
+        fr.appendChild(h('figure', null, [h('div', { html: figHTML(ex, i) }), h('figcaption', { text: (i + 1) + (ex.lab && ex.lab[i] ? ' · ' + ex.lab[i] : '') })]));
+      });
+      kids.push(fr);
+    } else {
+      kids.push(h('div', { class: 'nodraw' }, 'Todavía no tiene dibujo. Pídele a Claude que dibuje «' + ex.n + '» y aparecerá aquí.'));
+    }
+    if (ex.tip) kids.push(h('p', { class: 'tip', text: ex.tip }));
+    if (ex.alias && ex.alias.length) kids.push(h('p', { class: 'muted small', text: 'También: ' + ex.alias.join(', ') }));
+    if (ex.custom) {
+      kids.push(h('div', { class: 'bar', style: 'margin-top:12px' }, h('button', {
+        class: 'btn danger sm', type: 'button', text: 'Quitar de mi lista',
+        onclick: function () {
+          ask({ title: 'Quitar ejercicio', text: '«' + ex.n + '» se quitará de tu lista de ejercicios. Los entrenos ya guardados no cambian.', ok: 'Quitar', danger: true }).then(function (ok) {
+            if (!ok) return;
+            Store.del('ejercicios', ex.id).then(function () { toast('Ejercicio quitado'); }, function () { toast('No se pudo quitar'); });
+          });
+        }
+      })));
+    }
+    var sheet = h('div', { class: 'sheet' }, kids);
+    openModal(sheet);
+    if (typeof willAnim !== 'undefined' && willAnim) {
+      anim.ex = ex; anim.host = stage; anim.t = 0; anim.speed = 1;
+      if (!reduce) startAnim();
+    }
+  }
+
+  function openAddEx(prefill) {
+    var name = h('input', { class: 'i', value: prefill || '', placeholder: 'Nombre del ejercicio', maxlength: '80', 'aria-label': 'Nombre del ejercicio' });
+    var cat = h('select', { class: 'i', 'aria-label': 'Categoría' }, Fig.CATS.map(function (c) { return h('option', { value: c[0], text: c[1] }); }).concat([h('option', { value: 'otr', text: 'Otros', selected: true })]));
+    var tip = h('textarea', { class: 'i', placeholder: 'Cómo se hace (opcional)', maxlength: '600', 'aria-label': 'Cómo se hace' });
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
+      h('h3', { text: 'Nuevo ejercicio' }),
+      h('p', { class: 'muted small', text: 'Se añade a tu lista sin dibujo. Si quieres que tenga uno, pídeselo a Claude.' }),
+      h('div', { style: 'display:grid;gap:10px;margin-top:10px' }, [
+        h('label', { class: 'f' }, ['Nombre', name]), h('label', { class: 'f' }, ['Categoría', cat]), h('label', { class: 'f' }, ['Cómo se hace', tip])
+      ]),
+      h('div', { class: 'bar', style: 'margin-top:14px' }, [
+        h('button', {
+          class: 'btn pri grow', type: 'button', text: 'Guardar ejercicio',
+          onclick: function () {
+            var nm = name.value.trim();
+            if (!nm) { name.focus(); return; }
+            var ex = findEx(nm);
+            if (ex) { closeModal(); toast('Ese ejercicio ya está en la lista'); openDetail(ex); return; }
+            var id = slug(nm);
+            Store.set('ejercicios', id, { nombre: nm, cat: cat.value, tip: tip.value.trim(), alias: [], creado: Date.now() }).then(function () {
+              closeModal(); toast('Ejercicio guardado');
+            }, function () { toast('No se pudo guardar'); });
+          }
+        }),
+        h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: closeModal })
+      ])
+    ]));
+  }
+
+  /* ---------- guardado de la sesión que se edita ---------- */
+  var Q = {}, qBusy = false, waiters = [];
+  function settle(ok) { var w = waiters; waiters = []; w.forEach(function (x) { (ok ? x[0] : x[1])(); }); }
+  function setStatus(t) { var el = $('#st'); if (el) el.textContent = t; }
+  function drain() {
+    if (qBusy) return; qBusy = true;
+    (function next() {
+      var ids = Object.keys(Q);
+      if (!ids.length) { qBusy = false; settle(true); return; }
+      var id = ids[0], data = Q[id]; delete Q[id];
+      Store.set('sesiones', id, data).then(function () { setStatus('Guardado'); next(); }, function () {
+        if (!Q[id]) Q[id] = data;
+        qBusy = false; setStatus('No se pudo guardar');
+        if (waiters.length) settle(false); else toast('No se pudo guardar. Se reintentará con el próximo cambio.');
+      });
+    })();
+  }
+  function queueSave(ses) { Q[ses.id] = serialize(ses); drain(); }
+  function flushSave(ses) { return new Promise(function (res, rej) { waiters.push([res, rej]); queueSave(ses); }); }
+  /* Botón «Guardar sesión»: guarda al momento, avisa y vuelve (el guardado automático sigue funcionando) */
+  function saveSession() {
+    var s = S.editing; if (!s) return;
+    if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
+    S.touched = true; s.mod = Date.now(); setStatus('Guardando…');
+    var btn = $('#savebtn'); if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
+    flushSave(s).then(function () { toast('Sesión guardada ✓'); backFromEditor(); }, function () {
+      if (btn) { btn.disabled = false; btn.textContent = 'Guardar sesión'; }
+      toast('No se pudo guardar. Revisa la conexión y vuelve a pulsar «Guardar sesión».');
+    });
+  }
+  function touch() {
+    if (!S.editing) return;
+    S.touched = true; S.editing.mod = Date.now(); setStatus('Guardando…');
+    var ses = S.editing; clearTimeout(S.timer);
+    S.timer = setTimeout(function () { S.timer = 0; queueSave(ses); }, 700);
+  }
+
+  /* ---------- pantallas ---------- */
+  var ICON = {
+    ses: '<svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="2"/><path d="M8.8 7v10M15.2 7v10"/></svg>',
+    mes: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h0M12 14h0M16 14h0M8 17.5h0M12 17.5h0"/></svg>',
+    ex: '<svg viewBox="0 0 24 24"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg>',
+    cp: '<svg viewBox="0 0 24 24"><path d="M12 4v11M8 11.5l4 4 4-4M5 20h14"/></svg>',
+    tv: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+    cast: '<svg viewBox="0 0 24 24"><path d="M3 8V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M3 12a8 8 0 0 1 8 8M3 16a4 4 0 0 1 4 4M3 20h.01"/></svg>'
+  };
+  function chip() {
+    if (Store.mode === 'local') return window.CF_APP ? null : h('span', { class: 'chip warn', text: 'Solo en este dispositivo' });
+    if (!S.loaded) return h('span', { class: 'chip', text: 'Cargando…' });
+    if (S.slow && !S.fresh) return h('span', { class: 'chip warn', text: 'Sin conexión' });
+    return null;
+  }
+  function topbar() {
+    return h('header', { class: 'top' }, [h('div', { class: 'brand', html: 'Cross<i>Fit</i> · Entrenos' }), chip()]);
+  }
+  function tabs() {
+    var cur = S.view === 'day' ? S.dayRet : S.view;
+    function tb(id, label) {
+      return h('button', { type: 'button', 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id) { S.view = id; render(); window.scrollTo(0, 0); } }, html: ICON[id] + '<span>' + label + '</span>' });
+    }
+    return h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, h('div', { class: 'in' }, [tb('ses', 'Semanas'), tb('mes', 'Meses'), tb('ex', 'Ejercicios'), tb('cp', 'Copia')]));
+  }
+  function newSession(fecha) {
+    return { id: uid(), fecha: fecha || todayStr(), disc: S.lastDisc || 'crossfit', horas: [], titulo: '', notas: '', creado: Date.now(), mod: Date.now(), bloques: ['Calentamiento', 'Fuerza', 'WOD'].map(function (n) { return newBlock(n); }) };
+  }
+
+  /* ---------- índice por días ---------- */
+  function sesCmp(a, b) { var x = a.horas[0] || '99:99', y = b.horas[0] || '99:99'; return x < y ? -1 : x > y ? 1 : (a.creado - b.creado); }
+  function byDay() {
+    if (S.idx) return S.idx;
+    var m = {};
+    S.sessions.forEach(function (s) { (m[s.fecha] = m[s.fecha] || []).push(s); });
+    Object.keys(m).forEach(function (k) { m[k].sort(sesCmp); });
+    S.idx = m; return m;
+  }
+  function exLabel(name) { var ex = findEx(name); return ex ? ex.n : String(name || '').trim(); }
+  function exNames(s) {
+    var o = [], seen = {};
+    s.bloques.forEach(function (b) { b.ejercicios.forEach(function (e) { var n = exLabel(e.nombre), k = norm(n); if (n && !seen[k]) { seen[k] = 1; o.push(n); } }); });
+    return o;
+  }
+  function nClases(s) { return Math.max(1, s.horas.length); }
+  function countClases(list) { return list.reduce(function (a, s) { return a + nClases(s); }, 0); }
+  function groups(list) {
+    var g = [], by = {};
+    list.forEach(function (s) {
+      var names = exNames(s), sig = s.disc + '#' + (names.length ? names.map(norm).join('|') : 'id:' + s.id);
+      if (by[sig]) by[sig].horas = by[sig].horas.concat(s.horas);
+      else { by[sig] = { horas: s.horas.slice(), ex: names, titulo: s.titulo, tag: tagOf(s), disc: s.disc }; g.push(by[sig]); }
+    });
+    g.forEach(function (x) { x.horas = cleanHoras(x.horas); });
+    return g;
+  }
+  function picOf(name) { var ex = findEx(name); return hasPic(ex) ? thumbHTML(ex) : ''; }
+  function mainPic(list) {
+    var skip = /^(calent|vuelta|movil|estir)/, pass, i, j, k;
+    for (pass = 0; pass < 2; pass++) {
+      for (i = 0; i < list.length; i++) {
+        for (j = 0; j < list[i].bloques.length; j++) {
+          var b = list[i].bloques[j];
+          if (!pass && skip.test(norm(b.nombre))) continue;
+          for (k = 0; k < b.ejercicios.length; k++) { var p = picOf(b.ejercicios[k].nombre); if (p) return p; }
+        }
+      }
+    }
+    return '';
+  }
+  function plural(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
+
+  /* ---------- semanas ---------- */
+  function dayTile(date, today) {
+    var list = byDay()[date] || [], rest = !list.length;
+    var cls = 'dt' + (rest ? ' rest' : '') + (date === today ? ' today' : '');
+    var kids = [h('span', { class: 'dn' }, [h('span', { text: date === today ? 'HOY' : DN[wd(date)] }), h('b', { text: String(dayNum(date)) })])];
+    if (rest) kids.push(h('span', { class: 'rs', 'aria-hidden': 'true', text: '·' }));
+    else {
+      var lines = 0, MAX = 5, gs = groups(list), seenD = {}, stripe = [];
+      gs.forEach(function (g) { if (!seenD[g.disc]) { seenD[g.disc] = 1; stripe.push(h('i', { style: 'background:var(--d-' + discOk(g.disc) + ')' })); } });
+      kids.unshift(h('span', { class: 'dstripe', 'aria-hidden': 'true' }, stripe));
+      gs.slice(0, 3).forEach(function (g) {
+        var hrs = g.horas.length > 3 ? g.horas.slice(0, 2).concat(['+' + (g.horas.length - 2)]) : g.horas;
+        var gk = [discChip(g.disc)];
+        if (hrs.length) gk.push(h('span', { class: 'hrs' }, hrs.map(function (x) { return h('span', { text: x.slice(0, 5) }); })));
+        if (g.tag) gk.push(h('span', { class: 'wtag', text: g.tag }));
+        if (!g.ex.length) gk.push(h('span', { class: 'nx', text: g.titulo || 'Sin ejercicios' }));
+        var shown = g.ex.slice(0, Math.max(0, MAX - lines));
+        lines += shown.length;
+        shown.forEach(function (n) { gk.push(h('span', { class: 'xl' }, [h('span', { class: 'mf tiny', html: picOf(n) }), h('span', { class: 'xn', text: n })])); });
+        if (g.ex.length > shown.length) gk.push(h('span', { class: 'more', text: '+' + (g.ex.length - shown.length) + ' más' }));
+        kids.push(h('span', { class: 'grp', style: dvar(g.disc) }, gk));
+      });
+      if (gs.length > 3) kids.push(h('span', { class: 'more', text: '+' + (gs.length - 3) + ' entrenos' }));
+    }
+    var lab = longD(date) + (rest ? ', sin entreno' : ', ' + plural(countClases(list), 'clase', 'clases'));
+    return h('button', { class: cls, type: 'button', 'data-d': date, title: lab, onclick: function () { openDay(date); } }, kids);
+  }
+  function weekTitle(mon, today) {
+    var sun = addDays(mon, 6), a = monIdx(mon) !== monIdx(sun) ? shortD(mon) : String(dayNum(mon));
+    var t = a + ' – ' + shortD(sun);
+    if (sun.slice(0, 4) !== today.slice(0, 4)) t += ' ' + sun.slice(0, 4);
+    return t;
+  }
+  function weekCard(mon, today) {
+    var m = byDay(), days = [], dd = 0, cl = 0, i;
+    for (i = 0; i < 7; i++) { var d = addDays(mon, i), l = m[d] || []; days.push(d); if (l.length) { dd++; cl += countClases(l); } }
+    var cur = mon === monday(today);
+    var strip = h('div', { class: 'wk-strip', 'data-w': mon }, days.map(function (d) { return dayTile(d, today); }));
+    function mark() { S.us[mon] = 1; }
+    ['touchstart', 'pointerdown', 'wheel', 'keydown'].forEach(function (ev) { strip.addEventListener(ev, mark, { passive: true }); });
+    strip.addEventListener('scroll', function () { if (S.us[mon]) S.pos[mon] = strip.scrollLeft; }, { passive: true });
+    strip.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+      var b = ev.target.closest ? ev.target.closest('.dt') : null; if (!b) return;
+      var n = ev.key === 'ArrowRight' ? b.nextElementSibling : b.previousElementSibling;
+      if (n) { ev.preventDefault(); n.focus(); try { n.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }
+    });
+    function go(dir) { mark(); try { strip.scrollBy({ left: dir * strip.clientWidth * 0.8, behavior: reduce ? 'auto' : 'smooth' }); } catch (e) { strip.scrollLeft += dir * strip.clientWidth * 0.8; } }
+    return h('section', { class: 'wk' + (cur ? ' cur' : ''), 'aria-label': 'Semana del ' + weekTitle(mon, today) }, [
+      h('div', { class: 'wk-h' }, [
+        h('div', { class: 'wk-tt' }, [h('span', { class: 'wk-t', text: weekTitle(mon, today) }), cur ? h('span', { class: 'tag', text: 'Esta semana' }) : null]),
+        h('span', { class: 'wk-s', text: dd ? plural(dd, 'día', 'días') + ' · ' + plural(cl, 'clase', 'clases') : 'Sin entrenos' }),
+        h('span', { class: 'wk-nav' }, [
+          h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Días anteriores', text: '‹', onclick: function () { go(-1); } }),
+          h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Días siguientes', text: '›', onclick: function () { go(1); } })
+        ])
+      ]),
+      strip
+    ]);
+  }
+  function weekList(today) {
+    var set = {};
+    set[monday(today)] = 1;
+    Object.keys(byDay()).forEach(function (d) { set[monday(d)] = 1; });
+    return Object.keys(set).sort().reverse();
+  }
+  function viewSes() {
+    var today = todayStr(), wrap = h('div');
+    wrap.appendChild(h('div', { class: 'bar', style: 'margin-top:18px' }, [
+      h('h2', { class: 'h grow', style: 'margin:0', text: 'Semanas' }),
+      h('button', { class: 'btn pri', type: 'button', text: '+ Nueva sesión', onclick: function () { openEditor(newSession(), true); } })
+    ]));
+    wrap.appendChild(h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Pulsa un día para ver su entreno o apuntar uno nuevo.' }));
+    var box = h('div', { class: 'wks' });
+    if (!S.loaded) box.appendChild(h('div', { class: 'empty', text: 'Cargando tus entrenos…' }));
+    else {
+      var weeks = weekList(today), shown = weeks.slice(0, S.wkN);
+      shown.forEach(function (w) { box.appendChild(weekCard(w, today)); });
+      if (weeks.length > shown.length) box.appendChild(h('button', { class: 'btn wide', type: 'button', text: 'Ver semanas anteriores', onclick: function () { S.wkN += 6; render(); } }));
+    }
+    wrap.appendChild(box);
+    wrap.appendChild(h('button', { class: 'btn wide ghost', type: 'button', style: 'margin-top:14px', text: 'Ver todos los meses', onclick: function () { S.view = 'mes'; render(); window.scrollTo(0, 0); } }));
+    wrap.appendChild(h('button', { class: 'btn wide ghost tvbtn', type: 'button', style: 'margin-top:10px', onclick: function () { openProj(null, true); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv }), 'Usar este dispositivo como pantalla (TV)']));
+    return wrap;
+  }
+
+  /* ---------- día ---------- */
+  function openDay(d) {
+    if (S.view !== 'day') S.dayRet = S.view === 'mes' ? 'mes' : 'ses';
+    S.day = d; S.view = 'day'; render(); window.scrollTo(0, 0);
+  }
+  function exDetail(e, b) {
+    var keys = (TCFG[(b && b.tipo) || ''] || TCFG['']).ex, on = {}, p = [];
+    keys.forEach(function (k) { on[k] = true; });
+    e = { minuto: on.minuto ? e.minuto : '', series: on.series ? e.series : '', reps: on.reps ? e.reps : '', peso: on.peso ? e.peso : '', tiempo: on.tiempo ? e.tiempo : '', descanso: on.descanso ? e.descanso : '' };
+    if (e.minuto) p.push('Minuto ' + e.minuto);
+    if (e.series && e.reps) p.push(e.series + ' × ' + e.reps);
+    else { if (e.series) p.push(e.series + ' series'); if (e.reps) p.push(e.reps + ' reps'); }
+    if (e.peso) p.push(e.peso);
+    if (e.tiempo) p.push(e.tiempo);
+    if (e.descanso) p.push('descanso ' + e.descanso);
+    return p.join(' · ');
+  }
+  function dayCard(s) {
+    var hrs = s.horas.length ? s.horas.map(function (x) { return h('span', { text: fmtH(x) }); }) : [h('span', { class: 'no', text: 'Sin hora' })];
+    var kids = [discChip(s.disc), h('div', { class: 'dc-h' }, [
+      h('div', { class: 'hrs big' }, hrs),
+      h('button', { class: 'btn sm', type: 'button', text: 'Editar', onclick: function () { openEditor(JSON.parse(JSON.stringify(s)), false); } })
+    ]), h('div', { class: 'dc-act' }, [
+      h('button', { class: 'btn sm pj-open', type: 'button', onclick: function () { openProj(s.id, false); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv }), 'Proyectar']),
+      Store.db ? h('button', { class: 'btn sm', type: 'button', onclick: function () { sendToScreen(s.id); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.cast }), 'Enviar a la pantalla']) : null
+    ])];
+    if (s.titulo) kids.push(h('div', { class: 'dc-t', text: s.titulo }));
+    var any = false;
+    s.bloques.forEach(function (b) {
+      if (!b.ejercicios.length && !b.res) return;
+      any = true;
+      var rows = b.ejercicios.map(function (e) {
+        var ex = findEx(e.nombre), det = exDetail(e, b);
+        var pic = h('span', { class: 'xt tiny', html: hasPic(ex) ? thumbHTML(ex) : '' });
+        if (hasPic(ex)) liveAdd(pic, ex);
+        var inner = [
+          pic,
+          h('span', { class: 'xb' }, [h('span', { class: 'xn', text: ex ? ex.n : (e.nombre || 'Ejercicio') }), det ? h('span', { class: 'xd', text: det }) : null, e.notas ? h('span', { class: 'xo', text: e.notas }) : null])
+        ];
+        return ex ? h('button', { class: 'xr', type: 'button', onclick: function () { openDetail(ex); } }, inner) : h('div', { class: 'xr' }, inner);
+      });
+      var tl = b.tipo ? h('div', { class: 'db-t' }, [h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }), tipoLine(b) ? h('span', { text: tipoLine(b) }) : null]) : null;
+      var rs = b.res ? h('div', { class: 'db-r' }, [h('span', { text: ((TCFG[b.tipo] || {}).res || ['Resultado'])[0] }), h('b', { text: b.res })]) : null;
+      kids.push(h('div', { class: 'db' }, [h('div', { class: 'db-h' }, [h('span', { text: b.nombre || 'Bloque' }), b.min !== '' ? h('span', { class: 'dbm', text: b.min + ' min' }) : null]), tl].concat(rows, [rs])));
+    });
+    if (!any) kids.push(h('p', { class: 'muted', text: 'Todavía no tiene ejercicios.' }));
+    if (s.notas) kids.push(h('p', { class: 'dnote', text: s.notas }));
+    var tm = totalMin(s);
+    if (tm) kids.push(h('div', { class: 'dtot', text: tm + ' min de entreno' }));
+    return h('article', { class: 'dc', style: dvar(s.disc) }, kids);
+  }
+  function viewDay() {
+    var d = S.day || todayStr(), list = byDay()[d] || [], wrap = h('div');
+    wrap.appendChild(h('div', { class: 'ed-top' }, [
+      h('button', { class: 'btn sm', type: 'button', text: '← Volver', onclick: function () { S.view = S.dayRet || 'ses'; render(); window.scrollTo(0, 0); } }),
+      h('div', { class: 'bar', style: 'gap:6px' }, [
+        h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Día anterior', text: '‹', onclick: function () { openDay(addDays(d, -1)); } }),
+        h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Día siguiente', text: '›', onclick: function () { openDay(addDays(d, 1)); } })
+      ])
+    ]));
+    wrap.appendChild(h('h2', { class: 'h', style: 'margin:10px 0 6px', text: longD(d) + (d.slice(0, 4) !== todayStr().slice(0, 4) ? ' ' + d.slice(0, 4) : '') }));
+    var cl = countClases(list);
+    wrap.appendChild(h('p', { class: 'dsub', text: !S.loaded ? 'Cargando…' : list.length ? plural(list.length, 'entreno', 'entrenos') + ' · ' + plural(cl, 'clase', 'clases') : 'No hay entreno apuntado este día.' }));
+    list.forEach(function (s) { wrap.appendChild(dayCard(s)); });
+    wrap.appendChild(h('button', { class: 'btn pri wide', type: 'button', style: 'margin-top:16px', text: list.length ? '+ Añadir otro entreno este día' : '+ Apuntar entreno este día', onclick: function () { openEditor(newSession(d), true); } }));
+    return wrap;
+  }
+
+  /* ---------- meses ---------- */
+  function monthList(today) {
+    var cur = today.slice(0, 7), hi = cur, lo = cur, out = [];
+    Object.keys(byDay()).forEach(function (d) { var k = d.slice(0, 7); if (k > hi) hi = k; if (k < lo) lo = k; });
+    var y = +hi.slice(0, 4), mo = +hi.slice(5, 7);
+    while (out.length < 600) {
+      var k = y + '-' + p2(mo); out.push(k);
+      if (k <= lo) break;
+      mo--; if (!mo) { mo = 12; y--; }
+    }
+    return out;
+  }
+  function monthCard(k, today) {
+    var y = +k.slice(0, 4), mo = +k.slice(5, 7), nd = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    var m = byDay(), off = wd(k + '-01'), days = 0, cl = 0, cnt = {}, d, i;
+    var grid = h('div', { class: 'mg' }, ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(function (x) { return h('span', { class: 'mh', 'aria-hidden': 'true', text: x }); }));
+    for (i = 0; i < off; i++) grid.appendChild(h('span', { class: 'mc0' }));
+    for (d = 1; d <= nd; d++) {
+      (function (ds) {
+        var l = m[ds] || [], c = countClases(l);
+        if (l.length) {
+          days++; cl += c;
+          l.forEach(function (s) { exNames(s).forEach(function (n) { var key = norm(n); if (!cnt[key]) cnt[key] = [n, 0]; cnt[key][1]++; }); });
+        }
+        var kids = [h('span', { class: 'mcn', text: String(dayNum(ds)) })];
+        if (l.length) {
+          kids.push(h('span', { class: 'mcf tiny', html: mainPic(l) }));
+          var dots = [];
+          l.forEach(function (s) { for (var j = 0; j < nClases(s) && dots.length < 4; j++) dots.push(h('i', { style: 'background:var(--d-' + discOk(s.disc) + ')' })); });
+          kids.push(h('span', { class: 'dots', 'aria-hidden': 'true' }, dots));
+        }
+        grid.appendChild(h('button', { class: 'mc' + (l.length ? ' on' : '') + (ds === today ? ' today' : ''), style: l.length ? dvar(l[0].disc) : null, type: 'button', title: longD(ds) + (l.length ? ', ' + plural(c, 'clase', 'clases') : ''), 'aria-label': longD(ds) + (l.length ? ', ' + plural(c, 'clase', 'clases') : ', sin entreno'), onclick: function () { openDay(ds); } }, kids));
+      })(k + '-' + p2(d));
+    }
+    var top = Object.keys(cnt).map(function (x) { return cnt[x]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3);
+    var name = MN[mo - 1].charAt(0).toUpperCase() + MN[mo - 1].slice(1) + ' ' + y;
+    return h('section', { class: 'mo' + (k === today.slice(0, 7) ? ' cur' : ''), 'aria-label': name }, [
+      h('div', { class: 'mo-h' }, [h('span', { class: 'mo-t', text: name }), h('span', { class: 'wk-s', text: days ? plural(days, 'día', 'días') + ' · ' + plural(cl, 'clase', 'clases') : 'Sin entrenos' })]),
+      grid,
+      top.length ? h('div', { class: 'mo-f' }, [h('b', { text: 'Lo más hecho: ' }), top.map(function (x) { return x[0] + ' ×' + x[1]; }).join(' · ')]) : null
+    ]);
+  }
+  function viewMes() {
+    var today = todayStr(), wrap = h('div'), box = h('div', { class: 'mos' });
+    wrap.appendChild(h('h2', { class: 'h', style: 'margin:18px 0 0', text: 'Meses' }));
+    wrap.appendChild(h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Cada punto es una clase, con el color de su tipo de entreno. Pulsa un día para ver su entreno.' }));
+    wrap.appendChild(h('div', { class: 'legend', 'aria-label': 'Colores por tipo de entreno' }, DISC.map(function (d) { return discChip(d[0]); })));
+    if (!S.loaded) box.appendChild(h('div', { class: 'empty', text: 'Cargando…' }));
+    else {
+      var months = monthList(today), shown = months.slice(0, S.moN);
+      shown.forEach(function (k) { box.appendChild(monthCard(k, today)); });
+      if (months.length > shown.length) box.appendChild(h('button', { class: 'btn wide', type: 'button', text: 'Ver meses anteriores', onclick: function () { S.moN += 6; render(); } }));
+    }
+    wrap.appendChild(box);
+    return wrap;
+  }
+
+  function viewEx() {
+    var wrap = h('div');
+    var q = h('input', { class: 'i', type: 'search', placeholder: 'Buscar ejercicio (thruster, pull-up, sentadilla…)', value: S.q, 'aria-label': 'Buscar ejercicio', autocomplete: 'off' });
+    var catsEl = h('div', { class: 'cats' });
+    var grid = h('div', { class: 'lib' });
+    function cats() {
+      var items = [['all', 'Todos']].concat(Fig.CATS);
+      if (lib().list.some(function (e) { return e.cat === 'otr'; })) items.push(['otr', 'Mis ejercicios']);
+      catsEl.textContent = '';
+      items.forEach(function (c) {
+        catsEl.appendChild(h('button', { class: 'cat', type: 'button', 'aria-pressed': S.cat === c[0] ? 'true' : 'false', text: c[1], onclick: function () { S.cat = c[0]; cats(); paint(); } }));
+      });
+    }
+    function paint() {
+      var n = norm(q.value), L = lib().list.filter(function (e) {
+        if (S.cat !== 'all' && e.cat !== S.cat && (e.also || []).indexOf(S.cat) < 0) return false;
+        if (!n) return true;
+        return [e.n].concat(e.alias || []).some(function (x) { return norm(x).indexOf(n) >= 0; });
+      });
+      grid.textContent = '';
+      if (!L.length) {
+        grid.style.display = 'block';
+        grid.appendChild(h('div', { class: 'empty' }, ['No hay ningún ejercicio con ese nombre. ', h('br'), h('button', { class: 'btn sm', type: 'button', style: 'margin-top:10px', text: 'Añadir «' + (q.value.trim() || 'ejercicio') + '»', onclick: function () { openAddEx(q.value.trim()); } })]));
+        return;
+      }
+      grid.style.display = '';
+      L.forEach(function (e) {
+        grid.appendChild(h('button', { class: 'lc', type: 'button', 'aria-label': e.n, onclick: function () { openDetail(e); } }, [
+          h('div', { class: 'pic', html: hasPic(e) ? thumbHTML(e) : '<span class="nopic">sin dibujo</span>' }),
+          h('div', { class: 'n', text: e.n })
+        ]));
+      });
+    }
+    q.addEventListener('input', function () { S.q = q.value; paint(); });
+    wrap.appendChild(h('div', { class: 'bar', style: 'margin-top:18px' }, [
+      h('h2', { class: 'h grow', style: 'margin:0', text: 'Ejercicios' }),
+      h('button', { class: 'btn', type: 'button', text: '+ Añadir', onclick: function () { openAddEx(''); } })
+    ]));
+    wrap.appendChild(h('div', { class: 'search' }, [q, catsEl]));
+    wrap.appendChild(grid);
+    cats(); paint();
+    return wrap;
+  }
+
+  function buildBackup() {
+    return JSON.stringify({
+      app: 'crossfit-entrenos', version: 1, exportado: new Date().toISOString(),
+      sesiones: S.sessions, ejercicios: S.custom
+    }, null, 1);
+  }
+  function restore(text) {
+    var o;
+    try { o = JSON.parse(text); } catch (e) { toast('Ese archivo no se puede leer'); return; }
+    if (!o || o.app !== 'crossfit-entrenos' || !Array.isArray(o.sesiones)) { toast('Ese archivo no es una copia de este diario'); return; }
+    var ses = o.sesiones.slice(0, 2000), exs = Array.isArray(o.ejercicios) ? o.ejercicios.slice(0, 500) : [];
+    ask({ title: 'Restaurar copia', text: 'Se añadirán ' + ses.length + ' sesiones y ' + exs.length + ' ejercicios. Si alguna ya existe, se sustituirá por la de la copia.', ok: 'Restaurar' }).then(function (ok) {
+      if (!ok) return;
+      var jobs = [];
+      ses.forEach(function (d) { var id = okId(d && d.id) ? d.id : uid(); var n = normSes(id, d); jobs.push(['sesiones', id, serialize(n)]); });
+      exs.forEach(function (d) { var id = okId(d && d.id) ? d.id : slug(d && d.nombre); var n = normCustom(id, d); var doc = { nombre: n.nombre, cat: n.cat, tip: n.tip, loop: n.loop, alias: n.alias, lab: n.lab, f: n.f, m: n.m, ik: n.ik, creado: Date.now() }; if (n.md) doc.md = n.md; if (n.ti != null) doc.ti = n.ti; jobs.push(['ejercicios', id, doc]); });
+      var done = 0;
+      (function next() {
+        if (!jobs.length) { toast('Copia restaurada (' + done + ')'); return; }
+        var j = jobs.shift();
+        Store.set(j[0], j[1], j[2]).then(function () { done++; setTimeout(next, jobs.length > 60 ? 40 : 0); }, function () { toast('Se detuvo la restauración'); });
+      })();
+    });
+  }
+  function markBackup() { try { localStorage.setItem('cf_lastbackup', String(Date.now())); } catch (e) {} }
+  /* Descarga de la copia en la app instalada: en tablet abre «Compartir» para guardarla en Archivos o enviarla */
+  function appDownload(name, text) {
+    try {
+      var blob = new Blob([text], { type: 'application/json' });
+      if (navigator.canShare && window.File) {
+        var f = new File([blob], name, { type: 'application/json' });
+        if (navigator.canShare({ files: [f] })) {
+          navigator.share({ files: [f], title: 'Copia de entrenos' }).then(function () { markBackup(); toast('Copia guardada'); }, function () {});
+          return;
+        }
+      }
+      var u = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = u; a.download = name; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1500);
+      markBackup(); toast('Copia descargada');
+    } catch (e) { toast('No se pudo descargar. Usa «Copiar texto».'); }
+  }
+  function viewCp() {
+    var wrap = h('div'), area = h('textarea', { class: 'i copybox', readonly: 'readonly', hidden: 'hidden', 'aria-label': 'Copia en texto' });
+    var where = Store.mode === 'db' ? 'Tus entrenos se guardan en esta página, dentro de tu cuenta de Claude. Entras tú solo y los datos siguen ahí cada vez que vuelves.' :
+      window.CF_APP ? 'Tus entrenos se guardan en este dispositivo. Guarda una copia de vez en cuando: si borras la app o cambias de tablet, con ella lo recuperas todo.' :
+      'Ahora mismo los entrenos solo se guardan en este navegador. Si abres la página desde Claude se guardarán en tu cuenta.';
+    var lastB = 0; try { lastB = +localStorage.getItem('cf_lastbackup') || 0; } catch (e) {}
+    wrap.appendChild(h('h2', { class: 'h', text: 'Copia de seguridad' }));
+    var c1 = h('div', { class: 'card' }, [h('h4', { text: 'Dónde está todo' }), h('p', { text: where }),
+      h('p', { class: 'muted small', text: S.sessions.length + ' sesiones · ' + S.custom.length + ' ejercicios propios' + (window.CF_APP ? ' · Última copia: ' + (lastB ? fmtDate(dStr(lastB - new Date(lastB).getTimezoneOffset() * 60000)) : 'nunca') : '') })]);
+    wrap.appendChild(c1);
+    var btns = h('div', { class: 'bar', style: 'margin-top:10px' });
+    if (Store.dl || window.CF_APP) btns.appendChild(h('button', {
+      class: 'btn pri', type: 'button', text: 'Descargar copia',
+      onclick: function () {
+        if (!Store.dl) { appDownload('entrenos-crossfit-' + todayStr() + '.json', buildBackup()); return; }
+        Store.dl.save({ filename: 'entrenos-crossfit-' + todayStr() + '.json', data: buildBackup() }).then(function () { toast('Copia guardada'); }, function (e) {
+          if (e && e.code === 'declined') return;
+          toast('No se pudo descargar. Usa «Copiar texto».');
+        });
+      }
+    }));
+    btns.appendChild(h('button', {
+      class: 'btn', type: 'button', text: 'Copiar texto',
+      onclick: function () {
+        var t = buildBackup(); area.value = t; area.hidden = false;
+        var done = function () { markBackup(); toast('Copia en el portapapeles'); };
+        try { navigator.clipboard.writeText(t).then(done, function () { area.focus(); area.select(); toast('Selecciona el texto y cópialo'); }); } catch (e) { area.focus(); area.select(); }
+      }
+    }));
+    var c2 = h('div', { class: 'card' }, [h('h4', { text: 'Guardar una copia' }), h('p', { text: 'Guarda el archivo en tu móvil, en tu correo o en la nube. Con él puedes recuperar todo cuando quieras.' }), btns, area]);
+    wrap.appendChild(c2);
+    var file = h('input', { type: 'file', accept: '.json,application/json', hidden: 'hidden', onchange: function () {
+      var f = file.files && file.files[0]; if (!f) return;
+      var r = new FileReader(); r.onload = function () { restore(String(r.result || '')); }; r.onerror = function () { toast('No se pudo leer el archivo'); }; r.readAsText(f); file.value = '';
+    } });
+    var paste = h('textarea', { class: 'i', placeholder: 'Pega aquí el texto de la copia', 'aria-label': 'Texto de la copia' });
+    var c3 = h('div', { class: 'card' }, [h('h4', { text: 'Recuperar una copia' }),
+      h('div', { class: 'bar' }, [h('button', { class: 'btn', type: 'button', text: 'Elegir archivo', onclick: function () { file.click(); } }), file]),
+      h('details', null, [h('summary', { text: 'O pegar el texto' }), paste, h('div', { class: 'bar', style: 'margin-top:8px' }, h('button', { class: 'btn sm', type: 'button', text: 'Restaurar', onclick: function () { if (paste.value.trim()) restore(paste.value); } }))])]);
+    wrap.appendChild(c3);
+    wrap.appendChild(h('div', { class: 'card' }, [h('h4', { text: 'Cómo se usa' }),
+      h('p', { text: 'En «Semanas» ves cada semana en una línea. Pulsa un día para ver su entreno o apuntar uno nuevo. En «Meses» tienes el calendario de todos los meses.' }),
+      h('p', { text: 'En cada entreno pon sus clases con hora de inicio y de fin. Si una clase cambia algo, usa «Separar una clase».' }),
+      h('p', { text: 'Para la tele del box: pulsa «Proyectar» en un entreno, o abre la página en la tele, pulsa «Usar este dispositivo como pantalla (TV)» y desde el móvil pulsa «Enviar a la pantalla».' }),
+      h('p', { text: 'Cada bloque tiene un tipo (AMRAP, EMOM, For Time, Series × reps, Buscar RM…) y la página pide los datos de ese tipo, calcula los minutos y guarda el resultado. Al escribir un ejercicio aparece su dibujo.' }),
+      h('p', { text: '¿Falta algún ejercicio o quieres ver otro dibujo? Añádelo en «Ejercicios» y pídele a Claude que lo dibuje.' })]));
+    return wrap;
+  }
+
+  /* ---------- editor de sesión ---------- */
+  function openEditor(ses, isNew) { if (S.view !== 'edit') S.editRet = S.view; S.editing = ses; S.touched = false; S.isNew = !!isNew; S.view = 'edit'; drawEditor(); window.scrollTo(0, 0); }
+  function backFromEditor() {
+    var r = S.editRet || 'ses';
+    if (r === 'day' && S.editing) S.day = S.editing.fecha;
+    S.editing = null; S.view = r; render(); window.scrollTo(0, 0);
+  }
+  function closeEditor() {
+    if (S.timer) { clearTimeout(S.timer); S.timer = 0; if (S.editing && S.touched) queueSave(S.editing); }
+    backFromEditor();
+  }
+  function openSplit() {
+    var s = S.editing; if (!s) return;
+    var hrs = cleanHoras(s.horas);
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
+      h('h3', { text: 'Separar una clase' }),
+      h('p', { class: 'muted', text: 'Elige la hora que quieres apuntar aparte. Tendrá una copia de este entreno y lo que cambies ahí no afectará a las demás horas.' }),
+      h('div', { class: 'bar', style: 'margin-top:12px' }, hrs.map(function (hr) {
+        return h('button', { class: 'btn', type: 'button', text: fmtH(hr), onclick: function () { closeModal(); doSplit(hr); } });
+      }))
+    ]));
+  }
+  function doSplit(hr) {
+    var s = S.editing; if (!s) return;
+    if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
+    var c = JSON.parse(JSON.stringify(s));
+    c.id = uid(); c.creado = Date.now(); c.mod = Date.now(); c.horas = [hr];
+    s.horas = cleanHoras(s.horas).filter(function (x) { return x !== hr; }); s.mod = Date.now();
+    queueSave(s); queueSave(c);
+    S.editing = c; S.touched = true; S.isNew = false; drawEditor(); window.scrollTo(0, 0);
+    toast('Clase de las ' + hr.slice(0, 5) + ' separada. Lo que cambies aquí solo afecta a esa clase.');
+  }
+  function refreshTotal() { var el = $('#tot'); if (el) el.textContent = totalMin(S.editing); }
+  function swap(arr, i, j) { var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+  function mini(label, key, e, ph) {
+    var inp = h('input', { class: 'i', value: e[key], placeholder: ph || '', maxlength: '30', autocapitalize: 'off', autocomplete: 'off', 'aria-label': label,
+      oninput: function () { e[key] = inp.value; touch(); } });
+    return h('label', { class: 'f' }, [label, inp]);
+  }
+  function exEl(bi, ei) {
+    var b = S.editing.bloques[bi], e = b.ejercicios[ei], ex0 = findEx(e.nombre);
+    if (ex0 && ex0.n !== e.nombre) e.nombre = ex0.n;
+    var thumb = h('button', { class: 'thumb', type: 'button', 'aria-label': 'Ver el ejercicio' });
+    var input = h('input', { class: 'i', value: e.nombre, placeholder: 'Ejercicio (p. ej. Thruster)', maxlength: '80', autocomplete: 'off', 'aria-label': 'Nombre del ejercicio', 'data-ex': bi + '-' + ei });
+    var sugg = h('div', { class: 'sugg', hidden: 'hidden' });
+    function paintThumb() {
+      var ex = findEx(e.nombre);
+      thumb.innerHTML = hasPic(ex) ? thumbHTML(ex) : '<span class="nopic">' + (e.nombre.trim() ? 'sin<br>dibujo' : 'dibujo') + '</span>';
+      thumb._ex = ex;
+    }
+    function hide() { sugg.hidden = true; }
+    function show() {
+      var items = suggest(input.value), cur = findEx(input.value);
+      sugg.textContent = '';
+      if (!items.length || (cur && norm(cur.n) === norm(input.value))) { hide(); return; }
+      items.forEach(function (ex) {
+        sugg.appendChild(h('button', { type: 'button', onclick: function () { e.nombre = ex.n; input.value = ex.n; paintThumb(); hide(); touch(); } }, [
+          h('span', { class: 'st', html: hasPic(ex) ? thumbHTML(ex) : '' }), h('span', { text: ex.n })
+        ]));
+      });
+      sugg.hidden = false;
+    }
+    input.addEventListener('input', function () { e.nombre = input.value; paintThumb(); show(); touch(); });
+    input.addEventListener('focus', show);
+    input.addEventListener('blur', function () { setTimeout(hide, 200); });
+    thumb.addEventListener('click', function () {
+      if (thumb._ex) openDetail(thumb._ex); else if (e.nombre.trim()) openAddEx(e.nombre.trim());
+    });
+    paintThumb();
+    var act = h('div', { class: 'exa' }, [
+      h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Subir ejercicio', text: '↑', disabled: ei === 0 ? 'disabled' : null, onclick: function () { swap(b.ejercicios, ei, ei - 1); touch(); drawEditor(); } }),
+      h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Bajar ejercicio', text: '↓', disabled: ei === b.ejercicios.length - 1 ? 'disabled' : null, onclick: function () { swap(b.ejercicios, ei, ei + 1); touch(); drawEditor(); } }),
+      h('button', { class: 'ibtn x', type: 'button', 'aria-label': 'Quitar ejercicio', text: '✕', onclick: function () { b.ejercicios.splice(ei, 1); recalc(b); touch(); drawEditor(); } })
+    ]);
+    var note = h('input', { class: 'i note', value: e.notas, placeholder: 'Notas (técnica, sensaciones…)', maxlength: '300', 'aria-label': 'Notas del ejercicio', oninput: function () { e.notas = this.value; touch(); } });
+    return h('div', { class: 'ex' }, [
+      h('div', { class: 'exh' }, [thumb, h('div', { class: 'nw' }, [input, sugg, act])]),
+      exGrid(b, e, mini),
+      note
+    ]);
+  }
+  function blockEl(bi) {
+    var s = S.editing, b = s.bloques[bi];
+    var name = h('input', { class: 'bn', value: b.nombre, placeholder: 'Nombre del bloque', maxlength: '60', 'aria-label': 'Nombre del bloque', oninput: function () { b.nombre = this.value; touch(); } });
+    if (!b.wod || typeof b.wod !== 'object') b.wod = {};
+    if (b.tipo == null) b.tipo = '';
+    var min = h('input', { class: 'i mn', type: 'number', inputmode: 'decimal', min: '0', step: 'any', value: b.min === '' ? '' : String(b.min), placeholder: 'min', 'aria-label': 'Minutos del bloque',
+      oninput: function () { b.min = this.value === '' ? '' : Math.max(0, toNum(this.value, 0)); refreshTotal(); touch(); } });
+    var exs = h('div', { class: 'exs' }, b.ejercicios.map(function (_, ei) { return exEl(bi, ei); }));
+    exs.appendChild(h('button', { class: 'btn sm addex', type: 'button', text: '+ Ejercicio', onclick: function () {
+      b.ejercicios.push({ nombre: '', tiempo: '', series: '', reps: '', peso: '', descanso: '', minuto: '', notas: '' }); recalc(b); touch(); drawEditor(bi + '-' + (b.ejercicios.length - 1));
+    } }));
+    return h('section', { class: 'block' }, [
+      h('div', { class: 'bh' }, [name, min, h('span', { class: 'u', text: 'min' }), h('div', { class: 'ba' }, [
+        h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Subir bloque', text: '↑', disabled: bi === 0 ? 'disabled' : null, onclick: function () { swap(s.bloques, bi, bi - 1); touch(); drawEditor(); } }),
+        h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Bajar bloque', text: '↓', disabled: bi === s.bloques.length - 1 ? 'disabled' : null, onclick: function () { swap(s.bloques, bi, bi + 1); touch(); drawEditor(); } }),
+        h('button', { class: 'ibtn x', type: 'button', 'aria-label': 'Quitar bloque', text: '✕', onclick: function () {
+          var go = function () { s.bloques.splice(bi, 1); touch(); drawEditor(); };
+          if (b.ejercicios.length) ask({ title: 'Quitar bloque', text: 'Se quitará «' + (b.nombre || 'Bloque') + '» con sus ' + b.ejercicios.length + ' ejercicios.', ok: 'Quitar', danger: true }).then(function (ok) { if (ok) go(); }); else go();
+        } })
+      ])]), typeRow(b, min), exs, resRow(b)
+    ]);
+  }
+  function discPicker(s) {
+    var box = h('div', { class: 'dpick', role: 'radiogroup', 'aria-label': 'Tipo de entreno' });
+    function paint() {
+      box.textContent = '';
+      DISC.forEach(function (d) {
+        box.appendChild(h('button', { class: 'dopt', type: 'button', role: 'radio', 'aria-checked': discOk(s.disc) === d[0] ? 'true' : 'false', style: dvar(d[0]),
+          onclick: function () { s.disc = d[0]; S.lastDisc = d[0]; touch(); paint(); } }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), d[1]]));
+      });
+    }
+    paint();
+    return h('div', { class: 'f', style: 'margin-top:12px' }, [h('span', { text: 'Tipo de entreno' }), box]);
+  }
+  function drawEditor(focusKey) {
+    var s = S.editing, app = $('#app'), sy = window.scrollY;
+    app.textContent = '';
+    app.appendChild(topbar());
+    var title = h('input', { class: 'title', value: s.titulo, placeholder: 'Nombre (opcional)', maxlength: '80', 'aria-label': 'Nombre de la sesión', oninput: function () { s.titulo = this.value; touch(); } });
+    var date = h('input', { class: 'i', type: 'date', value: s.fecha, 'aria-label': 'Fecha', onchange: function () { if (this.value) { s.fecha = this.value; touch(); } } });
+    var notes = h('textarea', { class: 'i', placeholder: 'Notas de la sesión', maxlength: '2000', 'aria-label': 'Notas de la sesión', value: s.notas, oninput: function () { s.notas = this.value; touch(); } });
+    var blocks = h('div', null, s.bloques.map(function (_, bi) { return blockEl(bi); }));
+    if (!Array.isArray(s.horas)) s.horas = [];
+    var hrsBox = h('div', { class: 'hrsed' });
+    var splitBtn = h('button', { class: 'btn sm ghost', type: 'button', text: 'Separar una clase', onclick: openSplit });
+    function splitVis() { splitBtn.hidden = cleanHoras(s.horas).length < 2; }
+    function paintHrs(focusLast) {
+      hrsBox.textContent = '';
+      s.horas.forEach(function (v, i) {
+        var parts = String(v || '').split('-');
+        var ini = h('input', { class: 'i tm', type: 'time', value: parts[0] || '', 'aria-label': 'Inicio de la clase ' + (i + 1) });
+        var fin = h('input', { class: 'i tm', type: 'time', value: parts[1] || '', 'aria-label': 'Fin de la clase ' + (i + 1) });
+        function upd(ev) {
+          if (ev && ev.target === ini && ini.value && !fin.value) fin.value = addMin(ini.value, 60);
+          s.horas[i] = ini.value + (fin.value ? '-' + fin.value : ''); touch(); splitVis();
+        }
+        ['input', 'change'].forEach(function (n) { ini.addEventListener(n, upd); fin.addEventListener(n, upd); });
+        hrsBox.appendChild(h('span', { class: 'hc' }, [
+          h('span', { class: 'hl', text: 'De' }), ini, h('span', { class: 'hl', text: 'a' }), fin,
+          h('button', { class: 'ibtn x', type: 'button', 'aria-label': 'Quitar esta clase', text: '✕', onclick: function () { s.horas.splice(i, 1); touch(); paintHrs(); } })
+        ]));
+      });
+      hrsBox.appendChild(h('button', { class: 'btn sm', type: 'button', text: s.horas.length ? '+ Otra clase' : '+ Añadir clase', onclick: function () { s.horas.push(nextHour(s.horas)); touch(); paintHrs(true); } }));
+      hrsBox.appendChild(splitBtn); splitVis();
+      if (focusLast) { var l = hrsBox.querySelectorAll('input'); if (l.length) l[l.length - 1].focus(); }
+    }
+    paintHrs();
+    var chips = h('div', { class: 'chips' }, QUICK.map(function (n) {
+      return h('button', { class: 'chipbtn', type: 'button', text: '+ ' + n, onclick: function () { s.bloques.push(newBlock(n === 'Otro' ? '' : n)); touch(); drawEditor(); } });
+    }));
+    app.appendChild(h('main', null, [
+      h('div', { class: 'ed-top' }, [h('button', { class: 'btn sm', type: 'button', text: '← Volver', onclick: closeEditor }), h('span', { class: 'status', id: 'st', text: S.touched ? 'Guardado' : (S.isNew ? 'Nueva sesión' : 'Sin cambios') })]),
+      title,
+      discPicker(s),
+      h('div', { class: 'meta' }, [h('label', { class: 'f', style: 'flex:1' }, ['Fecha', date]), h('div', { class: 'total' }, [h('b', { id: 'tot', text: String(totalMin(s)) }), 'minutos de entreno'])]),
+      h('div', { class: 'f hrsg', role: 'group', 'aria-label': 'Clases' }, [h('span', { text: 'Clases (inicio y fin)' }), hrsBox, h('span', { class: 'hint', text: 'Si varias clases hacen este mismo entreno, añade aquí todas.' })]),
+      blocks, chips,
+      h('label', { class: 'f', style: 'margin-top:18px' }, ['Notas', notes]),
+      h('div', { class: 'edfoot' }, [
+        h('button', { class: 'btn', type: 'button', text: 'Duplicar sesión', onclick: function () {
+          var c = JSON.parse(JSON.stringify(s)); c.id = uid(); c.fecha = todayStr(); c.creado = Date.now(); c.mod = Date.now(); c.titulo = c.titulo ? c.titulo : '';
+          if (S.timer) { clearTimeout(S.timer); S.timer = 0; if (S.touched) queueSave(s); }
+          S.editing = c; S.touched = true; S.isNew = false; queueSave(c); drawEditor(); window.scrollTo(0, 0); toast('Sesión duplicada con la fecha de hoy');
+        } }),
+        h('button', { class: 'btn danger', type: 'button', text: 'Borrar sesión', onclick: function () {
+          ask({ title: 'Borrar sesión', text: 'Se borrará esta sesión y no se puede deshacer.', ok: 'Borrar', danger: true }).then(function (ok) {
+            if (!ok) return;
+            if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
+            delete Q[s.id];
+            Store.del('sesiones', s.id).then(function () { toast('Sesión borrada'); }, function () { toast('No se pudo borrar'); });
+            backFromEditor();
+          });
+        } })
+      ]),
+      h('div', { class: 'savebar' }, h('button', { id: 'savebtn', class: 'btn pri wide', type: 'button', text: 'Guardar sesión', onclick: saveSession }))
+    ]));
+    window.scrollTo(0, sy);
+    if (focusKey) { var f = $('[data-ex="' + focusKey + '"]'); if (f) { f.focus(); try { f.scrollIntoView({ block: 'center' }); } catch (e) {} } }
+  }
+
+  function markOverflow() {
+    Array.prototype.forEach.call(document.querySelectorAll('.wk'), function (w) {
+      var s = w.querySelector('.wk-strip'); if (s) w.classList.toggle('ovf', s.scrollWidth > s.clientWidth + 4);
+    });
+  }
+  var rzT = 0;
+  window.addEventListener('resize', function () { clearTimeout(rzT); rzT = setTimeout(markOverflow, 150); });
+  function render() {
+    if (S.view === 'edit') return;
+    var app = $('#app'), sy = window.scrollY;
+    app.textContent = '';
+    app.appendChild(topbar());
+    var v = S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    app.appendChild(h('main', null, v));
+    app.appendChild(tabs());
+    Array.prototype.forEach.call(app.querySelectorAll('.wk-strip'), function (el) {
+      var w = el.getAttribute('data-w');
+      if (S.us[w]) el.scrollLeft = S.pos[w] || 0;
+      else { var t = el.querySelector('.today'); if (t) el.scrollLeft = Math.max(0, t.offsetLeft + t.offsetWidth + 14 - el.clientWidth); }
+    });
+    markOverflow();
+    window.scrollTo(0, sy);
+  }
+
+  /* ---------- Pantalla: el entreno proyectado, esquemático y con los dibujos en movimiento ---------- */
+  var PJ = { el: null, sesId: null, tv: false, focus: -1, hideT: 0, unsub: null, lastSent: null, lastJson: '' };
+  function findSes(id) { for (var i = 0; i < S.sessions.length; i++) if (S.sessions[i].id === id) return S.sessions[i]; return null; }
+  function projBlocks(s) { return s.bloques.filter(function (b) { return b.ejercicios.some(function (e) { return e.nombre.trim(); }); }); }
+  function canFull() { try { return !!(document.fullscreenEnabled && document.documentElement.requestFullscreen); } catch (e) { return false; } }
+  function pjFull() {
+    if (!PJ.el || !canFull()) return;
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else { var p = PJ.el.requestFullscreen(); if (p && p.catch) p.catch(function () { toast('Este navegador no deja poner pantalla completa aquí'); }); }
+    } catch (e) {}
+  }
+  function pjWake() {
+    if (!PJ.el) return;
+    PJ.el.classList.remove('idle'); clearTimeout(PJ.hideT);
+    PJ.hideT = setTimeout(function () { if (PJ.el) PJ.el.classList.add('idle'); }, 3500);
+  }
+  function pjMove(d) {
+    var s = PJ.sesId ? findSes(PJ.sesId) : null; if (!s) return;
+    var n = projBlocks(s).length; if (!n) return;
+    var f = PJ.focus + d;
+    if (f < -1) f = n - 1; if (f > n - 1) f = -1;
+    PJ.focus = f; drawProj();
+  }
+  function openProj(id, tv) {
+    PJ.sesId = id || null; PJ.tv = !!tv; PJ.focus = -1; PJ.lastJson = '';
+    if (!PJ.el) {
+      PJ.el = h('div', { class: 'proj', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Entreno en pantalla', tabindex: '-1' });
+      PJ.el.addEventListener('mousemove', pjWake);
+      PJ.el.addEventListener('touchstart', pjWake, { passive: true });
+      document.body.appendChild(PJ.el); document.body.classList.add('noscroll');
+    }
+    if (PJ.tv) { try { if (location.hash !== '#pantalla') location.hash = 'pantalla'; } catch (e) {} subTV(); }
+    drawProj(); pjWake();
+    try { PJ.el.focus(); } catch (e) {}
+  }
+  function closeProj() {
+    if (!PJ.el) return;
+    if (PJ.unsub) { try { PJ.unsub(); } catch (e) {} PJ.unsub = null; }
+    try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+    PJ.el.remove(); PJ.el = null; PJ.sesId = null; PJ.tv = false;
+    document.body.classList.remove('noscroll');
+    try { if (location.hash === '#pantalla') location.hash = ''; } catch (e) {}
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (!PJ.el) return;
+    if (ev.key === 'Escape') { if (!document.fullscreenElement) closeProj(); return; }
+    if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); pjMove(ev.key === 'ArrowRight' ? 1 : -1); }
+    else if (ev.key === 'f' || ev.key === 'F') pjFull();
+    pjWake();
+  });
+  /* Modo pantalla (TV): recibe el entreno que se envía desde el móvil */
+  function subTV() {
+    if (PJ.unsub || !Store.db) return;
+    try {
+      PJ.unsub = Store.db.doc('pantalla/actual').onSnapshot(function (snap) {
+        var d = snap && snap.exists ? snap.data() : null;
+        if (!d || !okId(d.sesion)) return;
+        var t = toNum(d.envio, 0);
+        if (PJ.lastSent === null) { PJ.lastSent = t; if (Date.now() - t > 12 * 3600e3) return; }
+        else if (t === PJ.lastSent) return;
+        PJ.lastSent = t; PJ.sesId = d.sesion; PJ.focus = -1; PJ.lastJson = ''; drawProj(); pjWake();
+      }, function () {});
+    } catch (e) {}
+  }
+  function sendToScreen(id) {
+    if (!Store.db) { toast('Para enviar a otra pantalla hay que abrir la página desde Claude'); return; }
+    Store.db.doc('pantalla/actual').set({ sesion: id, envio: Date.now() }).then(function () {
+      toast('Enviado. En la otra pantalla abre la página en «Modo pantalla».');
+    }, function () { toast('No se pudo enviar. Revisa la conexión.'); });
+  }
+  function pjEx(e, b) {
+    var ex = findEx(e.nombre), fig = h('div', { class: 'pj-fig' }), det = exDetail(e, b);
+    if (hasPic(ex)) { fig.innerHTML = thumbHTML(ex); liveAdd(fig, ex); }
+    return h('div', { class: 'pj-ex' }, [fig, h('div', { class: 'pj-tx' }, [
+      h('div', { class: 'pj-n', text: ex ? ex.n : e.nombre }),
+      det ? h('div', { class: 'pj-d', text: det }) : null,
+      e.notas ? h('div', { class: 'pj-o', text: e.notas }) : null
+    ])]);
+  }
+  function pjBlock(b) {
+    var exs = b.ejercicios.filter(function (e) { return e.nombre.trim(); }), line = b.tipo ? tipoLine(b) : '';
+    return h('section', { class: 'pj-b' }, [
+      h('div', { class: 'pj-bh' }, [h('span', { class: 'pj-bn', text: b.nombre || 'Bloque' }), b.min !== '' && b.min ? h('span', { class: 'pj-min', text: b.min + '′' }) : null]),
+      b.tipo ? h('div', { class: 'pj-bt' }, [h('span', { class: 'pj-tag', text: tipoInfo(b.tipo)[1] }), line ? h('span', { class: 'pj-line', text: line }) : null]) : null,
+      h('div', { class: 'pj-exs', style: '--c:' + Math.min(3, Math.max(1, exs.length)) }, exs.map(function (e) { return pjEx(e, b); }))
+    ]);
+  }
+  function pjControls(s, n) {
+    var kids = [];
+    if (s && n > 1) {
+      kids.push(h('button', { class: 'pj-btn', type: 'button', 'aria-label': 'Bloque anterior', text: '‹', onclick: function () { pjMove(-1); } }));
+      kids.push(h('span', { class: 'pj-pos', text: PJ.focus < 0 ? 'Todo' : 'Bloque ' + (PJ.focus + 1) + ' de ' + n }));
+      kids.push(h('button', { class: 'pj-btn', type: 'button', 'aria-label': 'Bloque siguiente', text: '›', onclick: function () { pjMove(1); } }));
+    }
+    if (canFull()) kids.push(h('button', { class: 'pj-btn wide', type: 'button', text: 'Pantalla completa', onclick: pjFull }));
+    if (PJ.tv && s) kids.push(h('button', { class: 'pj-btn wide', type: 'button', text: 'Elegir otro', onclick: function () { PJ.sesId = null; drawProj(); } }));
+    kids.push(h('button', { class: 'pj-btn wide', type: 'button', text: 'Salir', onclick: closeProj }));
+    return h('div', { class: 'pj-ctl' }, kids);
+  }
+  function drawProj() {
+    if (!PJ.el) return;
+    var s = PJ.sesId ? findSes(PJ.sesId) : null, el = PJ.el;
+    PJ.lastJson = s ? JSON.stringify(serialize(s)) : '';
+    el.textContent = '';
+    if (!s) {
+      var today = todayStr(), list = (byDay()[today] || []);
+      el.className = 'proj wait' + (el.classList.contains('idle') ? ' idle' : '');
+      el.appendChild(pjControls(null, 0));
+      el.appendChild(h('div', { class: 'pj-wait' }, [
+        h('div', { class: 'pj-logo', html: 'Cross<i>Fit</i> · Entrenos' }),
+        h('h1', { text: PJ.tv ? 'Pantalla lista' : 'Este entreno ya no existe' }),
+        PJ.tv ? h('p', { text: Store.db ? 'Desde el móvil, abre un entreno y pulsa «Enviar a la pantalla». O elige uno de hoy:' : 'Elige un entreno de hoy:' }) : null,
+        PJ.tv && list.length ? h('div', { class: 'pj-pick' }, list.map(function (x) {
+          return h('button', { type: 'button', class: 'pj-pickb', style: dvar(x.disc), onclick: function () { PJ.sesId = x.id; PJ.focus = -1; drawProj(); } },
+            [discChip(x.disc), h('b', { text: (x.horas.length ? x.horas.map(function (v) { return v.slice(0, 5); }).join(' · ') + '  ' : '') + (x.titulo || exNames(x).slice(0, 3).join(', ') || 'Entreno') })]);
+        })) : (PJ.tv ? h('p', { class: 'pj-mute', text: 'Hoy no hay entrenos apuntados.' }) : null)
+      ]));
+      return;
+    }
+    var blocks = projBlocks(s);
+    if (PJ.focus >= blocks.length) PJ.focus = -1;
+    var shown = PJ.focus < 0 ? blocks : [blocks[PJ.focus]];
+    el.className = 'proj' + (PJ.focus >= 0 || shown.length === 1 ? ' one' : '') + (el.classList.contains('idle') ? ' idle' : '');
+    el.style.cssText = dvar(s.disc);
+    var meta = [longD(s.fecha)].concat(s.horas.map(fmtH)), tm = totalMin(s);
+    if (tm) meta.push(tm + ' min');
+    el.appendChild(h('header', { class: 'pj-h' }, [
+      h('div', { class: 'pj-tt' }, [discChip(s.disc), h('h1', { text: s.titulo || tagOf(s) || 'Entreno del día' }), h('div', { class: 'pj-meta', text: meta.join('  ·  ') })]),
+      pjControls(s, blocks.length)
+    ]));
+    if (!shown.length) { el.appendChild(h('div', { class: 'pj-wait' }, h('h1', { text: 'Este entreno todavía no tiene ejercicios' }))); return; }
+    el.appendChild(h('main', { class: 'pj-grid', style: '--cols:' + Math.min(4, shown.length) }, shown.map(pjBlock)));
+  }
+  function refreshProj() {
+    if (!PJ.el || !PJ.sesId) return;
+    var s = findSes(PJ.sesId), j = s ? JSON.stringify(serialize(s)) : '';
+    if (j !== PJ.lastJson) drawProj();
+  }
+
+  /* ---------- arranque ---------- */
+  function boot() {
+    render();
+    Store.init().then(function () {
+      render();
+      try { if (location.hash === '#pantalla') openProj(null, true); } catch (e) {}
+      window.addEventListener('hashchange', function () { try { if (location.hash === '#pantalla' && !PJ.el) openProj(null, true); } catch (e) {} });
+      var timer = setTimeout(function () { if (!S.fresh) { S.slow = true; if (S.view !== 'edit') render(); } }, 10000);
+      Store.sub('sesiones', function (docs, meta) {
+        if (docs === null) { S.slow = true; if (S.view !== 'edit') render(); return; }
+        S.sessions = docs.filter(function (d) { return okId(d.id); }).map(function (d) { return normSes(d.id, d); }); S.idx = null;
+        S.loaded = true; if (!(meta && meta.fromCache)) { S.fresh = true; clearTimeout(timer); }
+        if (S.view !== 'edit') render();
+        refreshProj();
+      });
+      Store.sub('ejercicios', function (docs) {
+        if (docs === null) return;
+        S.custom = docs.filter(function (d) { return okId(d.id); }).map(function (d) { return normCustom(d.id, d); });
+        S.lib = null;
+        if (S.view !== 'edit' && !modalEl) render();
+      });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
