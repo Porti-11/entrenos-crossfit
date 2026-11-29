@@ -237,7 +237,7 @@
 
   /* ---------- datos ---------- */
   var QUICK = ['Calentamiento', 'Fuerza', 'Técnica', 'WOD', 'Accesorios', 'Vuelta a la calma', 'Otro'];
-  var S = { view: 'ses', sessions: [], custom: [], loaded: false, fresh: false, slow: false, lib: null, cat: 'all', q: '', editing: null, touched: false, timer: 0, idx: null, day: null, dayRet: 'ses', editRet: 'ses', wkN: 6, moN: 4, us: {}, pos: {} };
+  var S = { view: 'hoy', sessions: [], custom: [], loaded: false, fresh: false, slow: false, lib: null, cat: 'all', q: '', editing: null, touched: false, timer: 0, idx: null, day: null, dayRet: 'ses', editRet: 'ses', wkN: 6, moN: 4, us: {}, pos: {} };
 
   function normSes(id, d) {
     d = d && typeof d === 'object' ? d : {};
@@ -524,6 +524,7 @@
 
   /* ---------- pantallas ---------- */
   var ICON = {
+    hoy: '<svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg>',
     ses: '<svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="2"/><path d="M8.8 7v10M15.2 7v10"/></svg>',
     mes: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h0M12 14h0M16 14h0M8 17.5h0M12 17.5h0"/></svg>',
     ex: '<svg viewBox="0 0 24 24"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg>',
@@ -568,7 +569,7 @@
     function tb(id, label) {
       return h('button', { type: 'button', 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id) { S.view = id; render(); window.scrollTo(0, 0); } }, html: ICON[id] + '<span>' + label + '</span>' });
     }
-    return h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, h('div', { class: 'in' }, [tb('ses', 'Semanas'), tb('mes', 'Meses'), tb('ex', 'Ejercicios'), tb('cp', 'Copia')]));
+    return h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, h('div', { class: 'in' }, [tb('hoy', 'Hoy'), tb('ses', 'Semanas'), tb('mes', 'Meses'), tb('ex', 'Ejercicios'), tb('cp', 'Copia')]));
   }
   function newSession(fecha) {
     return { id: uid(), fecha: fecha || todayStr(), disc: S.lastDisc || 'crossfit', horas: [], titulo: '', notas: '', creado: Date.now(), mod: Date.now(), bloques: ['Calentamiento', 'Fuerza', 'WOD'].map(function (n) { return newBlock(n); }) };
@@ -705,7 +706,7 @@
 
   /* ---------- día ---------- */
   function openDay(d) {
-    if (S.view !== 'day') S.dayRet = S.view === 'mes' ? 'mes' : 'ses';
+    if (S.view !== 'day') S.dayRet = (S.view === 'mes' || S.view === 'hoy') ? S.view : 'ses';
     S.day = d; S.view = 'day'; render(); window.scrollTo(0, 0);
   }
   function exDetail(e, b) {
@@ -1157,7 +1158,7 @@
     var app = $('#app'), sy = window.scrollY;
     app.textContent = '';
     app.appendChild(topbar());
-    var v = S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    var v = S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     app.appendChild(h('main', null, v));
     app.appendChild(tabs());
     Array.prototype.forEach.call(app.querySelectorAll('.wk-strip'), function (el) {
@@ -1309,8 +1310,181 @@
     if (j !== PJ.lastJson) drawProj();
   }
 
+  /* ---------- Pantalla «Hoy»: lo que toca de un vistazo ---------- */
+  var DLF = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+  function nowMin() { var n = new Date(); return n.getHours() * 60 + n.getMinutes(); }
+  function hm(m) { return p2(Math.floor(m / 60)) + ':' + p2(m % 60); }
+  /* Próxima clase: la que está en curso o la siguiente que empieza (hasta una semana vista) */
+  function nextClass() {
+    var today = todayStr(), m = byDay(), now = nowMin(), k, best;
+    for (k = 0; k < 8; k++) {
+      var d = addDays(today, k), list = m[d] || [];
+      best = null;
+      list.forEach(function (s) {
+        s.horas.forEach(function (hh) {
+          var st = tMin(hh.slice(0, 5)), en = hh.length > 5 ? tMin(hh.slice(6, 11)) : st + 60;
+          if (k === 0 && en <= now) return;
+          var c = { s: s, d: d, k: k, st: st, en: en, live: k === 0 && st <= now && now < en };
+          if (!best || c.st < best.st) best = c;
+        });
+      });
+      if (best) return best;
+    }
+    return null;
+  }
+  function untilText(c) {
+    if (c.live) return 'En curso · termina a las ' + hm(c.en);
+    if (c.k === 0) {
+      var left = c.st - nowMin(), hh = Math.floor(left / 60), mm = left % 60;
+      return 'Empieza en ' + (hh ? hh + ' h ' : '') + (mm || !hh ? mm + ' min' : '').trim();
+    }
+    return (c.k === 1 ? 'Mañana' : 'El ' + DL[wd(c.d)]) + ' a las ' + hm(c.st);
+  }
+  var hoyTick = 0;
+  function startHoyTick() {
+    if (hoyTick) return;
+    hoyTick = setInterval(function () {
+      if (S.view !== 'hoy' || document.hidden) return;
+      var el = $('#hoy-until'), c = nextClass();
+      if (el && c) el.textContent = untilText(c);
+    }, 30000);
+  }
+  function lastSessionBefore(day) {
+    var best = null;
+    S.sessions.forEach(function (s) { if (s.fecha < day && (!best || s.fecha > best.fecha || (s.fecha === best.fecha && s.creado > best.creado))) best = s; });
+    return best;
+  }
+  function repeatLast() {
+    var today = todayStr(), src = lastSessionBefore(today);
+    if (!src) { openEditor(newSession(today), true); return; }
+    var c = JSON.parse(JSON.stringify(src));
+    c.id = uid(); c.fecha = today; c.creado = Date.now(); c.mod = Date.now();
+    c.bloques.forEach(function (b) { b.res = ''; });
+    S.lastDisc = c.disc;
+    openEditor(c, true);
+    toast('Copia del entreno del ' + fmtDate(src.fecha) + '. Cámbialo y pulsa «Guardar sesión».');
+  }
+  function saveResult(s, bi, value) {
+    var c = JSON.parse(JSON.stringify(s));
+    if (!c.bloques[bi]) return;
+    c.bloques[bi].res = String(value || '').slice(0, 80); c.mod = Date.now();
+    flushSave(c).then(function () { toast('Resultado guardado ✓'); }, function () { toast('No se pudo guardar el resultado'); });
+  }
+  function hoySession(s) {
+    var kids = [h('div', { class: 'hs-top' }, [discChip(s.disc), h('div', { class: 'hrs' }, s.horas.map(function (x) { return h('span', { text: fmtH(x) }); }))])];
+    if (s.titulo) kids.push(h('div', { class: 'hs-t', text: s.titulo }));
+    s.bloques.forEach(function (b, bi) {
+      var exs = b.ejercicios.filter(function (e) { return e.nombre.trim(); });
+      if (!exs.length) return;
+      var cfg = TCFG[b.tipo || ''] || TCFG[''], line = b.tipo ? tipoLine(b) : '';
+      var rows = exs.map(function (e) {
+        var ex = findEx(e.nombre), pic = h('span', { class: 'hs-fig tiny', html: hasPic(ex) ? thumbHTML(ex) : '' }), det = exDetail(e, b);
+        if (hasPic(ex)) liveAdd(pic, ex);
+        var inner = [pic, h('span', { class: 'hs-ex' }, [h('b', { text: ex ? ex.n : e.nombre }), det ? h('span', { text: det }) : null])];
+        return ex ? h('button', { class: 'hs-row', type: 'button', onclick: function () { openDetail(ex); } }, inner) : h('div', { class: 'hs-row' }, inner);
+      });
+      var res = null;
+      if (cfg.res && b.tipo) {
+        var inp = h('input', { class: 'i', value: b.res || '', placeholder: cfg.res[1], maxlength: '80', 'aria-label': cfg.res[0], autocomplete: 'off' });
+        res = h('div', { class: 'hs-res' }, [h('label', { class: 'f' }, [cfg.res[0], inp]), h('button', { class: 'btn sm', type: 'button', text: 'Guardar', onclick: function () { saveResult(s, bi, inp.value); } })]);
+      }
+      kids.push(h('div', { class: 'hs-b' }, [
+        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre || 'Bloque' }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null])
+      ].concat(rows, [res])));
+    });
+    kids.push(h('div', { class: 'hs-act' }, [
+      h('button', { class: 'btn pri', type: 'button', onclick: function () { openProj(s.id, false); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv }), 'Proyectar']),
+      h('button', { class: 'btn', type: 'button', text: 'Editar', onclick: function () { openEditor(JSON.parse(JSON.stringify(s)), false); } }),
+      Store.db ? h('button', { class: 'btn', type: 'button', onclick: function () { sendToScreen(s.id); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.cast }), 'Enviar a la pantalla']) : null
+    ]));
+    return h('article', { class: 'hs', style: dvar(s.disc) }, kids);
+  }
+  function weekStrip(today) {
+    var mon = monday(today), m = byDay(), cells = [];
+    for (var i = 0; i < 7; i++) {
+      (function (d) {
+        var l = m[d] || [], dots = [];
+        l.forEach(function (s) { for (var j = 0; j < nClases(s) && dots.length < 5; j++) dots.push(h('i', { style: 'background:var(--d-' + discOk(s.disc) + ')' })); });
+        cells.push(h('button', { class: 'ws-d' + (d === today ? ' today' : '') + (l.length ? ' on' : ''), type: 'button', title: longD(d), 'aria-label': longD(d) + (l.length ? ', ' + plural(countClases(l), 'clase', 'clases') : ', sin entreno'), onclick: function () { openDay(d); } },
+          [h('span', { class: 'ws-l', text: d === today ? 'HOY' : DN[wd(d)] }), h('b', { text: String(dayNum(d)) }), h('span', { class: 'ws-dots', 'aria-hidden': 'true' }, dots)]));
+      })(addDays(mon, i));
+    }
+    return h('div', { class: 'ws' }, cells);
+  }
+  function hoyStats(today) {
+    var mon = monday(today), m = byDay(), cl = 0, mins = 0, days = 0, cnt = {}, mk = today.slice(0, 7);
+    for (var i = 0; i < 7; i++) { var l = m[addDays(mon, i)] || []; if (l.length) days++; l.forEach(function (s) { cl += nClases(s); mins += totalMin(s); }); }
+    S.sessions.forEach(function (s) { if (s.fecha.slice(0, 7) === mk) exNames(s).forEach(function (n) { var k = norm(n); if (!cnt[k]) cnt[k] = [n, 0]; cnt[k][1]++; }); });
+    var top = Object.keys(cnt).map(function (k) { return cnt[k]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
+    function tile(big, lab, small) { return h('div', { class: 'st' }, [h('b', { text: big }), h('span', { text: lab }), small ? h('em', { text: small }) : null]); }
+    return h('div', { class: 'sts' }, [
+      tile(String(cl), cl === 1 ? 'clase esta semana' : 'clases esta semana', plural(days, 'día', 'días') + ' con entreno'),
+      tile(String(Math.round(mins)), 'minutos esta semana', 'de entreno apuntado'),
+      tile(top ? top[0] : '—', 'lo más repetido del mes', top ? '×' + top[1] : 'aún sin datos')
+    ]);
+  }
+  function viewHoy() {
+    var today = todayStr(), list = byDay()[today] || [], n = new Date(), hr = n.getHours();
+    var saludo = hr < 6 ? 'Buenas noches' : hr < 14 ? 'Buenos días' : hr < 21 ? 'Buenas tardes' : 'Buenas noches';
+    var wrap = h('div', { class: 'hoy' });
+    wrap.appendChild(h('div', { class: 'hoy-h' }, [h('span', { class: 'muted', text: saludo }), h('h2', { class: 'h', style: 'margin:2px 0 0', text: DLF[wd(today)] + ', ' + dayNum(today) + ' de ' + MN[monIdx(today)] })]));
+    if (!S.loaded) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando tus entrenos…' })); return wrap; }
+    var main = h('div', { class: 'hoy-main' }), side = h('div', { class: 'hoy-side' });
+    // 1) próxima clase
+    var c = nextClass();
+    if (c) {
+      main.appendChild(h('button', { class: 'nx', type: 'button', style: dvar(c.s.disc), onclick: function () { openDay(c.d); } }, [
+        h('span', { class: 'nx-l', text: c.live ? 'Clase en curso' : 'Próxima clase' }),
+        h('span', { class: 'nx-time', text: hm(c.st) + (c.en ? ' – ' + hm(c.en) : '') }),
+        h('span', { class: 'nx-until', id: 'hoy-until', text: untilText(c) }),
+        h('span', { class: 'nx-meta' }, [discChip(c.s.disc), tagOf(c.s) ? h('span', { class: 'ttag', text: tagOf(c.s) }) : null, h('span', { class: 'nx-sum', text: c.s.titulo || exNames(c.s).slice(0, 3).join(' · ') })])
+      ]));
+    }
+    // 2) entreno de hoy
+    main.appendChild(h('div', { class: 'hoy-sec' }, [h('h3', { text: list.length > 1 ? 'Entrenos de hoy' : 'Entreno de hoy' })]));
+    if (list.length) list.forEach(function (s) { main.appendChild(hoySession(s)); });
+    else {
+      var last = lastSessionBefore(today);
+      main.appendChild(h('div', { class: 'hoy-empty' }, [
+        h('p', { text: 'Hoy todavía no hay ningún entreno apuntado.' }),
+        h('div', { class: 'bar' }, [
+          h('button', { class: 'btn pri', type: 'button', text: '+ Apuntar entreno de hoy', onclick: function () { openEditor(newSession(today), true); } }),
+          last ? h('button', { class: 'btn', type: 'button', text: 'Repetir el último (' + fmtDate(last.fecha) + ')', onclick: repeatLast }) : null
+        ])
+      ]));
+    }
+    if (list.length) main.appendChild(h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: '+ Añadir otro entreno hoy', onclick: function () { openEditor(newSession(today), true); } }));
+    // 3) la semana  4) datos
+    side.appendChild(h('div', { class: 'hoy-sec' }, [h('h3', { text: 'Esta semana' }), h('button', { class: 'lnk', type: 'button', text: 'Ver completa', onclick: function () { S.view = 'ses'; render(); window.scrollTo(0, 0); } })]));
+    side.appendChild(weekStrip(today));
+    side.appendChild(hoyStats(today));
+    wrap.appendChild(h('div', { class: 'hoy-grid' }, [main, side]));
+    startHoyTick();
+    return wrap;
+  }
+
+  /* ---------- Bienvenida al abrir la app ---------- */
+  function splash() {
+    if (!window.CF_APP) return;
+    var ex = null, i;
+    for (i = 0; i < Fig.LIB.length; i++) if (Fig.LIB[i].id === 'thruster') ex = Fig.LIB[i];
+    var fig = h('div', { class: 'spl-fig' });
+    var el = h('div', { class: 'splash', 'aria-hidden': 'true' }, [fig, h('div', { class: 'spl-t', html: 'Cross<i>Fit</i> · Entrenos' })]);
+    var done = false;
+    function end() { if (done) return; done = true; el.classList.add('out'); setTimeout(function () { el.remove(); }, 380); }
+    el.addEventListener('click', end);
+    document.body.appendChild(el);
+    var t0 = performance.now(), dur = reduce ? 500 : 1500;
+    (function tick(now) {
+      if (done) return;
+      if (ex) { try { fig.innerHTML = Fig.svgFrame(ex, Fig.pose(ex, reduce ? 0 : 0.8 + (now - t0) / 1000 * 1.35), { cls: 'fig' }); } catch (e) {} }
+      if (now - t0 < dur) requestAnimationFrame(tick); else end();
+    })(t0);
+  }
+
   /* ---------- arranque ---------- */
   function boot() {
+    splash();
     render();
     Store.init().then(function () {
       render();
