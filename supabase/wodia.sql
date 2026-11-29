@@ -1,12 +1,18 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase
+--  WODIA · Box conectado — instalación en Supabase (versión 2)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
+--
+--  Quién hace qué:
+--   · Administrador (el dueño de Wodia): da de alta los boxes y dice quién es coach (por correo).
+--   · Coach: publica los entrenos y acepta a los alumnos que piden entrar.
+--   · Alumno: pide entrar con el código del box; cuando el coach le acepta ve los entrenos.
+--  Para hacerte administrador (una vez):
+--     insert into public.admins (email) values ('tu@correo.com');
 -- =====================================================================
 
 -- ---------- 1. Tablas ----------
 
--- Cada gimnasio (box). El código es lo que el coach da a sus alumnos.
 create table if not exists public.boxes (
   id          uuid primary key default gen_random_uuid(),
   nombre      text not null check (char_length(nombre) between 2 and 60),
@@ -15,18 +21,33 @@ create table if not exists public.boxes (
   creado      timestamptz not null default now()
 );
 
--- Quién está en cada box y si es coach o alumno.
+-- rol: coach, alumno o pendiente (ha pedido entrar y espera a que el coach le acepte)
 create table if not exists public.miembros (
   box_id   uuid not null references public.boxes(id) on delete cascade,
   user_id  uuid not null references auth.users(id) on delete cascade,
-  rol      text not null default 'alumno' check (rol in ('coach', 'alumno')),
+  rol      text not null default 'pendiente',
   nombre   text not null check (char_length(nombre) between 1 and 40),
   creado   timestamptz not null default now(),
   primary key (box_id, user_id)
 );
+alter table public.miembros drop constraint if exists miembros_rol_check;
+alter table public.miembros add constraint miembros_rol_check check (rol in ('coach', 'alumno', 'pendiente'));
+alter table public.miembros alter column rol set default 'pendiente';
 create index if not exists miembros_user on public.miembros (user_id);
 
--- Los entrenos que el coach publica en el box.
+-- Administradores de Wodia (por correo)
+create table if not exists public.admins (
+  email  text primary key check (email = lower(email))
+);
+
+-- Coaches dados de alta por correo que todavía no han entrado
+create table if not exists public.invitaciones (
+  box_id  uuid not null references public.boxes(id) on delete cascade,
+  email   text not null check (email = lower(email) and email like '%_@_%'),
+  creado  timestamptz not null default now(),
+  primary key (box_id, email)
+);
+
 create table if not exists public.wods (
   box_id       uuid not null references public.boxes(id) on delete cascade,
   id           text not null check (char_length(id) between 1 and 120),
@@ -38,7 +59,6 @@ create table if not exists public.wods (
 );
 create index if not exists wods_fecha on public.wods (box_id, fecha);
 
--- El resultado de cada alumno en cada bloque de un WOD (para el ranking).
 create table if not exists public.resultados (
   box_id       uuid not null,
   wod_id       text not null,
@@ -51,7 +71,6 @@ create table if not exists public.resultados (
   foreign key (box_id, wod_id) references public.wods (box_id, id) on delete cascade
 );
 
--- El diario personal de cada uno (sesiones, ejercicios propios y marcas).
 create table if not exists public.diario (
   user_id      uuid not null default auth.uid() references auth.users(id) on delete cascade,
   col          text not null check (col in ('sesiones', 'ejercicios', 'marcas')),
@@ -74,7 +93,21 @@ drop trigger if exists diario_act on public.diario;
 create trigger diario_act before update on public.diario for each row execute function public.tocar_actualizado();
 
 -- ---------- 3. Ayudantes ----------
+create or replace function public.mi_email() returns text
+language sql stable security definer set search_path = public as $$
+  select lower(u.email) from auth.users u where u.id = auth.uid();
+$$;
+create or replace function public.es_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.admins a where a.email = public.mi_email());
+$$;
+-- miembro de verdad (coach o alumno aceptado)
 create or replace function public.es_miembro(b uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.miembros m where m.box_id = b and m.user_id = auth.uid() and m.rol in ('coach', 'alumno'));
+$$;
+-- en el box de cualquier forma (también si está pendiente)
+create or replace function public.en_box(b uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.miembros m where m.box_id = b and m.user_id = auth.uid());
 $$;
@@ -88,19 +121,20 @@ language sql immutable set search_path = public as $$
 $$;
 
 -- ---------- 4. Quién puede ver y cambiar qué ----------
-alter table public.boxes      enable row level security;
-alter table public.miembros   enable row level security;
-alter table public.wods       enable row level security;
-alter table public.resultados enable row level security;
-alter table public.diario     enable row level security;
+alter table public.boxes        enable row level security;
+alter table public.miembros     enable row level security;
+alter table public.admins       enable row level security;
+alter table public.invitaciones enable row level security;
+alter table public.wods         enable row level security;
+alter table public.resultados   enable row level security;
+alter table public.diario       enable row level security;
+-- admins e invitaciones no tienen reglas: solo se tocan con las funciones de abajo.
 
--- Boxes y miembros: solo los ve quien está en el box. Se cambian con las funciones de abajo.
 drop policy if exists boxes_ver on public.boxes;
-create policy boxes_ver on public.boxes for select to authenticated using (public.es_miembro(id));
+create policy boxes_ver on public.boxes for select to authenticated using (public.en_box(id) or public.es_admin());
 drop policy if exists miembros_ver on public.miembros;
-create policy miembros_ver on public.miembros for select to authenticated using (public.es_miembro(box_id));
+create policy miembros_ver on public.miembros for select to authenticated using (public.es_miembro(box_id) or user_id = auth.uid() or public.es_admin());
 
--- WODs: los ven los del box; solo los coaches los publican, cambian o quitan.
 drop policy if exists wods_ver on public.wods;
 create policy wods_ver on public.wods for select to authenticated using (public.es_miembro(box_id));
 drop policy if exists wods_crear on public.wods;
@@ -110,7 +144,6 @@ create policy wods_cambiar on public.wods for update to authenticated using (pub
 drop policy if exists wods_quitar on public.wods;
 create policy wods_quitar on public.wods for delete to authenticated using (public.es_coach(box_id));
 
--- Resultados: los ven los del box; cada uno apunta y cambia el suyo; el coach puede borrar.
 drop policy if exists res_ver on public.resultados;
 create policy res_ver on public.resultados for select to authenticated using (public.es_miembro(box_id));
 drop policy if exists res_crear on public.resultados;
@@ -123,29 +156,84 @@ drop policy if exists res_quitar on public.resultados;
 create policy res_quitar on public.resultados for delete to authenticated
   using (user_id = auth.uid() or public.es_coach(box_id));
 
--- Diario: cada uno solo ve y cambia el suyo.
 drop policy if exists diario_mio on public.diario;
 create policy diario_mio on public.diario for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 
--- ---------- 5. Acciones del box ----------
+-- ---------- 5. Acciones ----------
+-- (versiones antiguas que cambian)
+drop function if exists public.crear_box(text, text, text);
+drop function if exists public.cambiar_rol(uuid, uuid, text);
 
--- Crear un box (quien lo crea queda como coach).
-create or replace function public.crear_box(p_nombre text, p_codigo text, p_mi_nombre text)
-returns public.boxes language plpgsql security definer set search_path = public as $$
-declare b public.boxes; c text := public.wodia_codigo(p_codigo);
+create or replace function public.soy_admin() returns boolean
+language sql stable security definer set search_path = public as $$ select public.es_admin(); $$;
+
+-- Al entrar: si el administrador te dio de alta como coach, pasas a serlo
+create or replace function public.reclamar() returns integer
+language plpgsql security definer set search_path = public as $$
+declare e text := public.mi_email(); n integer := 0; r record;
 begin
-  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  if auth.uid() is null or e is null then return 0; end if;
+  for r in select * from public.invitaciones where email = e loop
+    insert into public.miembros (box_id, user_id, rol, nombre)
+    values (r.box_id, auth.uid(), 'coach', left(initcap(replace(split_part(e, '@', 1), '.', ' ')), 40))
+    on conflict (box_id, user_id) do update set rol = 'coach';
+    n := n + 1;
+  end loop;
+  delete from public.invitaciones where email = e;
+  return n;
+end $$;
+
+-- Administrador: dar de alta un box con el correo de su coach
+create or replace function public.crear_box(p_nombre text, p_codigo text, p_coach_email text)
+returns public.boxes language plpgsql security definer set search_path = public as $$
+declare b public.boxes; c text := public.wodia_codigo(p_codigo); e text := lower(trim(coalesce(p_coach_email, '')));
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
   if char_length(trim(coalesce(p_nombre, ''))) < 2 then raise exception 'nombre_box_corto'; end if;
-  if char_length(trim(coalesce(p_mi_nombre, ''))) < 1 then raise exception 'falta_nombre'; end if;
   if c !~ '^[A-Z0-9]{5,20}$' then raise exception 'codigo_no_valido'; end if;
   if exists (select 1 from public.boxes where codigo = c) then raise exception 'codigo_ocupado'; end if;
+  if e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'correo_no_valido'; end if;
   insert into public.boxes (nombre, codigo, creado_por) values (left(trim(p_nombre), 60), c, auth.uid()) returning * into b;
-  insert into public.miembros (box_id, user_id, rol, nombre) values (b.id, auth.uid(), 'coach', left(trim(p_mi_nombre), 40));
+  insert into public.invitaciones (box_id, email) values (b.id, e);
   return b;
 end $$;
 
--- Unirse a un box con su código.
+-- Administrador: añadir otro coach (por correo) a un box
+create or replace function public.admin_invitar_coach(p_box uuid, p_email text)
+returns void language plpgsql security definer set search_path = public as $$
+declare e text := lower(trim(coalesce(p_email, '')));
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  if e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'correo_no_valido'; end if;
+  insert into public.invitaciones (box_id, email) values (p_box, e) on conflict do nothing;
+end $$;
+
+create or replace function public.admin_quitar_invitacion(p_box uuid, p_email text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  delete from public.invitaciones where box_id = p_box and email = lower(trim(p_email));
+end $$;
+
+-- Administrador: lista de boxes con sus coaches y cuántos alumnos tienen
+create or replace function public.admin_boxes() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare j json;
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  select coalesce(json_agg(x order by x.nombre), '[]'::json) into j from (
+    select b.id, b.nombre, b.codigo, b.creado,
+      (select coalesce(json_agg(json_build_object('user_id', m.user_id, 'nombre', m.nombre, 'email', lower(u.email)) order by m.nombre), '[]'::json)
+         from public.miembros m join auth.users u on u.id = m.user_id where m.box_id = b.id and m.rol = 'coach') as coaches,
+      (select coalesce(json_agg(i.email order by i.email), '[]'::json) from public.invitaciones i where i.box_id = b.id) as invitados,
+      (select count(*) from public.miembros m where m.box_id = b.id and m.rol = 'alumno') as alumnos,
+      (select count(*) from public.miembros m where m.box_id = b.id and m.rol = 'pendiente') as pendientes
+    from public.boxes b) x;
+  return j;
+end $$;
+
+-- Alumno: pedir entrar con el código del box (queda pendiente hasta que el coach acepta)
 create or replace function public.unirse_box(p_codigo text, p_mi_nombre text)
 returns public.boxes language plpgsql security definer set search_path = public as $$
 declare b public.boxes;
@@ -154,12 +242,20 @@ begin
   if char_length(trim(coalesce(p_mi_nombre, ''))) < 1 then raise exception 'falta_nombre'; end if;
   select * into b from public.boxes where codigo = public.wodia_codigo(p_codigo);
   if not found then raise exception 'codigo_no_existe'; end if;
-  insert into public.miembros (box_id, user_id, rol, nombre) values (b.id, auth.uid(), 'alumno', left(trim(p_mi_nombre), 40))
+  insert into public.miembros (box_id, user_id, rol, nombre) values (b.id, auth.uid(), 'pendiente', left(trim(p_mi_nombre), 40))
   on conflict (box_id, user_id) do update set nombre = excluded.nombre;
   return b;
 end $$;
 
--- Cambiar mi nombre en el box.
+-- Coach: aceptar a quien ha pedido entrar
+create or replace function public.aceptar_miembro(p_box uuid, p_user uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  update public.miembros set rol = 'alumno' where box_id = p_box and user_id = p_user and rol = 'pendiente';
+end $$;
+
+-- Cambiar mi nombre en el box
 create or replace function public.mi_nombre(p_box uuid, p_nombre text)
 returns void language plpgsql security definer set search_path = public as $$
 begin
@@ -167,38 +263,32 @@ begin
   update public.miembros set nombre = left(trim(p_nombre), 40) where box_id = p_box and user_id = auth.uid();
 end $$;
 
--- El coach hace coach (o alumno) a otro miembro. Siempre queda al menos un coach.
-create or replace function public.cambiar_rol(p_box uuid, p_user uuid, p_rol text)
-returns void language plpgsql security definer set search_path = public as $$
-begin
-  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
-  if p_rol not in ('coach', 'alumno') then raise exception 'rol_no_valido'; end if;
-  if p_rol = 'alumno' and not exists (select 1 from public.miembros where box_id = p_box and rol = 'coach' and user_id <> p_user) then
-    raise exception 'ultimo_coach';
-  end if;
-  update public.miembros set rol = p_rol where box_id = p_box and user_id = p_user;
-end $$;
-
--- Salir del box (uno mismo) o quitar a alguien (el coach). Siempre queda al menos un coach.
+-- Salir del box (uno mismo), quitar o rechazar a un alumno (coach) o quitar a cualquiera (administrador)
 create or replace function public.quitar_miembro(p_box uuid, p_user uuid)
 returns void language plpgsql security definer set search_path = public as $$
+declare r text;
 begin
   if auth.uid() is null then raise exception 'sin_sesion'; end if;
-  if p_user <> auth.uid() and not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
-  if exists (select 1 from public.miembros where box_id = p_box and user_id = p_user and rol = 'coach')
-     and not exists (select 1 from public.miembros where box_id = p_box and rol = 'coach' and user_id <> p_user) then
-    raise exception 'ultimo_coach';
+  select rol into r from public.miembros where box_id = p_box and user_id = p_user;
+  if not found then return; end if;
+  if not public.es_admin() then
+    if p_user <> auth.uid() then
+      if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+      if r = 'coach' then raise exception 'solo_admin'; end if;
+    elsif r = 'coach' and not exists (select 1 from public.miembros where box_id = p_box and rol = 'coach' and user_id <> p_user) then
+      raise exception 'ultimo_coach';
+    end if;
   end if;
   delete from public.resultados where box_id = p_box and user_id = p_user;
   delete from public.miembros where box_id = p_box and user_id = p_user;
 end $$;
 
--- El coach cambia el nombre o el código del box.
+-- Coach o administrador: cambiar el nombre o el código del box
 create or replace function public.editar_box(p_box uuid, p_nombre text, p_codigo text)
 returns public.boxes language plpgsql security definer set search_path = public as $$
 declare b public.boxes; c text := public.wodia_codigo(p_codigo);
 begin
-  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if not (public.es_coach(p_box) or public.es_admin()) then raise exception 'solo_coach'; end if;
   if char_length(trim(coalesce(p_nombre, ''))) < 2 then raise exception 'nombre_box_corto'; end if;
   if c !~ '^[A-Z0-9]{5,20}$' then raise exception 'codigo_no_valido'; end if;
   if exists (select 1 from public.boxes where codigo = c and id <> p_box) then raise exception 'codigo_ocupado'; end if;
@@ -206,22 +296,19 @@ begin
   return b;
 end $$;
 
--- Solo las personas con sesión iniciada pueden usar las acciones y las comprobaciones.
-revoke execute on function public.es_miembro(uuid) from public, anon;
-revoke execute on function public.es_coach(uuid) from public, anon;
-grant execute on function public.es_miembro(uuid) to authenticated;
-grant execute on function public.es_coach(uuid) to authenticated;
-revoke execute on function public.crear_box(text, text, text) from public, anon;
-revoke execute on function public.unirse_box(text, text) from public, anon;
-revoke execute on function public.mi_nombre(uuid, text) from public, anon;
-revoke execute on function public.cambiar_rol(uuid, uuid, text) from public, anon;
-revoke execute on function public.quitar_miembro(uuid, uuid) from public, anon;
-revoke execute on function public.editar_box(uuid, text, text) from public, anon;
-grant execute on function public.crear_box(text, text, text) to authenticated;
-grant execute on function public.unirse_box(text, text) to authenticated;
-grant execute on function public.mi_nombre(uuid, text) to authenticated;
-grant execute on function public.cambiar_rol(uuid, uuid, text) to authenticated;
-grant execute on function public.quitar_miembro(uuid, uuid) to authenticated;
-grant execute on function public.editar_box(uuid, text, text) to authenticated;
+-- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
+do $$
+declare f text;
+begin
+  foreach f in array array[
+    'public.mi_email()', 'public.es_admin()', 'public.es_miembro(uuid)', 'public.en_box(uuid)', 'public.es_coach(uuid)',
+    'public.soy_admin()', 'public.reclamar()', 'public.crear_box(text, text, text)', 'public.admin_invitar_coach(uuid, text)',
+    'public.admin_quitar_invitacion(uuid, text)', 'public.admin_boxes()', 'public.unirse_box(text, text)',
+    'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)'
+  ] loop
+    execute 'revoke execute on function ' || f || ' from public, anon';
+    execute 'grant execute on function ' || f || ' to authenticated';
+  end loop;
+end $$;
 
 -- Listo. Si ves «Success. No rows returned», está todo instalado.

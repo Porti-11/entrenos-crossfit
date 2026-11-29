@@ -644,7 +644,7 @@
       h('button', { class: 'thm', type: 'button', 'aria-label': dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', title: dark ? 'Modo claro' : 'Modo oscuro', onclick: toggleTheme, html: dark ? ICON.sun : ICON.moon })])]);
   }
   function tabs() {
-    var cur = S.view === 'day' ? S.dayRet : S.view;
+    var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' ? 'box' : S.view;
     function tb(id, label) {
       return h('button', { type: 'button', 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id) { S.view = id; render(); window.scrollTo(0, 0); if (id === 'box') boxRefresh(); } }, html: ICON[id] + '<span>' + label + '</span>' });
     }
@@ -1243,7 +1243,8 @@
     var app = $('#app'), sy = window.scrollY;
     app.textContent = '';
     app.appendChild(topbar());
-    var v = S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    if (CLOUD && !nbOn()) { app.appendChild(h('main', null, viewLogin())); window.scrollTo(0, 0); return; }
+    var v = S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     app.appendChild(h('main', null, v));
     app.appendChild(tabs());
     Array.prototype.forEach.call(app.querySelectorAll('.wk-strip'), function (el) {
@@ -1574,7 +1575,8 @@
     codigo_no_existe: 'Ese código de box no existe. Revísalo con tu coach.', codigo_ocupado: 'Ese código ya lo usa otro box. Elige otro.',
     codigo_no_valido: 'El código del box tiene que tener de 5 a 20 letras o números.', nombre_box_corto: 'Pon el nombre del box.',
     falta_nombre: 'Pon tu nombre.', solo_coach: 'Eso solo lo puede hacer un coach.', ultimo_coach: 'El box tiene que tener al menos un coach.',
-    sin_sesion: 'Tienes que entrar con tu correo.'
+    sin_sesion: 'Tienes que entrar con tu correo.', solo_admin: 'Eso solo lo puede hacer el administrador de Wodia.',
+    correo_no_valido: 'Ese correo no es válido.'
   };
   function nbLoad() {
     try { NB.s = JSON.parse(localStorage.getItem('cf_nube') || 'null'); } catch (e) { NB.s = null; }
@@ -1662,6 +1664,13 @@
   }
   function nbVerify(email, code) {
     return nbRaw('/auth/v1/verify', { method: 'POST', body: { type: 'email', email: email, token: code }, anon: true }).then(function (j) { nbSetSession(j); return nbAfterLogin(); });
+  }
+  /* Pegar el enlace del correo dentro de la app (en iPhone/iPad el enlace se abre en Safari, no en la app) */
+  function nbVerifyLink(text) {
+    var m = /[?&#]token=([^&\s]+)/.exec(text), t = /[?&#]type=([a-z_]+)/.exec(text);
+    if (!m) return Promise.reject(nbErr('invalid', 400));
+    var hash = decodeURIComponent(m[1]), type = t ? t[1] : 'magiclink';
+    return nbRaw('/auth/v1/verify', { method: 'POST', body: { type: type, token_hash: hash }, anon: true }).then(function (j) { nbSetSession(j); return nbAfterLogin(); });
   }
   /* Vuelta desde el enlace del correo: la dirección trae la sesión */
   function nbFromHash() {
@@ -1789,8 +1798,11 @@
 
   /* ---------- el box ---------- */
   var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0 };
-  BX.reset = function () { BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; };
+  BX.reset = function () { BX.admin = false; BX.mine = {}; BX.adm = null; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; };
   function boxCoach() { return !!(nbOn() && BX.cur && BX.me && BX.me.rol === 'coach'); }
+  function boxIn() { return !!(nbOn() && BX.cur && BX.me && (BX.me.rol === 'coach' || BX.me.rol === 'alumno')); }
+  function boxMembers() { return BX.mem.filter(function (m) { return m.rol !== 'pendiente'; }); }
+  function boxPending() { return BX.mem.filter(function (m) { return m.rol === 'pendiente'; }); }
   function rerender(force) {
     if (S.view === 'edit' || modalEl || TM.plan) return;
     var a = document.activeElement;
@@ -1800,12 +1812,23 @@
   function boxLoad() {
     if (!nbOn()) return Promise.resolve();
     BX.loading = true;
-    return nbSelect('boxes', 'select=*&order=nombre').then(function (bs) {
-      BX.boxes = bs;
+    var u = nbUser();
+    return nbRpc('reclamar').catch(function () { return 0; }).then(function () {
+      return Promise.all([
+        nbRpc('soy_admin').catch(function () { return false; }),
+        nbSelect('miembros', 'select=box_id,rol,nombre&user_id=eq.' + u.id),
+        nbSelect('boxes', 'select=*&order=nombre')
+      ]);
+    }).then(function (r) {
+      BX.admin = r[0] === true;
+      BX.mine = {}; r[1].forEach(function (m) { BX.mine[m.box_id] = m.rol; });
+      BX.boxes = r[2].filter(function (b) { return BX.mine[b.id]; });
       var want = ''; try { want = localStorage.getItem('cf_box') || ''; } catch (e) {}
-      BX.cur = bs.filter(function (b) { return b.id === want; })[0] || bs[0] || null;
+      var ok = BX.boxes.filter(function (b) { return BX.mine[b.id] !== 'pendiente'; });
+      BX.cur = BX.boxes.filter(function (b) { return b.id === want; })[0] || ok[0] || BX.boxes[0] || null;
       if (!BX.cur) return;
       try { localStorage.setItem('cf_box', BX.cur.id); } catch (e) {}
+      if (BX.mine[BX.cur.id] === 'pendiente') { BX.mem = []; BX.me = { rol: 'pendiente' }; return; }
       return boxLoadCur();
     }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; rerender(true); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); });
   }
@@ -1846,7 +1869,7 @@
     boxLoadDay(d).then(function () { rerender(true); }, function (e) { toast(nbMsg(e)); });
   }
   function boxRefresh() {
-    if (!nbOn() || !BX.cur || !BX.wods[BX.date]) return;
+    if (!boxIn() || !BX.wods[BX.date]) return;
     nbSelect('miembros', 'select=*&box_id=eq.' + BX.cur.id + '&order=nombre').then(function (m) { BX.mem = m; }, function () {}).then(function () { return boxLoadDay(BX.date); }).then(function () { if (S.view === 'box') rerender(false); }, function () {});
   }
   function boxPoll() {
@@ -1992,15 +2015,19 @@
   }
   function memberRow(m) {
     var me = nbUser().id, isMe = m.user_id === me, acts = [];
-    if (boxCoach() && !isMe) {
-      acts.push(h('button', { class: 'btn sm', type: 'button', text: m.rol === 'coach' ? 'Quitar coach' : 'Hacer coach', onclick: function () {
-        nbRpc('cambiar_rol', { p_box: BX.cur.id, p_user: m.user_id, p_rol: m.rol === 'coach' ? 'alumno' : 'coach' }).then(function () { return boxLoadCur(); }).then(function () { toast('Hecho ✓'); render(); }, function (e) { toast(nbMsg(e)); });
+    function quitar(title, text, done) {
+      ask({ title: title, text: text, ok: 'Quitar', danger: true }).then(function (ok) {
+        if (ok) nbRpc('quitar_miembro', { p_box: BX.cur.id, p_user: m.user_id }).then(function () { return boxLoadCur(); }).then(function () { toast(done); render(); }, function (e) { toast(nbMsg(e)); });
+      });
+    }
+    if (boxCoach() && m.rol === 'pendiente') {
+      acts.push(h('button', { class: 'btn pri sm', type: 'button', text: 'Aceptar', onclick: function (ev) {
+        busy(ev.currentTarget, '…');
+        nbRpc('aceptar_miembro', { p_box: BX.cur.id, p_user: m.user_id }).then(function () { return boxLoadCur(); }).then(function () { toast(m.nombre + ' ya está dentro ✓'); render(); }, function (e) { toast(nbMsg(e)); });
       } }));
-      acts.push(h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () {
-        ask({ title: 'Quitar del box', text: 'Se quitará a ' + m.nombre + ' del box y sus resultados del ranking.', ok: 'Quitar', danger: true }).then(function (ok) {
-          if (ok) nbRpc('quitar_miembro', { p_box: BX.cur.id, p_user: m.user_id }).then(function () { return boxLoadCur(); }).then(function () { toast('Quitado'); render(); }, function (e) { toast(nbMsg(e)); });
-        });
-      } }));
+      acts.push(h('button', { class: 'btn sm', type: 'button', text: 'Rechazar', onclick: function () { quitar('Rechazar solicitud', m.nombre + ' no entrará en el box.', 'Solicitud rechazada'); } }));
+    } else if (boxCoach() && !isMe && m.rol === 'alumno') {
+      acts.push(h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () { quitar('Quitar del box', 'Se quitará a ' + m.nombre + ' del box y sus resultados del ranking.', 'Quitado'); } }));
     }
     return h('div', { class: 'bx-m' }, [h('span', { class: 'bx-mn', text: m.nombre + (isMe ? ' (tú)' : '') }), m.rol === 'coach' ? h('span', { class: 'chip', text: 'Coach' }) : null, h('span', { class: 'bx-ma' }, acts)]);
   }
@@ -2031,23 +2058,41 @@
   /* Pantalla «Box» */
   function viewBox() {
     var wrap = h('div', { class: 'bx' });
-    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: BX.cur ? BX.cur.nombre : 'Mi box' }), BX.cur && BX.me ? h('span', { class: 'chip', text: BX.me.rol === 'coach' ? 'Coach' : 'Alumno' }) : null]));
-    if (!nbOn()) { wrap.appendChild(boxLogin()); return wrap; }
+    var role = BX.me ? (BX.me.rol === 'coach' ? 'Coach' : BX.me.rol === 'alumno' ? 'Alumno' : 'Pendiente') : '';
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: BX.cur ? BX.cur.nombre : 'Mi box' }), BX.cur && role ? h('span', { class: 'chip', text: role }) : null]));
     if (!BX.loaded) {
       if (!BX.loading && !BX.err) boxLoad();
       wrap.appendChild(BX.err ? h('div', { class: 'hoy-empty' }, [h('p', { text: BX.err }), h('button', { class: 'btn', type: 'button', text: 'Reintentar', onclick: function () { BX.err = ''; boxLoad(); render(); } })]) : h('div', { class: 'empty', text: 'Cargando tu box…' }));
       wrap.appendChild(accountEl());
       return wrap;
     }
-    if (!BX.cur) { wrap.appendChild(boxJoin()); wrap.appendChild(accountEl()); return wrap; }
+    if (!BX.cur) { wrap.appendChild(boxJoin()); if (BX.admin) wrap.appendChild(adminCard()); wrap.appendChild(accountEl()); return wrap; }
+    if (BX.me && BX.me.rol === 'pendiente') {
+      wrap.appendChild(h('div', { class: 'card bx-wait' }, [
+        h('h3', { class: 'bx-h3', text: 'Solicitud enviada' }),
+        h('p', { text: 'Has pedido entrar en ' + BX.cur.nombre + '. Cuando tu coach te acepte, aquí verás los entrenos del box y el ranking.' }),
+        h('p', { class: 'muted small', text: 'Mientras tanto puedes usar tu diario con normalidad.' }),
+        h('div', { class: 'bar', style: 'margin-top:10px' }, [
+          h('button', { class: 'btn pri', type: 'button', text: 'Comprobar si ya me han aceptado', onclick: function (ev) { busy(ev.currentTarget, 'Comprobando…'); BX.loaded = false; boxLoad(); } }),
+          h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar solicitud', onclick: function () {
+            nbRpc('quitar_miembro', { p_box: BX.cur.id, p_user: nbUser().id }).then(function () { try { localStorage.removeItem('cf_box'); } catch (e) {} BX.reset(); return boxLoad(); }).then(function () { toast('Solicitud cancelada'); }, function (e) { toast(nbMsg(e)); });
+          } })
+        ])
+      ]));
+      if (BX.admin) wrap.appendChild(adminCard());
+      wrap.appendChild(accountEl());
+      return wrap;
+    }
     boxPoll();
-    // cabecera: miembros y código
-    var info = [h('span', { text: plural(BX.mem.length, 'miembro', 'miembros') })];
+    // cabecera: miembros, solicitudes y código
+    var pend = boxPending();
+    var info = [h('span', { text: plural(boxMembers().length, 'miembro', 'miembros') })];
+    if (boxCoach() && pend.length) info.push(h('button', { class: 'btn pri sm', type: 'button', text: plural(pend.length, 'solicitud nueva', 'solicitudes nuevas'), onclick: function () { var d = $('.bx-mems'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } } }));
     if (boxCoach()) info.push(h('span', { class: 'bx-codew' }, ['Código para tus alumnos: ', h('b', { class: 'bx-code-v', text: BX.cur.codigo })]), h('button', { class: 'btn sm', type: 'button', text: 'Invitar', onclick: shareCode }));
     if (BX.boxes.length > 1) info.push(h('select', { class: 'i bx-sel', 'aria-label': 'Cambiar de box', onchange: function (ev) {
       try { localStorage.setItem('cf_box', ev.target.value); } catch (e) {}
       BX.loaded = false; BX.wods = {}; BX.res = {}; boxLoad(); render();
-    } }, BX.boxes.map(function (b) { var o = h('option', { value: b.id, text: b.nombre }); if (b.id === BX.cur.id) o.selected = true; return o; })));
+    } }, BX.boxes.map(function (b) { var o = h('option', { value: b.id, text: b.nombre + (BX.mine[b.id] === 'pendiente' ? ' (pendiente)' : '') }); if (b.id === BX.cur.id) o.selected = true; return o; })));
     wrap.appendChild(h('div', { class: 'bx-info' }, info));
     // día
     var d = BX.date || todayStr(), today = todayStr();
@@ -2073,31 +2118,107 @@
       ])));
     }
     // miembros
-    var det = h('details', { class: 'card bx-mems' }, [h('summary', { text: 'Miembros (' + BX.mem.length + ')' })].concat(BX.mem.slice().sort(function (a, b) { return (a.rol === b.rol ? 0 : a.rol === 'coach' ? -1 : 1) || a.nombre.localeCompare(b.nombre, 'es'); }).map(memberRow), [
-      h('div', { class: 'bar', style: 'margin-top:10px' }, [
-        h('button', { class: 'btn sm', type: 'button', text: 'Cambiar mi nombre', onclick: function () {
-          askText({ title: 'Tu nombre en el box', fields: [{ label: 'Nombre', value: BX.me ? BX.me.nombre : '', max: '40' }] }).then(function (v) {
-            if (v && v[0]) nbRpc('mi_nombre', { p_box: BX.cur.id, p_nombre: v[0] }).then(function () { return boxLoadCur(); }).then(function () { toast('Nombre cambiado ✓'); render(); }, function (e) { toast(nbMsg(e)); });
-          });
-        } }),
-        boxCoach() ? h('button', { class: 'btn sm', type: 'button', text: 'Editar box', onclick: function () {
-          askText({ title: 'Editar box', fields: [{ label: 'Nombre del box', value: BX.cur.nombre }, { label: 'Código para los alumnos', value: BX.cur.codigo, max: '20', upper: true }], text: 'Si cambias el código, el antiguo deja de valer para entrar (los que ya están siguen dentro).' }).then(function (v) {
-            if (v) nbRpc('editar_box', { p_box: BX.cur.id, p_nombre: v[0], p_codigo: v[1] }).then(function (b) { BX.cur = b; return boxLoad(); }).then(function () { toast('Box actualizado ✓'); }, function (e) { toast(nbMsg(e)); });
-          });
-        } }) : null,
-        h('button', { class: 'btn sm', type: 'button', text: 'Unirme a otro box', onclick: function () {
-          askText({ title: 'Unirme a otro box', fields: [{ label: 'Código del box', ph: 'BOXNORTE26', max: '20', upper: true }, { label: 'Tu nombre', value: BX.me ? BX.me.nombre : '', max: '40' }] }).then(function (v) {
-            if (v) nbRpc('unirse_box', { p_codigo: v[0], p_mi_nombre: v[1] }).then(function (b) { try { localStorage.setItem('cf_box', b.id); } catch (e) {} BX.wods = {}; BX.res = {}; return boxLoad(); }).then(function () { toast('¡Bienvenido! ✓'); }, function (e) { toast(nbMsg(e)); });
-          });
-        } }),
-        h('button', { class: 'btn sm danger', type: 'button', text: 'Salir del box', onclick: function () {
-          ask({ title: 'Salir del box', text: 'Dejarás de ver los entrenos de ' + BX.cur.nombre + ' y se quitarán tus resultados del ranking. Tu diario no se toca.', ok: 'Salir', danger: true }).then(function (ok) {
-            if (ok) nbRpc('quitar_miembro', { p_box: BX.cur.id, p_user: nbUser().id }).then(function () { try { localStorage.removeItem('cf_box'); } catch (e) {} BX.reset(); return boxLoad(); }).then(function () { toast('Has salido del box'); }, function (e) { toast(nbMsg(e)); });
-          });
-        } })
-      ])
+    var list2 = boxMembers().slice().sort(function (a, b) { return (a.rol === b.rol ? 0 : a.rol === 'coach' ? -1 : 1) || a.nombre.localeCompare(b.nombre, 'es'); });
+    var memKids = [h('summary', { text: 'Miembros (' + list2.length + ')' + (boxCoach() && pend.length ? ' · ' + plural(pend.length, 'solicitud', 'solicitudes') : '') })];
+    if (boxCoach() && pend.length) memKids.push(h('div', { class: 'bx-sol' }, [h('div', { class: 'rk-h', text: 'Quieren entrar' })].concat(pend.map(memberRow))));
+    memKids = memKids.concat(list2.map(memberRow));
+    memKids.push(h('div', { class: 'bar', style: 'margin-top:10px' }, [
+      h('button', { class: 'btn sm', type: 'button', text: 'Cambiar mi nombre', onclick: function () {
+        askText({ title: 'Tu nombre en el box', fields: [{ label: 'Nombre', value: BX.me ? BX.me.nombre : '', max: '40' }] }).then(function (v) {
+          if (v && v[0]) nbRpc('mi_nombre', { p_box: BX.cur.id, p_nombre: v[0] }).then(function () { return boxLoadCur(); }).then(function () { toast('Nombre cambiado ✓'); render(); }, function (e) { toast(nbMsg(e)); });
+        });
+      } }),
+      boxCoach() ? h('button', { class: 'btn sm', type: 'button', text: 'Editar box', onclick: function () { editBox(BX.cur, function () { return boxLoad(); }); } }) : null,
+      h('button', { class: 'btn sm', type: 'button', text: 'Unirme a otro box', onclick: function () {
+        askText({ title: 'Unirme a otro box', text: 'Tu coach tendrá que aceptarte.', fields: [{ label: 'Código del box', ph: 'BOXNORTE26', max: '20', upper: true }, { label: 'Tu nombre', value: BX.me ? BX.me.nombre : '', max: '40' }] }).then(function (v) {
+          if (v) nbRpc('unirse_box', { p_codigo: v[0], p_mi_nombre: v[1] }).then(function (b) { try { localStorage.setItem('cf_box', b.id); } catch (e) {} BX.wods = {}; BX.res = {}; return boxLoad(); }).then(function () { toast('Solicitud enviada ✓'); }, function (e) { toast(nbMsg(e)); });
+        });
+      } }),
+      h('button', { class: 'btn sm danger', type: 'button', text: 'Salir del box', onclick: function () {
+        ask({ title: 'Salir del box', text: 'Dejarás de ver los entrenos de ' + BX.cur.nombre + ' y se quitarán tus resultados del ranking. Tu diario no se toca.', ok: 'Salir', danger: true }).then(function (ok) {
+          if (ok) nbRpc('quitar_miembro', { p_box: BX.cur.id, p_user: nbUser().id }).then(function () { try { localStorage.removeItem('cf_box'); } catch (e) {} BX.reset(); return boxLoad(); }).then(function () { toast('Has salido del box'); }, function (e) { toast(nbMsg(e)); });
+        });
+      } })
     ]));
-    wrap.appendChild(det);
+    wrap.appendChild(h('details', { class: 'card bx-mems' }, memKids));
+    if (BX.admin) wrap.appendChild(adminCard());
+    wrap.appendChild(accountEl());
+    return wrap;
+  }
+  function editBox(b, after) {
+    askText({ title: 'Editar box', fields: [{ label: 'Nombre del box', value: b.nombre }, { label: 'Código para los alumnos', value: b.codigo, max: '20', upper: true }], text: 'Si cambias el código, el antiguo deja de valer para pedir entrar (los que ya están siguen dentro).' }).then(function (v) {
+      if (v) nbRpc('editar_box', { p_box: b.id, p_nombre: v[0], p_codigo: v[1] }).then(function () { return after(); }).then(function () { toast('Box actualizado ✓'); }, function (e) { toast(nbMsg(e)); });
+    });
+  }
+  /* ---------- Administración de Wodia (solo el administrador) ---------- */
+  function adminCard() {
+    return h('div', { class: 'card bx-admc' }, [h('div', { class: 'bx-admt' }, [h('b', { text: 'Administrador de Wodia' }), h('span', { class: 'muted small', text: 'Da de alta boxes y sus coaches.' })]),
+      h('button', { class: 'btn', type: 'button', text: 'Abrir', onclick: function () { S.view = 'admin'; BX.adm = null; render(); window.scrollTo(0, 0); } })]);
+  }
+  function adminLoad() {
+    return nbRpc('admin_boxes').then(function (j) { BX.adm = Array.isArray(j) ? j : []; BX.admErr = ''; }, function (e) { BX.adm = []; BX.admErr = nbMsg(e); });
+  }
+  function viewAdmin() {
+    var wrap = h('div', { class: 'bx adm' });
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Administrar Wodia' }), h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: function () { S.view = 'box'; render(); } })]));
+    if (!BX.admin) { wrap.appendChild(h('div', { class: 'empty', text: 'Esta parte es solo para el administrador.' })); return wrap; }
+    // alta de un box
+    var bn = h('input', { class: 'i', placeholder: 'CrossBox Norte', maxlength: '60', autocomplete: 'off', 'aria-label': 'Nombre del box' });
+    var bc = h('input', { class: 'i', placeholder: 'NORTE26', maxlength: '20', autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Código para los alumnos' });
+    var be = h('input', { class: 'i', type: 'email', inputmode: 'email', autocapitalize: 'off', placeholder: 'coach@sugimnasio.com', autocomplete: 'off', 'aria-label': 'Correo del coach' });
+    var touched = false;
+    bc.addEventListener('input', function () { touched = true; });
+    bn.addEventListener('input', function () { if (!touched) bc.value = bn.value.trim().length > 1 ? codeFrom(bn.value) : ''; });
+    var mk = h('button', { class: 'btn pri wide', type: 'button', text: 'Dar de alta el box' });
+    mk.onclick = function () {
+      if (bn.value.trim().length < 2) { bn.focus(); toast('Pon el nombre del box'); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(be.value.trim())) { be.focus(); toast('Pon el correo del coach'); return; }
+      busy(mk, 'Creando…');
+      nbRpc('crear_box', { p_nombre: bn.value.trim(), p_codigo: bc.value || codeFrom(bn.value), p_coach_email: be.value.trim() }).then(function (b) {
+        toast('Box creado ✓ El coach tiene que entrar con ' + be.value.trim().toLowerCase());
+        BX.adm = null; return boxLoad();
+      }, function (e) { unbusy(mk); toast(nbMsg(e)); });
+    };
+    wrap.appendChild(h('details', { class: 'card bx-mk' }, [h('summary', { text: '+ Dar de alta un box' }),
+      h('p', { class: 'muted small', text: 'Cuando un gimnasio contrate Wodia. El coach entra con su correo y ya es coach de su box; sus alumnos piden entrar con el código.' }),
+      h('label', { class: 'f' }, ['Nombre del box', bn]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Código para los alumnos', bc]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Correo del coach', be]),
+      h('div', { style: 'margin-top:12px' }, mk)]));
+    // lista
+    if (!BX.adm) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando boxes…' })); adminLoad().then(function () { if (S.view === 'admin') rerender(true); }); return wrap; }
+    if (BX.admErr) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: BX.admErr })]));
+    wrap.appendChild(h('h3', { class: 'bx-h3', style: 'margin-top:18px', text: plural(BX.adm.length, 'box', 'boxes') }));
+    if (!BX.adm.length) wrap.appendChild(h('p', { class: 'muted', text: 'Todavía no hay ningún box dado de alta.' }));
+    BX.adm.forEach(function (b) {
+      function reload() { BX.adm = null; return adminLoad().then(function () { render(); }); }
+      var rows = [];
+      b.coaches.forEach(function (c) {
+        rows.push(h('div', { class: 'bx-m' }, [h('span', { class: 'bx-mn' }, [c.nombre, h('span', { class: 'muted small', text: ' · ' + c.email })]), h('span', { class: 'chip', text: 'Coach' }),
+          h('span', { class: 'bx-ma' }, h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () {
+            ask({ title: 'Quitar coach', text: c.nombre + ' dejará de ser coach de ' + b.nombre + ' y saldrá del box.', ok: 'Quitar', danger: true }).then(function (ok) {
+              if (ok) nbRpc('quitar_miembro', { p_box: b.id, p_user: c.user_id }).then(reload).then(function () { toast('Coach quitado'); boxLoad(); }, function (e) { toast(nbMsg(e)); });
+            });
+          } }))]));
+      });
+      b.invitados.forEach(function (em) {
+        rows.push(h('div', { class: 'bx-m' }, [h('span', { class: 'bx-mn' }, [em, h('span', { class: 'muted small', text: ' · aún no ha entrado' })]), h('span', { class: 'chip', text: 'Coach' }),
+          h('span', { class: 'bx-ma' }, h('button', { class: 'btn sm', type: 'button', text: 'Quitar', onclick: function () {
+            nbRpc('admin_quitar_invitacion', { p_box: b.id, p_email: em }).then(reload).then(function () { toast('Quitado'); }, function (e) { toast(nbMsg(e)); });
+          } }))]));
+      });
+      wrap.appendChild(h('div', { class: 'card adm-b' }, [
+        h('div', { class: 'adm-bh' }, [h('b', { class: 'adm-bn', text: b.nombre }), h('span', { class: 'bx-code-v', text: b.codigo })]),
+        h('div', { class: 'muted small', text: plural(+b.alumnos || 0, 'alumno', 'alumnos') + (+b.pendientes ? ' · ' + plural(+b.pendientes, 'solicitud pendiente', 'solicitudes pendientes') : '') }),
+        h('div', { class: 'adm-rows' }, rows.length ? rows : [h('p', { class: 'muted small', text: 'Sin coach. Añade uno.' })]),
+        h('div', { class: 'bar', style: 'margin-top:8px' }, [
+          h('button', { class: 'btn sm', type: 'button', text: '+ Añadir coach', onclick: function () {
+            askText({ title: 'Añadir coach a ' + b.nombre, text: 'Cuando entre en Wodia con este correo será coach del box.', fields: [{ label: 'Correo del coach', ph: 'coach@sugimnasio.com', max: '120' }] }).then(function (v) {
+              if (v && v[0]) nbRpc('admin_invitar_coach', { p_box: b.id, p_email: v[0] }).then(reload).then(function () { toast('Coach añadido ✓'); boxLoad(); }, function (e) { toast(nbMsg(e)); });
+            });
+          } }),
+          h('button', { class: 'btn sm', type: 'button', text: 'Editar', onclick: function () { editBox(b, reload); } })
+        ])
+      ]));
+    });
     wrap.appendChild(accountEl());
     return wrap;
   }
@@ -2109,16 +2230,17 @@
     ]);
   }
   function boxLogin() {
-    var card = h('div', { class: 'card bx-login' }, [h('h3', { class: 'bx-h3', text: 'Conecta con tu box' }),
-      h('p', { class: 'muted', text: 'Entra con tu correo para ver el entreno que publica tu coach, apuntar tu resultado y ver el ranking. Tu diario se guardará también en tu cuenta, así no se pierde si cambias de móvil.' })]);
+    var card = h('div', { class: 'card bx-login' }, [h('h3', { class: 'bx-h3', text: 'Entra en Wodia' }),
+      h('p', { class: 'muted', text: 'Entra con tu correo. Tu diario se guarda en tu cuenta y, si tu box usa Wodia, verás sus entrenos y el ranking.' })]);
     if (BX.step === 'code') {
-      var code = h('input', { class: 'i bx-code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '10', placeholder: '12345678', 'aria-label': 'Código del correo' });
+      var code = h('input', { class: 'i bx-code', autocomplete: 'one-time-code', autocapitalize: 'off', maxlength: '2000', placeholder: '12345678', 'aria-label': 'Código del correo' });
       var go = h('button', { class: 'btn pri wide', type: 'button', text: 'Entrar' });
       go.onclick = function () {
-        var c = code.value.replace(/\D/g, '');
-        if (c.length < 6) { code.focus(); toast('Escribe el código que te ha llegado'); return; }
+        var v = code.value.trim(), c = v.replace(/\D/g, '');
+        var link = /token=/.test(v);
+        if (!link && c.length < 6) { code.focus(); toast('Escribe el código o pega el enlace del correo'); return; }
         busy(go, 'Entrando…');
-        nbVerify(BX.email, c).then(function () { BX.step = 'mail'; toast('¡Dentro! ✓'); render(); }, function (e) { unbusy(go); toast(nbMsg(e)); });
+        (link ? nbVerifyLink(v) : nbVerify(BX.email, c)).then(function () { BX.step = 'mail'; toast('¡Dentro! ✓'); render(); }, function (e) { unbusy(go); toast(nbMsg(e)); });
       };
       code.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') go.click(); });
       var again = h('button', { class: 'lnk', type: 'button', text: 'Mandar otro correo', onclick: function () {
@@ -2127,10 +2249,10 @@
       } });
       card.appendChild(h('p', { class: 'bx-sent', html: '📩 Te hemos mandado un correo a <b></b>. Ábrelo en este aparato y toca el enlace para entrar.' }));
       card.lastChild.querySelector('b').textContent = BX.email;
-      card.appendChild(h('label', { class: 'f', style: 'margin-top:10px' }, ['¿El correo trae un código? Escríbelo aquí', code]));
+      card.appendChild(h('label', { class: 'f', style: 'margin-top:12px' }, ['Código del correo, o pega aquí el enlace', code]));
       card.appendChild(h('div', { style: 'margin-top:10px' }, go));
       card.appendChild(h('div', { class: 'bar', style: 'margin-top:8px;justify-content:space-between' }, [h('button', { class: 'lnk', type: 'button', text: 'Cambiar de correo', onclick: function () { BX.step = 'mail'; render(); } }), again]));
-      card.appendChild(h('p', { class: 'muted small', style: 'margin-top:8px', text: 'Si no te llega, mira en «Spam». Si el enlace se abre en el navegador y no en la app, ya estás dentro en ese navegador.' }));
+      card.appendChild(h('p', { class: 'muted small', style: 'margin-top:8px', text: 'En iPhone o iPad con la app instalada, el enlace se abre en Safari: mantén pulsado el enlace del correo, toca «Copiar» y pégalo aquí. Si no te llega, mira en «Spam».' }));
     } else {
       var mail = h('input', { class: 'i', type: 'email', inputmode: 'email', autocomplete: 'email', autocapitalize: 'off', placeholder: 'tu@correo.com', value: BX.email || '', 'aria-label': 'Tu correo' });
       var send = h('button', { class: 'btn pri wide', type: 'button', text: 'Enviarme el correo para entrar' });
@@ -2151,36 +2273,29 @@
     var wrap = h('div', { class: 'bx-join' });
     var code = h('input', { class: 'i', placeholder: 'BOXNORTE26', maxlength: '20', autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Código del box' });
     var nm = h('input', { class: 'i', placeholder: 'Ana García', maxlength: '40', autocomplete: 'name', 'aria-label': 'Tu nombre' });
-    var join = h('button', { class: 'btn pri wide', type: 'button', text: 'Unirme' });
+    var join = h('button', { class: 'btn pri wide', type: 'button', text: 'Pedir entrar' });
     join.onclick = function () {
       if (code.value.trim().length < 5) { code.focus(); toast('Escribe el código que te ha dado tu coach'); return; }
       if (!nm.value.trim()) { nm.focus(); toast('Pon tu nombre (es el que sale en el ranking)'); return; }
-      busy(join, 'Entrando…');
-      nbRpc('unirse_box', { p_codigo: code.value, p_mi_nombre: nm.value.trim() }).then(function (b) { try { localStorage.setItem('cf_box', b.id); } catch (e) {} toast('¡Bienvenido a ' + b.nombre + '! ✓'); return boxLoad(); }, function (e) { unbusy(join); toast(nbMsg(e)); });
+      busy(join, 'Enviando…');
+      nbRpc('unirse_box', { p_codigo: code.value, p_mi_nombre: nm.value.trim() }).then(function (b) { try { localStorage.setItem('cf_box', b.id); } catch (e) {} toast('Solicitud enviada a ' + b.nombre + ' ✓'); return boxLoad(); }, function (e) { unbusy(join); toast(nbMsg(e)); });
     };
-    wrap.appendChild(h('div', { class: 'card' }, [h('h3', { class: 'bx-h3', text: 'Unirme a mi box' }), h('p', { class: 'muted small', text: 'Pide el código a tu coach.' }),
+    wrap.appendChild(h('div', { class: 'card' }, [h('h3', { class: 'bx-h3', text: 'Unirme a mi box' }), h('p', { class: 'muted small', text: 'Pide el código a tu coach. Cuando te acepte, verás los entrenos del box.' }),
       h('label', { class: 'f' }, ['Código del box', code]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Tu nombre (sale en el ranking)', nm]), h('div', { style: 'margin-top:12px' }, join)]));
-    var bn = h('input', { class: 'i', placeholder: 'CrossBox Norte', maxlength: '60', autocomplete: 'off', 'aria-label': 'Nombre del box' });
-    var bc = h('input', { class: 'i', placeholder: 'BOXNORTE26', maxlength: '20', autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Código para tus alumnos' });
-    var cn = h('input', { class: 'i', placeholder: 'Tu nombre', maxlength: '40', autocomplete: 'name', 'aria-label': 'Tu nombre' });
-    var touchedCode = false;
-    bc.addEventListener('input', function () { touchedCode = true; });
-    bn.addEventListener('input', function () { if (!touchedCode) bc.value = bn.value.trim().length > 1 ? codeFrom(bn.value) : ''; });
-    var mk = h('button', { class: 'btn wide', type: 'button', text: 'Crear mi box' });
-    mk.onclick = function () {
-      if (bn.value.trim().length < 2) { bn.focus(); toast('Pon el nombre del box'); return; }
-      if (!cn.value.trim()) { cn.focus(); toast('Pon tu nombre'); return; }
-      busy(mk, 'Creando…');
-      nbRpc('crear_box', { p_nombre: bn.value.trim(), p_codigo: bc.value || codeFrom(bn.value), p_mi_nombre: cn.value.trim() }).then(function (b) { try { localStorage.setItem('cf_box', b.id); } catch (e) {} toast('Box creado ✓ Comparte el código ' + b.codigo); return boxLoad(); }, function (e) { unbusy(mk); toast(nbMsg(e)); });
-    };
-    wrap.appendChild(h('details', { class: 'card bx-mk' }, [h('summary', { text: 'Soy coach: crear el box' }),
-      h('p', { class: 'muted small', text: 'Tú publicas los entrenos; tus alumnos entran con el código.' }),
-      h('label', { class: 'f' }, ['Nombre del box', bn]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Código para tus alumnos (letras y números)', bc]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Tu nombre', cn]), h('div', { style: 'margin-top:12px' }, mk)]));
+    wrap.appendChild(h('p', { class: 'muted small bx-coachnote', text: '¿Eres coach y tu box quiere usar Wodia? Pide el alta a Wodia: cuando entres con tu correo, ya serás coach de tu box.' }));
     return wrap;
+  }
+  /* Pantalla de entrada: antes de ver la app hay que entrar con el correo */
+  function viewLogin() {
+    return h('div', { class: 'login' }, [
+      h('div', { class: 'login-logo', html: logoSVG(true, 'lg', true) }),
+      h('div', { class: 'login-w' }, [h('div', { class: 'login-name', text: 'WODIA' }), h('div', { class: 'login-sub', text: 'BOX TRAINING' })]),
+      boxLogin()
+    ]);
   }
   /* En «Hoy»: aviso del WOD publicado en el box */
   function boxHoyBanner(today) {
-    if (!nbOn() || !BX.cur) return null;
+    if (!boxIn()) return null;
     var l = BX.wods[today];
     if (!l || !l.length) return null;
     var w = l[0], t = w.s.titulo || tagOf(w.s) || 'Entreno del día';
@@ -2564,7 +2679,7 @@
       });
       if (CLOUD) {
         if (!fromLink && nbOn()) nbPull(true).then(boxLoad);
-        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { nbPull(false); if (S.view === 'box') boxRefresh(); else if (BX.cur && !BX.wods[todayStr()]) boxLoadDay(todayStr()).then(function () { rerender(false); }, function () {}); } });
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { nbPull(false); if (S.view === 'box') boxRefresh(); else if (boxIn() && !BX.wods[todayStr()]) boxLoadDay(todayStr()).then(function () { rerender(false); }, function () {}); } });
         window.addEventListener('online', function () { if (nbOn()) nbFlushSoon(100); });
         window.addEventListener('storage', function (ev) { if (ev.key === 'cf_nube' && ev.newValue && !nbOn()) { try { location.reload(); } catch (e) {} } });
       }
