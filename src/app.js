@@ -93,9 +93,9 @@
   // p: datos del bloque [clave, etiqueta, ejemplo]; ex: datos de cada ejercicio; res: resultado; min: de dónde salen los minutos
   var TCFG = {
     '': { ex: ['tiempo', 'series', 'reps', 'peso', 'descanso'] },
-    series: { ex: ['series', 'reps', 'peso', 'descanso'], res: ['Resultado', 'Peso usado, sensaciones…'] },
+    series: { ex: ['series', 'reps', 'pct', 'peso', 'descanso'], res: ['Resultado', 'Peso usado, sensaciones…'] },
     rm: { p: [['rmReps', 'Máximo de', '1 rep'], ['dur', 'Tiempo (min)', '15']], ex: ['peso'], lab: { peso: 'Mejor peso' }, res: ['Mejor marca', '100 kg'], min: 'dur' },
-    emomf: { p: [['dur', 'Minutos', '10'], ['cada', 'Cada (min)', '1']], ex: ['minuto', 'reps', 'peso'], res: ['Resultado', 'Peso final, sensaciones…'], min: 'dur' },
+    emomf: { p: [['dur', 'Minutos', '10'], ['cada', 'Cada (min)', '1']], ex: ['minuto', 'reps', 'pct', 'peso'], res: ['Resultado', 'Peso final, sensaciones…'], min: 'dur' },
     amrap: { p: [['dur', 'Minutos', '12']], ex: ['reps', 'peso'], res: ['Rondas + reps', '5 + 12'], min: 'dur' },
     emom: { p: [['dur', 'Minutos', '12'], ['cada', 'Cada (min)', '1']], ex: ['minuto', 'reps', 'peso'], res: ['Resultado', 'Todo completado'], min: 'dur' },
     fortime: { p: [['cap', 'Tiempo límite (min)', '15']], ex: ['reps', 'peso'], res: ['Tiempo final', '12:34'], min: 'cap' },
@@ -107,11 +107,60 @@
     intervalos: { p: [['trab', 'Trabajo (min)', '3'], ['desc', 'Descanso (min)', '1'], ['rondas', 'Series', '5']], ex: ['reps', 'peso'], res: ['Resultado', 'Rondas, metros…'], min: 'int' }
   };
   var WKEYS = ['dur', 'cada', 'cap', 'rondas', 'trab', 'desc', 'esquema', 'rmReps', 'inc'];
-  var EXF = { tiempo: ['Tiempo', '40 s'], series: ['Series', '4'], reps: ['Reps', '10'], peso: ['Peso', '40 kg'], descanso: ['Descanso', '1 min'], minuto: ['Minuto', '1'] };
+  var EXF = { pct: ['% 1RM', '75 o 60-70'], tiempo: ['Tiempo', '40 s'], series: ['Series', '4'], reps: ['Reps', '10'], peso: ['Peso', '40 kg'], descanso: ['Descanso', '1 min'], minuto: ['Minuto', '1'] };
   function cleanWod(w) {
     var o = {};
     if (w && typeof w === 'object') WKEYS.forEach(function (k) { if (w[k] != null && w[k] !== '') o[k] = str(w[k], 30); });
     return o;
+  }
+  /* ---------- marcas (1RM) y porcentajes ---------- */
+  function rmId(name) { var ex = findEx(name); return ex ? ex.id : slug(name); }
+  function rmOf(name) { var m = S.marcas[rmId(name)]; return m && m.kg > 0 ? m.kg : 0; }
+  function kgRound(x) { return Math.round(x / 2.5) * 2.5; }
+  function fmtKg(x) { return (Math.round(x * 10) / 10).toString().replace('.', ','); }
+  function pctList(v) { return String(v || '').replace(/(\d),(\d)(?!\d)/g, '$1.$2').split(/[-–,;\/ ]+/).map(function (x) { return pnum(x); }).filter(function (x) { return x > 0 && x <= 150; }).slice(0, 12); }
+  function pctKg(e) { var ps = pctList(e.pct), rm = rmOf(e.nombre); return ps.length && rm ? ps.map(function (x) { return fmtKg(kgRound(rm * x / 100)); }).join('-') + ' kg' : ''; }
+  function pctText(e, withKg) {
+    var ps = pctList(e.pct); if (!ps.length) return '';
+    var t = ps.map(fmtKg).join('-') + '%';
+    if (!withKg) return t;
+    var kg = pctKg(e);
+    return kg ? t + ' → ' + kg : t + ' del 1RM';
+  }
+  function normMarca(id, d) {
+    d = d && typeof d === 'object' ? d : {};
+    var hist = (Array.isArray(d.hist) ? d.hist : []).slice(-30).map(function (x) { x = x || {}; return { kg: toNum(x.kg, 0), fecha: /^\d{4}-\d{2}-\d{2}$/.test(x.fecha || '') ? x.fecha : '' }; }).filter(function (x) { return x.kg > 0; });
+    return { id: id, kg: Math.max(0, toNum(d.kg, 0)), fecha: /^\d{4}-\d{2}-\d{2}$/.test(d.fecha || '') ? d.fecha : '', nombre: str(d.nombre, 80), hist: hist };
+  }
+  function setRm(name, kg, fecha) {
+    var id = rmId(name), old = S.marcas[id], ex = findEx(name);
+    var hist = old ? old.hist.concat(old.kg > 0 ? [{ kg: old.kg, fecha: old.fecha }] : []).slice(-30) : [];
+    var doc = { kg: Math.round(kg * 10) / 10, fecha: fecha || todayStr(), nombre: ex ? ex.n : str(name, 80), hist: hist };
+    S.marcas[id] = normMarca(id, doc);
+    return Store.set('marcas', id, doc);
+  }
+  /* Al guardar un bloque «Buscar RM» con más peso que tu marca, pregunta si guardarlo */
+  var RM_ASKED = {};
+  function checkNewRm(s) {
+    var cands = [];
+    s.bloques.forEach(function (b) {
+      if (b.tipo !== 'rm') return;
+      var rr = pnum((b.wod || {}).rmReps); if (rr > 1) return; // solo 1RM
+      var exs = b.ejercicios.filter(function (e) { return e.nombre.trim(); });
+      exs.forEach(function (e) { var kg = pnum(e.peso); if (kg > 0) cands.push([e.nombre, kg]); });
+      if (exs.length === 1 && pnum(b.res) > 0 && !(pnum(exs[0].peso) > 0)) cands.push([exs[0].nombre, pnum(b.res)]);
+    });
+    cands = cands.filter(function (c) { var k = rmId(c[0]) + '@' + c[1]; return c[1] > rmOf(c[0]) && !RM_ASKED[k]; });
+    if (cands.length) { var tt = $('.toast'); if (tt) tt.remove(); }
+    (function next() {
+      var c = cands.shift(); if (!c) return;
+      RM_ASKED[rmId(c[0]) + '@' + c[1]] = true;
+      var ex = findEx(c[0]), old = rmOf(c[0]), nm = ex ? ex.n : c[0];
+      ask({ title: '¡Nuevo RM!', text: nm + ': ' + fmtKg(c[1]) + ' kg' + (old ? ' (antes ' + fmtKg(old) + ' kg)' : '') + '. ¿Lo guardo en tus marcas?', ok: 'Guardar marca' }).then(function (ok) {
+        if (ok) setRm(c[0], c[1], s.fecha).then(function () { toast('Marca guardada: ' + nm + ' ' + fmtKg(c[1]) + ' kg'); }, function () { toast('No se pudo guardar la marca'); });
+        setTimeout(next, 250);
+      });
+    })();
   }
   function newBlock(n) { return { nombre: n, min: '', tipo: n === 'Fuerza' ? 'series' : '', wod: {}, res: '', ejercicios: [] }; }
   function tipoInfo(t) { for (var i = 0; i < TIPOS.length; i++) if (TIPOS[i][0] === (t || '')) return TIPOS[i]; return TIPOS[0]; }
@@ -255,7 +304,7 @@
 
   /* ---------- datos ---------- */
   var QUICK = ['Calentamiento', 'Fuerza', 'Técnica', 'WOD', 'Accesorios', 'Vuelta a la calma', 'Otro'];
-  var S = { view: 'hoy', sessions: [], custom: [], loaded: false, fresh: false, slow: false, lib: null, cat: 'all', q: '', editing: null, touched: false, timer: 0, idx: null, day: null, dayRet: 'ses', editRet: 'ses', wkN: 6, moN: 4, us: {}, pos: {} };
+  var S = { view: 'hoy', sessions: [], custom: [], marcas: {}, loaded: false, fresh: false, slow: false, lib: null, cat: 'all', q: '', editing: null, touched: false, timer: 0, idx: null, day: null, dayRet: 'ses', editRet: 'ses', wkN: 6, moN: 4, us: {}, pos: {} };
 
   function normSes(id, d) {
     d = d && typeof d === 'object' ? d : {};
@@ -271,7 +320,7 @@
           tipo: Object.prototype.hasOwnProperty.call(TCFG, b.tipo) ? b.tipo : '', wod: cleanWod(b.wod), res: str(b.res, 80),
           ejercicios: ex.map(function (e) {
             e = e && typeof e === 'object' ? e : {};
-            return { nombre: str(e.nombre, 80), tiempo: str(e.tiempo, 30), series: str(e.series, 20), reps: str(e.reps, 30), peso: str(e.peso, 30), descanso: str(e.descanso, 30), minuto: str(e.minuto, 20), notas: str(e.notas, 300) };
+            return { nombre: str(e.nombre, 80), tiempo: str(e.tiempo, 30), series: str(e.series, 20), reps: str(e.reps, 30), peso: str(e.peso, 30), descanso: str(e.descanso, 30), minuto: str(e.minuto, 20), pct: str(e.pct, 30), notas: str(e.notas, 300) };
           })
         };
       })
@@ -534,7 +583,7 @@
     if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
     S.touched = true; s.mod = Date.now(); setStatus('Guardando…');
     var btn = $('#savebtn'); if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
-    flushSave(s).then(function () { toast('Sesión guardada ✓'); backFromEditor(); }, function () {
+    flushSave(s).then(function () { toast('Sesión guardada ✓'); backFromEditor(); checkNewRm(s); }, function () {
       if (btn) { btn.disabled = false; btn.textContent = 'Guardar sesión'; }
       toast('No se pudo guardar. Revisa la conexión y vuelve a pulsar «Guardar sesión».');
     });
@@ -548,6 +597,7 @@
 
   /* ---------- pantallas ---------- */
   var ICON = {
+    rm: '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20.5h7M9.5 17h5"/></svg>',
     hoy: '<svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg>',
     ses: '<svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="2"/><path d="M8.8 7v10M15.2 7v10"/></svg>',
     mes: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h0M12 14h0M16 14h0M8 17.5h0M12 17.5h0"/></svg>',
@@ -597,7 +647,7 @@
     function tb(id, label) {
       return h('button', { type: 'button', 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id) { S.view = id; render(); window.scrollTo(0, 0); } }, html: ICON[id] + '<span>' + label + '</span>' });
     }
-    return h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, h('div', { class: 'in' }, [tb('hoy', 'Hoy'), tb('ses', 'Semanas'), tb('mes', 'Meses'), tb('ex', 'Ejercicios'), tb('cp', 'Copia')]));
+    return h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, h('div', { class: 'in' }, [tb('hoy', 'Hoy'), tb('ses', 'Semanas'), tb('mes', 'Meses'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), tb('cp', 'Copia')]));
   }
   function newSession(fecha) {
     return { id: uid(), fecha: fecha || todayStr(), disc: S.lastDisc || 'crossfit', horas: [], titulo: '', notas: '', creado: Date.now(), mod: Date.now(), bloques: ['Calentamiento', 'Fuerza', 'WOD'].map(function (n) { return newBlock(n); }) };
@@ -737,13 +787,14 @@
     if (S.view !== 'day') S.dayRet = (S.view === 'mes' || S.view === 'hoy') ? S.view : 'ses';
     S.day = d; S.view = 'day'; render(); window.scrollTo(0, 0);
   }
-  function exDetail(e, b) {
-    var keys = (TCFG[(b && b.tipo) || ''] || TCFG['']).ex, on = {}, p = [];
+  function exDetail(e, b, tv) {
+    var keys = (TCFG[(b && b.tipo) || ''] || TCFG['']).ex, on = {}, p = [], e0 = e;
     keys.forEach(function (k) { on[k] = true; });
     e = { minuto: on.minuto ? e.minuto : '', series: on.series ? e.series : '', reps: on.reps ? e.reps : '', peso: on.peso ? e.peso : '', tiempo: on.tiempo ? e.tiempo : '', descanso: on.descanso ? e.descanso : '' };
     if (e.minuto) p.push('Minuto ' + e.minuto);
     if (e.series && e.reps) p.push(e.series + ' × ' + e.reps);
     else { if (e.series) p.push(e.series + ' series'); if (e.reps) p.push(e.reps + ' reps'); }
+    if (on.pct && e0.pct && pctList(e0.pct).length) p.push(pctText(e0, !tv));
     if (e.peso) p.push(e.peso);
     if (e.tiempo) p.push(e.tiempo);
     if (e.descanso) p.push('descanso ' + e.descanso);
@@ -904,19 +955,20 @@
   function buildBackup() {
     return JSON.stringify({
       app: 'crossfit-entrenos', version: 1, exportado: new Date().toISOString(),
-      sesiones: S.sessions, ejercicios: S.custom
+      sesiones: S.sessions, ejercicios: S.custom, marcas: Object.keys(S.marcas).map(function (k) { return S.marcas[k]; })
     }, null, 1);
   }
   function restore(text) {
     var o;
     try { o = JSON.parse(text); } catch (e) { toast('Ese archivo no se puede leer'); return; }
     if (!o || o.app !== 'crossfit-entrenos' || !Array.isArray(o.sesiones)) { toast('Ese archivo no es una copia de este diario'); return; }
-    var ses = o.sesiones.slice(0, 2000), exs = Array.isArray(o.ejercicios) ? o.ejercicios.slice(0, 500) : [];
-    ask({ title: 'Restaurar copia', text: 'Se añadirán ' + ses.length + ' sesiones y ' + exs.length + ' ejercicios. Si alguna ya existe, se sustituirá por la de la copia.', ok: 'Restaurar' }).then(function (ok) {
+    var ses = o.sesiones.slice(0, 2000), exs = Array.isArray(o.ejercicios) ? o.ejercicios.slice(0, 500) : [], mks = Array.isArray(o.marcas) ? o.marcas.slice(0, 500) : [];
+    ask({ title: 'Restaurar copia', text: 'Se añadirán ' + ses.length + ' sesiones, ' + exs.length + ' ejercicios' + (mks.length ? ' y ' + mks.length + ' marcas' : '') + '. Si alguna ya existe, se sustituirá por la de la copia.', ok: 'Restaurar' }).then(function (ok) {
       if (!ok) return;
       var jobs = [];
       ses.forEach(function (d) { var id = okId(d && d.id) ? d.id : uid(); var n = normSes(id, d); jobs.push(['sesiones', id, serialize(n)]); });
       exs.forEach(function (d) { var id = okId(d && d.id) ? d.id : slug(d && d.nombre); var n = normCustom(id, d); var doc = { nombre: n.nombre, cat: n.cat, tip: n.tip, loop: n.loop, alias: n.alias, lab: n.lab, f: n.f, m: n.m, ik: n.ik, creado: Date.now() }; if (n.md) doc.md = n.md; if (n.ti != null) doc.ti = n.ti; jobs.push(['ejercicios', id, doc]); });
+      mks.forEach(function (d) { if (!d || !okId(d.id)) return; var n = normMarca(d.id, d); if (n.kg > 0) jobs.push(['marcas', d.id, { kg: n.kg, fecha: n.fecha, nombre: n.nombre, hist: n.hist }]); });
       var done = 0;
       (function next() {
         if (!jobs.length) { toast('Copia restaurada (' + done + ')'); return; }
@@ -1028,9 +1080,12 @@
   function refreshTotal() { var el = $('#tot'); if (el) el.textContent = totalMin(S.editing); }
   function swap(arr, i, j) { var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
   function mini(label, key, e, ph) {
-    var inp = h('input', { class: 'i', value: e[key], placeholder: ph || '', maxlength: '30', autocapitalize: 'off', autocomplete: 'off', 'aria-label': label,
-      oninput: function () { e[key] = inp.value; touch(); } });
-    return h('label', { class: 'f' }, [label, inp]);
+    var hint = key === 'pct' ? h('span', { class: 'f-hint' }) : null;
+    function upd() { if (hint) hint.textContent = pctList(e.pct).length ? (pctKg(e) || (e.nombre.trim() ? 'sin 1RM' : '')) : ''; }
+    var inp = h('input', { class: 'i', value: e[key], placeholder: ph || '', maxlength: '30', autocapitalize: 'off', autocomplete: 'off', 'aria-label': label, inputmode: key === 'pct' ? 'decimal' : null,
+      oninput: function () { e[key] = inp.value; upd(); touch(); } });
+    upd();
+    return h('label', { class: 'f' }, [label, inp, hint]);
   }
   function exEl(bi, ei) {
     var b = S.editing.bloques[bi], e = b.ejercicios[ei], ex0 = findEx(e.nombre);
@@ -1186,7 +1241,7 @@
     var app = $('#app'), sy = window.scrollY;
     app.textContent = '';
     app.appendChild(topbar());
-    var v = S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    var v = S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     app.appendChild(h('main', null, v));
     app.appendChild(tabs());
     Array.prototype.forEach.call(app.querySelectorAll('.wk-strip'), function (el) {
@@ -1270,7 +1325,7 @@
     }, function () { toast('No se pudo enviar. Revisa la conexión.'); });
   }
   function pjEx(e, b) {
-    var ex = findEx(e.nombre), fig = h('div', { class: 'pj-fig' }), det = exDetail(e, b);
+    var ex = findEx(e.nombre), fig = h('div', { class: 'pj-fig' }), det = exDetail(e, b, true);
     if (hasPic(ex)) { fig.innerHTML = thumbHTML(ex); liveAdd(fig, ex); }
     return h('div', { class: 'pj-ex' }, [fig, h('div', { class: 'pj-tx' }, [
       h('div', { class: 'pj-n', text: ex ? ex.n : e.nombre }),
@@ -1396,7 +1451,7 @@
     var c = JSON.parse(JSON.stringify(s));
     if (!c.bloques[bi]) return;
     c.bloques[bi].res = String(value || '').slice(0, 80); c.mod = Date.now();
-    flushSave(c).then(function () { toast('Resultado guardado ✓'); }, function () { toast('No se pudo guardar el resultado'); });
+    flushSave(c).then(function () { toast('Resultado guardado ✓'); checkNewRm(c); }, function () { toast('No se pudo guardar el resultado'); });
   }
   function hoySession(s) {
     var kids = [h('div', { class: 'hs-top' }, [discChip(s.disc), h('div', { class: 'hrs' }, s.horas.map(function (x) { return h('span', { text: fmtH(x) }); }))])];
@@ -1503,6 +1558,82 @@
     el.addEventListener('click', end);
     document.body.appendChild(el);
     setTimeout(end, reduce ? 700 : 1800);
+  }
+
+  /* ---------- pestaña Marcas (1RM) ---------- */
+  var RM_QUICK = ['sentadilla-trasera', 'sentadilla-frontal', 'peso-muerto', 'press-estricto', 'push-press', 'press-de-banca', 'clean', 'snatch', 'clean-and-jerk', 'sentadilla-overhead', 'power-clean', 'power-snatch'];
+  function libById(id) { var L = lib().list; for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return null; }
+  function rmName(m) { var ex = libById(m.id); return ex ? ex.n : (m.nombre || m.id); }
+  function viewRm() {
+    var wrap = h('div');
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Marcas' }), h('button', { class: 'btn pri', type: 'button', text: '+ Añadir', onclick: function () { rmEdit(''); } })]));
+    wrap.appendChild(h('p', { class: 'muted', style: 'margin:6px 0 14px', text: 'Tu 1RM de cada ejercicio. Con él, los % de los bloques de fuerza se pasan a kilos, redondeados a 2,5 kg.' }));
+    if (!S.loaded) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
+    var ids = Object.keys(S.marcas).filter(function (k) { return S.marcas[k].kg > 0; }).sort(function (x, y) { return rmName(S.marcas[x]).localeCompare(rmName(S.marcas[y]), 'es'); });
+    function quick(list) {
+      return h('div', { class: 'chips rm-quick' }, list.map(function (id) { var ex = libById(id); return ex ? h('button', { class: 'chipbtn', type: 'button', text: '+ ' + ex.n, onclick: function () { rmEdit(ex.n); } }) : null; }));
+    }
+    if (!ids.length) {
+      wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Todavía no tienes marcas. Empieza por los básicos:' }), quick(RM_QUICK.slice(0, 9))]));
+      return wrap;
+    }
+    wrap.appendChild(h('div', { class: 'rm-grid' }, ids.map(function (id) {
+      var m = S.marcas[id], ex = libById(id), prev = m.hist.length ? m.hist[m.hist.length - 1] : null;
+      return h('button', { class: 'rm-card', type: 'button', onclick: function () { rmDetail(id); } }, [
+        h('span', { class: 'rm-fig', html: ex && hasPic(ex) ? thumbHTML(ex) : '' }),
+        h('span', { class: 'rm-tx' }, [h('span', { class: 'rm-n', text: rmName(m) }), h('span', { class: 'rm-d', text: (m.fecha ? fmtDate(m.fecha) : '') + (prev ? (m.fecha ? ' · ' : '') + 'antes ' + fmtKg(prev.kg) + ' kg' : '') })]),
+        h('span', { class: 'rm-kg' }, [h('b', { text: fmtKg(m.kg) }), ' kg'])
+      ]);
+    })));
+    var more = RM_QUICK.filter(function (id) { return !S.marcas[id] && libById(id); }).slice(0, 6);
+    if (more.length) wrap.appendChild(quick(more));
+    return wrap;
+  }
+  function rmDetail(id) {
+    var m = S.marcas[id]; if (!m) return;
+    var rows = [], p;
+    for (p = 50; p <= 100; p += 5) rows.push(h('div', { class: 'rm-row' + (p === 100 ? ' top' : '') }, [h('span', { text: p + '%' }), h('b', { text: fmtKg(kgRound(m.kg * p / 100)) + ' kg' })]));
+    var hist = m.hist.slice().reverse().slice(0, 6);
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
+      h('h3', { text: rmName(m) }),
+      h('div', { class: 'rm-big' }, [h('b', { text: fmtKg(m.kg) }), h('span', { text: ' kg · 1RM' + (m.fecha ? ' · ' + fmtDate(m.fecha) : '') })]),
+      h('div', { class: 'rm-tab', role: 'table', 'aria-label': 'Porcentajes del 1RM' }, rows),
+      hist.length ? h('p', { class: 'muted small', style: 'margin-top:10px', text: 'Antes: ' + hist.map(function (x) { return fmtKg(x.kg) + ' kg' + (x.fecha ? ' (' + fmtDate(x.fecha) + ')' : ''); }).join(' · ') }) : null,
+      h('div', { class: 'bar', style: 'margin-top:14px' }, [
+        h('button', { class: 'btn pri grow', type: 'button', text: 'Nueva marca', onclick: function () { rmEdit(rmName(m)); } }),
+        h('button', { class: 'btn danger', type: 'button', text: 'Quitar', onclick: function () {
+          ask({ title: 'Quitar marca', text: 'Se quitará tu 1RM de ' + rmName(m) + '.', ok: 'Quitar', danger: true }).then(function (ok) {
+            if (ok) Store.del('marcas', id).then(function () { delete S.marcas[id]; toast('Marca quitada'); render(); }, function () { toast('No se pudo quitar'); });
+          });
+        } })
+      ])
+    ]));
+  }
+  function rmEdit(name) {
+    var dl = h('datalist', { id: 'rm-list' }, lib().list.map(function (e) { return h('option', { value: e.n }); }));
+    var nm = h('input', { class: 'i', value: name || '', list: 'rm-list', placeholder: 'Ejercicio (p. ej. Back Squat)', 'aria-label': 'Ejercicio', autocomplete: 'off' });
+    var cur = name ? rmOf(name) : 0;
+    var kg = h('input', { class: 'i', inputmode: 'decimal', placeholder: '100', 'aria-label': '1RM en kilos', value: cur ? fmtKg(cur) : '' });
+    var fe = h('input', { class: 'i', type: 'date', value: todayStr(), 'aria-label': 'Fecha' });
+    function save() {
+      var n = nm.value.trim(), v = pnum(kg.value);
+      if (!n) { nm.focus(); return; }
+      if (!(v > 0)) { kg.focus(); return; }
+      var ex = findEx(n);
+      setRm(ex ? ex.n : n, v, fe.value || todayStr()).then(function () { closeModal(); toast('Marca guardada: ' + (ex ? ex.n : n) + ' ' + fmtKg(v) + ' kg'); render(); }, function () { toast('No se pudo guardar'); });
+    }
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
+      h('h3', { text: cur ? 'Nueva marca' : 'Añadir marca (1RM)' }),
+      h('label', { class: 'f' }, ['Ejercicio', nm]), dl,
+      h('div', { class: 'row2', style: 'margin-top:10px' }, [h('label', { class: 'f' }, ['1RM (kg)', kg]), h('label', { class: 'f' }, ['Fecha', fe])]),
+      h('div', { class: 'bar', style: 'margin-top:14px' }, [
+        h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar', onclick: save }),
+        h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: closeModal })
+      ])
+    ]));
+    if (name) kg.focus();
   }
 
   /* ---------- Cronómetro del WOD ---------- */
@@ -1650,7 +1781,7 @@
   function openTimer(P) {
     closeTimer();
     TM.plan = P; TM.run = false; TM.acc = 0; TM.rounds = 0; TM.done = false; TM.started = false; TM.mark = ''; TM.res = null;
-    TM.el = h('div', { class: 'tm', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Cronómetro', tabindex: '-1' });
+    TM.el = h('div', { class: 'tmr', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Cronómetro', tabindex: '-1' });
     document.body.appendChild(TM.el);
     tmDraw();
     TM.el.focus();
@@ -1776,6 +1907,12 @@
         S.loaded = true; if (!(meta && meta.fromCache)) { S.fresh = true; clearTimeout(timer); }
         if (S.view !== 'edit') render();
         refreshProj();
+      });
+      Store.sub('marcas', function (docs) {
+        if (docs === null) return;
+        var m = {}; docs.forEach(function (d) { if (okId(d.id)) m[d.id] = normMarca(d.id, d); });
+        S.marcas = m;
+        if (S.view !== 'edit' && !modalEl) render();
       });
       Store.sub('ejercicios', function (docs) {
         if (docs === null) return;
