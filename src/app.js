@@ -1667,16 +1667,19 @@
     return nbRaw('/auth/v1/otp?redirect_to=' + qv(location.origin + location.pathname), { method: 'POST', body: { email: email, create_user: true }, anon: true });
   }
   function nbVerify(email, code) {
-    return nbRaw('/auth/v1/verify', { method: 'POST', body: { type: 'email', email: email, token: code }, anon: true }).then(function (j) { nbSetSession(j); return nbAfterLogin(); });
+    return nbRaw('/auth/v1/verify', { method: 'POST', body: { type: 'email', email: email, token: code }, anon: true }).then(function (j) { nbSetSession(j); return nbAfterLoginSoft(); });
   }
   /* Correo y contraseña */
   function nbRedirect() { return '?redirect_to=' + qv(location.origin + location.pathname); }
+  function nbAfterLoginSoft() {
+    return nbLink().catch(function (e) { setTimeout(function () { toast('Has entrado, pero no se pudo cargar tu cuenta (' + nbMsg(e) + '). Se reintentará solo.'); }, 600); });
+  }
   function nbSignIn(email, pw) {
-    return nbRaw('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: pw }, anon: true }).then(function (j) { nbSetSession(j); return nbAfterLogin(); });
+    return nbRaw('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: pw }, anon: true }).then(function (j) { nbSetSession(j); render(); return nbAfterLoginSoft(); });
   }
   function nbSignUp(email, pw) {
     return nbRaw('/auth/v1/signup' + nbRedirect(), { method: 'POST', body: { email: email, password: pw }, anon: true }).then(function (j) {
-      if (j && j.access_token) { nbSetSession(j); return nbAfterLogin().then(function () { return 'dentro'; }); }
+      if (j && j.access_token) { nbSetSession(j); return nbAfterLoginSoft().then(function () { return 'dentro'; }); }
       var u = j && (j.user || j);
       if (u && Array.isArray(u.identities) && !u.identities.length) return 'existe';
       return 'confirmar';
@@ -1709,7 +1712,7 @@
     var m = /[?&#]token=([^&\s]+)/.exec(text), t = /[?&#]type=([a-z_]+)/.exec(text);
     if (!m) return Promise.reject(nbErr('invalid', 400));
     var hash = decodeURIComponent(m[1]), type = t ? t[1] : 'magiclink';
-    return nbRaw('/auth/v1/verify', { method: 'POST', body: { type: type, token_hash: hash }, anon: true }).then(function (j) { nbSetSession(j); return nbAfterLogin(); });
+    return nbRaw('/auth/v1/verify', { method: 'POST', body: { type: type, token_hash: hash }, anon: true }).then(function (j) { nbSetSession(j); return nbAfterLoginSoft(); });
   }
   /* Vuelta desde el enlace del correo: la dirección trae la sesión */
   function nbFromHash() {
@@ -1727,10 +1730,16 @@
       render();
       if (recovery) setTimeout(function () { askNewPassword('Pon tu contraseña nueva', 'Con ella entrarás en Wodia desde cualquier aparato.'); }, 400);
       else toast(p.type === 'signup' ? 'Correo confirmado ✓ ¡Bienvenido!' : '¡Dentro! ✓');
-      return nbAfterLogin();
+      return nbAfterLoginSoft();
     }, function () { NB.s = null; nbSaveSes(); toast('No se pudo entrar con el enlace. Entra con tu correo y contraseña.'); rerender(true); });
   }
   /* Después de entrar: une el diario de este aparato con el de la cuenta y carga el box */
+  var nbLinking = null;
+  function nbLink() {
+    if (nbLinking) return nbLinking;
+    nbLinking = nbAfterLogin().then(function (r) { nbLinking = null; return r; }, function (e) { nbLinking = null; NB.err = nbMsg(e); refreshSync(); throw e; });
+    return nbLinking;
+  }
   function nbAfterLogin() {
     var u = nbUser(); if (!u) return Promise.resolve();
     var linked = nbLinked(), p = Promise.resolve();
@@ -1744,7 +1753,7 @@
     }
     if (!linked) {
       // primera vez con esta cuenta en este aparato: lo apuntado aquí se sube sin pisar lo más nuevo de la cuenta
-      p = nbSelectAll('diario', 'select=col,id,data&order=col,id').then(function (rows) {
+      p = nbSelectAll('entrenos', 'select=col,id,data&order=col,id').then(function (rows) {
         var cloud = {};
         rows.forEach(function (r) { cloud[r.col + '/' + r.id] = r.data; });
         Object.keys(NB_COLS).forEach(function (c) {
@@ -1759,7 +1768,7 @@
         try { localStorage.setItem('cf_nube_linked', u.id); } catch (e) {}
       });
     }
-    return p.then(function () { return nbPull(true); }).then(function () { return boxLoad(); });
+    return p.then(function () { return nbPull(true); }).then(function () { boxLoad(); });
   }
   function nbLogout() {
     var n = Object.keys(NB.pend).length;
@@ -1791,9 +1800,9 @@
     keys.forEach(function (k) { var p = NB.pend[k]; (p.data ? ups : dels).push([k, p]); });
     function done(list) { list.forEach(function (x) { var cur = NB.pend[x[0]]; if (cur && cur.v === x[1].v) delete NB.pend[x[0]]; }); nbSavePend(); }
     for (var i = 0; i < ups.length; i += 150) (function (chunk) {
-      jobs.push(function () { return nbUpsert('diario', chunk.map(function (x) { return { col: x[1].col, id: x[1].id, data: x[1].data }; })).then(function () { done(chunk); }); });
+      jobs.push(function () { return nbUpsert('entrenos', chunk.map(function (x) { return { col: x[1].col, id: x[1].id, data: x[1].data }; })).then(function () { done(chunk); }); });
     })(ups.slice(i, i + 150));
-    dels.forEach(function (x) { jobs.push(function () { return nbDelete('diario', 'col=eq.' + qv(x[1].col) + '&id=eq.' + qv(x[1].id)).then(function () { done([x]); }); }); });
+    dels.forEach(function (x) { jobs.push(function () { return nbDelete('entrenos', 'col=eq.' + qv(x[1].col) + '&id=eq.' + qv(x[1].id)).then(function () { done([x]); }); }); });
     var chain = Promise.resolve();
     jobs.forEach(function (j) { chain = chain.then(j); });
     return chain.then(function () {
@@ -1812,9 +1821,10 @@
   }
   function nbPull(force) {
     if (!nbOn() || NB.pulling) return Promise.resolve();
+    if (nbLinked() !== nbUser().id) return nbLink();
     if (!force && Date.now() - NB.lastPull < 30000) return Promise.resolve();
     NB.pulling = true;
-    return nbFlush().then(function () { return nbSelectAll('diario', 'select=col,id,data&order=col,id'); }).then(function (rows) {
+    return nbFlush().then(function () { return nbSelectAll('entrenos', 'select=col,id,data&order=col,id'); }).then(function (rows) {
       NB.pulling = false; NB.lastPull = Date.now();
       var by = {};
       Object.keys(NB_COLS).forEach(function (c) { by[c] = {}; });
@@ -2753,8 +2763,8 @@
         if (S.view !== 'edit' && !modalEl) render();
       });
       if (CLOUD) {
-        if (!fromLink && nbOn()) nbPull(true).then(boxLoad);
-        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { nbPull(false); if (S.view === 'box') boxRefresh(); else if (boxIn() && !BX.wods[todayStr()]) boxLoadDay(todayStr()).then(function () { rerender(false); }, function () {}); } });
+        if (!fromLink && nbOn()) { if (nbLinked() === nbUser().id) nbPull(true).then(boxLoad); else nbLink().catch(function () {}); }
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { nbPull(false).catch(function () {}); if (S.view === 'box') boxRefresh(); else if (boxIn() && !BX.wods[todayStr()]) boxLoadDay(todayStr()).then(function () { rerender(false); }, function () {}); } });
         window.addEventListener('online', function () { if (nbOn()) nbFlushSoon(100); });
         window.addEventListener('storage', function (ev) { if (ev.key === 'cf_nube' && ev.newValue && !nbOn()) { try { location.reload(); } catch (e) {} } });
       }

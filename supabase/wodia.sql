@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 2)
+--  WODIA · Box conectado — instalación en Supabase (versión 3)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -71,7 +71,10 @@ create table if not exists public.resultados (
   foreign key (box_id, wod_id) references public.wods (box_id, id) on delete cascade
 );
 
-create table if not exists public.diario (
+-- El diario personal de cada uno (sesiones, ejercicios propios y marcas).
+-- (se llamaba «diario»; la versión 3 usa «entrenos»)
+drop table if exists public.diario;
+create table if not exists public.entrenos (
   user_id      uuid not null default auth.uid() references auth.users(id) on delete cascade,
   col          text not null check (col in ('sesiones', 'ejercicios', 'marcas')),
   id           text not null check (char_length(id) between 1 and 120),
@@ -89,8 +92,8 @@ drop trigger if exists wods_act on public.wods;
 create trigger wods_act before update on public.wods for each row execute function public.tocar_actualizado();
 drop trigger if exists resultados_act on public.resultados;
 create trigger resultados_act before update on public.resultados for each row execute function public.tocar_actualizado();
-drop trigger if exists diario_act on public.diario;
-create trigger diario_act before update on public.diario for each row execute function public.tocar_actualizado();
+drop trigger if exists entrenos_act on public.entrenos;
+create trigger entrenos_act before update on public.entrenos for each row execute function public.tocar_actualizado();
 
 -- ---------- 3. Ayudantes ----------
 create or replace function public.mi_email() returns text
@@ -127,8 +130,16 @@ alter table public.admins       enable row level security;
 alter table public.invitaciones enable row level security;
 alter table public.wods         enable row level security;
 alter table public.resultados   enable row level security;
-alter table public.diario       enable row level security;
+alter table public.entrenos     enable row level security;
 -- admins e invitaciones no tienen reglas: solo se tocan con las funciones de abajo.
+
+-- Permisos de la app sobre cada tabla (los proyectos nuevos de Supabase no los dan solos).
+-- Las reglas de arriba deciden luego qué filas ve y cambia cada persona.
+grant usage on schema public to authenticated;
+revoke all on public.boxes, public.miembros, public.admins, public.invitaciones, public.wods, public.resultados, public.entrenos from anon;
+revoke all on public.admins, public.invitaciones from authenticated;
+grant select on public.boxes, public.miembros to authenticated;
+grant select, insert, update, delete on public.wods, public.resultados, public.entrenos to authenticated;
 
 drop policy if exists boxes_ver on public.boxes;
 create policy boxes_ver on public.boxes for select to authenticated using (public.en_box(id) or public.es_admin());
@@ -156,8 +167,8 @@ drop policy if exists res_quitar on public.resultados;
 create policy res_quitar on public.resultados for delete to authenticated
   using (user_id = auth.uid() or public.es_coach(box_id));
 
-drop policy if exists diario_mio on public.diario;
-create policy diario_mio on public.diario for all to authenticated
+drop policy if exists entrenos_mios on public.entrenos;
+create policy entrenos_mios on public.entrenos for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- ---------- 5. Acciones ----------
