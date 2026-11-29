@@ -644,6 +644,9 @@ nav.tabs button{font-size:11px}
     out += limbSvg(P.arms[1], P.sh, 's', 5);
     if (P.arms[1]) out += circ(P.arms[1].e[0], P.arms[1].e[1], 3, 'h');
     out += seg(P.sh, P.head, 's', 4) + circ(P.head[0], P.head[1], 10, 'h');
+    // nariz: marca hacia dónde mira la cara (delante del cuerpo)
+    var hb = P.b + num(f && f.hd), fw = dir(hb + (f && f.fl ? 90 : -90)), up = dir(hb), nb = add(P.head, fw, 8);
+    out += '<polygon class="h" points="' + [add(nb, up, 3.8), add(add(P.head, fw, 15), up, -1.5), add(nb, up, -3.2)].map(function (z) { return n1(z[0]) + ',' + n1(z[1]); }).join(' ') + '"/>';
     pts.push([P.hip[0], P.hip[1], 4], [P.sh[0], P.sh[1], 4], [P.head[0], P.head[1], 10]);
     var pr = P.props;
     for (i = 0; i < pr.length && i < 8; i++) out += drawProp(pr[i], P, pts);
@@ -682,6 +685,7 @@ nav.tabs button{font-size:11px}
     o.hip = lerpP(A.hip, B.hip, t);
     o.b = lerpA(A.b, B.b, t);
     o.hd = lerp(num(fa.hd), num(fb.hd), t);
+    if (fa.fl || fb.fl) o.fl = t < 0.5 ? fa.fl : fb.fl; // la figura mira hacia el otro lado (vista desde el otro costado)
     var fta = num(fa.ft, 90), ftb = num(fb.ft, 90);
     o.ft = lerpA(fta, ftb, t);
     o.ft2 = lerpA(num(fa.ft2, fta), num(fb.ft2, ftb), t);
@@ -806,7 +810,7 @@ nav.tabs button{font-size:11px}
 /* Biblioteca de ejercicios: cada fotograma es una pose (coordenadas: suelo y=0, la figura mira a la derecha). */
 (function (Fig) {
   'use strict';
-  var G = { hip: [0, -88], b: 180, L: { t: [0, -4] } };
+  var G = { hip: [0, -89.5], b: 180, L: { t: [0, -4] } };
   function F(o) { var r = {}, k; for (k in G) r[k] = G[k]; for (k in o) r[k] = o[k]; return r; }
   function bar(r) { return { k: 'bar', at: 'hand', r: r || 20 }; }
   var PB = { k: 'pbar', x: 8, y: -215 };
@@ -830,27 +834,28 @@ nav.tabs button{font-size:11px}
         { hip: [0, -108], b: 180, L: { t: [0, -24], s: 1 }, A: { r: [3, -53], s: -1 } }] },
     { id: 'flexion', n: 'Flexión', cat: 'gim', alias: ['push up', 'pushup', 'push-up', 'flexiones', 'lagartijas'],
       lab: ['Arriba', 'Abajo'], tip: 'Cuerpo recto como una tabla. Baja el pecho hasta casi tocar el suelo con los codos pegados al cuerpo y empuja hasta estirar los brazos.',
-      f: [{ hip: [-19.8, -38.9], b: 107, L: { t: [-102, -14], s: -1 }, ft: -25, A: { r: [0, 54], s: -1 } },
-        { hip: [-16, -16.4], b: 92, L: { t: [-102, -14], s: -1 }, ft: -25, A: { r: [-6, 16], s: -1 } }] },
+      f: [{ hip: [-19.8, -38.9], b: 107, L: { t: [-102, -14], s: 1 }, ft: -25, A: { r: [0, 54], s: -1 } },
+        { hip: [-16, -16.4], b: 92, L: { t: [-102, -14], s: 1 }, ft: -25, A: { r: [-6, 16], s: -1 } }] },
     { id: 'dominada', n: 'Dominada', cat: 'gim', alias: ['pull up', 'pullup', 'pull-up', 'dominadas', 'chin up'],
       lab: ['Colgado', 'Barbilla arriba'], tip: 'Agarra la barra y cuélgate con los brazos estirados. Tira hasta pasar la barbilla por encima de la barra y baja con control.',
       f: [{ hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] },
-        { hip: [4, -144], b: 180, L: { t: [4, -58], s: 1 }, A: { t: [8, -215], s: 1 }, P: [PB] }] },
+        { hip: [4, -144], b: 180, L: { t: [4, -58], s: 1 }, A: { t: [8, -215], s: -1 }, P: [PB] }] },
     { id: 'toes-to-bar', n: 'Toes to bar', cat: 'gim', alias: ['t2b', 'pies a la barra', 'toes2bar'],
       lab: ['Colgado', 'Pies a la barra'], tip: 'Colgado de la barra, sube las piernas estiradas hasta tocar la barra con los pies y baja con control.',
       f: [{ hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] },
-        { hip: [-10, -118], b: 190, L: { t: [12, -200], s: -1 }, ft: 100, A: { t: [8, -215], s: -1 }, P: [PB] }] },
+        { hip: [-10, -118], b: 190, L: { t: [12, -200], s: 1 }, ft: 100, A: { t: [8, -215], s: -1 }, P: [PB] }] },
     { id: 'abdominal', n: 'Abdominal (sit-up)', cat: 'gim', alias: ['sit up', 'situp', 'sit-up', 'abdominales', 'abs'],
-      lab: ['Tumbado', 'Sentado'], tip: 'Tumbado con las rodillas dobladas y los brazos atrás. Sube hasta sentarte llevando las manos hacia los pies y baja con control.',
-      f: [{ hip: [0, -8], b: 270, L: { t: [38, -4], s: 1 }, A: { t: [-100, -6], s: -1 } },
-        { hip: [0, -8], b: 165, L: { t: [38, -4], s: 1 }, A: { t: [44, -42], s: 1 } }] },
+      m: [{ p: { hip: [0, -8], b: 270, L: { t: [38, -4], s: 1 }, A: { t: [-106, -7], s: -1 } }, d: 0.3 }, { p: { hip: [0, -8], b: 270, L: { t: [38, -4], s: 1 }, A: { t: [-106, -7], s: -1 } }, d: 0.4 }, { p: { hip: [0, -8], b: 222, L: { t: [38, -4], s: 1 }, A: { a: [160, 160] } }, d: 0.35 }, { p: { hip: [0, -8], b: 165, L: { t: [38, -4], s: 1 }, A: { t: [58, -34], s: -1 } }, d: 0.4 }, { p: { hip: [0, -8], b: 165, L: { t: [38, -4], s: 1 }, A: { t: [58, -34], s: -1 } }, d: 0.35 }, { p: { hip: [0, -8], b: 222, L: { t: [38, -4], s: 1 }, A: { a: [160, 160] } }, d: 0.4 }],
+    lab: ['Tumbado', 'Sentado'], tip: 'Tumbado con las rodillas dobladas y los brazos atrás. Sube hasta sentarte llevando las manos hacia los pies y baja con control.',
+      f: [{ hip: [0, -8], b: 270, L: { t: [38, -4], s: 1 }, A: { t: [-106, -7], s: -1 } },
+        { hip: [0, -8], b: 165, L: { t: [38, -4], s: 1 }, A: { t: [58, -34], s: -1 } }] },
     { id: 'plancha', ti: 0, n: 'Plancha', cat: 'gim', alias: ['plank', 'plancha frontal'],
       lab: ['Posición'], tip: 'Antebrazos en el suelo y cuerpo recto de cabeza a talones. Aprieta abdomen y glúteos y no dejes caer la cadera.',
-      f: [{ hip: [-27.3, -25.7], b: 99.2, L: { t: [-112, -12], s: -1 }, ft: -25, A: { t: [51, -5], s: -1 } }] },
+      f: [{ hip: [-27.3, -25.7], b: 99.2, L: { t: [-112, -12], s: 1 }, ft: -25, A: { t: [51, -5], s: -1 } }] },
     { id: 'escaladores', ti: 0, n: 'Escaladores', cat: 'gim', alias: ['mountain climber', 'mountain climbers', 'escalador'], loop: true,
       lab: ['Pierna A', 'Pierna B'], tip: 'En posición de flexión, lleva una rodilla al pecho y cambia de pierna rápido, sin subir la cadera.',
-      f: [{ hip: [-19.8, -38.9], b: 107, A: { r: [0, 54], s: -1 }, L: { t: [8, -14], s: 1 }, ft: 60, L2: { t: [-102, -14], s: -1 }, ft2: -25 },
-        { hip: [-19.8, -38.9], b: 107, A: { r: [0, 54], s: -1 }, L: { t: [-102, -14], s: -1 }, ft: -25, L2: { t: [8, -14], s: 1 }, ft2: 60 }] },
+      f: [{ hip: [-19.8, -38.9], b: 107, A: { r: [0, 54], s: -1 }, L: { t: [8, -14], s: 1 }, ft: 60, L2: { t: [-102, -14], s: 1 }, ft2: -25 },
+        { hip: [-19.8, -38.9], b: 107, A: { r: [0, 54], s: -1 }, L: { t: [-102, -14], s: 1 }, ft: -25, L2: { t: [8, -14], s: 1 }, ft2: 60 }] },
     { id: 'zancada', n: 'Zancada', cat: 'gim', alias: ['lunge', 'lunges', 'zancadas', 'paso largo'],
       lab: ['De pie', 'Abajo'], tip: 'Da un paso largo y baja hasta que la rodilla de atrás casi roce el suelo, con el torso recto. Vuelve arriba empujando con la pierna de delante.',
       f: [F({ A: { r: [2, 52], s: -1 } }),
@@ -906,8 +911,8 @@ nav.tabs button{font-size:11px}
         { hip: [-2, -92], b: 180, L: { t: [0, -8], s: 1 }, ft: 60, A: { r: [16, 34], s: 1 }, P: [bar(20)] }, OHSQ] },
     { id: 'press-de-banca', ti: 0, n: 'Press de banca', cat: 'bar', alias: ['bench press', 'banca', 'press banca', 'bench'],
       lab: ['Arriba', 'Barra en el pecho'], tip: 'Tumbado en el banco con los pies firmes en el suelo. Baja la barra hasta rozar el pecho y empuja hasta estirar los brazos.',
-      f: [{ hip: [-12, -50], b: 90, L: { t: [-58, -4], s: -1 }, A: { r: [0, -54], s: 1 }, P: [BENCH, bar(19)] },
-        { hip: [-12, -50], b: 90, L: { t: [-58, -4], s: -1 }, A: { r: [4, -26], s: 1 }, P: [BENCH, bar(19)] }] },
+      f: [{ fl: 1, hip: [-12, -50], b: 90, L: { t: [-58, -4], s: -1 }, A: { r: [0, -54], s: 1 }, P: [BENCH, bar(19)] },
+        { fl: 1, hip: [-12, -50], b: 90, L: { t: [-58, -4], s: -1 }, A: { r: [4, -26], s: 1 }, P: [BENCH, bar(19)] }] },
     { id: 'remo-con-barra', n: 'Remo con barra', cat: 'bar', alias: ['bent over row', 'barbell row', 'remo inclinado', 'remo barra'],
       lab: ['Brazos estirados', 'Barra al abdomen'], tip: 'Torso inclinado con la espalda recta y la barra colgando. Tira de la barra hacia el abdomen llevando los codos atrás.',
       f: [{ hip: [-34, -74], b: 115, L: { t: [0, -4], s: 1 }, A: { r: [2, 52], s: -1 }, P: [bar(18)] },
@@ -915,7 +920,7 @@ nav.tabs button{font-size:11px}
     // ---------- Pesas, balón y otros ----------
     { id: 'kettlebell-swing', n: 'Kettlebell swing', cat: 'pes', alias: ['swing', 'kb swing', 'swing con pesa rusa', 'pesa rusa', 'balanceo con pesa rusa'],
       lab: ['Entre las piernas', 'Arriba'], tip: 'Lleva la pesa hacia atrás entre las piernas y estira la cadera con fuerza para lanzarla a la altura del pecho. Los brazos solo la guían.',
-      f: [{ hip: [-36, -76], b: 125, L: { t: [0, -4], s: 1 }, A: { t: [-6, -62], s: -1 }, P: [KB(0)] },
+      f: [{ hip: [-36, -76], b: 125, L: { t: [0, -4], s: 1 }, A: { a: [-16, -16] }, P: [KB(0)] },
         F({ hip: [-2, -89.5], A: { r: [54, -2], s: -1 }, P: [KB(100)] })] },
     { id: 'goblet-squat', n: 'Goblet squat', cat: 'pes', alias: ['sentadilla goblet', 'sentadilla con pesa', 'goblet'],
       lab: ['De pie', 'Abajo'], tip: 'Sujeta la pesa pegada al pecho y baja en sentadilla profunda con el torso recto y los codos por dentro de las rodillas.',
@@ -948,11 +953,11 @@ nav.tabs button{font-size:11px}
 
   // Burpee completo
   var BP0 = F({ A: DOWN });
-  var BP1 = { hip: [-20, -30], b: 115, L: { t: [0, -4], s: 1 }, A: { t: [36, -3], s: -1 } };
-  var BP2 = { hip: [-14, -37], b: 110, L: { t: [-96, -12], s: -1 }, ft: -25, A: { t: [36, -3], s: -1 } };
-  var BP3 = { hip: [-12, -18], b: 95, L: { t: [-96, -12], s: -1 }, ft: -25, A: { t: [36, -3], s: -1 } };
+  var BP1 = { hip: [-20, -30], b: 115, L: { t: [0, -8], s: 1 }, ft: 60, A: { t: [36, -3], s: -1 } };
+  var BP2 = { hip: [-14, -37], b: 110, L: { t: [-96, -12], s: 1 }, ft: -25, A: { t: [36, -3], s: -1 } };
+  var BP3 = { hip: [-12, -18], b: 95, L: { t: [-96, -12], s: 1 }, ft: -25, A: { t: [36, -3], s: -1 } };
   var BP4 = { hip: [0, -108], b: 180, L: { t: [0, -24], s: 1 }, ft: 55, A: { r: [3, -53], s: -1 } };
-  var BPJ = { hip: [-18, -38], b: 116, L: { t: [-60, -34], s: 1 }, ft: 30, A: { t: [36, -3], s: -1 } };
+  var BPJ = { hip: [-18, -46], b: 120, L: { t: [-62, -44], s: 1 }, ft: 30, A: { t: [36, -3], s: -1 } };
   set('burpee', { f: [BP0, BP1, BP3, BP4], lab: ['De pie', 'Manos al suelo', 'Pecho al suelo', 'Salto'], ti: 2,
     ik: ['L', 'L2'], m: [st(BP0, 0.25), st(BP0, 0.4), st(BP1, 0.14), st(BPJ, 0.14), st(BP2, 0.32), st(BP3, 0.12), st(BP3, 0.32), st(BP2, 0.14), st(BPJ, 0.14), st(BP1, 0.32), st(BP4, 0.32)] });
 
@@ -960,10 +965,10 @@ nav.tabs button{font-size:11px}
   set('dominada', { m: [{ i: 0, d: 0.3 }, { i: 0, d: 0.65 }, { i: 1, d: 0.25 }, { i: 1, d: 0.8 }] });
   set('toes-to-bar', { md: 0.6 });
   set('abdominal', { md: 0.75 });
-  var MC1 = { hip: [-19.8, -46], b: 104, A: { r: [0, 54], s: -1 }, L: { t: [8, -14], s: 1 }, ft: 60, L2: { t: [-96, -16], s: -1 }, ft2: -25 };
-  var MC2 = { hip: [-19.8, -46], b: 104, A: { r: [0, 54], s: -1 }, L2: { t: [8, -14], s: 1 }, ft2: 60, L: { t: [-96, -16], s: -1 }, ft: -25 };
-  var MCa = { hip: [-19.8, -48], b: 104, A: { r: [0, 54], s: -1 }, L: { a: [35, 255] }, ft: 20, L2: { a: [5, 245] }, ft2: 20 };
-  var MCb = { hip: [-19.8, -48], b: 104, A: { r: [0, 54], s: -1 }, L: { a: [5, 245] }, ft: 20, L2: { a: [35, 255] }, ft2: 20 };
+  var MC1 = { hip: [-19.8, -46], b: 104, A: { r: [0, 54], s: -1 }, L: { t: [-6, -12], s: 1 }, ft: 60, L2: { t: [-96, -16], s: 1 }, ft2: -25 };
+  var MC2 = { hip: [-19.8, -46], b: 104, A: { r: [0, 54], s: -1 }, L2: { t: [-6, -12], s: 1 }, ft2: 60, L: { t: [-96, -16], s: 1 }, ft: -25 };
+  var MCa = { hip: [-19.8, -56], b: 104, A: { r: [0, 54], s: -1 }, L: { a: [35, 255] }, ft: 20, L2: { a: [5, 245] }, ft2: 20 };
+  var MCb = { hip: [-19.8, -56], b: 104, A: { r: [0, 54], s: -1 }, L: { a: [5, 245] }, ft: 20, L2: { a: [35, 255] }, ft2: 20 };
   set('escaladores', { f: [MC1, MC2], loop: true, m: [st(MC1, 0.14), st(MCa, 0.14), st(MC2, 0.14), st(MCb, 0.14)] });
 
   // Zancada: paso adelante, bajar y volver
@@ -998,10 +1003,10 @@ nav.tabs button{font-size:11px}
 
   // Remo: piernas, cuerpo atrás, brazos; y vuelta
   var ERG = { k: 'erg' };
-  var RW0 = { hip: [22, -22], b: 150, L: { t: [66, -40], s: 1 }, A: { t: [96, -62], s: -1 }, P: [ERG] };
-  var RW1 = { hip: [-4, -22], b: 160, L: { t: [66, -40], s: 1 }, A: { t: [64, -60], s: -1 }, P: [ERG] };
-  var RW2 = { hip: [-16, -22], b: 205, L: { t: [66, -40], s: 1 }, A: { t: [-12, -50], s: -1 }, P: [ERG] };
-  var RW3 = { hip: [-16, -22], b: 165, L: { t: [66, -40], s: 1 }, A: { t: [52, -62], s: -1 }, P: [ERG] };
+  var RW0 = { hip: [18, -22], b: 172, L: { t: [66, -40], s: 1 }, ft: 150, A: { t: [82, -62], s: -1 }, P: [ERG] };
+  var RW1 = { hip: [-4, -22], b: 166, L: { t: [66, -40], s: 1 }, ft: 150, A: { t: [64, -60], s: -1 }, P: [ERG] };
+  var RW2 = { hip: [-16, -22], b: 205, L: { t: [66, -40], s: 1 }, ft: 150, A: { t: [-12, -50], s: -1 }, P: [ERG] };
+  var RW3 = { hip: [-16, -22], b: 168, L: { t: [66, -40], s: 1 }, ft: 150, A: { t: [52, -62], s: -1 }, P: [ERG] };
   set('remo', { f: [RW0, RW2], m: [st(RW0, 0.42), st(RW1, 0.3), st(RW2, 0.2), st(RW2, 0.3), st(RW3, 0.55)] });
 
   set('peso-muerto', { m: [{ i: 0, d: 0.3 }, { i: 0, d: 0.8 }, { i: 1, d: 0.35 }, { i: 1, d: 0.9 }] });
@@ -1095,13 +1100,13 @@ nav.tabs button{font-size:11px}
   var RACKKB = { r: [14, 10], s: -1 }, UP = { r: [3, -54], s: -1 }, HANGA = { a: [4, 4] };
   var DB = function () { return { k: 'db', at: 'hand', r: 8 }; };
   var RINGS = function () { return { k: 'rings', at: 'hand', x: 8, top: -300 }; };
-  var SW0 = { hip: [-36, -76], b: 125, L: { t: [0, -4], s: 1 }, A: { t: [-6, -62], s: -1 } };
+  var SW0 = { hip: [-36, -76], b: 125, L: { t: [0, -4], s: 1 }, A: { a: [-16, -16] } };
 
   // ===== Kettlebell =====
   var AKS1 = F({ hip: [-2, -89.5], A: UP, P: [KB(-160)] });
   addEx({ id: 'american-kb-swing', n: 'American Kettlebell Swing', cat: 'kb', alias: ['swing americano', 'american swing', 'swing por encima de la cabeza', 'kb swing americano'],
     lab: ['Entre las piernas', 'Arriba'], tip: 'Como el swing, pero la pesa sube hasta quedar sobre la cabeza con los brazos estirados. El impulso sale de la cadera.',
-    f: [cp(SW0, { P: [KB(0)] }), AKS1], m: [{ i: 0, d: 0.5 }, { i: 1, d: 0.2 }, { i: 1, d: 0.55 }] });
+    f: [cp(SW0, { P: [KB(0)] }), AKS1], m: [S2(cp(SW0, { P: [KB(0)] }), 0.3), S2(F({ hip: [-2, -89.5], A: { a: [90, 90] }, P: [KB(100)] }), 0.18), S2(AKS1, 0.2), S2(AKS1, 0.4), S2(F({ hip: [-2, -89.5], A: { a: [90, 90] }, P: [KB(100)] }), 0.3)] });
 
   var KSN1 = { hip: [-4, -88], b: 182, L: { t: [0, -4], s: 1 }, A: { r: [20, -22], s: 1 }, P: [KB(-110)] };
   var KSN2 = F({ A: UP, P: [KB(-160)] });
@@ -1120,7 +1125,7 @@ nav.tabs button{font-size:11px}
 
   // Turkish get-up: tumbado, codo, mano, puente, rodilla, de pie… y vuelta
   var TGA = { r: [0, -54], s: -1 }, TKB = [KB(-160)];
-  var TG0 = { hip: [-10, -8], b: 270, L: { t: [24, -4], s: 1 }, L2: { t: [74, -6], s: 1 }, A: TGA, A2: { t: [-24, -3], s: 1 }, P: TKB };
+  var TG0 = { hip: [-10, -8], b: 270, L: { t: [24, -4], s: 1 }, L2: { t: [74, -6], s: 1 }, A: TGA, A2: { t: [-6, -3], s: 1 }, P: TKB };
   var TG1 = { hip: [-10, -8], b: 240, L: { t: [24, -4], s: 1 }, L2: { t: [74, -6], s: 1 }, A: TGA, A2: { t: [-74, -3], s: -1 }, P: TKB };
   var TG2 = { hip: [-10, -8], b: 205, L: { t: [24, -4], s: 1 }, L2: { t: [74, -6], s: 1 }, A: TGA, A2: { t: [-58, -3], s: -1 }, P: TKB };
   var TG3 = { hip: [-7, -38], b: 247, L: { t: [28, -4], s: 1 }, L2: { t: [70, -6], s: 1 }, A: TGA, A2: { t: [-60, -3], s: -1 }, P: TKB };
@@ -1168,8 +1173,8 @@ nav.tabs button{font-size:11px}
     ik: ['L', 'L2'], f: [SP1, SP2], m: [S2(SP1, 0.2), S2(SPa, 0.2), S2(SP2, 0.2), S2(SPb, 0.2)] });
 
   var SLR = function () { return [{ k: 'sledr', at: 'hand', x: 150 }]; };
-  var SR1 = { hip: [-10, -82], b: 194, L: { t: [18, -4], s: 1 }, L2: { t: [-30, -4], s: 1 }, A: { t: [44, -96], s: -1 }, A2: { t: [8, -112], s: -1 }, P: SLR() };
-  var SR2 = { hip: [-10, -82], b: 194, L: { t: [18, -4], s: 1 }, L2: { t: [-30, -4], s: 1 }, A: { t: [8, -112], s: -1 }, A2: { t: [44, -96], s: -1 }, P: SLR() };
+  var SR1 = { hip: [-10, -82], b: 194, L: { t: [18, -4], s: 1 }, L2: { t: [-30, -4], s: 1 }, A: { t: [26, -108], s: -1 }, A2: { t: [4, -114], s: -1 }, P: SLR() };
+  var SR2 = { hip: [-10, -82], b: 194, L: { t: [18, -4], s: 1 }, L2: { t: [-30, -4], s: 1 }, A: { t: [4, -114], s: -1 }, A2: { t: [26, -108], s: -1 }, P: SLR() };
   addEx({ id: 'sled-pull', n: 'Sled Pull', cat: 'hyx', alias: ['arrastre de trineo', 'tirar del trineo', 'trineo con cuerda'],
     lab: ['Mano A', 'Mano B'], loop: true, tip: 'Echa el cuerpo atrás con las piernas firmes y tira de la cuerda mano sobre mano hasta traer el trineo. En HYROX: 50 m.',
     f: [SR1, SR2], md: 0.4 });
@@ -1207,7 +1212,7 @@ nav.tabs button{font-size:11px}
 
   addEx({ id: 'chin-up', n: 'Chin-up', cat: 'cal', also: ['gym'], alias: ['dominada supina', 'dominada con agarre supino', 'chin up'],
     lab: ['Colgado', 'Barbilla arriba'], tip: 'Como la dominada pero con las palmas hacia ti. Sube hasta pasar la barbilla por encima de la barra y baja con control.',
-    f: [{ hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] }, { hip: [4, -144], b: 180, L: { t: [4, -58], s: 1 }, A: { t: [8, -215], s: 1 }, P: [PB] }],
+    f: [{ hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] }, { hip: [4, -144], b: 180, L: { t: [4, -58], s: 1 }, A: { t: [8, -215], s: -1 }, P: [PB] }],
     m: [{ i: 0, d: 0.3 }, { i: 0, d: 0.65 }, { i: 1, d: 0.25 }, { i: 1, d: 0.8 }] });
 
   var PIS0 = F({ L2: { t: [24, -16], s: 1 }, ft2: 70, A: { r: [48, 2], s: -1 } });
@@ -1217,32 +1222,32 @@ nav.tabs button{font-size:11px}
     f: [PIS0, PIS1], m: [S2(PIS0, 0.3), S2(PIS0, 0.95), S2(PIS1, 0.15), S2(PIS1, 0.85)] });
 
   var LOWBAR = { k: 'pbar', x: 8, y: -80 };
-  var IR0 = { hip: [-43.4, -16.5], b: 98.3, L: { t: [-128, -4], s: -1 }, ft: 80, A: { t: [8, -80], s: -1 } };
-  var IR1 = { hip: [-51.2, -42.6], b: 116.7, L: { t: [-128, -4], s: -1 }, ft: 80, A: { t: [8, -80], s: -1 } };
+  var IR0 = { fl: 1, hip: [-25.4, -16.5], b: 98.3, L: { t: [-110, -4], s: -1 }, ft: 80, A: { t: [8, -80], s: 1 } };
+  var IR1 = { fl: 1, hip: [-33.2, -42.6], b: 116.7, L: { t: [-110, -4], s: -1 }, ft: 80, A: { t: [8, -80], s: 1 } };
   addEx({ id: 'inverted-row', n: 'Inverted Row', cat: 'cal', alias: ['remo australiano', 'remo invertido', 'australian row', 'australian pull-up'],
     lab: ['Abajo', 'Pecho a la barra'], tip: 'Bajo una barra baja, con el cuerpo recto y los talones en el suelo, tira hasta llevar el pecho a la barra y baja con control.',
     f: [cp(IR0, { P: [LOWBAR] }), cp(IR1, { P: [LOWBAR] })], md: 0.6 });
 
   addEx({ id: 'hanging-leg-raise', n: 'Hanging Leg Raise', cat: 'cal', also: ['gym'], alias: ['elevación de piernas colgado', 'elevaciones de piernas', 'leg raise'],
     lab: ['Colgado', 'Piernas arriba'], tip: 'Colgado de la barra, sube las piernas estiradas hasta la horizontal sin balancearte y bájalas despacio.',
-    f: [{ hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] }, { hip: [2, -112], b: 184, L: { t: [86, -112], s: -1 }, ft: 180, A: { t: [8, -215], s: 1 }, P: [PB] }],
+    f: [{ hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] }, { hip: [2, -112], b: 184, L: { t: [86, -112], s: 1 }, ft: 180, A: { t: [8, -215], s: -1 }, P: [PB] }],
     md: 0.75 });
 
   var PTT = { k: 'pbars', x: 0, y: -24, w: 12 };
   addEx({ id: 'l-sit', n: 'L-sit', cat: 'cal', also: ['gym'], alias: ['l sit', 'escuadra', 'sentado en L'],
     lab: ['Sentado', 'Escuadra'], ti: 1, tip: 'Con las manos en las paralelas o en el suelo, empuja con los brazos estirados, levanta la cadera y mantén las piernas rectas en el aire.',
-    f: [{ hip: [0, -10], b: 180, L: { t: [86, -10], s: 1 }, ft: 175, A: { t: [0, -24], s: -1 }, P: [PTT] }, { hip: [0, -31], b: 180, L: { t: [86, -33], s: 1 }, ft: 175, A: { t: [0, -24], s: -1 }, P: [PTT] }],
+    f: [{ hip: [0, -10], b: 180, L: { t: [86, -10], s: 1 }, ft: 175, A: { t: [0, -24], s: -1 }, P: [PTT] }, { hip: [0, -28], b: 180, L: { t: [86, -30], s: 1 }, ft: 175, A: { t: [0, -26], s: -1 }, P: [PTT] }],
     m: [{ i: 0, d: 0.3 }, { i: 0, d: 0.5 }, { i: 1, d: 1.4 }, { i: 1, d: 0.5 }] });
 
-  var FL0 = { hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] };
-  var FL1 = { hip: [-62, -164], b: 90, hd: 0, L: { t: [-148, -166], s: 1 }, ft: 180, A: { t: [8, -215], s: -1 }, P: [PB] };
+  var FL0 = { fl: 1, hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, ft: 270, A: { t: [8, -214], s: 1 }, P: [PB] };
+  var FL1 = { fl: 1, hip: [-62, -164], b: 90, hd: 0, L: { t: [-148, -166], s: 1 }, ft: 280, A: { t: [8, -215], s: 1 }, P: [PB] };
   addEx({ id: 'front-lever', n: 'Front Lever', cat: 'cal', alias: ['palanca frontal', 'front lever'],
     lab: ['Colgado', 'Palanca'], ti: 1, tip: 'Colgado con los brazos estirados, lleva el cuerpo recto a la horizontal, boca arriba, bajando los hombros y apretando abdomen y glúteos.',
     f: [FL0, FL1], m: [S2(FL0, 0.3), S2(FL0, 0.8), S2(FL1, 1.2), S2(FL1, 0.8)] });
 
   addEx({ id: 'pike-push-up', n: 'Pike Push-up', cat: 'cal', alias: ['flexión en pica', 'flexiones en pica', 'pike push up'],
     lab: ['Arriba', 'Abajo'], tip: 'Con la cadera alta formando una V invertida, baja la cabeza hacia el suelo entre las manos doblando los codos y empuja hasta arriba.',
-    f: [{ hip: [-16, -84], b: 50, L: { t: [-46, -6], s: -1 }, ft: -40, A: { t: [30, -3], s: 1 } }, { hip: [-14, -78], b: 30, L: { t: [-46, -6], s: -1 }, ft: -40, A: { t: [30, -3], s: 1 } }],
+    f: [{ hip: [-16, -84], b: 50, L: { t: [-56, -12], s: 1 }, ft: 35, A: { t: [30, -3], s: -1 } }, { hip: [-14, -78], b: 30, L: { t: [-56, -12], s: 1 }, ft: 35, A: { t: [30, -3], s: -1 } }],
     md: 0.6 });
 
   var HH0 = { hip: [0, -12], b: 254, L: { t: [85, -26], s: 1 }, ft: 165, A: { a: [262, 262] } };
@@ -1252,14 +1257,14 @@ nav.tabs button{font-size:11px}
 
   // ===== Gymnastics =====
   var HSW = { k: 'wall', x: -24, h: 215 };
-  var HS0 = { hip: [-10, -110], b: 0, A: { t: [-2, -2], s: 1 }, L: { t: [-14, -196], s: 1 }, ft: 180, P: [HSW] };
-  var HS1 = { hip: [-10, -80], b: 0, A: { t: [-2, -2], s: 1 }, L: { t: [-14, -166], s: 1 }, ft: 180, P: [HSW] };
+  var HS0 = { fl: 1, hip: [-10, -110], b: 0, A: { t: [-2, -2], s: 1 }, L: { t: [-14, -196], s: 1 }, ft: 150, P: [HSW] };
+  var HS1 = { fl: 1, hip: [-10, -80], b: 0, A: { t: [-2, -2], s: 1 }, L: { t: [-14, -166], s: 1 }, ft: 150, P: [HSW] };
   addEx({ id: 'handstand-push-up', n: 'Handstand Push-up', cat: 'gym', also: ['cal'], alias: ['flexión en pino', 'flexiones en pino', 'hspu', 'pino flexión'],
     lab: ['Arriba', 'Cabeza al suelo'], tip: 'En el pino con los pies apoyados en la pared, baja hasta tocar el suelo con la cabeza y empuja hasta estirar los brazos.',
     f: [HS0, HS1], md: 0.6 });
 
   function hw(ax, a2x, lift, lift2) {
-    return { hip: [0, -110], b: 0, A: { t: [ax, lift ? -16 : -2], s: 1 }, A2: { t: [a2x, lift2 ? -16 : -2], s: 1 }, L: { t: [-10 + ax * 0.3, -195], s: 1 }, ft: 180, L2: { t: [8 + a2x * 0.3, -192], s: 1 }, ft2: 180 };
+    return { hip: [0, -110], b: 0, A: { t: [ax, lift ? -16 : -2], s: -1 }, A2: { t: [a2x, lift2 ? -16 : -2], s: -1 }, L: { t: [-10 + ax * 0.3, -195], s: 1 }, ft: 210, L2: { t: [8 + a2x * 0.3, -192], s: 1 }, ft2: 210 };
   }
   addEx({ id: 'handstand-walk', n: 'Handstand Walk', cat: 'gym', alias: ['caminar en pino', 'pino caminando', 'handstand walking'],
     lab: ['Paso A', 'Paso B'], loop: true, ik: ['A', 'A2'], tip: 'En el pino, con el cuerpo firme, avanza dando pasos cortos con las manos y manteniendo la cadera encima de los hombros.',
@@ -1267,10 +1272,10 @@ nav.tabs button{font-size:11px}
 
   addEx({ id: 'handstand-hold', n: 'Handstand Hold', cat: 'gym', also: ['cal'], alias: ['pino', 'aguantar el pino', 'handstand'],
     lab: ['Pino'], tip: 'Manos al ancho de hombros, brazos bloqueados y cuerpo en línea recta. Corrige el equilibrio con los dedos de las manos.',
-    f: [{ hip: [-2, -110], b: 0, A: { t: [0, -2], s: 1 }, L: { t: [-5, -196], s: 1 }, ft: 180 }, { hip: [2, -110], b: 0, A: { t: [0, -2], s: 1 }, L: { t: [5, -196], s: 1 }, ft: 180 }], md: 0.9 });
+    f: [{ hip: [-2, -110], b: 0, A: { t: [0, -2], s: 1 }, L: { t: [-5, -196], s: 1 }, ft: 210 }, { hip: [2, -110], b: 0, A: { t: [0, -2], s: 1 }, L: { t: [5, -196], s: 1 }, ft: 210 }], md: 0.9 });
 
   var WWL = { k: 'wall', x: -104, h: 215 };
-  var WW0 = { hip: [-14, -37], b: 110, L: { t: [-98, -12], s: -1 }, ft: -25, A: { t: [36, -3], s: -1 }, P: [WWL] };
+  var WW0 = { hip: [-14, -37], b: 110, L: { t: [-98, -12], s: 1 }, ft: -25, A: { t: [36, -3], s: -1 }, P: [WWL] };
   var WW1 = { hip: [-66, -86], b: 54, L: { t: [-100, -60], s: 1 }, ft: -90, A: { t: [-20, -3], s: -1 }, P: [WWL] };
   var WW2 = { hip: [-80, -112], b: 8, L: { t: [-96, -196], s: 1 }, ft: 180, A: { t: [-70, -4], s: -1 }, P: [WWL] };
   addEx({ id: 'wall-walk', n: 'Wall Walk', cat: 'gym', alias: ['subir por la pared', 'caminar por la pared', 'wall walks'],
@@ -1285,11 +1290,11 @@ nav.tabs button{font-size:11px}
   var RM4 = { hip: [4, -196], b: 178, A: { t: [8, -192], s: -1 }, L: { t: [-8, -112], s: 1 }, P: [RINGS()] };
   addEx({ id: 'ring-muscle-up', n: 'Ring Muscle-up', cat: 'gym', also: ['cal'], alias: ['muscle up en anillas', 'muscle-up en anillas', 'muscle up anillas', 'muscle-up'],
     lab: ['Colgado', 'Tirón', 'Transición', 'Arriba'], ti: 2, tip: 'Colgado de las anillas, tira con fuerza llevando las anillas al pecho, pasa el pecho por encima (transición) y termina con un fondo hasta estirar los brazos.',
-    f: [RM0, RM1, RM2, RM4], m: [S2(RM0, 0.3), S2(RM0, 0.4), S2(RM1, 0.25), S2(RM2, 0.25), S2(RM3, 0.4), S2(RM4, 0.45), S2(RM4, 0.4), S2(RM3, 0.6)] });
+    f: [RM0, RM1, RM2, RM4], m: [S2(RM0, 0.3), S2(RM0, 0.4), S2(RM1, 0.25), S2(RM2, 0.25), S2(RM3, 0.4), S2(RM4, 0.45), S2(RM4, 0.4), S2(RM3, 0.5), S2(RM1, 0.4)] });
 
   var BAR2 = { k: 'pbar', x: 8, y: -200 };
   var BM0 = { hip: [8, -92], b: 180, A: { t: [8, -200], s: -1 }, L: { t: [8, -8], s: 1 }, P: [BAR2] };
-  var BM1 = { hip: [14, -126], b: 196, A: { t: [8, -200], s: 1 }, L: { t: [32, -50], s: -1 }, P: [BAR2] };
+  var BM1 = { hip: [14, -126], b: 196, A: { t: [8, -200], s: -1 }, L: { t: [32, -50], s: 1 }, P: [BAR2] };
   var BM2 = { hip: [-8, -176], b: 120, A: { t: [8, -200], s: -1 }, L: { t: [-24, -112], s: 1 }, P: [BAR2] };
   var BM3 = { hip: [6, -206], b: 176, A: { t: [8, -200], s: -1 }, L: { t: [-4, -122], s: 1 }, P: [BAR2] };
   addEx({ id: 'bar-muscle-up', n: 'Bar Muscle-up', cat: 'gym', also: ['cal'], alias: ['muscle up en barra', 'muscle-up en barra', 'muscle up barra'],
@@ -1315,18 +1320,18 @@ nav.tabs button{font-size:11px}
 
   addEx({ id: 'chest-to-bar', n: 'Chest-to-Bar Pull-up', cat: 'gym', alias: ['dominada pecho a la barra', 'c2b', 'chest to bar', 'pecho a barra'],
     lab: ['Colgado', 'Pecho a la barra'], tip: 'Como la dominada, pero sube hasta tocar la barra con el pecho, por debajo de las clavículas.',
-    f: [{ hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] }, { hip: [4, -152], b: 186, L: { t: [-2, -68], s: 1 }, A: { t: [8, -215], s: 1 }, P: [PB] }],
+    f: [{ hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] }, { hip: [4, -152], b: 186, L: { t: [-2, -68], s: 1 }, A: { t: [8, -215], s: -1 }, P: [PB] }],
     m: [{ i: 0, d: 0.25 }, { i: 0, d: 0.5 }, { i: 1, d: 0.2 }, { i: 1, d: 0.6 }] });
 
   addEx({ id: 'knees-to-elbows', n: 'Knees-to-Elbows', cat: 'gym', alias: ['rodillas a los codos', 'k2e', 'knees to elbows'],
     lab: ['Colgado', 'Rodillas a los codos'], tip: 'Colgado de la barra, sube las rodillas hasta tocar los codos y baja con control.',
-    f: [{ hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] }, { hip: [-10, -122], b: 192, L: { t: [24, -128], s: 1 }, ft: 30, A: { t: [8, -215], s: 1 }, P: [PB] }],
+    f: [{ hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] }, { hip: [-10, -122], b: 192, L: { t: [24, -128], s: 1 }, ft: 30, A: { t: [8, -215], s: -1 }, P: [PB] }],
     md: 0.55 });
 
   var GHDP = [{ k: 'ghd', x: 0, y: -80 }];
   addEx({ id: 'ghd-sit-up', n: 'GHD Sit-up', cat: 'gym', alias: ['abdominal en ghd', 'ghd', 'sit up en ghd'],
     lab: ['Atrás', 'Arriba'], tip: 'Con los pies sujetos y la cadera en el apoyo, baja el tronco hacia atrás y sube rápido con el abdomen hasta tocar los pies.',
-    f: [{ hip: [0, -86], b: 290, L: { t: [64, -110], s: -1 }, ft: 30, A: { a: [290, 290] }, P: GHDP }, { hip: [0, -86], b: 152, L: { t: [64, -110], s: -1 }, ft: 30, A: { t: [62, -122], s: -1 }, P: GHDP }],
+    f: [{ hip: [0, -86], b: 290, L: { t: [64, -110], s: 1 }, ft: 150, A: { a: [290, 290] }, P: GHDP }, { hip: [0, -86], b: 160, L: { t: [64, -110], s: 1 }, ft: 150, A: { t: [62, -122], s: -1 }, P: GHDP }],
     md: 0.6 });
 
   addEx({ id: 'hollow-rock', n: 'Hollow Rock', cat: 'gym', alias: ['balanceo hueco', 'hollow rocks'],
@@ -1385,12 +1390,12 @@ nav.tabs button{font-size:11px}
     f: [RDL0, RDL1], m: [S2(RDL0, 0.3), S2(RDL0, 0.9), S2(RDL1, 0.2), S2(RDL1, 0.8)] });
 
   // ===== Mancuernas y otros =====
-  var DS0 = { hip: [-34, -62], b: 120, L: { t: [0, -4], s: 1 }, A: { t: [10, -14], s: -1 }, P: [DB()] };
+  var DS0 = { hip: [-36, -50], b: 108, L: { t: [0, -4], s: 1 }, A: { t: [10, -14], s: -1 }, P: [DB()] };
   var DS1 = { hip: [-2, -92], b: 182, L: { t: [0, -9], s: 1 }, ft: 60, A: { r: [20, -20], s: 1 }, P: [DB()] };
   var DS2 = F({ A: UP, P: [DB()] });
   addEx({ id: 'dumbbell-snatch', n: 'Dumbbell Snatch', cat: 'pes', alias: ['arrancada con mancuerna', 'snatch con mancuerna', 'db snatch'],
     lab: ['Abajo', 'Arriba'], tip: 'Con una mano, sube la mancuerna desde el suelo hasta encima de la cabeza en un solo movimiento, usando el impulso de la cadera.',
-    f: [DS0, DS2], m: [S2(DS0, 0.3), S2(DS0, 0.4), S2(DS1, 0.18), S2(DS2, 0.3), S2(DS2, 0.6), S2(DS1, 0.3)] });
+    f: [DS0, DS2], m: [S2(DS0, 0.3), S2(DS0, 0.4), S2(DS1, 0.18), S2(DS2, 0.3), S2(DS2, 0.6), S2(F({ A: { r: [30, 12], s: -1 }, P: [DB()] }), 0.4)] });
 
   var DVP = function (p, at) { return cp(p, { P: [DB()] }); };
   var DV_SW = { hip: [-30, -70], b: 125, L: { t: [0, -4], s: 1 }, A: { t: [-6, -60], s: -1 }, P: [DB()] };
@@ -1407,7 +1412,7 @@ nav.tabs button{font-size:11px}
     f: [DTH0, DTH2], m: [S2(DTH2, 0.3), S2(DTH2, 0.5), S2(F({ A: { r: [12, -6], s: -1 }, P: [DB()] }), 0.55), S2(DTH0, 0.12), S2(DTH0, 0.6)] });
 
   var ST0 = { hip: [0, -88], b: 180, L: { t: [2, -4], s: 1 }, L2: { t: [-2, -4], s: 1 }, A: DOWN, P: [BOX] };
-  var ST1 = { hip: [10, -96], b: 176, L: { t: [52, -54], s: 1 }, L2: { t: [-2, -4], s: 1 }, A: DOWN, P: [BOX] };
+  var ST1 = { hip: [8, -90], b: 176, L: { t: [52, -54], s: 1 }, L2: { t: [-2, -4], s: 1 }, A: DOWN, P: [BOX] };
   var ST2 = { hip: [50, -138], b: 180, L: { t: [52, -54], s: 1 }, L2: { t: [46, -54], s: 1 }, A: DOWN, P: [BOX] };
   addEx({ id: 'box-step-up', n: 'Box Step-up', cat: 'gim', alias: ['subida al cajón', 'step up', 'subir al cajón', 'step-up'],
     lab: ['Abajo', 'Un pie arriba', 'Arriba'], ti: 1, tip: 'Apoya un pie entero en el cajón y sube empujando con esa pierna hasta quedar de pie arriba. Baja con control, pie a pie.',
@@ -1417,7 +1422,7 @@ nav.tabs button{font-size:11px}
   var PL = function (rot) { return { k: 'plate', at: 'hand', rot: rot || 0 }; };
   var PVC = function () { return bar(5); };
   var ST2 = function (o) { return cp({ hip: [0, -88], b: 180, L: { t: [2, -4], s: 1 }, L2: { t: [-2, -4], s: 1 } }, o); };
-  function kneeHand(p, dx, dy) { var s = Fig.solve(p), k = s.legs[1].j; return cp(p, { A: { t: [k[0] + (dx || 0), k[1] + (dy || -6)], s: -1 } }); }
+  function kneeHand(p, dx, dy) { var s = Fig.solve(p), k = s.legs[1].j, q = [s.hip[0] + (k[0] - s.hip[0]) * 0.8, s.hip[1] + (k[1] - s.hip[1]) * 0.8]; return cp(p, { A: { t: [q[0] + (dx || 0), q[1] + (dy || -6)], s: -1 } }); }
 
   // --- Con disco ---
   var PSQ0 = F({ A: { r: [18, 24], s: -1 }, P: [PL(0)] });
@@ -1441,7 +1446,7 @@ nav.tabs button{font-size:11px}
     lab: ['De pie', 'Zancada'], tip: 'Disco arriba con los brazos estirados. Da un paso atrás y baja la rodilla casi hasta el suelo sin que el disco se vaya hacia delante. Alterna las piernas.',
     f: [POL0, POL1], m: [S2(POL0, 0.3), S2(POL0, 0.5), S2(POLM, 0.25), S2(POL1, 0.3), S2(POL1, 0.6), S2(POLM, 0.25)] });
 
-  var HAL0 = F({ A: { r: [22, -12], s: -1 }, P: [PL(0)] }), HAL1 = F({ A: { r: [0, -44], s: -1 }, P: [PL(90)] }), HAL2 = F({ A: { r: [-22, -14], s: 1 }, P: [PL(180)] });
+  var HAL0 = F({ A: { r: [22, -12], s: -1 }, P: [PL(0)] }), HAL1 = F({ A: { r: [0, -44], s: -1 }, P: [PL(90)] }), HAL2 = F({ A: { r: [-22, -14], s: -1 }, P: [PL(180)] });
   addEx({ id: 'plate-halo', n: 'Plate Halo', cat: 'mov', alias: ['halo con disco', 'halo', 'círculos con disco'], loop: true,
     para: ['press-estricto', 'push-press', 'sentadilla-overhead', 'snatch'],
     lab: ['Delante', 'Por encima', 'Detrás'], tip: 'Sujeta el disco delante de la cara y rodea la cabeza con él, pasando por detrás de la nuca. Abdomen firme y cadera quieta. Cambia de sentido a mitad.',
@@ -1493,16 +1498,16 @@ nav.tabs button{font-size:11px}
 
   // --- Movilidad y activación con el propio cuerpo ---
   var WG0 = ST2({ A: DOWN, A2: DOWN });
-  var WG1 = { hip: [-52, -36], b: 105, L: { t: [2, -4], s: 1 }, L2: { t: [-118, -14], s: 1 }, ft2: -20, A: { t: [8, -3], s: -1 }, A2: { t: [8, -3], s: -1 } };
+  var WG1 = { hip: [-58, -30], b: 118, L: { t: [2, -4], s: 1 }, L2: { t: [-136, -12], s: 1 }, ft2: -20, A: { t: [8, -3], s: -1 }, A2: { t: [8, -3], s: -1 } };
   var WGM = { hip: [-22, -70], b: 150, L: { t: [2, -4], s: 1 }, L2: { t: [-70, -30], s: 1 }, ft2: 50, A: { r: [20, 44], s: -1 }, A2: { r: [20, 44], s: -1 } };
-  var WG2 = cp(WG1, { b: 110, A: { a: [178, 178] } });
+  var WG2 = cp(WG1, { b: 122, A: { a: [178, 178] } });
   addEx({ id: 'worlds-greatest-stretch', n: "World's Greatest Stretch", cat: 'mov', alias: ['el mejor estiramiento del mundo', 'estiramiento spiderman', 'spiderman', 'spiderman lunge', 'zancada con rotación'], ti: 2,
     para: ['sentadilla-trasera', 'sentadilla-frontal', 'peso-muerto'],
     lab: ['De pie', 'Manos al suelo', 'Rotación'], tip: 'Zancada larga con las dos manos en el suelo por dentro del pie de delante. Gira el pecho y sube el brazo hacia el techo mirando la mano. Vuelve y cambia de lado.',
     f: [WG0, WG1, WG2], m: [S2(WG0, 0.3), S2(WG0, 0.4), S2(WGM, 0.3), S2(WG1, 0.4), S2(WG1, 0.5), S2(WG2, 0.4), S2(WG2, 0.8), S2(WG1, 0.4), S2(WG1, 0.3), S2(WGM, 0.3)] });
 
-  var SS0 = { hip: [-20, -46], b: 180, L: { t: [24, -4], s: 1 }, L2: { t: [-74, -6], s: 1 }, ft2: 270, A: { r: [10, 50], s: -1 } };
-  var SS1 = { hip: [-10, -42], b: 186, L: { t: [24, -4], s: 1 }, L2: { t: [-74, -6], s: 1 }, ft2: 270, A: { a: [184, 184] } };
+  var SS0 = { hip: [-20, -46], b: 180, L: { t: [24, -4], s: 1 }, L2: { t: [-74, -6], s: 1 }, ft2: 270, A: { a: [12, 12] } };
+  var SS1 = { hip: [-10, -42], b: 186, L: { t: [24, -4], s: 1 }, L2: { t: [-74, -6], s: 1 }, ft2: 270, A: { a: [176, 176] } };
   addEx({ id: 'samson-stretch', n: 'Samson Stretch', cat: 'mov', alias: ['estiramiento samson', 'samson', 'estiramiento de psoas', 'zancada con brazos arriba'],
     para: ['split-jerk', 'sentadilla-overhead', 'sentadilla-frontal'],
     lab: ['Rodilla al suelo', 'Estiramiento'], tip: 'Con una rodilla en el suelo, sube los brazos estirados y lleva la cadera hacia delante apretando el glúteo de atrás. Notarás el estiramiento delante de la cadera. Aguanta y cambia de pierna.',
@@ -1517,11 +1522,12 @@ nav.tabs button{font-size:11px}
     f: [KW0, KW1], m: [S2(KW0, 0.3), S2(KW0, 0.4), S2(KW1, 0.4), S2(KW1, 0.6)] });
 
   var QR0 = { hip: [-30, -46], b: 104, L: { t: [-72, -6], s: 1 }, ft: 270, A: { t: [21, -3], s: -1 } };
+  var QRM = { hip: [-49, -43], b: 102, L: { t: [-72, -6], s: 1 }, ft: 270, A: { t: [21, -3], s: -1 } };
   var QR1 = { hip: [-64, -30], b: 100, L: { t: [-72, -6], s: 1 }, ft: 270, A: { t: [21, -3], s: -1 } };
   addEx({ id: 'quadruped-rockback', n: 'Quadruped Rockback', cat: 'mov', alias: ['balanceo en cuadrupedia', 'rockback', 'rock back', 'cuadrupedia atrás'],
     para: ['sentadilla-trasera', 'peso-muerto'], ik: ['A', 'L'],
     lab: ['Cuadrupedia', 'Cadera atrás'], tip: 'A cuatro patas, con la espalda recta, lleva la cadera hacia los talones sin redondear la zona lumbar y vuelve. Es la misma bisagra de cadera de la sentadilla.',
-    f: [QR0, QR1], md: 0.75 });
+    f: [QR0, QR1], m: [S2(QR0, 0.5), S2(QRM, 0.35), S2(QR1, 0.6), S2(QRM, 0.35)] });
 
   var GB0 = { hip: [0, -8], b: 270, L: { t: [38, -4], s: 1 }, A: { t: [4, -3], s: -1 } };
   var GB1 = { hip: [-6, -38], b: 302, hd: -32, L: { t: [38, -4], s: 1 }, A: { t: [4, -3], s: -1 } };
@@ -1531,7 +1537,7 @@ nav.tabs button{font-size:11px}
     f: [GB0, GB1], m: [S2(GB0, 0.3), S2(GB0, 0.5), S2(GB1, 0.4), S2(GB1, 0.8)] });
 
   var QB = { hip: [-30, -46], b: 104, L: { t: [-72, -6], s: 1 }, ft: 270, L2: { t: [-72, -6], s: 1 }, ft2: 270, A: { t: [21, -3], s: -1 }, A2: { t: [21, -3], s: -1 } };
-  var BD1 = cp(QB, { A: { a: [95, 95] }, L2: { a: [272, 272] }, ft2: 276 }), BD2 = cp(QB, { A2: { a: [95, 95] }, L: { a: [272, 272] }, ft: 276 });
+  var BD1 = cp(QB, { A: { a: [95, 95] }, L2: { a: [272, 272] }, ft2: 288 }), BD2 = cp(QB, { A2: { a: [95, 95] }, L: { a: [272, 272] }, ft: 288 });
   addEx({ id: 'bird-dog', n: 'Bird Dog', cat: 'mov', alias: ['perro de caza', 'pájaro perro', 'superman a cuatro patas', 'bird-dog'], loop: true,
     para: ['peso-muerto', 'sentadilla-trasera'],
     lab: ['Cuadrupedia', 'Brazo y pierna contraria', 'Cambio'], tip: 'A cuatro patas, estira a la vez un brazo hacia delante y la pierna contraria hacia atrás, sin mover la cadera. Aguanta un segundo y cambia de lado.',
@@ -1545,11 +1551,11 @@ nav.tabs button{font-size:11px}
     f: [DG0, DG1, DG2], m: [S2(DG0, 0.5), S2(DG1, 0.8), S2(DG0, 0.5), S2(DG2, 0.8)] });
 
   var IW0 = F({ A: DOWN });
-  var IW1 = { hip: [-14, -84], b: 28, L: { t: [0, -4], s: 1 }, A: { t: [28, -3], s: -1 } };
+  var IW1 = { hip: [-14, -84], b: 40, L: { t: [0, -4], s: 1 }, A: { t: [36, -3], s: -1 } };
   var IW2 = { hip: [-4, -84], b: 50, L: { t: [0, -4], s: 1 }, A: { t: [60, -3], s: -1 } };
   var IW4 = { hip: [34.7, -82.3], b: 62, L: { t: [0, -4], s: 1 }, A: { t: [90, -3], s: -1 } };
-  var IW5 = { hip: [62.8, -60.7], b: 85, L: { t: [0, -8], s: 1 }, ft: 40, A: { t: [112, -3], s: -1 } };
-  var IW3 = { hip: [82.2, -38.9], b: 107, L: { t: [0, -14], s: -1 }, ft: -25, A: { r: [0, 54], s: -1 } };
+  var IW5 = { hip: [62.8, -60.7], b: 85, L: { t: [0, -12], s: 1 }, ft: 30, A: { t: [112, -3], s: -1 } };
+  var IW3 = { hip: [82.2, -38.9], b: 107, L: { t: [0, -14], s: 1 }, ft: -25, A: { r: [0, 54], s: -1 } };
   addEx({ id: 'inchworm', n: 'Inchworm', cat: 'mov', also: ['gim'], alias: ['gusano', 'oruga', 'caminar con las manos', 'inch worm'], ti: 2,
     para: ['peso-muerto', 'romanian-deadlift', 'press-de-banca'], ik: ['A', 'L'],
     lab: ['De pie', 'Manos al suelo', 'Plancha'], tip: 'Con las piernas casi estiradas, lleva las manos al suelo y camina con ellas hasta la plancha. Vuelve caminando con las manos hacia los pies y ponte de pie.',
@@ -1561,8 +1567,8 @@ nav.tabs button{font-size:11px}
     lab: ['Abajo', 'Delante', 'Arriba', 'Detrás'], tip: 'Brazos estirados, dibuja círculos grandes desde el hombro. Empieza pequeño, hazlos cada vez más amplios y cambia de sentido a mitad.',
     f: [AC(0), AC(90), AC(180), AC(270)], m: [S2(AC(0), 0.3, true), S2(AC(90), 0.3, true), S2(AC(180), 0.3, true), S2(AC(270), 0.3, true)] });
 
-  var LS0 = { hip: [0, -88], b: 180, L2: { t: [0, -4], s: 1 }, L: { a: [326, 326] }, ft: 56, A: { r: [6, 46], s: -1 } };
-  var LS1 = { hip: [0, -88], b: 180, L2: { t: [0, -4], s: 1 }, L: { a: [62, 62] }, ft: 152, A: { r: [6, 46], s: -1 } };
+  var LS0 = { hip: [0, -88], b: 180, L2: { t: [0, -4], s: 1 }, ft2: 90, L: { a: [326, 326] }, ft: 56, A: { r: [6, 46], s: -1 } };
+  var LS1 = { hip: [0, -88], b: 180, L2: { t: [0, -4], s: 1 }, ft2: 90, L: { a: [62, 62] }, ft: 152, A: { r: [6, 46], s: -1 } };
   addEx({ id: 'leg-swings', n: 'Leg Swings', cat: 'mov', alias: ['balanceo de piernas', 'patadas al frente', 'swing de pierna', 'balanceos de pierna'],
     para: ['sentadilla-trasera', 'peso-muerto'],
     lab: ['Atrás', 'Delante'], tip: 'De pie sobre una pierna (apóyate en algo si hace falta), balancea la otra estirada adelante y atrás, cada vez más alto. Cambia de pierna.',
@@ -1575,6 +1581,36 @@ nav.tabs button{font-size:11px}
     lab: ['Colgado', 'Hombros abajo'], tip: 'Colgado con los brazos estirados, baja los hombros alejándolos de las orejas y junta las escápulas: el cuerpo sube unos centímetros sin doblar los codos. Vuelve despacio.',
     f: [SPU0, SPU1], m: [S2(SPU0, 0.3), S2(SPU0, 0.5), S2(SPU1, 0.35), S2(SPU1, 0.6)] });
 
+
+
+  // ===== Revisión biomecánica: pies con un ángulo natural respecto a la espinilla =====
+  function footRel(p, k, rel) {
+    var s = Fig.solve(p), l = s.legs[k === 'L2' ? 0 : 1]; if (!l) return;
+    var th = Math.atan2(l.e[0] - l.j[0], l.e[1] - l.j[1]) * 180 / Math.PI;
+    if (k === 'L' && p.L2 && p.ft2 == null) p.ft2 = p.ft == null ? 90 : p.ft;
+    p[k === 'L2' ? 'ft2' : 'ft'] = Math.round(th + (p.fl ? -rel : rel));
+  }
+  function poses(id) { var e = byId(id), out = []; if (!e) return out; (e.f || []).concat((e.m || []).map(function (s) { return s && s.p ? s.p : null; })).forEach(function (p) { if (p && typeof p === 'object' && out.indexOf(p) < 0) out.push(p); }); return out; }
+  function feet(id, fn) { poses(id).forEach(fn); }
+  // correr: pierna de atrás con la punta estirada; la que pasa por debajo, pie colgando
+  feet('correr', function (p) { ['L', 'L2'].forEach(function (k) { var s = Fig.solve(p).legs[k === 'L2' ? 0 : 1]; if (s.e[1] < -9) footRel(p, k, s.j[0] > s.e[0] + 15 ? 85 : 40); }); });
+  feet('ring-muscle-up', function (p) { footRel(p, 'L', 60); });
+  feet('rope-climb', function (p) { footRel(p, 'L', 75); });
+  feet('knees-to-elbows', function (p) { if (p.b > 185) footRel(p, 'L', 70); });
+  feet('toes-to-bar', function (p) { if (p.b > 185) footRel(p, 'L', 45); });
+  feet('wall-walk', function (p) { if (p.b < 20) footRel(p, 'L', 35); });
+  [BPJ].forEach(function (p) { footRel(p, 'L', 40); });
+  feet('quadruped-rockback', function (p) { footRel(p, 'L', 14); });
+  feet('samson-stretch', function (p) { footRel(p, 'L2', 14); });
+  feet('knee-to-wall', function (p) { footRel(p, 'L2', 14); });
+  feet('press-de-banca', function (p) { footRel(p, 'L', 90); });
+  feet('inverted-row', function (p) { footRel(p, 'L', 80); });
+  feet('ring-row', function (p) { footRel(p, 'L', 80); });
+  feet('front-lever', function (p) { if (p.b < 120) footRel(p, 'L', 40); });
+  feet('devil-press', function (p) { if (Fig.solve(p).legs[1].e[1] < -9) footRel(p, 'L', 40); });
+  feet('burpee', function (p) { if (Fig.solve(p).legs[1].e[1] < -20) footRel(p, 'L', 40); });
+  feet('sled-push', function (p) { ['L', 'L2'].forEach(function (k) { var l = Fig.solve(p).legs[k === 'L2' ? 0 : 1]; if (l.e[0] < -70) footRel(p, k, 30); }); });
+  feet('turkish-get-up', function (p) { if (p.L2 && p.L2.a) footRel(p, 'L2', 14); });
 
   // categorías nuevas y ejercicios que también pertenecen a otras
   set('clean', { cat: 'wl' }); set('snatch', { cat: 'wl' });

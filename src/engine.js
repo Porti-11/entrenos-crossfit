@@ -207,6 +207,9 @@
     out += limbSvg(P.arms[1], P.sh, 's', 5);
     if (P.arms[1]) out += circ(P.arms[1].e[0], P.arms[1].e[1], 3, 'h');
     out += seg(P.sh, P.head, 's', 4) + circ(P.head[0], P.head[1], 10, 'h');
+    // nariz: marca hacia dónde mira la cara (delante del cuerpo)
+    var hb = P.b + num(f && f.hd), fw = dir(hb + (f && f.fl ? 90 : -90)), up = dir(hb), nb = add(P.head, fw, 8);
+    out += '<polygon class="h" points="' + [add(nb, up, 3.8), add(add(P.head, fw, 15), up, -1.5), add(nb, up, -3.2)].map(function (z) { return n1(z[0]) + ',' + n1(z[1]); }).join(' ') + '"/>';
     pts.push([P.hip[0], P.hip[1], 4], [P.sh[0], P.sh[1], 4], [P.head[0], P.head[1], 10]);
     var pr = P.props;
     for (i = 0; i < pr.length && i < 8; i++) out += drawProp(pr[i], P, pts);
@@ -245,6 +248,7 @@
     o.hip = lerpP(A.hip, B.hip, t);
     o.b = lerpA(A.b, B.b, t);
     o.hd = lerp(num(fa.hd), num(fb.hd), t);
+    if (fa.fl || fb.fl) o.fl = t < 0.5 ? fa.fl : fb.fl; // la figura mira hacia el otro lado (vista desde el otro costado)
     var fta = num(fa.ft, 90), ftb = num(fb.ft, 90);
     o.ft = lerpA(fta, ftb, t);
     o.ft2 = lerpA(num(fa.ft2, fta), num(fb.ft2, ftb), t);
