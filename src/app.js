@@ -555,6 +555,9 @@
     cp: '<svg viewBox="0 0 24 24"><path d="M12 4v11M8 11.5l4 4 4-4M5 20h14"/></svg>',
     sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
+    timer: '<svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="7.5"/><path d="M12 14V10.5M9.5 2.5h5M12 2.5v4M18.5 7.5l1.5-1.5"/></svg>',
+    sound: '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+    mute: '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
     tv: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
     cast: '<svg viewBox="0 0 24 24"><path d="M3 8V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M3 12a8 8 0 0 1 8 8M3 16a4 4 0 0 1 4 4M3 20h.01"/></svg>'
   };
@@ -586,6 +589,7 @@
   function topbar() {
     var dark = themeNow() === 'dark';
     return h('header', { class: 'top' }, [h('div', { class: 'brand', html: brandHTML() }), h('div', { class: 'tops' }, [chip(),
+      h('button', { class: 'thm', type: 'button', 'aria-label': 'Cronómetro', title: 'Cronómetro', onclick: openTimerSetup, html: ICON.timer }),
       h('button', { class: 'thm', type: 'button', 'aria-label': dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', title: dark ? 'Modo claro' : 'Modo oscuro', onclick: toggleTheme, html: dark ? ICON.sun : ICON.moon })])]);
   }
   function tabs() {
@@ -756,7 +760,7 @@
     ])];
     if (s.titulo) kids.push(h('div', { class: 'dc-t', text: s.titulo }));
     var any = false;
-    s.bloques.forEach(function (b) {
+    s.bloques.forEach(function (b, bi) {
       if (!b.ejercicios.length && !b.res) return;
       any = true;
       var rows = b.ejercicios.map(function (e) {
@@ -771,7 +775,7 @@
       });
       var tl = b.tipo ? h('div', { class: 'db-t' }, [h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }), tipoLine(b) ? h('span', { text: tipoLine(b) }) : null]) : null;
       var rs = b.res ? h('div', { class: 'db-r' }, [h('span', { text: ((TCFG[b.tipo] || {}).res || ['Resultado'])[0] }), h('b', { text: b.res })]) : null;
-      kids.push(h('div', { class: 'db' }, [h('div', { class: 'db-h' }, [h('span', { text: b.nombre || 'Bloque' }), b.min !== '' ? h('span', { class: 'dbm', text: b.min + ' min' }) : null]), tl].concat(rows, [rs])));
+      kids.push(h('div', { class: 'db' }, [h('div', { class: 'db-h' }, [h('span', { text: b.nombre || 'Bloque' }), h('span', { class: 'db-hr' }, [b.min !== '' ? h('span', { class: 'dbm', text: b.min + ' min' }) : null, b.tipo ? tmBtn(s, bi) : null])]), tl].concat(rows, [rs])));
     });
     if (!any) kids.push(h('p', { class: 'muted', text: 'Todavía no tiene ejercicios.' }));
     if (s.notas) kids.push(h('p', { class: 'dnote', text: s.notas }));
@@ -1278,7 +1282,7 @@
     var exs = b.ejercicios.filter(function (e) { return e.nombre.trim(); }), line = b.tipo ? tipoLine(b) : '';
     return h('section', { class: 'pj-b' }, [
       h('div', { class: 'pj-bh' }, [h('span', { class: 'pj-bn', text: b.nombre || 'Bloque' }), b.min !== '' && b.min ? h('span', { class: 'pj-min', text: b.min + '′' }) : null]),
-      b.tipo ? h('div', { class: 'pj-bt' }, [h('span', { class: 'pj-tag', text: tipoInfo(b.tipo)[1] }), line ? h('span', { class: 'pj-line', text: line }) : null]) : null,
+      b.tipo ? h('div', { class: 'pj-bt' }, [h('span', { class: 'pj-tag', text: tipoInfo(b.tipo)[1] }), line ? h('span', { class: 'pj-line', text: line }) : null, (function () { var s = findSes(PJ.sesId), bi = s ? s.bloques.indexOf(b) : -1; return bi >= 0 ? tmBtn(s, bi, 'tmb pj-tmb') : null; })()]) : null,
       h('div', { class: 'pj-exs', style: '--c:' + Math.min(3, Math.max(1, exs.length)) }, exs.map(function (e) { return pjEx(e, b); }))
     ]);
   }
@@ -1413,7 +1417,7 @@
         res = h('div', { class: 'hs-res' }, [h('label', { class: 'f' }, [cfg.res[0], inp]), h('button', { class: 'btn sm', type: 'button', text: 'Guardar', onclick: function () { saveResult(s, bi, inp.value); } })]);
       }
       kids.push(h('div', { class: 'hs-b' }, [
-        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre || 'Bloque' }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null])
+        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre || 'Bloque' }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null, b.tipo ? tmBtn(s, bi) : null])
       ].concat(rows, [res])));
     });
     kids.push(h('div', { class: 'hs-act' }, [
@@ -1500,6 +1504,262 @@
     document.body.appendChild(el);
     setTimeout(end, reduce ? 700 : 1800);
   }
+
+  /* ---------- Cronómetro del WOD ---------- */
+  var TM = { el: null, plan: null, run: false, t0: 0, acc: 0, iv: 0, rounds: 0, done: false, started: false, mark: '', wake: null, ac: null, r: null, res: null };
+  var TM_PREP = 10;
+  function tmMuted() { try { return localStorage.getItem('cf_mute') === '1'; } catch (e) { return false; } }
+  function tmSetMute(v) { try { localStorage.setItem('cf_mute', v ? '1' : '0'); } catch (e) {} }
+  function beep(freq, dur, vol) {
+    if (tmMuted()) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      if (!TM.ac) TM.ac = new AC();
+      if (TM.ac.state === 'suspended') TM.ac.resume();
+      var ac = TM.ac, o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+      o.type = 'square'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.05);
+    } catch (e) {}
+  }
+  function horn() { beep(392, 1.1, 0.28); setTimeout(function () { beep(294, 1.1, 0.28); }, 140); }
+  function fmtT(sec) { sec = Math.max(0, Math.floor(sec)); var hh = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = sec % 60; return (hh ? hh + ':' + p2(m) : m) + ':' + p2(s2); }
+
+  /* Plan: lista de fases (trabajo / descanso) más lo que se cuenta y se guarda al acabar */
+  function tmPlan(kind, o) {
+    var P = { title: o.title || 'Cronómetro', tag: o.tag || '', kind: kind, phases: [], up: false, cap: 0, rounds: false, roundsTotal: 0, result: null, exs: o.exs || [] };
+    var nE = P.exs.length;
+    function ph(d, lab, k, ex, sub) { P.phases.push({ d: d, lab: lab, k: k || 'work', ex: ex == null ? -1 : ex, sub: sub || '' }); }
+    var i, r;
+    if (kind === 'amrap') { ph(Math.max(1, o.dur || 12) * 60, 'AMRAP'); P.rounds = true; P.result = 'rounds'; }
+    else if (kind === 'down') ph(Math.max(0.25, o.dur || 5) * 60, 'CUENTA ATRÁS');
+    else if (kind === 'emom') {
+      var ev = Math.max(0.25, o.cada || 1), n = Math.max(1, Math.round((o.dur || 10) / ev));
+      for (i = 0; i < n; i++) ph(ev * 60, (ev === 1 ? 'MINUTO ' : 'RONDA ') + (i + 1) + ' DE ' + n, 'work', nE ? i % nE : -1);
+    } else if (kind === 'fortime') {
+      P.up = true; P.cap = (o.cap || 0) * 60; ph(P.cap || 99 * 3600, 'FOR TIME'); P.result = 'time';
+      if (o.rondas) { P.rounds = true; P.roundsTotal = o.rondas; }
+    } else if (kind === 'tabata') {
+      var R = o.rondas || 8, nT = Math.max(1, nE);
+      for (i = 0; i < nT; i++) for (r = 0; r < R; r++) {
+        ph(o.trab || 20, 'TRABAJO', 'work', nE ? i : -1, 'Ronda ' + (r + 1) + ' de ' + R);
+        if (!(i === nT - 1 && r === R - 1)) ph(o.desc || 10, 'DESCANSO', 'rest', nE ? (r === R - 1 ? i + 1 : i) : -1, 'Siguiente: ronda ' + (r === R - 1 ? 1 : r + 2));
+      }
+    } else if (kind === 'int') {
+      var S = o.rondas || 5;
+      for (i = 0; i < S; i++) { ph((o.trab || 3) * 60, 'TRABAJO', 'work', -1, 'Serie ' + (i + 1) + ' de ' + S); if (i < S - 1) ph((o.desc || 1) * 60, 'DESCANSO', 'rest', -1, 'Siguiente: serie ' + (i + 2)); }
+    } else if (kind === 'deathby') {
+      var inc = pnum(o.inc) || 1;
+      for (i = 1; i <= 60; i++) ph(60, 'MINUTO ' + i, 'work', -1, (i * inc) + ' reps');
+      P.result = 'minute';
+    } else { P.up = true; ph(99 * 3600, 'CRONÓMETRO'); }
+    return P;
+  }
+  function tmKind(t) {
+    return t === 'amrap' ? 'amrap' : (t === 'emom' || t === 'emomf') ? 'emom' : (t === 'fortime' || t === 'chipper' || t === 'escalera' || t === 'rft') ? 'fortime' :
+      t === 'tabata' ? 'tabata' : t === 'intervalos' ? 'int' : t === 'deathby' ? 'deathby' : 'free';
+  }
+  function tmFromBlock(s, bi) {
+    var b = s.bloques[bi], w = b.wod || {}, t = b.tipo || '', kind = tmKind(t);
+    var exs = b.ejercicios.filter(function (e) { return e.nombre.trim(); }).map(function (e) { var ex = findEx(e.nombre); return (e.reps ? e.reps + ' ' : '') + (ex ? ex.n : e.nombre); });
+    var o = { title: b.nombre || 'Bloque', tag: tipoInfo(t)[1] + (tipoLine(b) ? ' · ' + tipoLine(b) : ''), exs: exs, dur: pnum(w.dur), cada: pnum(w.cada) || 1, cap: pnum(w.cap), rondas: t === 'rft' ? pnum(w.rondas) : 0, trab: pnum(w.trab), desc: pnum(w.desc), inc: w.inc };
+    if ((kind === 'amrap' || kind === 'emom') && !(o.dur > 0)) o.dur = pnum(b.min) || (kind === 'amrap' ? 12 : 10);
+    if (kind === 'tabata') o.rondas = pnum(w.rondas) || 8;
+    if (kind === 'int') o.rondas = pnum(w.rondas) || 5;
+    var P = tmPlan(kind, o); P.sid = s.id; P.bi = bi; P.resLab = ((TCFG[t] || {}).res || ['Resultado'])[0];
+    return P;
+  }
+  function tmBtn(s, bi, cls) {
+    return h('button', { class: cls || 'tmb', type: 'button', title: 'Cronómetro', onclick: function (ev) { ev.stopPropagation(); openTimer(tmFromBlock(s, bi)); } },
+      [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.timer }), 'Cronómetro']);
+  }
+
+  /* Estado en cada momento: cuenta atrás inicial, fase actual o final */
+  function tmNow() { return TM.acc + (TM.run ? performance.now() - TM.t0 : 0); }
+  function tmState() {
+    var P = TM.plan, t = tmNow() / 1000;
+    if (t < TM_PREP) return { prep: true, left: TM_PREP - t };
+    var x = t - TM_PREP, acc = 0, i;
+    if (TM.done) return { end: true, total: TM.res ? TM.res.total : x };
+    for (i = 0; i < P.phases.length; i++) {
+      var d = P.phases[i].d;
+      if (x < acc + d) return { i: i, el: x - acc, left: acc + d - x, total: x, rest: P.up ? 0 : P.phases.slice(i + 1).reduce(function (a, q) { return a + q.d; }, acc + d - x), ph: P.phases[i] };
+      acc += d;
+    }
+    return { end: true, total: acc, capped: P.up };
+  }
+  function tmTick() {
+    if (!TM.el || !TM.r) return;
+    var st = tmState(), P = TM.plan, r = TM.r, mark;
+    if (st.end && !TM.done) { tmFinish(st.capped ? 'cap' : 'end'); return; }
+    if (st.prep) {
+      var c = Math.ceil(st.left);
+      r.lab.textContent = TM.started ? 'PREPÁRATE' : 'LISTO';
+      r.time.textContent = TM.started ? String(c) : fmtT(P.up ? 0 : P.phases[0].d);
+      r.sub.textContent = TM.started ? 'Empieza en ' + c + ' s' : 'Pulsa «Empezar»: 10 segundos de cuenta atrás';
+      r.bar.style.width = TM.started ? ((1 - st.left / TM_PREP) * 100) + '%' : '0%';
+      TM.el.dataset.k = 'prep';
+      mark = 'p' + c;
+      if (TM.run && mark !== TM.mark && c <= 3 && c >= 1) beep(660, 0.14);
+    } else if (!st.end) {
+      var ph = st.ph;
+      r.lab.textContent = ph.lab;
+      r.time.textContent = P.up ? fmtT(st.el) : fmtT(Math.ceil(st.left - 0.0001));
+      r.sub.textContent = (ph.sub ? ph.sub : '') + (P.up && P.cap ? (ph.sub ? ' · ' : '') + 'Límite ' + fmtT(P.cap) : '') + (!P.up && st.rest > st.left + 0.5 ? (ph.sub || (P.up && P.cap) ? ' · ' : '') + 'Total quedan ' + fmtT(Math.ceil(st.rest)) : '');
+      r.bar.style.width = (P.up ? (P.cap ? st.el / P.cap : 0) : st.el / ph.d) * 100 + '%';
+      TM.el.dataset.k = ph.k;
+      if (r.exs) Array.prototype.forEach.call(r.exs.children, function (n, j) { n.classList.toggle('on', j === ph.ex); });
+      var sec = Math.ceil(st.left);
+      mark = 'f' + st.i + (!P.up && ph.d >= 10 && sec <= 3 ? '-' + sec : '');
+      if (TM.run && mark !== TM.mark) {
+        if (TM.mark.charAt(0) !== 'f' || TM.mark.split('-')[0] !== 'f' + st.i) beep(ph.k === 'rest' ? 520 : 990, 0.5, 0.25);
+        else beep(660, 0.14);
+      }
+    }
+    if (mark) TM.mark = mark;
+    if (r.rounds) r.rounds.textContent = TM.rounds + (P.roundsTotal ? ' de ' + P.roundsTotal : '');
+  }
+  function tmStart() {
+    if (TM.done) return;
+    if (!TM.started) { TM.started = true; TM.acc = 0; beep(660, 0.05, 0.05); }
+    TM.run = true; TM.t0 = performance.now();
+    try { if (navigator.wakeLock && !TM.wake) navigator.wakeLock.request('screen').then(function (w) { TM.wake = w; }, function () {}); } catch (e) {}
+    if (!TM.iv) TM.iv = setInterval(tmTick, 100);
+    tmDraw();
+  }
+  function tmPause() { if (!TM.run) return; TM.acc = tmNow(); TM.run = false; tmDraw(); }
+  function tmReset() { TM.run = false; TM.acc = 0; TM.started = false; TM.done = false; TM.rounds = 0; TM.mark = ''; TM.res = null; tmDraw(); }
+  function tmFinish(why) {
+    var st = tmState(), P = TM.plan, total = st.prep ? 0 : (st.end ? st.total : st.total);
+    TM.acc = tmNow(); TM.run = false; TM.done = true;
+    var val = '';
+    if (P.result === 'time') val = why === 'cap' ? 'Time cap' + (TM.rounds ? ' · ' + TM.rounds + ' rondas' : '') : fmtT(total);
+    else if (P.result === 'rounds') val = TM.rounds + (TM.rounds === 1 ? ' ronda' : ' rondas');
+    else if (P.result === 'minute') val = String(Math.max(0, (st.i || 0)));
+    TM.res = { total: total, val: val, why: why };
+    if (why !== 'stop') horn();
+    tmDraw();
+  }
+  function closeTimer() {
+    if (TM.iv) { clearInterval(TM.iv); TM.iv = 0; }
+    try { if (TM.wake) TM.wake.release(); } catch (e) {}
+    TM.wake = null; TM.run = false;
+    if (TM.el) { TM.el.remove(); TM.el = null; }
+    TM.r = null;
+  }
+  function openTimer(P) {
+    closeTimer();
+    TM.plan = P; TM.run = false; TM.acc = 0; TM.rounds = 0; TM.done = false; TM.started = false; TM.mark = ''; TM.res = null;
+    TM.el = h('div', { class: 'tm', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Cronómetro', tabindex: '-1' });
+    document.body.appendChild(TM.el);
+    tmDraw();
+    TM.el.focus();
+  }
+  function tmDraw() {
+    var P = TM.plan, el = TM.el; if (!el) return;
+    el.textContent = '';
+    var mute = tmMuted();
+    el.appendChild(h('header', { class: 'tm-h' }, [
+      h('div', { class: 'tm-tt' }, [h('div', { class: 'tm-brand', html: brandHTML() }), h('div', { class: 'tm-name', text: P.title }), P.tag ? h('div', { class: 'tm-tag', text: P.tag }) : null]),
+      h('div', { class: 'tm-ctl' }, [
+        h('button', { class: 'tm-ib', type: 'button', 'aria-label': mute ? 'Activar sonido' : 'Silenciar', title: mute ? 'Activar sonido' : 'Silenciar', html: mute ? ICON.mute : ICON.sound, onclick: function () { tmSetMute(!tmMuted()); tmDraw(); } }),
+        h('button', { class: 'tm-ib', type: 'button', 'aria-label': 'Cerrar cronómetro', title: 'Cerrar', text: '✕', onclick: closeTimer })
+      ])
+    ]));
+    if (TM.done) { el.appendChild(tmEnd()); el.dataset.k = 'end'; return; }
+    var r = TM.r = { lab: h('div', { class: 'tm-lab' }), time: h('div', { class: 'tm-time', 'aria-live': 'off' }), sub: h('div', { class: 'tm-sub' }), bar: h('i') };
+    var mid = h('main', { class: 'tm-mid' }, [r.lab, r.time, h('div', { class: 'tm-bar' }, r.bar), r.sub]);
+    el.appendChild(mid);
+    if (P.exs.length) { r.exs = h('div', { class: 'tm-exs' }, P.exs.map(function (x) { return h('span', { text: x }); })); el.appendChild(r.exs); }
+    var foot = [];
+    if (P.rounds) {
+      r.rounds = h('b');
+      foot.push(h('div', { class: 'tm-rounds' }, [
+        h('button', { class: 'tm-rm', type: 'button', 'aria-label': 'Quitar una ronda', text: '−1', onclick: function () { if (TM.rounds > 0) TM.rounds--; tmTick(); } }),
+        h('div', { class: 'tm-rc' }, [h('span', { text: 'Rondas' }), r.rounds]),
+        h('button', { class: 'tm-plus', type: 'button', text: '+1 RONDA', onclick: function () { TM.rounds++; beep(880, 0.08, 0.12); tmTick(); if (P.roundsTotal && TM.rounds >= P.roundsTotal && TM.started && !TM.done) tmFinish('done'); } })
+      ]));
+    }
+    var btns = [];
+    if (!TM.run) btns.push(h('button', { class: 'tm-go', type: 'button', text: TM.started ? 'Seguir' : 'Empezar', onclick: tmStart }));
+    else btns.push(h('button', { class: 'tm-go pause', type: 'button', text: 'Pausa', onclick: tmPause }));
+    if (TM.started) btns.push(h('button', { class: 'tm-b', type: 'button', text: 'Reiniciar', onclick: tmReset }));
+    if (TM.started && (P.up || P.result)) btns.push(h('button', { class: 'tm-b', type: 'button', text: 'Terminar', onclick: function () { tmFinish('stop'); } }));
+    foot.push(h('div', { class: 'tm-btns' }, btns));
+    el.appendChild(h('footer', { class: 'tm-f' }, foot));
+    tmTick();
+  }
+  function tmEnd() {
+    var P = TM.plan, R = TM.res || { val: '', total: 0 }, kids = [h('div', { class: 'tm-lab' , text: R.why === 'cap' ? 'TIME CAP' : '¡TIEMPO!' })];
+    var inp = null;
+    if (P.result === 'rounds') {
+      kids.push(h('div', { class: 'tm-time sm', text: String(TM.rounds) }), h('div', { class: 'tm-sub', text: TM.rounds === 1 ? 'ronda completa' : 'rondas completas' }));
+      inp = h('input', { class: 'i', inputmode: 'numeric', placeholder: '0', 'aria-label': 'Repeticiones de la ronda sin acabar', style: 'max-width:120px;text-align:center' });
+      kids.push(h('label', { class: 'tm-extra' }, ['+ repeticiones de la ronda sin acabar', inp]));
+    } else if (P.result === 'time') kids.push(h('div', { class: 'tm-time sm', text: R.why === 'cap' ? fmtT(P.cap) : R.val }), h('div', { class: 'tm-sub', text: R.why === 'cap' ? 'Se acabó el tiempo límite' : 'Tiempo final' }));
+    else if (P.result === 'minute') kids.push(h('div', { class: 'tm-time sm', text: R.val }), h('div', { class: 'tm-sub', text: 'Último minuto completo' }));
+    else kids.push(h('div', { class: 'tm-time sm', text: fmtT(R.total) }), h('div', { class: 'tm-sub', text: 'Tiempo total' }));
+    var btns = [];
+    if (P.sid && P.result && findSes(P.sid)) {
+      btns.push(h('button', { class: 'tm-go', type: 'button', text: 'Guardar resultado', onclick: function () {
+        var v = R.val;
+        if (P.result === 'rounds') { var extra = parseInt(inp && inp.value, 10); v = TM.rounds + (extra > 0 ? ' + ' + extra : (TM.rounds === 1 ? ' ronda' : ' rondas')); }
+        var s = findSes(P.sid); if (s) saveResult(s, P.bi, v);
+        closeTimer();
+      } }));
+    }
+    btns.push(h('button', { class: 'tm-b', type: 'button', text: 'Otra vez', onclick: tmReset }));
+    btns.push(h('button', { class: 'tm-b', type: 'button', text: 'Cerrar', onclick: closeTimer }));
+    return h('main', { class: 'tm-mid end' }, kids.concat([h('div', { class: 'tm-btns' }, btns)]));
+  }
+
+  /* Cronómetro libre: eliges el tipo y los tiempos */
+  var TMF = { kind: 'amrap', dur: '12', cada: '1', trab: '20', desc: '10', rondas: '8', itrab: '3', idesc: '1', series: '5', down: '5' };
+  function openTimerSetup() {
+    closeTimer();
+    TM.el = h('div', { class: 'tm setup', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Cronómetro', tabindex: '-1' });
+    document.body.appendChild(TM.el);
+    tmSetupDraw(); TM.el.focus();
+  }
+  function tmSetupDraw() {
+    var el = TM.el; if (!el) return; el.textContent = '';
+    var kinds = [['amrap', 'AMRAP'], ['emom', 'EMOM'], ['fortime', 'For Time'], ['tabata', 'Tabata'], ['int', 'Intervalos'], ['down', 'Cuenta atrás'], ['free', 'Cronómetro']];
+    function field(key, label, unit) {
+      var inp = h('input', { class: 'i', inputmode: 'decimal', value: TMF[key], 'aria-label': label, oninput: function () { TMF[key] = inp.value; } });
+      return h('label', { class: 'tm-fl' }, [h('span', { text: label }), h('span', { class: 'tm-fi' }, [inp, unit ? h('em', { text: unit }) : null])]);
+    }
+    var k = TMF.kind, fields = [];
+    if (k === 'amrap' || k === 'down') fields.push(field(k === 'down' ? 'down' : 'dur', 'Duración', 'min'));
+    if (k === 'emom') fields.push(field('dur', 'Duración', 'min'), field('cada', 'Cada', 'min'));
+    if (k === 'fortime') fields.push(field('dur', 'Tiempo límite', 'min'));
+    if (k === 'tabata') fields.push(field('trab', 'Trabajo', 's'), field('desc', 'Descanso', 's'), field('rondas', 'Rondas', ''));
+    if (k === 'int') fields.push(field('itrab', 'Trabajo', 'min'), field('idesc', 'Descanso', 'min'), field('series', 'Series', ''));
+    el.appendChild(h('header', { class: 'tm-h' }, [
+      h('div', { class: 'tm-tt' }, [h('div', { class: 'tm-brand', html: brandHTML() }), h('div', { class: 'tm-name', text: 'Cronómetro' })]),
+      h('div', { class: 'tm-ctl' }, [h('button', { class: 'tm-ib', type: 'button', 'aria-label': 'Cerrar cronómetro', title: 'Cerrar', text: '✕', onclick: closeTimer })])
+    ]));
+    el.appendChild(h('main', { class: 'tm-setup' }, [
+      h('div', { class: 'tm-kinds', role: 'radiogroup', 'aria-label': 'Tipo' }, kinds.map(function (q) {
+        return h('button', { class: 'tm-k' + (q[0] === k ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': q[0] === k ? 'true' : 'false', text: q[1], onclick: function () { TMF.kind = q[0]; if (q[0] === 'fortime' && TMF.dur === '12') TMF.dur = '15'; tmSetupDraw(); } });
+      })),
+      fields.length ? h('div', { class: 'tm-fields' }, fields) : h('p', { class: 'tm-sub', text: 'Cuenta hacia arriba sin límite.' }),
+      h('button', { class: 'tm-go', type: 'button', text: 'Preparar', onclick: function () {
+        var n = function (v, d) { var x = pnum(v); return x > 0 ? x : d; }, o = { title: kinds.filter(function (q) { return q[0] === k; })[0][1] };
+        if (k === 'amrap') { o.dur = n(TMF.dur, 12); o.tag = o.dur + ' min'; }
+        if (k === 'down') { o.dur = n(TMF.down, 5); o.tag = o.dur + ' min'; }
+        if (k === 'emom') { o.dur = n(TMF.dur, 10); o.cada = n(TMF.cada, 1); o.tag = o.dur + ' min · cada ' + o.cada + ' min'; }
+        if (k === 'fortime') { o.cap = n(TMF.dur, 0); o.tag = o.cap ? 'Límite ' + o.cap + ' min' : ''; }
+        if (k === 'tabata') { o.trab = n(TMF.trab, 20); o.desc = n(TMF.desc, 10); o.rondas = Math.round(n(TMF.rondas, 8)); o.tag = o.trab + ' s / ' + o.desc + ' s × ' + o.rondas; }
+        if (k === 'int') { o.trab = n(TMF.itrab, 3); o.desc = n(TMF.idesc, 1); o.rondas = Math.round(n(TMF.series, 5)); o.tag = o.rondas + ' × ' + o.trab + ' min / ' + o.desc + ' min'; }
+        openTimer(tmPlan(k, o));
+      } })
+    ]));
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (!TM.el) return;
+    if (ev.key === 'Escape') { ev.stopPropagation(); closeTimer(); }
+    else if ((ev.key === ' ' || ev.key === 'Spacebar') && TM.plan && !TM.el.classList.contains('setup') && !/INPUT|BUTTON/.test((ev.target && ev.target.tagName) || '')) { ev.preventDefault(); if (TM.run) tmPause(); else tmStart(); }
+  }, true);
 
   /* ---------- arranque ---------- */
   function boot() {
