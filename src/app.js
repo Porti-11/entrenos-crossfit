@@ -295,11 +295,11 @@
   };
   Store.set = function (col, id, data) {
     if (Store.db) return Store.db.doc(col + '/' + id).set(data);
-    var o = localRead(col); o[id] = data; localWrite(col, o); localNotify(col); return Promise.resolve();
+    var o = localRead(col); o[id] = data; localWrite(col, o); localNotify(col); nbQueue(col, id, data); return Promise.resolve();
   };
   Store.del = function (col, id) {
     if (Store.db) return Store.db.doc(col + '/' + id).delete();
-    var o = localRead(col); delete o[id]; localWrite(col, o); localNotify(col); return Promise.resolve();
+    var o = localRead(col); delete o[id]; localWrite(col, o); localNotify(col); nbQueue(col, id, null); return Promise.resolve();
   };
 
   /* ---------- datos ---------- */
@@ -583,7 +583,7 @@
     if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
     S.touched = true; s.mod = Date.now(); setStatus('Guardando…');
     var btn = $('#savebtn'); if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
-    flushSave(s).then(function () { toast('Sesión guardada ✓'); backFromEditor(); checkNewRm(s); }, function () {
+    flushSave(s).then(function () { toast('Sesión guardada ✓'); backFromEditor(); checkNewRm(s); if (boxCoach() && BX.pub[s.id]) boxPublish(s, true); }, function () {
       if (btn) { btn.disabled = false; btn.textContent = 'Guardar sesión'; }
       toast('No se pudo guardar. Revisa la conexión y vuelve a pulsar «Guardar sesión».');
     });
@@ -597,6 +597,7 @@
 
   /* ---------- pantallas ---------- */
   var ICON = {
+    box: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><path d="M16 5.3a3 3 0 0 1 0 5.6M18 14.6c1.6.7 2.7 2.4 3 4.9"/></svg>',
     rm: '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20.5h7M9.5 17h5"/></svg>',
     hoy: '<svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg>',
     ses: '<svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="2"/><path d="M8.8 7v10M15.2 7v10"/></svg>',
@@ -645,9 +646,9 @@
   function tabs() {
     var cur = S.view === 'day' ? S.dayRet : S.view;
     function tb(id, label) {
-      return h('button', { type: 'button', 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id) { S.view = id; render(); window.scrollTo(0, 0); } }, html: ICON[id] + '<span>' + label + '</span>' });
+      return h('button', { type: 'button', 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id) { S.view = id; render(); window.scrollTo(0, 0); if (id === 'box') boxRefresh(); } }, html: ICON[id] + '<span>' + label + '</span>' });
     }
-    return h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, h('div', { class: 'in' }, [tb('hoy', 'Hoy'), tb('ses', 'Semanas'), tb('mes', 'Meses'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), tb('cp', 'Copia')]));
+    return h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, h('div', { class: 'in' }, [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null, tb('ses', 'Semanas'), tb('mes', 'Meses'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), tb('cp', 'Copia')]));
   }
   function newSession(fecha) {
     return { id: uid(), fecha: fecha || todayStr(), disc: S.lastDisc || 'crossfit', horas: [], titulo: '', notas: '', creado: Date.now(), mod: Date.now(), bloques: ['Calentamiento', 'Fuerza', 'WOD'].map(function (n) { return newBlock(n); }) };
@@ -998,6 +999,7 @@
   function viewCp() {
     var wrap = h('div'), area = h('textarea', { class: 'i copybox', readonly: 'readonly', hidden: 'hidden', 'aria-label': 'Copia en texto' });
     var where = Store.mode === 'db' ? 'Tus entrenos se guardan en esta página, dentro de tu cuenta de Claude. Entras tú solo y los datos siguen ahí cada vez que vuelves.' :
+      nbOn() ? 'Tus entrenos se guardan en este dispositivo y en tu cuenta de Wodia (' + nbUser().email + '): si cambias de móvil, entra con tu correo y aparecen. La copia sigue siendo útil por si acaso.' :
       window.CF_APP ? 'Tus entrenos se guardan en este dispositivo. Guarda una copia de vez en cuando: si borras la app o cambias de tablet, con ella lo recuperas todo.' :
       'Ahora mismo los entrenos solo se guardan en este navegador. Si abres la página desde Claude se guardarán en tu cuenta.';
     var lastB = 0; try { lastB = +localStorage.getItem('cf_lastbackup') || 0; } catch (e) {}
@@ -1241,7 +1243,7 @@
     var app = $('#app'), sy = window.scrollY;
     app.textContent = '';
     app.appendChild(topbar());
-    var v = S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    var v = S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     app.appendChild(h('main', null, v));
     app.appendChild(tabs());
     Array.prototype.forEach.call(app.querySelectorAll('.wk-strip'), function (el) {
@@ -1453,19 +1455,21 @@
     c.bloques[bi].res = String(value || '').slice(0, 80); c.mod = Date.now();
     flushSave(c).then(function () { toast('Resultado guardado ✓'); checkNewRm(c); }, function () { toast('No se pudo guardar el resultado'); });
   }
+  function hsRows(b) {
+    return b.ejercicios.filter(function (e) { return e.nombre.trim(); }).map(function (e) {
+      var ex = findEx(e.nombre), pic = h('span', { class: 'hs-fig tiny', html: hasPic(ex) ? thumbHTML(ex) : '' }), det = exDetail(e, b);
+      if (hasPic(ex)) liveAdd(pic, ex);
+      var inner = [pic, h('span', { class: 'hs-ex' }, [h('b', { text: ex ? ex.n : e.nombre }), det ? h('span', { text: det }) : null, e.notas ? h('em', { text: e.notas }) : null])];
+      return ex ? h('button', { class: 'hs-row', type: 'button', onclick: function () { openDetail(ex); } }, inner) : h('div', { class: 'hs-row' }, inner);
+    });
+  }
   function hoySession(s) {
     var kids = [h('div', { class: 'hs-top' }, [discChip(s.disc), h('div', { class: 'hrs' }, s.horas.map(function (x) { return h('span', { text: fmtH(x) }); }))])];
     if (s.titulo) kids.push(h('div', { class: 'hs-t', text: s.titulo }));
     s.bloques.forEach(function (b, bi) {
-      var exs = b.ejercicios.filter(function (e) { return e.nombre.trim(); });
-      if (!exs.length) return;
+      var rows = hsRows(b);
+      if (!rows.length) return;
       var cfg = TCFG[b.tipo || ''] || TCFG[''], line = b.tipo ? tipoLine(b) : '';
-      var rows = exs.map(function (e) {
-        var ex = findEx(e.nombre), pic = h('span', { class: 'hs-fig tiny', html: hasPic(ex) ? thumbHTML(ex) : '' }), det = exDetail(e, b);
-        if (hasPic(ex)) liveAdd(pic, ex);
-        var inner = [pic, h('span', { class: 'hs-ex' }, [h('b', { text: ex ? ex.n : e.nombre }), det ? h('span', { text: det }) : null])];
-        return ex ? h('button', { class: 'hs-row', type: 'button', onclick: function () { openDetail(ex); } }, inner) : h('div', { class: 'hs-row' }, inner);
-      });
       var res = null;
       if (cfg.res && b.tipo) {
         var inp = h('input', { class: 'i', value: b.res || '', placeholder: cfg.res[1], maxlength: '80', 'aria-label': cfg.res[0], autocomplete: 'off' });
@@ -1478,6 +1482,7 @@
     kids.push(h('div', { class: 'hs-act' }, [
       h('button', { class: 'btn pri', type: 'button', onclick: function () { openProj(s.id, false); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv }), 'Proyectar']),
       h('button', { class: 'btn', type: 'button', text: 'Editar', onclick: function () { openEditor(JSON.parse(JSON.stringify(s)), false); } }),
+      boxPubBtn(s),
       Store.db ? h('button', { class: 'btn', type: 'button', onclick: function () { sendToScreen(s.id); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.cast }), 'Enviar a la pantalla']) : null
     ]));
     return h('article', { class: 'hs', style: dvar(s.disc) }, kids);
@@ -1523,6 +1528,7 @@
         h('span', { class: 'nx-meta' }, [discChip(c.s.disc), tagOf(c.s) ? h('span', { class: 'ttag', text: tagOf(c.s) }) : null, h('span', { class: 'nx-sum', text: c.s.titulo || exNames(c.s).slice(0, 3).join(' · ') })])
       ]));
     }
+    var ban = boxHoyBanner(today); if (ban) main.appendChild(ban);
     // 2) entreno de hoy
     main.appendChild(h('div', { class: 'hoy-sec' }, [h('h3', { text: list.length > 1 ? 'Entrenos de hoy' : 'Entreno de hoy' })]));
     if (list.length) list.forEach(function (s) { main.appendChild(hoySession(s)); });
@@ -1558,6 +1564,635 @@
     el.addEventListener('click', end);
     document.body.appendChild(el);
     setTimeout(end, reduce ? 700 : 1800);
+  }
+
+  /* ---------- Box conectado: cuenta, diario en la nube, WOD del box y ranking (Supabase) ---------- */
+  var CLOUD = window.CF_APP && window.WODIA_CLOUD && window.WODIA_CLOUD.url && window.WODIA_CLOUD.key ? window.WODIA_CLOUD : null;
+  var NB = { s: null, pend: {}, err: '', flushT: 0, flushing: false, pulling: false, lastPull: 0, applying: false };
+  var NB_COLS = { sesiones: 1, ejercicios: 1, marcas: 1 };
+  var NB_MSG = {
+    codigo_no_existe: 'Ese código de box no existe. Revísalo con tu coach.', codigo_ocupado: 'Ese código ya lo usa otro box. Elige otro.',
+    codigo_no_valido: 'El código del box tiene que tener de 5 a 20 letras o números.', nombre_box_corto: 'Pon el nombre del box.',
+    falta_nombre: 'Pon tu nombre.', solo_coach: 'Eso solo lo puede hacer un coach.', ultimo_coach: 'El box tiene que tener al menos un coach.',
+    sin_sesion: 'Tienes que entrar con tu correo.'
+  };
+  function nbLoad() {
+    try { NB.s = JSON.parse(localStorage.getItem('cf_nube') || 'null'); } catch (e) { NB.s = null; }
+    try { NB.pend = JSON.parse(localStorage.getItem('cf_pend') || '{}') || {}; } catch (e) { NB.pend = {}; }
+  }
+  function nbSaveSes() { try { if (NB.s) localStorage.setItem('cf_nube', JSON.stringify(NB.s)); else localStorage.removeItem('cf_nube'); } catch (e) {} }
+  function nbSavePend() { try { localStorage.setItem('cf_pend', JSON.stringify(NB.pend)); } catch (e) {} }
+  function nbOn() { return !!(CLOUD && NB.s && NB.s.user && NB.s.user.id); }
+  function nbUser() { return nbOn() ? NB.s.user : null; }
+  function nbLinked() { try { return localStorage.getItem('cf_nube_linked') || ''; } catch (e) { return ''; } }
+  function nbErr(msg, status) { var e = new Error(msg || 'error'); e.status = status || 0; return e; }
+  function nbMsg(e) {
+    var m = String((e && e.message) || '');
+    for (var k in NB_MSG) if (m.indexOf(k) >= 0) return NB_MSG[k];
+    if (e && e.status === 0) return 'Sin conexión. Revisa internet y vuelve a probar.';
+    if (/not authori[sz]ed|address not/i.test(m)) return 'A ese correo todavía no se le pueden mandar códigos (falta configurar el envío de correos).';
+    if (/rate limit|too many|security purposes|seconds/i.test(m)) return 'Has pedido varios códigos seguidos. Espera un minuto y vuelve a probar.';
+    if (/expired|invalid|otp|token/i.test(m)) return 'El código no es correcto o ha caducado. Pide otro.';
+    return 'Algo no ha ido bien: ' + m.slice(0, 90);
+  }
+  function nbHead(json, anon) {
+    var hd = { apikey: CLOUD.key };
+    if (!anon && NB.s && NB.s.access_token) hd.Authorization = 'Bearer ' + NB.s.access_token;
+    else if (/^eyJ/.test(CLOUD.key)) hd.Authorization = 'Bearer ' + CLOUD.key;
+    if (json) hd['Content-Type'] = 'application/json';
+    return hd;
+  }
+  function nbRaw(path, opt) {
+    opt = opt || {};
+    var init = { method: opt.method || 'GET', headers: Object.assign(nbHead(opt.body !== undefined, opt.anon), opt.headers || {}) };
+    if (opt.body !== undefined) init.body = JSON.stringify(opt.body);
+    return fetch(CLOUD.url.replace(/\/+$/, '') + path, init).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+        if (!r.ok) throw nbErr((j && (j.message || j.msg || j.error_description || j.error_code || j.error)) || ('HTTP ' + r.status), r.status);
+        return j;
+      });
+    }, function () { throw nbErr('offline', 0); });
+  }
+  function nbSetSession(j) {
+    if (!j || !j.access_token || !j.user) throw nbErr('sesión no válida', 500);
+    NB.s = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at ? j.expires_at * 1000 : Date.now() + toNum(j.expires_in, 3600) * 1000, user: { id: j.user.id, email: j.user.email || '' } };
+    nbSaveSes();
+  }
+  var nbRefreshing = null;
+  function nbRefresh() {
+    if (!NB.s || !NB.s.refresh_token) return Promise.reject(nbErr('sin_sesion', 401));
+    if (nbRefreshing) return nbRefreshing;
+    nbRefreshing = nbRaw('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: NB.s.refresh_token }, anon: true }).then(function (j) {
+      nbRefreshing = null; nbSetSession(j);
+    }, function (e) {
+      nbRefreshing = null;
+      if (e.status >= 400 && e.status < 500) { NB.s = null; nbSaveSes(); BX.reset(); toast('Tu sesión ha caducado. Vuelve a entrar con tu correo.'); rerender(true); }
+      throw e;
+    });
+    return nbRefreshing;
+  }
+  function nbApi(path, opt) {
+    opt = opt || {};
+    var ready = NB.s && NB.s.expires_at && NB.s.expires_at - Date.now() < 60000 ? nbRefresh() : Promise.resolve();
+    return ready.then(function () { return nbRaw(path, opt); }).catch(function (e) {
+      if (e.status === 401 && NB.s && !opt.retried) return nbRefresh().then(function () { return nbRaw(path, Object.assign({}, opt, { retried: true })); });
+      throw e;
+    });
+  }
+  function qv(v) { return encodeURIComponent(v); }
+  function nbSelect(table, query) { return nbApi('/rest/v1/' + table + '?' + query).then(function (r) { return r || []; }); }
+  function nbSelectAll(table, query) {
+    var out = [];
+    function page(off) {
+      return nbApi('/rest/v1/' + table + '?' + query + '&limit=1000&offset=' + off).then(function (rows) {
+        rows = rows || []; out = out.concat(rows);
+        return rows.length ? page(off + rows.length) : out;
+      });
+    }
+    return page(0);
+  }
+  function nbUpsert(table, rows) { return nbApi('/rest/v1/' + table, { method: 'POST', body: rows, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } }); }
+  function nbDelete(table, query) { return nbApi('/rest/v1/' + table + '?' + query, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); }
+  function nbRpc(fn, args) { return nbApi('/rest/v1/rpc/' + fn, { method: 'POST', body: args || {} }); }
+
+  /* Entrar: el correo trae un código (y un enlace) */
+  function nbSendCode(email) {
+    return nbRaw('/auth/v1/otp?redirect_to=' + qv(location.origin + location.pathname), { method: 'POST', body: { email: email, create_user: true }, anon: true });
+  }
+  function nbVerify(email, code) {
+    return nbRaw('/auth/v1/verify', { method: 'POST', body: { type: 'email', email: email, token: code }, anon: true }).then(function (j) { nbSetSession(j); return nbAfterLogin(); });
+  }
+  /* Vuelta desde el enlace del correo: la dirección trae la sesión */
+  function nbFromHash() {
+    var hs = location.hash || '';
+    if (!CLOUD || !/access_token=|error_description=/.test(hs)) return;
+    var p = {};
+    hs.replace(/^#/, '').split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) { try { p[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' ')); } catch (e) {} } });
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    S.view = 'box';
+    if (!p.access_token) { setTimeout(function () { toast('Ese enlace ya no vale. Pide otro código.'); }, 900); return; }
+    NB.s = { access_token: p.access_token, refresh_token: p.refresh_token || '', expires_at: p.expires_at ? +p.expires_at * 1000 : Date.now() + toNum(p.expires_in, 3600) * 1000, user: null };
+    return nbRaw('/auth/v1/user').then(function (u) {
+      NB.s.user = { id: u.id, email: u.email || '' }; nbSaveSes();
+      toast('¡Dentro! ✓');
+      return nbAfterLogin();
+    }, function () { NB.s = null; nbSaveSes(); toast('No se pudo entrar con el enlace. Prueba con el código.'); rerender(true); });
+  }
+  /* Después de entrar: une el diario de este aparato con el de la cuenta y carga el box */
+  function nbAfterLogin() {
+    var u = nbUser(); if (!u) return Promise.resolve();
+    var linked = nbLinked(), p = Promise.resolve();
+    if (linked && linked !== u.id) {
+      // este aparato era de otra cuenta: sus datos siguen en su cuenta, aquí se quitan
+      NB.applying = true;
+      Object.keys(NB_COLS).forEach(function (c) { localWrite(c, {}); localNotify(c); });
+      NB.applying = false; NB.pend = {}; nbSavePend();
+      try { localStorage.removeItem('cf_box'); } catch (e) {}
+      linked = '';
+    }
+    if (!linked) {
+      // primera vez con esta cuenta en este aparato: lo apuntado aquí se sube sin pisar lo más nuevo de la cuenta
+      p = nbSelectAll('diario', 'select=col,id,data&order=col,id').then(function (rows) {
+        var cloud = {};
+        rows.forEach(function (r) { cloud[r.col + '/' + r.id] = r.data; });
+        Object.keys(NB_COLS).forEach(function (c) {
+          var o = localRead(c);
+          Object.keys(o).forEach(function (id) {
+            var k = c + '/' + id, cd = cloud[k], d = o[id];
+            if (!d || typeof d !== 'object') return;
+            if (!cd || (c === 'sesiones' && toNum(d.mod, 0) > toNum(cd.mod, 0))) NB.pend[k] = { col: c, id: id, data: d, v: Math.random() };
+          });
+        });
+        nbSavePend();
+        try { localStorage.setItem('cf_nube_linked', u.id); } catch (e) {}
+      });
+    }
+    return p.then(function () { return nbPull(true); }).then(function () { return boxLoad(); });
+  }
+  function nbLogout() {
+    var n = Object.keys(NB.pend).length;
+    ask({ title: 'Cerrar sesión', text: (n ? 'Hay ' + plural(n, 'cambio', 'cambios') + ' sin subir que se perderán. ' : '') + 'Tus entrenos siguen guardados en tu cuenta, pero se quitan de este aparato hasta que vuelvas a entrar.', ok: 'Cerrar sesión', danger: true }).then(function (ok) {
+      if (!ok) return;
+      nbRaw('/auth/v1/logout', { method: 'POST' }).catch(function () {});
+      NB.applying = true;
+      Object.keys(NB_COLS).forEach(function (c) { localWrite(c, {}); localNotify(c); });
+      NB.applying = false;
+      NB.pend = {}; nbSavePend(); NB.s = null; nbSaveSes(); NB.err = '';
+      try { localStorage.removeItem('cf_nube_linked'); localStorage.removeItem('cf_box'); } catch (e) {}
+      BX.reset(); BX.step = 'mail';
+      toast('Sesión cerrada'); render();
+    });
+  }
+
+  /* Diario en la nube: cada cambio se guarda aquí al momento y se sube en cuanto hay internet */
+  function nbQueue(col, id, data) {
+    if (!CLOUD || !NB_COLS[col] || NB.applying || !(nbOn() || nbLinked())) return;
+    NB.pend[col + '/' + id] = { col: col, id: id, data: data || null, v: Math.random() };
+    nbSavePend(); nbFlushSoon();
+  }
+  function nbFlushSoon(ms) { clearTimeout(NB.flushT); NB.flushT = setTimeout(nbFlush, ms == null ? 600 : ms); }
+  function nbFlush() {
+    if (!nbOn() || NB.flushing) return Promise.resolve();
+    var keys = Object.keys(NB.pend); if (!keys.length) return Promise.resolve();
+    NB.flushing = true; refreshSync();
+    var ups = [], dels = [], jobs = [];
+    keys.forEach(function (k) { var p = NB.pend[k]; (p.data ? ups : dels).push([k, p]); });
+    function done(list) { list.forEach(function (x) { var cur = NB.pend[x[0]]; if (cur && cur.v === x[1].v) delete NB.pend[x[0]]; }); nbSavePend(); }
+    for (var i = 0; i < ups.length; i += 150) (function (chunk) {
+      jobs.push(function () { return nbUpsert('diario', chunk.map(function (x) { return { col: x[1].col, id: x[1].id, data: x[1].data }; })).then(function () { done(chunk); }); });
+    })(ups.slice(i, i + 150));
+    dels.forEach(function (x) { jobs.push(function () { return nbDelete('diario', 'col=eq.' + qv(x[1].col) + '&id=eq.' + qv(x[1].id)).then(function () { done([x]); }); }); });
+    var chain = Promise.resolve();
+    jobs.forEach(function (j) { chain = chain.then(j); });
+    return chain.then(function () {
+      NB.flushing = false; NB.err = '';
+      if (Object.keys(NB.pend).length) nbFlushSoon(200);
+      refreshSync();
+    }, function (e) { NB.flushing = false; NB.err = nbMsg(e); refreshSync(); nbFlushSoon(30000); });
+  }
+  function same(a, b) {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+    var ka = Object.keys(a), kb = Object.keys(b);
+    if (ka.length !== kb.length) return false;
+    for (var i = 0; i < ka.length; i++) if (!Object.prototype.hasOwnProperty.call(b, ka[i]) || !same(a[ka[i]], b[ka[i]])) return false;
+    return true;
+  }
+  function nbPull(force) {
+    if (!nbOn() || NB.pulling) return Promise.resolve();
+    if (!force && Date.now() - NB.lastPull < 30000) return Promise.resolve();
+    NB.pulling = true;
+    return nbFlush().then(function () { return nbSelectAll('diario', 'select=col,id,data&order=col,id'); }).then(function (rows) {
+      NB.pulling = false; NB.lastPull = Date.now();
+      var by = {};
+      Object.keys(NB_COLS).forEach(function (c) { by[c] = {}; });
+      rows.forEach(function (r) { if (by[r.col] && okId(r.id) && r.data && typeof r.data === 'object') by[r.col][r.id] = r.data; });
+      NB.applying = true;
+      Object.keys(by).forEach(function (c) {
+        var o = by[c];
+        Object.keys(NB.pend).forEach(function (k) { var p = NB.pend[k]; if (p.col !== c) return; if (p.data) o[p.id] = p.data; else delete o[p.id]; });
+        if (!same(localRead(c), o)) { localWrite(c, o); localNotify(c); }
+      });
+      NB.applying = false;
+      refreshSync();
+    }, function (e) { NB.pulling = false; NB.applying = false; NB.err = nbMsg(e); refreshSync(); });
+  }
+  function syncText() {
+    if (!nbOn()) return '';
+    var n = Object.keys(NB.pend).length;
+    if (n && NB.err) return 'Hay ' + plural(n, 'cambio', 'cambios') + ' por subir. ' + NB.err;
+    if (n) return 'Subiendo ' + plural(n, 'cambio', 'cambios') + '…';
+    return 'Tu diario está guardado en tu cuenta ✓';
+  }
+  function refreshSync() { var el = $('#nb-sync'); if (el) { el.textContent = syncText(); el.classList.toggle('warn', !!(NB.err && Object.keys(NB.pend).length)); } }
+
+  /* ---------- el box ---------- */
+  var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0 };
+  BX.reset = function () { BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; };
+  function boxCoach() { return !!(nbOn() && BX.cur && BX.me && BX.me.rol === 'coach'); }
+  function rerender(force) {
+    if (S.view === 'edit' || modalEl || TM.plan) return;
+    var a = document.activeElement;
+    if (!force && a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && $('#app').contains(a)) return;
+    render();
+  }
+  function boxLoad() {
+    if (!nbOn()) return Promise.resolve();
+    BX.loading = true;
+    return nbSelect('boxes', 'select=*&order=nombre').then(function (bs) {
+      BX.boxes = bs;
+      var want = ''; try { want = localStorage.getItem('cf_box') || ''; } catch (e) {}
+      BX.cur = bs.filter(function (b) { return b.id === want; })[0] || bs[0] || null;
+      if (!BX.cur) return;
+      try { localStorage.setItem('cf_box', BX.cur.id); } catch (e) {}
+      return boxLoadCur();
+    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; rerender(true); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); });
+  }
+  function boxLoadCur() {
+    var id = BX.cur.id, u = nbUser();
+    return Promise.all([
+      nbSelect('miembros', 'select=*&box_id=eq.' + id + '&order=nombre'),
+      nbSelect('wods', 'select=id,fecha&box_id=eq.' + id + '&fecha=gte.' + addDays(todayStr(), -60) + '&order=fecha')
+    ]).then(function (r) {
+      BX.mem = r[0];
+      BX.me = BX.mem.filter(function (m) { return m.user_id === u.id; })[0] || null;
+      BX.pub = {}; r[1].forEach(function (w) { BX.pub[w.id] = w.fecha; });
+      return boxLoadDay(BX.date || todayStr());
+    });
+  }
+  function boxLoadDay(d) {
+    BX.date = d;
+    if (!BX.cur) return Promise.resolve();
+    var id = BX.cur.id;
+    return nbSelect('wods', 'select=*&box_id=eq.' + id + '&fecha=eq.' + d).then(function (ws) {
+      BX.wods[d] = ws.filter(function (w) { return okId(w.id); }).map(function (w) { return { id: w.id, fecha: w.fecha, s: normSes(w.id, Object.assign({}, w.sesion || {}, { fecha: w.fecha })) }; }).sort(function (a, b) { return sesCmp(a.s, b.s); });
+      if (!BX.wods[d].length) return;
+      return boxLoadRes(BX.wods[d]);
+    });
+  }
+  function boxLoadRes(list) {
+    var ids = list.map(function (w) { return '"' + qv(w.id) + '"'; }).join(',');
+    return nbSelect('resultados', 'select=*&box_id=eq.' + BX.cur.id + '&wod_id=in.(' + ids + ')&order=actualizado').then(function (rs) {
+      list.forEach(function (w) { BX.res[w.id] = []; });
+      rs.forEach(function (r) { (BX.res[r.wod_id] = BX.res[r.wod_id] || []).push(r); });
+      // alguien nuevo en el ranking: se recarga la lista de miembros
+      var known = {}; BX.mem.forEach(function (m) { known[m.user_id] = 1; });
+      if (rs.some(function (r) { return !known[r.user_id]; })) return nbSelect('miembros', 'select=*&box_id=eq.' + BX.cur.id + '&order=nombre').then(function (m) { BX.mem = m; });
+    });
+  }
+  function boxGo(d) {
+    BX.date = d; render();
+    boxLoadDay(d).then(function () { rerender(true); }, function (e) { toast(nbMsg(e)); });
+  }
+  function boxRefresh() {
+    if (!nbOn() || !BX.cur || !BX.wods[BX.date]) return;
+    nbSelect('miembros', 'select=*&box_id=eq.' + BX.cur.id + '&order=nombre').then(function (m) { BX.mem = m; }, function () {}).then(function () { return boxLoadDay(BX.date); }).then(function () { if (S.view === 'box') rerender(false); }, function () {});
+  }
+  function boxPoll() {
+    clearInterval(BX.poll);
+    BX.poll = setInterval(function () { if (S.view === 'box' && document.visibilityState === 'visible' && !modalEl && !TM.plan) boxRefresh(); }, 30000);
+  }
+
+  /* El coach publica una sesión de su diario en el box (si ya estaba, se actualiza) */
+  function boxPublish(s, quiet) {
+    if (!boxCoach()) return Promise.resolve();
+    var ses = serialize(JSON.parse(JSON.stringify(s)));
+    ses.bloques = ses.bloques.map(function (b) { return Object.assign({}, b, { res: '' }); });
+    var old = BX.pub[s.id];
+    return nbUpsert('wods', [{ box_id: BX.cur.id, id: s.id, fecha: s.fecha, sesion: ses }]).then(function () {
+      BX.pub[s.id] = s.fecha;
+      if (old && old !== s.fecha) delete BX.wods[old];
+      delete BX.wods[s.fecha];
+      if (!quiet) toast((old ? 'Actualizado' : 'Publicado') + ' en ' + BX.cur.nombre + ' ✓');
+      else toast('Actualizado también en el box ✓');
+      if (BX.date === s.fecha) return boxLoadDay(s.fecha);
+    }).then(function () { rerender(true); }, function (e) { toast('No se pudo publicar. ' + nbMsg(e)); });
+  }
+  function boxUnpublish(w) {
+    ask({ title: 'Quitar del box', text: 'Se quitará «' + (w.s.titulo || 'este entreno') + '» del box y también los resultados que hayan apuntado. Tu sesión sigue en tu diario.', ok: 'Quitar', danger: true }).then(function (ok) {
+      if (!ok) return;
+      nbDelete('wods', 'box_id=eq.' + BX.cur.id + '&id=eq.' + qv(w.id)).then(function () {
+        delete BX.pub[w.id]; delete BX.res[w.id];
+        BX.wods[w.fecha] = (BX.wods[w.fecha] || []).filter(function (x) { return x.id !== w.id; });
+        toast('Quitado del box'); render();
+      }, function (e) { toast(nbMsg(e)); });
+    });
+  }
+  function boxCopyId(w) { return 'bx-' + String(BX.cur.id).slice(0, 8) + '-' + w.id.slice(0, 90); }
+  function myRes(w) {
+    var me = nbUser().id, o = {};
+    (BX.res[w.id] || []).forEach(function (r) { if (r.user_id === me) o[r.bloque] = r; });
+    return o;
+  }
+  function resText(r) { return r.valor + (r.rx ? ' · RX' : ' · Escalado'); }
+  /* Guarda el WOD del box en tu diario, con tus resultados */
+  function boxToDiary(w) {
+    var id = boxCopyId(w), old = findSes(id), mine = myRes(w);
+    var c = JSON.parse(JSON.stringify(w.s));
+    c.id = id; c.creado = old ? old.creado : Date.now(); c.mod = Date.now();
+    if (!c.titulo) c.titulo = 'WOD · ' + BX.cur.nombre;
+    c.bloques.forEach(function (b, bi) { if (mine[bi]) b.res = resText(mine[bi]); else if (old && old.bloques[bi]) b.res = old.bloques[bi].res; });
+    flushSave(c).then(function () { toast(old ? 'Actualizado en tu diario ✓' : 'Guardado en tu diario ✓'); rerender(true); }, function () { toast('No se pudo guardar en tu diario'); });
+  }
+  function boxSaveRes(w, bi, valor, rx, btn) {
+    valor = String(valor || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    var me = nbUser().id, key = w.id + '/' + bi;
+    var job = valor ? nbUpsert('resultados', [{ box_id: BX.cur.id, wod_id: w.id, bloque: bi, valor: valor, rx: !!rx }]) :
+      nbDelete('resultados', 'box_id=eq.' + BX.cur.id + '&wod_id=eq.' + qv(w.id) + '&bloque=eq.' + bi + '&user_id=eq.' + me);
+    if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
+    job.then(function () { return boxLoadRes([w]); }).then(function () {
+      delete BX.draft[key]; delete BX.rx[key];
+      toast(valor ? 'Resultado guardado ✓' : 'Resultado quitado');
+      // si ya tenías este WOD en tu diario, también se apunta allí
+      var cp = findSes(boxCopyId(w));
+      if (cp && cp.bloques[bi]) { var c = JSON.parse(JSON.stringify(cp)); c.bloques[bi].res = valor ? resText({ valor: valor, rx: !!rx }) : ''; c.mod = Date.now(); flushSave(c); }
+      if (valor && w.s.bloques[bi] && w.s.bloques[bi].tipo === 'rm') { var c2 = JSON.parse(JSON.stringify(w.s)); c2.bloques.forEach(function (b, i) { b.res = i === bi ? valor : ''; }); checkNewRm(c2); }
+      render();
+    }, function (e) { if (btn) { btn.disabled = false; btn.textContent = 'Guardar'; } toast(nbMsg(e)); });
+  }
+
+  /* Ranking: se ordena según el tipo de bloque */
+  function rankKey(tipo, v) {
+    var s = String(v || '').toLowerCase(), nums = (s.match(/\d+(?:[.,]\d+)?/g) || []).map(function (x) { return parseFloat(x.replace(',', '.')); });
+    if (!nums.length) return null;
+    if (/^(fortime|rft|chipper|escalera)$/.test(tipo)) {
+      var cap = /cap|l[ií]mite/.test(s), t = /(\d+)\s*(?::|'|’|min)\s*(\d{1,2})(?:\s*:\s*(\d{1,2}))?/.exec(s);
+      if (t && !cap) return 1e9 - (t[3] != null ? (+t[1]) * 3600 + (+t[2]) * 60 + (+t[3]) : (+t[1]) * 60 + (+t[2]));
+      return cap ? nums[nums.length - 1] : nums[0];
+    }
+    if (tipo === 'amrap') return nums[0] * 10000 + (nums[1] || 0);
+    return nums[0];
+  }
+  function rankList(tipo, rows) {
+    var withK = rows.map(function (r, i) { return { r: r, k: rankKey(tipo, r.valor), i: i }; });
+    withK.sort(function (a, b) { if (a.k == null && b.k == null) return a.i - b.i; if (a.k == null) return 1; if (b.k == null) return -1; return b.k - a.k || a.i - b.i; });
+    var pos = 0, last = null;
+    withK.forEach(function (x, i) { if (x.k == null) { x.pos = null; return; } if (last === null || x.k !== last) { pos = i + 1; last = x.k; } x.pos = pos; });
+    return withK;
+  }
+  var RES_PH = { fortime: '12:34 o CAP + 20', rft: '12:34 o CAP + 20', chipper: '18:20 o CAP + 30', escalera: '9:45', amrap: '5 + 12', rm: '100 kg', series: '80 kg', emomf: '70 kg', deathby: '12', tabata: '64 reps', emom: 'Completado', intervalos: 'Resultado' };
+  function memName(id) { for (var i = 0; i < BX.mem.length; i++) if (BX.mem[i].user_id === id) return BX.mem[i].nombre; return 'Antiguo miembro'; }
+  function rankEl(b, rows) {
+    var me = nbUser().id;
+    function group(lab, list) {
+      if (!list.length) return null;
+      return h('div', { class: 'rk-g' }, [h('div', { class: 'rk-h', text: lab + ' · ' + list.length })].concat(rankList(b.tipo, list).map(function (x) {
+        return h('div', { class: 'rk-r' + (x.r.user_id === me ? ' me' : '') + (x.pos === 1 ? ' top' : '') }, [
+          h('span', { class: 'rk-p', text: x.pos ? String(x.pos) : '–' }), h('span', { class: 'rk-n', text: memName(x.r.user_id) + (x.r.user_id === me ? ' (tú)' : '') }), h('b', { class: 'rk-v', text: x.r.valor })
+        ]);
+      })));
+    }
+    if (!rows.length) return h('p', { class: 'rk-empty', text: 'Todavía no hay resultados. ¡Sé el primero!' });
+    return h('div', { class: 'rk' }, [group('RX', rows.filter(function (r) { return r.rx; })), group('Escalado', rows.filter(function (r) { return !r.rx; }))]);
+  }
+  function boxResEl(w, b, bi) {
+    var key = w.id + '/' + bi, rows = (BX.res[w.id] || []).filter(function (r) { return r.bloque === bi; }), mine = myRes(w)[bi];
+    var val = BX.draft[key] != null ? BX.draft[key] : (mine ? mine.valor : '');
+    var rx = BX.rx[key] != null ? BX.rx[key] : (mine ? mine.rx : true);
+    var inp = h('input', { class: 'i', value: val, placeholder: RES_PH[b.tipo] || 'Resultado', maxlength: '40', autocomplete: 'off', 'aria-label': 'Tu resultado', 'data-bx': key, oninput: function () { BX.draft[key] = inp.value; } });
+    var segRx = h('button', { type: 'button', 'aria-pressed': rx ? 'true' : 'false', text: 'RX' }), segSc = h('button', { type: 'button', 'aria-pressed': rx ? 'false' : 'true', text: 'Escalado' });
+    function setRx(v) { rx = v; BX.rx[key] = v; segRx.setAttribute('aria-pressed', v ? 'true' : 'false'); segSc.setAttribute('aria-pressed', v ? 'false' : 'true'); }
+    segRx.onclick = function () { setRx(true); }; segSc.onclick = function () { setRx(false); };
+    var save = h('button', { class: 'btn pri sm', type: 'button', text: 'Guardar' });
+    save.onclick = function () { boxSaveRes(w, bi, inp.value, rx, save); };
+    inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') save.click(); });
+    return h('div', { class: 'bx-res' }, [
+      h('div', { class: 'bx-form' }, [h('label', { class: 'f' }, [mine ? 'Tu resultado ✓' : 'Tu resultado', inp]), h('div', { class: 'seg', role: 'group', 'aria-label': 'Cómo lo hiciste' }, [segRx, segSc]), save]),
+      rankEl(b, rows)
+    ]);
+  }
+  function boxTmBtn(w, bi) {
+    return h('button', { class: 'tmb', type: 'button', title: 'Cronómetro', onclick: function () {
+      var P = tmFromBlock(w.s, bi); P.sid = null;
+      P.onSave = function (v) { BX.draft[w.id + '/' + bi] = v; render(); var el = document.querySelector('[data-bx="' + w.id + '/' + bi + '"]'); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } };
+      openTimer(P);
+    } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.timer }), 'Cronómetro']);
+  }
+  function boxWodCard(w) {
+    var s = w.s, kids = [h('div', { class: 'hs-top' }, [discChip(s.disc), h('div', { class: 'hrs' }, s.horas.map(function (x) { return h('span', { text: fmtH(x) }); }))])];
+    if (s.titulo) kids.push(h('div', { class: 'hs-t', text: s.titulo }));
+    s.bloques.forEach(function (b, bi) {
+      var rows = hsRows(b); if (!rows.length) return;
+      var cfg = TCFG[b.tipo || ''] || TCFG[''], line = b.tipo ? tipoLine(b) : '';
+      kids.push(h('div', { class: 'hs-b' }, [
+        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre || 'Bloque' }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null, b.tipo ? boxTmBtn(w, bi) : null])
+      ].concat(rows, [cfg.res && b.tipo ? boxResEl(w, b, bi) : null])));
+    });
+    if (s.notas) kids.push(h('p', { class: 'bx-notes', text: s.notas }));
+    var own = findSes(w.id), copy = findSes(boxCopyId(w)), act = [];
+    if (boxCoach()) {
+      if (own) act.push(h('button', { class: 'btn', type: 'button', text: 'Editar', onclick: function () { S.editRet = 'box'; openEditor(JSON.parse(JSON.stringify(own)), false); } }));
+      if (own) act.push(h('button', { class: 'btn', type: 'button', onclick: function () { openProj(own.id, false); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv }), 'Proyectar']));
+      act.push(h('button', { class: 'btn danger', type: 'button', text: 'Quitar del box', onclick: function () { boxUnpublish(w); } }));
+    }
+    if (!own) act.push(h('button', { class: 'btn' + (copy ? '' : ' pri'), type: 'button', text: copy ? 'Actualizar en mi diario' : 'Guardar en mi diario', onclick: function () { boxToDiary(w); } }));
+    kids.push(h('div', { class: 'hs-act' }, act));
+    return h('article', { class: 'hs', style: dvar(s.disc) }, kids);
+  }
+  function memberRow(m) {
+    var me = nbUser().id, isMe = m.user_id === me, acts = [];
+    if (boxCoach() && !isMe) {
+      acts.push(h('button', { class: 'btn sm', type: 'button', text: m.rol === 'coach' ? 'Quitar coach' : 'Hacer coach', onclick: function () {
+        nbRpc('cambiar_rol', { p_box: BX.cur.id, p_user: m.user_id, p_rol: m.rol === 'coach' ? 'alumno' : 'coach' }).then(function () { return boxLoadCur(); }).then(function () { toast('Hecho ✓'); render(); }, function (e) { toast(nbMsg(e)); });
+      } }));
+      acts.push(h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () {
+        ask({ title: 'Quitar del box', text: 'Se quitará a ' + m.nombre + ' del box y sus resultados del ranking.', ok: 'Quitar', danger: true }).then(function (ok) {
+          if (ok) nbRpc('quitar_miembro', { p_box: BX.cur.id, p_user: m.user_id }).then(function () { return boxLoadCur(); }).then(function () { toast('Quitado'); render(); }, function (e) { toast(nbMsg(e)); });
+        });
+      } }));
+    }
+    return h('div', { class: 'bx-m' }, [h('span', { class: 'bx-mn', text: m.nombre + (isMe ? ' (tú)' : '') }), m.rol === 'coach' ? h('span', { class: 'chip', text: 'Coach' }) : null, h('span', { class: 'bx-ma' }, acts)]);
+  }
+  function askText(o) {
+    return new Promise(function (res) {
+      var inputs = o.fields.map(function (f) { return h('input', { class: 'i', value: f.value || '', placeholder: f.ph || '', maxlength: f.max || '60', autocomplete: 'off', 'aria-label': f.label, autocapitalize: f.upper ? 'characters' : 'sentences' }); });
+      function end(v) { closeModal(); res(v); }
+      openModal(h('div', { class: 'sheet' }, [
+        h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { end(null); } }),
+        h('h3', { text: o.title }), o.text ? h('p', { class: 'muted', text: o.text }) : null
+      ].concat(o.fields.map(function (f, i) { return h('label', { class: 'f', style: 'margin-top:10px' }, [f.label, inputs[i]]); }), [
+        h('div', { class: 'bar', style: 'margin-top:14px' }, [
+          h('button', { class: 'btn pri grow', type: 'button', text: o.ok || 'Guardar', onclick: function () { end(inputs.map(function (x) { return x.value.trim(); })); } }),
+          h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { end(null); } })
+        ])
+      ])));
+    });
+  }
+  function codeFrom(name) { var c = norm(name).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10); return (c.length >= 3 ? c : 'BOX') + String(Math.floor(10 + Math.random() * 90)); }
+  function shareCode() {
+    var txt = 'Únete a ' + BX.cur.nombre + ' en Wodia: abre ' + location.origin + location.pathname + ' , entra en «Box» y pon el código ' + BX.cur.codigo;
+    if (navigator.share) { navigator.share({ title: 'Wodia · ' + BX.cur.nombre, text: txt }).catch(function () {}); return; }
+    try { navigator.clipboard.writeText(txt).then(function () { toast('Invitación copiada ✓'); }, function () { toast('Código: ' + BX.cur.codigo); }); } catch (e) { toast('Código: ' + BX.cur.codigo); }
+  }
+  function busy(btn, t) { btn.disabled = true; btn.dataset.t = btn.textContent; btn.textContent = t; }
+  function unbusy(btn) { btn.disabled = false; btn.textContent = btn.dataset.t || btn.textContent; }
+
+  /* Pantalla «Box» */
+  function viewBox() {
+    var wrap = h('div', { class: 'bx' });
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: BX.cur ? BX.cur.nombre : 'Mi box' }), BX.cur && BX.me ? h('span', { class: 'chip', text: BX.me.rol === 'coach' ? 'Coach' : 'Alumno' }) : null]));
+    if (!nbOn()) { wrap.appendChild(boxLogin()); return wrap; }
+    if (!BX.loaded) {
+      if (!BX.loading && !BX.err) boxLoad();
+      wrap.appendChild(BX.err ? h('div', { class: 'hoy-empty' }, [h('p', { text: BX.err }), h('button', { class: 'btn', type: 'button', text: 'Reintentar', onclick: function () { BX.err = ''; boxLoad(); render(); } })]) : h('div', { class: 'empty', text: 'Cargando tu box…' }));
+      wrap.appendChild(accountEl());
+      return wrap;
+    }
+    if (!BX.cur) { wrap.appendChild(boxJoin()); wrap.appendChild(accountEl()); return wrap; }
+    boxPoll();
+    // cabecera: miembros y código
+    var info = [h('span', { text: plural(BX.mem.length, 'miembro', 'miembros') })];
+    if (boxCoach()) info.push(h('span', { class: 'bx-codew' }, ['Código para tus alumnos: ', h('b', { class: 'bx-code-v', text: BX.cur.codigo })]), h('button', { class: 'btn sm', type: 'button', text: 'Invitar', onclick: shareCode }));
+    if (BX.boxes.length > 1) info.push(h('select', { class: 'i bx-sel', 'aria-label': 'Cambiar de box', onchange: function (ev) {
+      try { localStorage.setItem('cf_box', ev.target.value); } catch (e) {}
+      BX.loaded = false; BX.wods = {}; BX.res = {}; boxLoad(); render();
+    } }, BX.boxes.map(function (b) { var o = h('option', { value: b.id, text: b.nombre }); if (b.id === BX.cur.id) o.selected = true; return o; })));
+    wrap.appendChild(h('div', { class: 'bx-info' }, info));
+    // día
+    var d = BX.date || todayStr(), today = todayStr();
+    wrap.appendChild(h('div', { class: 'bx-day' }, [
+      h('button', { class: 'thm', type: 'button', 'aria-label': 'Día anterior', text: '‹', onclick: function () { boxGo(addDays(d, -1)); } }),
+      h('div', { class: 'bx-dt' }, [h('b', { text: d === today ? 'Hoy' : d === addDays(today, 1) ? 'Mañana' : d === addDays(today, -1) ? 'Ayer' : DLF[wd(d)] }), h('span', { text: dayNum(d) + ' de ' + MN[monIdx(d)] })]),
+      h('button', { class: 'thm', type: 'button', 'aria-label': 'Día siguiente', text: '›', onclick: function () { boxGo(addDays(d, 1)); } }),
+      d !== today ? h('button', { class: 'btn sm', type: 'button', text: 'Hoy', onclick: function () { boxGo(today); } }) : null
+    ]));
+    var list = BX.wods[d];
+    if (!list) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); boxLoadDay(d).then(function () { rerender(true); }, function (e) { toast(nbMsg(e)); }); }
+    else if (!list.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: boxCoach() ? 'Todavía no has publicado el entreno de este día.' : 'Tu coach todavía no ha publicado el entreno de este día.' })]));
+    else list.forEach(function (w) { wrap.appendChild(boxWodCard(w)); });
+    // coach: publicar sesiones de su diario de ese día
+    if (boxCoach() && list) {
+      var mine = (byDay()[d] || []).filter(function (s) { return !BX.pub[s.id] && s.id.indexOf('bx-') !== 0; });
+      var pubs = mine.map(function (s) {
+        return h('div', { class: 'bx-pubr' }, [h('span', { class: 'bx-pubn' }, [h('b', { text: s.titulo || tagOf(s) || 'Sesión' }), h('span', { class: 'muted small', text: s.horas.map(fmtH).join(' · ') || exNames(s).slice(0, 3).join(' · ') })]),
+          h('button', { class: 'btn pri sm', type: 'button', text: 'Publicar', onclick: function (ev) { busy(ev.currentTarget, 'Publicando…'); boxPublish(s); } })]);
+      });
+      wrap.appendChild(h('div', { class: 'card bx-pub' }, [h('h3', { class: 'bx-h3', text: 'Publicar en el box' }), pubs.length ? null : h('p', { class: 'muted small', text: 'Apunta el entreno de este día en tu diario y publícalo aquí.' })].concat(pubs, [
+        h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:8px', text: '+ Crear la sesión de este día', onclick: function () { S.editRet = 'box'; openEditor(newSession(d), true); } })
+      ])));
+    }
+    // miembros
+    var det = h('details', { class: 'card bx-mems' }, [h('summary', { text: 'Miembros (' + BX.mem.length + ')' })].concat(BX.mem.slice().sort(function (a, b) { return (a.rol === b.rol ? 0 : a.rol === 'coach' ? -1 : 1) || a.nombre.localeCompare(b.nombre, 'es'); }).map(memberRow), [
+      h('div', { class: 'bar', style: 'margin-top:10px' }, [
+        h('button', { class: 'btn sm', type: 'button', text: 'Cambiar mi nombre', onclick: function () {
+          askText({ title: 'Tu nombre en el box', fields: [{ label: 'Nombre', value: BX.me ? BX.me.nombre : '', max: '40' }] }).then(function (v) {
+            if (v && v[0]) nbRpc('mi_nombre', { p_box: BX.cur.id, p_nombre: v[0] }).then(function () { return boxLoadCur(); }).then(function () { toast('Nombre cambiado ✓'); render(); }, function (e) { toast(nbMsg(e)); });
+          });
+        } }),
+        boxCoach() ? h('button', { class: 'btn sm', type: 'button', text: 'Editar box', onclick: function () {
+          askText({ title: 'Editar box', fields: [{ label: 'Nombre del box', value: BX.cur.nombre }, { label: 'Código para los alumnos', value: BX.cur.codigo, max: '20', upper: true }], text: 'Si cambias el código, el antiguo deja de valer para entrar (los que ya están siguen dentro).' }).then(function (v) {
+            if (v) nbRpc('editar_box', { p_box: BX.cur.id, p_nombre: v[0], p_codigo: v[1] }).then(function (b) { BX.cur = b; return boxLoad(); }).then(function () { toast('Box actualizado ✓'); }, function (e) { toast(nbMsg(e)); });
+          });
+        } }) : null,
+        h('button', { class: 'btn sm', type: 'button', text: 'Unirme a otro box', onclick: function () {
+          askText({ title: 'Unirme a otro box', fields: [{ label: 'Código del box', ph: 'BOXNORTE26', max: '20', upper: true }, { label: 'Tu nombre', value: BX.me ? BX.me.nombre : '', max: '40' }] }).then(function (v) {
+            if (v) nbRpc('unirse_box', { p_codigo: v[0], p_mi_nombre: v[1] }).then(function (b) { try { localStorage.setItem('cf_box', b.id); } catch (e) {} BX.wods = {}; BX.res = {}; return boxLoad(); }).then(function () { toast('¡Bienvenido! ✓'); }, function (e) { toast(nbMsg(e)); });
+          });
+        } }),
+        h('button', { class: 'btn sm danger', type: 'button', text: 'Salir del box', onclick: function () {
+          ask({ title: 'Salir del box', text: 'Dejarás de ver los entrenos de ' + BX.cur.nombre + ' y se quitarán tus resultados del ranking. Tu diario no se toca.', ok: 'Salir', danger: true }).then(function (ok) {
+            if (ok) nbRpc('quitar_miembro', { p_box: BX.cur.id, p_user: nbUser().id }).then(function () { try { localStorage.removeItem('cf_box'); } catch (e) {} BX.reset(); return boxLoad(); }).then(function () { toast('Has salido del box'); }, function (e) { toast(nbMsg(e)); });
+          });
+        } })
+      ])
+    ]));
+    wrap.appendChild(det);
+    wrap.appendChild(accountEl());
+    return wrap;
+  }
+  function accountEl() {
+    return h('div', { class: 'bx-acc' }, [
+      h('span', { class: 'muted small', text: 'Has entrado como ' + nbUser().email }),
+      h('span', { class: 'bx-sync', id: 'nb-sync', text: syncText() }),
+      h('button', { class: 'btn sm ghost', type: 'button', text: 'Cerrar sesión', onclick: nbLogout })
+    ]);
+  }
+  function boxLogin() {
+    var card = h('div', { class: 'card bx-login' }, [h('h3', { class: 'bx-h3', text: 'Conecta con tu box' }),
+      h('p', { class: 'muted', text: 'Entra con tu correo para ver el entreno que publica tu coach, apuntar tu resultado y ver el ranking. Tu diario se guardará también en tu cuenta, así no se pierde si cambias de móvil.' })]);
+    if (BX.step === 'code') {
+      var code = h('input', { class: 'i bx-code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '10', placeholder: '123456', 'aria-label': 'Código del correo' });
+      var go = h('button', { class: 'btn pri wide', type: 'button', text: 'Entrar' });
+      go.onclick = function () {
+        var c = code.value.replace(/\D/g, '');
+        if (c.length < 6) { code.focus(); toast('Escribe el código que te ha llegado'); return; }
+        busy(go, 'Entrando…');
+        nbVerify(BX.email, c).then(function () { BX.step = 'mail'; toast('¡Dentro! ✓'); render(); }, function (e) { unbusy(go); toast(nbMsg(e)); });
+      };
+      code.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') go.click(); });
+      var again = h('button', { class: 'lnk', type: 'button', text: 'Mandar otro código', onclick: function () {
+        if (Date.now() - BX.sentAt < 60000) { toast('Espera un minuto antes de pedir otro'); return; }
+        nbSendCode(BX.email).then(function () { BX.sentAt = Date.now(); toast('Código enviado otra vez'); }, function (e) { toast(nbMsg(e)); });
+      } });
+      card.appendChild(h('p', { html: 'Te hemos mandado un correo a <b></b>. Escribe aquí el código que trae:' }));
+      card.lastChild.querySelector('b').textContent = BX.email;
+      card.appendChild(h('label', { class: 'f' }, ['Código', code]));
+      card.appendChild(h('div', { style: 'margin-top:10px' }, go));
+      card.appendChild(h('div', { class: 'bar', style: 'margin-top:8px;justify-content:space-between' }, [h('button', { class: 'lnk', type: 'button', text: 'Cambiar de correo', onclick: function () { BX.step = 'mail'; render(); } }), again]));
+      card.appendChild(h('p', { class: 'muted small', style: 'margin-top:8px', text: 'Si no te llega, mira en «Spam». Si abres el correo en este mismo aparato, también puedes tocar el enlace.' }));
+      setTimeout(function () { try { code.focus(); } catch (e) {} }, 50);
+    } else {
+      var mail = h('input', { class: 'i', type: 'email', inputmode: 'email', autocomplete: 'email', autocapitalize: 'off', placeholder: 'tu@correo.com', value: BX.email || '', 'aria-label': 'Tu correo' });
+      var send = h('button', { class: 'btn pri wide', type: 'button', text: 'Enviarme el código' });
+      send.onclick = function () {
+        var e = mail.value.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { mail.focus(); toast('Escribe bien tu correo'); return; }
+        busy(send, 'Enviando…');
+        nbSendCode(e).then(function () { BX.email = e; BX.step = 'code'; BX.sentAt = Date.now(); render(); }, function (err) { unbusy(send); toast(nbMsg(err)); });
+      };
+      mail.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') send.click(); });
+      card.appendChild(h('label', { class: 'f' }, ['Tu correo', mail]));
+      card.appendChild(h('div', { style: 'margin-top:10px' }, send));
+      card.appendChild(h('p', { class: 'muted small', style: 'margin-top:8px', text: 'Sin contraseñas: cada vez que entres en un aparato nuevo te llega un código al correo.' }));
+    }
+    return card;
+  }
+  function boxJoin() {
+    var wrap = h('div', { class: 'bx-join' });
+    var code = h('input', { class: 'i', placeholder: 'BOXNORTE26', maxlength: '20', autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Código del box' });
+    var nm = h('input', { class: 'i', placeholder: 'Ana García', maxlength: '40', autocomplete: 'name', 'aria-label': 'Tu nombre' });
+    var join = h('button', { class: 'btn pri wide', type: 'button', text: 'Unirme' });
+    join.onclick = function () {
+      if (code.value.trim().length < 5) { code.focus(); toast('Escribe el código que te ha dado tu coach'); return; }
+      if (!nm.value.trim()) { nm.focus(); toast('Pon tu nombre (es el que sale en el ranking)'); return; }
+      busy(join, 'Entrando…');
+      nbRpc('unirse_box', { p_codigo: code.value, p_mi_nombre: nm.value.trim() }).then(function (b) { try { localStorage.setItem('cf_box', b.id); } catch (e) {} toast('¡Bienvenido a ' + b.nombre + '! ✓'); return boxLoad(); }, function (e) { unbusy(join); toast(nbMsg(e)); });
+    };
+    wrap.appendChild(h('div', { class: 'card' }, [h('h3', { class: 'bx-h3', text: 'Unirme a mi box' }), h('p', { class: 'muted small', text: 'Pide el código a tu coach.' }),
+      h('label', { class: 'f' }, ['Código del box', code]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Tu nombre (sale en el ranking)', nm]), h('div', { style: 'margin-top:12px' }, join)]));
+    var bn = h('input', { class: 'i', placeholder: 'CrossBox Norte', maxlength: '60', autocomplete: 'off', 'aria-label': 'Nombre del box' });
+    var bc = h('input', { class: 'i', placeholder: 'BOXNORTE26', maxlength: '20', autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Código para tus alumnos' });
+    var cn = h('input', { class: 'i', placeholder: 'Tu nombre', maxlength: '40', autocomplete: 'name', 'aria-label': 'Tu nombre' });
+    var touchedCode = false;
+    bc.addEventListener('input', function () { touchedCode = true; });
+    bn.addEventListener('input', function () { if (!touchedCode) bc.value = bn.value.trim().length > 1 ? codeFrom(bn.value) : ''; });
+    var mk = h('button', { class: 'btn wide', type: 'button', text: 'Crear mi box' });
+    mk.onclick = function () {
+      if (bn.value.trim().length < 2) { bn.focus(); toast('Pon el nombre del box'); return; }
+      if (!cn.value.trim()) { cn.focus(); toast('Pon tu nombre'); return; }
+      busy(mk, 'Creando…');
+      nbRpc('crear_box', { p_nombre: bn.value.trim(), p_codigo: bc.value || codeFrom(bn.value), p_mi_nombre: cn.value.trim() }).then(function (b) { try { localStorage.setItem('cf_box', b.id); } catch (e) {} toast('Box creado ✓ Comparte el código ' + b.codigo); return boxLoad(); }, function (e) { unbusy(mk); toast(nbMsg(e)); });
+    };
+    wrap.appendChild(h('details', { class: 'card bx-mk' }, [h('summary', { text: 'Soy coach: crear el box' }),
+      h('p', { class: 'muted small', text: 'Tú publicas los entrenos; tus alumnos entran con el código.' }),
+      h('label', { class: 'f' }, ['Nombre del box', bn]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Código para tus alumnos (letras y números)', bc]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Tu nombre', cn]), h('div', { style: 'margin-top:12px' }, mk)]));
+    return wrap;
+  }
+  /* En «Hoy»: aviso del WOD publicado en el box */
+  function boxHoyBanner(today) {
+    if (!nbOn() || !BX.cur) return null;
+    var l = BX.wods[today];
+    if (!l || !l.length) return null;
+    var w = l[0], t = w.s.titulo || tagOf(w.s) || 'Entreno del día';
+    return h('button', { class: 'bx-ban', type: 'button', onclick: function () { BX.date = today; S.view = 'box'; render(); window.scrollTo(0, 0); } }, [
+      h('span', { class: 'bx-ban-l', text: 'Hoy en ' + BX.cur.nombre }), h('b', { text: t + (l.length > 1 ? ' (+' + (l.length - 1) + ')' : '') }), h('span', { class: 'bx-ban-go', text: 'Ver y apuntar resultado ›' })
+    ]);
+  }
+  function boxPubBtn(s) {
+    if (!boxCoach() || s.id.indexOf('bx-') === 0) return null;
+    var pub = !!BX.pub[s.id];
+    return h('button', { class: 'btn', type: 'button', onclick: function (ev) { busy(ev.currentTarget, 'Publicando…'); boxPublish(s); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.box }), pub ? 'Actualizar en el box' : 'Publicar en el box']);
   }
 
   /* ---------- pestaña Marcas (1RM) ---------- */
@@ -1831,7 +2466,14 @@
     else if (P.result === 'minute') kids.push(h('div', { class: 'tm-time sm', text: R.val }), h('div', { class: 'tm-sub', text: 'Último minuto completo' }));
     else kids.push(h('div', { class: 'tm-time sm', text: fmtT(R.total) }), h('div', { class: 'tm-sub', text: 'Tiempo total' }));
     var btns = [];
-    if (P.sid && P.result && findSes(P.sid)) {
+    if (P.onSave && P.result) {
+      btns.push(h('button', { class: 'tm-go', type: 'button', text: 'Usar este resultado', onclick: function () {
+        var v = R.val;
+        if (P.result === 'rounds') { var extra = parseInt(inp && inp.value, 10); v = TM.rounds + (extra > 0 ? ' + ' + extra : ''); }
+        if (R.why === 'cap' && P.result === 'time') v = 'CAP + ';
+        closeTimer(); P.onSave(v);
+      } }));
+    } else if (P.sid && P.result && findSes(P.sid)) {
       btns.push(h('button', { class: 'tm-go', type: 'button', text: 'Guardar resultado', onclick: function () {
         var v = R.val;
         if (P.result === 'rounds') { var extra = parseInt(inp && inp.value, 10); v = TM.rounds + (extra > 0 ? ' + ' + extra : (TM.rounds === 1 ? ' ronda' : ' rondas')); }
@@ -1895,6 +2537,7 @@
   /* ---------- arranque ---------- */
   function boot() {
     splash();
+    if (CLOUD) { nbLoad(); var fromLink = nbFromHash(); }
     render();
     Store.init().then(function () {
       render();
@@ -1920,6 +2563,11 @@
         S.lib = null;
         if (S.view !== 'edit' && !modalEl) render();
       });
+      if (CLOUD) {
+        if (!fromLink && nbOn()) nbPull(true).then(boxLoad);
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { nbPull(false); if (S.view === 'box') boxRefresh(); else if (BX.cur && !BX.wods[todayStr()]) boxLoadDay(todayStr()).then(function () { rerender(false); }, function () {}); } });
+        window.addEventListener('online', function () { if (nbOn()) nbFlushSoon(100); });
+      }
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
