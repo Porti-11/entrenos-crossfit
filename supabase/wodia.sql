@@ -206,7 +206,11 @@ begin
   return b;
 end $$;
 
--- Solo las personas con sesión iniciada pueden usar las acciones.
+-- Solo las personas con sesión iniciada pueden usar las acciones y las comprobaciones.
+revoke execute on function public.es_miembro(uuid) from public, anon;
+revoke execute on function public.es_coach(uuid) from public, anon;
+grant execute on function public.es_miembro(uuid) to authenticated;
+grant execute on function public.es_coach(uuid) to authenticated;
 revoke execute on function public.crear_box(text, text, text) from public, anon;
 revoke execute on function public.unirse_box(text, text) from public, anon;
 revoke execute on function public.mi_nombre(uuid, text) from public, anon;

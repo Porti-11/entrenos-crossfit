@@ -546,3 +546,4 @@ nav.tabs button{font-size:11px}
 .bx-ban-go{font-size:13px;font-weight:700;color:var(--acc)}
 nav.tabs button span{white-space:nowrap}
 @media (max-width:400px){nav.tabs button{padding-left:1px;padding-right:1px;font-size:10.5px}nav.tabs button svg{width:22px;height:22px}}
+.bx-sent{background:var(--soft);border-radius:12px;padding:12px 14px;margin:4px 0 0;line-height:1.4}

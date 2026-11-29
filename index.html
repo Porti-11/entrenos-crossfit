@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Wodia">
-<script>window.CF_APP = true; window.WODIA_CLOUD = null;
+<script>window.CF_APP = true; window.WODIA_CLOUD = {"url": "https://wzbizgyojrubztqngzen.supabase.co", "key": "sb_publishable_OpLqjkMA-zuRdo5y800zwg_XKa37zz6"};
 try { var t0 = localStorage.getItem('cf_theme') || 'dark'; document.documentElement.classList.add(t0 === 'light' ? 'light' : 'dark'); } catch (e) { document.documentElement.classList.add('dark'); }</script>
 <title>Wodia · Box Training</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -566,6 +566,7 @@ nav.tabs button{font-size:11px}
 .bx-ban-go{font-size:13px;font-weight:700;color:var(--acc)}
 nav.tabs button span{white-space:nowrap}
 @media (max-width:400px){nav.tabs button{padding-left:1px;padding-right:1px;font-size:10.5px}nav.tabs button svg{width:22px;height:22px}}
+.bx-sent{background:var(--soft);border-radius:12px;padding:12px 14px;margin:4px 0 0;line-height:1.4}
 
 </style>
 </head>
@@ -3877,7 +3878,7 @@ nav.tabs button span{white-space:nowrap}
     var card = h('div', { class: 'card bx-login' }, [h('h3', { class: 'bx-h3', text: 'Conecta con tu box' }),
       h('p', { class: 'muted', text: 'Entra con tu correo para ver el entreno que publica tu coach, apuntar tu resultado y ver el ranking. Tu diario se guardará también en tu cuenta, así no se pierde si cambias de móvil.' })]);
     if (BX.step === 'code') {
-      var code = h('input', { class: 'i bx-code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '10', placeholder: '123456', 'aria-label': 'Código del correo' });
+      var code = h('input', { class: 'i bx-code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '10', placeholder: '12345678', 'aria-label': 'Código del correo' });
       var go = h('button', { class: 'btn pri wide', type: 'button', text: 'Entrar' });
       go.onclick = function () {
         var c = code.value.replace(/\D/g, '');
@@ -3886,20 +3887,19 @@ nav.tabs button span{white-space:nowrap}
         nbVerify(BX.email, c).then(function () { BX.step = 'mail'; toast('¡Dentro! ✓'); render(); }, function (e) { unbusy(go); toast(nbMsg(e)); });
       };
       code.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') go.click(); });
-      var again = h('button', { class: 'lnk', type: 'button', text: 'Mandar otro código', onclick: function () {
+      var again = h('button', { class: 'lnk', type: 'button', text: 'Mandar otro correo', onclick: function () {
         if (Date.now() - BX.sentAt < 60000) { toast('Espera un minuto antes de pedir otro'); return; }
-        nbSendCode(BX.email).then(function () { BX.sentAt = Date.now(); toast('Código enviado otra vez'); }, function (e) { toast(nbMsg(e)); });
+        nbSendCode(BX.email).then(function () { BX.sentAt = Date.now(); toast('Correo enviado otra vez'); }, function (e) { toast(nbMsg(e)); });
       } });
-      card.appendChild(h('p', { html: 'Te hemos mandado un correo a <b></b>. Escribe aquí el código que trae:' }));
+      card.appendChild(h('p', { class: 'bx-sent', html: '📩 Te hemos mandado un correo a <b></b>. Ábrelo en este aparato y toca el enlace para entrar.' }));
       card.lastChild.querySelector('b').textContent = BX.email;
-      card.appendChild(h('label', { class: 'f' }, ['Código', code]));
+      card.appendChild(h('label', { class: 'f', style: 'margin-top:10px' }, ['¿El correo trae un código? Escríbelo aquí', code]));
       card.appendChild(h('div', { style: 'margin-top:10px' }, go));
       card.appendChild(h('div', { class: 'bar', style: 'margin-top:8px;justify-content:space-between' }, [h('button', { class: 'lnk', type: 'button', text: 'Cambiar de correo', onclick: function () { BX.step = 'mail'; render(); } }), again]));
-      card.appendChild(h('p', { class: 'muted small', style: 'margin-top:8px', text: 'Si no te llega, mira en «Spam». Si abres el correo en este mismo aparato, también puedes tocar el enlace.' }));
-      setTimeout(function () { try { code.focus(); } catch (e) {} }, 50);
+      card.appendChild(h('p', { class: 'muted small', style: 'margin-top:8px', text: 'Si no te llega, mira en «Spam». Si el enlace se abre en el navegador y no en la app, ya estás dentro en ese navegador.' }));
     } else {
       var mail = h('input', { class: 'i', type: 'email', inputmode: 'email', autocomplete: 'email', autocapitalize: 'off', placeholder: 'tu@correo.com', value: BX.email || '', 'aria-label': 'Tu correo' });
-      var send = h('button', { class: 'btn pri wide', type: 'button', text: 'Enviarme el código' });
+      var send = h('button', { class: 'btn pri wide', type: 'button', text: 'Enviarme el correo para entrar' });
       send.onclick = function () {
         var e = mail.value.trim().toLowerCase();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { mail.focus(); toast('Escribe bien tu correo'); return; }
@@ -3909,7 +3909,7 @@ nav.tabs button span{white-space:nowrap}
       mail.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') send.click(); });
       card.appendChild(h('label', { class: 'f' }, ['Tu correo', mail]));
       card.appendChild(h('div', { style: 'margin-top:10px' }, send));
-      card.appendChild(h('p', { class: 'muted small', style: 'margin-top:8px', text: 'Sin contraseñas: cada vez que entres en un aparato nuevo te llega un código al correo.' }));
+      card.appendChild(h('p', { class: 'muted small', style: 'margin-top:8px', text: 'Sin contraseñas: cada vez que entres en un aparato nuevo te llega un correo para entrar.' }));
     }
     return card;
   }
@@ -4332,6 +4332,7 @@ nav.tabs button span{white-space:nowrap}
         if (!fromLink && nbOn()) nbPull(true).then(boxLoad);
         document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { nbPull(false); if (S.view === 'box') boxRefresh(); else if (BX.cur && !BX.wods[todayStr()]) boxLoadDay(todayStr()).then(function () { rerender(false); }, function () {}); } });
         window.addEventListener('online', function () { if (nbOn()) nbFlushSoon(100); });
+        window.addEventListener('storage', function (ev) { if (ev.key === 'cf_nube' && ev.newValue && !nbOn()) { try { location.reload(); } catch (e) {} } });
       }
     });
   }
