@@ -1,20 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#121315"/>
-  <circle cx="256" cy="256" r="196" fill="#1e2024"/>
-  <!-- barra por encima de la cabeza -->
-  <line x1="120" y1="150" x2="392" y2="150" stroke="#f4f2ec" stroke-width="12" stroke-linecap="round"/>
-  <circle cx="128" cy="150" r="46" fill="#ff6a2b"/><circle cx="128" cy="150" r="12" fill="#121315"/>
-  <circle cx="384" cy="150" r="46" fill="#ff6a2b"/><circle cx="384" cy="150" r="12" fill="#121315"/>
-  <!-- figura en sentadilla con la barra arriba -->
-  <g stroke="#f4f2ec" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <path d="M206 150 L226 206 L256 236"/>
-    <path d="M306 150 L286 206 L256 236"/>
-    <path d="M256 236 L248 318"/>
-    <path d="M248 318 L300 340 L284 404"/>
-    <path d="M248 318 L206 350 L222 404"/>
-    <path d="M270 404 L304 404"/>
-    <path d="M206 404 L238 404"/>
+  <!-- Wodia: un disco de peso que sale como el sol (fondo completo para que sirva también como icono adaptable) -->
+  <rect width="512" height="512" fill="#16181b"/>
+  <g transform="translate(77 77) scale(3.58)">
+    <path d="M18 64 A32 32 0 0 1 82 64 Z" fill="#FF6A2B"/>
+    <path d="M21 64 A29 29 0 0 1 79 64" fill="none" stroke="#16181B" stroke-width="1.4" opacity=".3"/>
+    <path d="M37 64 A13 13 0 0 1 63 64 Z" fill="#DAD6CD"/>
+    <path d="M43.5 64 A6.5 6.5 0 0 1 56.5 64 Z" fill="#16181b"/>
+    <g fill="none" stroke="#FAF7F2" stroke-width="5" stroke-linecap="round">
+      <line x1="8" y1="64" x2="92" y2="64"/>
+      <line x1="50" y1="24" x2="50" y2="14"/><line x1="22" y1="36" x2="15" y2="29"/><line x1="78" y1="36" x2="85" y2="29"/>
+      <line x1="30" y1="76" x2="70" y2="76" stroke-width="3" opacity=".5"/>
+    </g>
   </g>
-  <circle cx="256" cy="204" r="0" fill="#f4f2ec"/>
-  <circle cx="258" cy="206" r="24" fill="#f4f2ec"/>
 </svg>

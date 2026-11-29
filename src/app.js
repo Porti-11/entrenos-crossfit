@@ -1,4 +1,4 @@
-/* Diario de entrenos de CrossFit: sesiones, bloques, ejercicios y biblioteca de dibujos. */
+/* Wodia · Box Training: diario de entrenos del box con sesiones, bloques, ejercicios y dibujos animados. */
 (function () {
   'use strict';
   var Fig = window.Fig;
@@ -183,7 +183,25 @@
     return h('div', { class: 'bres' }, h('label', { class: 'f' }, [c.res[0], inp]));
   }
   /* ---------- Tipo de entreno (disciplina) y su color ---------- */
-  var DISC = [['crossfit', 'CrossFit'], ['hyrox', 'Hyrox'], ['funcional', 'Funcional'], ['pump', 'Pump'], ['calistenia', 'Calistenia'], ['weightlifting', 'Weightlifting'], ['gymnastics', 'Gymnastics']];
+  var DISC = [['crossfit', 'Cross Training'], ['hyrox', 'Hyrox'], ['funcional', 'Funcional'], ['pump', 'Pump'], ['calistenia', 'Calistenia'], ['weightlifting', 'Weightlifting'], ['gymnastics', 'Gymnastics']];
+  /* ---------- logo de Wodia: un disco de peso que sale como el sol ---------- */
+  var LOGO_N = 0;
+  function logoSVG(detail, cls, clip) {
+    var n = ++LOGO_N, plate = '<g class="lg-plate">' +
+      '<path d="M18 64 A32 32 0 0 1 82 64 Z" fill="#FF6A2B"/>' +
+      '<path d="M21 64 A29 29 0 0 1 79 64" fill="none" stroke="#16181B" stroke-width="1.4" opacity=".3"/>' +
+      '<path d="M37 64 A13 13 0 0 1 63 64 Z" fill="#DAD6CD"/>' +
+      '<path class="lg-hole" d="M43.5 64 A6.5 6.5 0 0 1 56.5 64 Z"/>' +
+      (detail ? '<path id="lgkg' + n + '" d="M32 64 A18 18 0 0 1 68 64" fill="none"/>' +
+        '<text font-family="Archivo, sans-serif" font-weight="800" font-size="10" letter-spacing="1.3" fill="#FAF7F2"><textPath href="#lgkg' + n + '" startOffset="50%" text-anchor="middle">20 KG</textPath></text>' +
+        '<circle cx="43.4" cy="57.4" r="1.3" fill="#16181B" opacity=".35"/><circle cx="56.6" cy="57.4" r="1.3" fill="#16181B" opacity=".35"/>' : '') + '</g>';
+    if (clip) plate = '<clipPath id="lgclip' + n + '"><rect x="0" y="0" width="100" height="64"/></clipPath><g clip-path="url(#lgclip' + n + ')">' + plate + '</g>';
+    return '<svg class="' + (cls || 'lg') + '" viewBox="0 0 100 100" aria-hidden="true">' + plate +
+      '<g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><line x1="8" y1="64" x2="92" y2="64"/>' +
+      '<g class="lg-rays"><line x1="50" y1="24" x2="50" y2="14"/><line x1="22" y1="36" x2="15" y2="29"/><line x1="78" y1="36" x2="85" y2="29"/></g>' +
+      '<line x1="30" y1="76" x2="70" y2="76" stroke-width="3" opacity=".5"/></g></svg>';
+  }
+  function brandHTML() { return logoSVG(false) + '<span class="wm">WODIA</span>'; }
   function discOk(d) { for (var i = 0; i < DISC.length; i++) if (DISC[i][0] === d) return d; return 'crossfit'; }
   function discName(d) { d = discOk(d); for (var i = 0; i < DISC.length; i++) if (DISC[i][0] === d) return DISC[i][1]; return ''; }
   function dvar(d) { return '--dc:var(--d-' + discOk(d) + ')'; }
@@ -567,7 +585,7 @@
   }
   function topbar() {
     var dark = themeNow() === 'dark';
-    return h('header', { class: 'top' }, [h('div', { class: 'brand', html: 'Cross<i>Fit</i> · Entrenos' }), h('div', { class: 'tops' }, [chip(),
+    return h('header', { class: 'top' }, [h('div', { class: 'brand', html: brandHTML() }), h('div', { class: 'tops' }, [chip(),
       h('button', { class: 'thm', type: 'button', 'aria-label': dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', title: dark ? 'Modo claro' : 'Modo oscuro', onclick: toggleTheme, html: dark ? ICON.sun : ICON.moon })])]);
   }
   function tabs() {
@@ -911,7 +929,7 @@
       if (navigator.canShare && window.File) {
         var f = new File([blob], name, { type: 'application/json' });
         if (navigator.canShare({ files: [f] })) {
-          navigator.share({ files: [f], title: 'Copia de entrenos' }).then(function () { markBackup(); toast('Copia guardada'); }, function () {});
+          navigator.share({ files: [f], title: 'Copia de Wodia' }).then(function () { markBackup(); toast('Copia guardada'); }, function () {});
           return;
         }
       }
@@ -935,8 +953,8 @@
     if (Store.dl || window.CF_APP) btns.appendChild(h('button', {
       class: 'btn pri', type: 'button', text: 'Descargar copia',
       onclick: function () {
-        if (!Store.dl) { appDownload('entrenos-crossfit-' + todayStr() + '.json', buildBackup()); return; }
-        Store.dl.save({ filename: 'entrenos-crossfit-' + todayStr() + '.json', data: buildBackup() }).then(function () { toast('Copia guardada'); }, function (e) {
+        if (!Store.dl) { appDownload('wodia-copia-' + todayStr() + '.json', buildBackup()); return; }
+        Store.dl.save({ filename: 'wodia-copia-' + todayStr() + '.json', data: buildBackup() }).then(function () { toast('Copia guardada'); }, function (e) {
           if (e && e.code === 'declined') return;
           toast('No se pudo descargar. Usa «Copiar texto».');
         });
@@ -1286,7 +1304,7 @@
       el.className = 'proj wait' + (el.classList.contains('idle') ? ' idle' : '');
       el.appendChild(pjControls(null, 0));
       el.appendChild(h('div', { class: 'pj-wait' }, [
-        h('div', { class: 'pj-logo', html: 'Cross<i>Fit</i> · Entrenos' }),
+        h('div', { class: 'pj-logo', html: brandHTML() }),
         h('h1', { text: PJ.tv ? 'Pantalla lista' : 'Este entreno ya no existe' }),
         PJ.tv ? h('p', { text: Store.db ? 'Desde el móvil, abre un entreno y pulsa «Enviar a la pantalla». O elige uno de hoy:' : 'Elige un entreno de hoy:' }) : null,
         PJ.tv && list.length ? h('div', { class: 'pj-pick' }, list.map(function (x) {
@@ -1472,20 +1490,15 @@
   /* ---------- Bienvenida al abrir la app ---------- */
   function splash() {
     if (!window.CF_APP) return;
-    var ex = null, i;
-    for (i = 0; i < Fig.LIB.length; i++) if (Fig.LIB[i].id === 'thruster') ex = Fig.LIB[i];
-    var fig = h('div', { class: 'spl-fig' });
-    var el = h('div', { class: 'splash', 'aria-hidden': 'true' }, [fig, h('div', { class: 'spl-t', html: 'Cross<i>Fit</i> · Entrenos' })]);
+    var el = h('div', { class: 'splash' + (reduce ? ' still' : ''), 'aria-hidden': 'true' }, [
+      h('div', { class: 'spl-logo', html: logoSVG(true, 'lg', true) }),
+      h('div', { class: 'spl-w' }, [h('div', { class: 'spl-name', text: 'WODIA' }), h('div', { class: 'spl-sub', text: 'BOX TRAINING' })])
+    ]);
     var done = false;
     function end() { if (done) return; done = true; el.classList.add('out'); setTimeout(function () { el.remove(); }, 380); }
     el.addEventListener('click', end);
     document.body.appendChild(el);
-    var t0 = performance.now(), dur = reduce ? 500 : 1500;
-    (function tick(now) {
-      if (done) return;
-      if (ex) { try { fig.innerHTML = Fig.svgFrame(ex, Fig.pose(ex, reduce ? 0 : 0.8 + (now - t0) / 1000 * 1.35), { cls: 'fig' }); } catch (e) {} }
-      if (now - t0 < dur) requestAnimationFrame(tick); else end();
-    })(t0);
+    setTimeout(end, reduce ? 700 : 1800);
   }
 
   /* ---------- arranque ---------- */

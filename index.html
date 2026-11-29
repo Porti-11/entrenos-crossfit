@@ -3,34 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#121315">
-<meta name="description" content="Diario de entrenos: sesiones, clases, tipos de WOD y ejercicios con dibujos animados.">
+<meta name="theme-color" content="#16181b">
+<meta name="description" content="Wodia · Box Training: el WOD del día, las clases y los ejercicios con dibujos animados.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Entrenos">
+<meta name="apple-mobile-web-app-title" content="Wodia">
 <script>window.CF_APP = true;
 try { var t0 = localStorage.getItem('cf_theme') || 'dark'; document.documentElement.classList.add(t0 === 'light' ? 'light' : 'dark'); } catch (e) { document.documentElement.classList.add('dark'); }</script>
-<title>Entrenos CrossFit</title>
+<title>Wodia · Box Training</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   --d-crossfit:#e8540f;--d-hyrox:#0f41cc;--d-funcional:#109462;--d-pump:#fd6db4;--d-calistenia:#28b6f0;--d-weightlifting:#96046e;--d-gymnastics:#975ffa;
-  --bg:#f3f1ec;--card:#ffffff;--line:#dedbd3;--ink:#1b1c1e;--mute:#6a6a70;--acc:#e8540f;--accink:#fff;--soft:#ece9e2;--danger:#c4301c;
+  --bg:#faf7f2;--card:#ffffff;--line:#e2ddd3;--ink:#1b1c1e;--mute:#6a6a70;--acc:#e8540f;--accink:#fff;--soft:#f0ece4;--danger:#c4301c;
   --fig:#232427;--far:#8b8b90;--eq:#e8540f;--eqf:rgba(232,84,15,.16);--gr:#b3b0a8;--shadow:0 1px 2px rgba(0,0,0,.06),0 6px 20px rgba(0,0,0,.05);
   --disp:"Barlow Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;--body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not(.light){
   --d-crossfit:#f6601f;--d-hyrox:#075dc7;--d-funcional:#10703f;--d-pump:#f93ba4;--d-calistenia:#09a0d2;--d-weightlifting:#a40b98;--d-gymnastics:#936afe;
-  --bg:#121315;--card:#1b1d20;--line:#2b2e33;--ink:#f1efe9;--mute:#9b9ba1;--acc:#ff6a2b;--accink:#1a0e07;--soft:#24272b;--danger:#ff7a63;
+  --bg:#16181b;--card:#1f2125;--line:#2e3136;--ink:#f1efe9;--mute:#9b9ba1;--acc:#ff6a2b;--accink:#1a0e07;--soft:#272a2f;--danger:#ff7a63;
   --fig:#ebe9e4;--far:#8d8d92;--eq:#ff6a2b;--eqf:rgba(255,106,43,.22);--gr:#56565c;--shadow:none}}
 :root.dark{
   --d-crossfit:#f6601f;--d-hyrox:#075dc7;--d-funcional:#10703f;--d-pump:#f93ba4;--d-calistenia:#09a0d2;--d-weightlifting:#a40b98;--d-gymnastics:#936afe;
-  --bg:#121315;--card:#1b1d20;--line:#2b2e33;--ink:#f1efe9;--mute:#9b9ba1;--acc:#ff6a2b;--accink:#1a0e07;--soft:#24272b;--danger:#ff7a63;
+  --bg:#16181b;--card:#1f2125;--line:#2e3136;--ink:#f1efe9;--mute:#9b9ba1;--acc:#ff6a2b;--accink:#1a0e07;--soft:#272a2f;--danger:#ff7a63;
   --fig:#ebe9e4;--far:#8d8d92;--eq:#ff6a2b;--eqf:rgba(255,106,43,.22);--gr:#56565c;--shadow:none}
 :root.dark{color-scheme:dark}:root.light{color-scheme:light}
 *{box-sizing:border-box}
@@ -40,7 +40,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 .app{max-width:680px;margin:0 auto;padding:0 14px 110px}
 .top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 0 10px;border-bottom:1px solid var(--line)}
-.brand{font:700 26px/1 var(--disp);letter-spacing:.06em;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:8px;font:800 27px/1 "Archivo",var(--disp);letter-spacing:-.01em}
+.lg{display:block;flex:none;width:1.35em;height:1.35em;color:var(--ink)}
+.lg-hole{fill:var(--bg)}
+.brand .wm,.pj-logo .wm{transform:translateY(.04em)}
 .brand i{font-style:normal;color:var(--acc)}
 .chip{font:600 12px/1 var(--body);padding:6px 9px;border-radius:99px;background:var(--soft);color:var(--mute);white-space:nowrap}
 .chip.warn{background:var(--acc);color:var(--accink)}
@@ -333,7 +336,7 @@ nav.tabs button{font-size:11.5px}
 .proj.one .pj-d{font-size:1.7em}
 /* esperando en la tele */
 .pj-wait{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.6em;padding:4vh 4vw}
-.pj-logo{font:700 2em/1 var(--disp);letter-spacing:.06em;text-transform:uppercase}
+.pj-logo{display:flex;align-items:center;gap:.3em;font:800 2em/1 "Archivo",var(--disp);letter-spacing:-.01em}
 .pj-logo i{font-style:normal;color:var(--acc)}
 .pj-wait h1{margin:.2em 0 0;font:700 4em/1 var(--disp);text-transform:uppercase;letter-spacing:.03em}
 .pj-wait p{font-size:1.4em;color:var(--mute);max-width:40em;margin:.2em 0}
@@ -418,12 +421,19 @@ nav.tabs button{font-size:11.5px}
 @media (max-width:420px){.st b{font-size:24px}}
 nav.tabs button{font-size:11px}
 /* ---------- bienvenida ---------- */
-.splash{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;transition:opacity .35s}
+.splash{position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vh;transition:opacity .35s}
 .splash.out{opacity:0;pointer-events:none}
-.spl-fig{width:min(48vw,40vh);height:min(48vw,40vh)}
-.spl-fig svg{width:100%;height:100%}
-.spl-t{font:700 clamp(22px,4.4vw,40px)/1 var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
-.spl-t i{font-style:normal;color:var(--acc)}
+.spl-logo .lg{width:min(46vw,34vh);height:min(46vw,34vh)}
+.spl-name{font:800 clamp(44px,10vw,104px)/.9 "Archivo",var(--disp);letter-spacing:-.01em;text-align:center}
+.spl-sub{font:800 clamp(11px,1.9vw,19px)/1 "Archivo",var(--disp);letter-spacing:.5em;margin-right:-.5em;color:var(--acc);text-align:center;margin-top:.6em}
+.splash .lg-plate{animation:splUp .95s cubic-bezier(.2,.8,.2,1) both}
+.splash .lg-rays{animation:splFade .35s .75s both}
+.splash .spl-w{animation:splRise .5s .5s both}
+.splash.still .lg-plate,.splash.still .lg-rays,.splash.still .spl-w{animation:none}
+@keyframes splUp{from{transform:translateY(40px)}to{transform:none}}
+@keyframes splFade{from{opacity:0}to{opacity:1}}
+@keyframes splRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.splash .lg-plate,.splash .lg-rays,.splash .spl-w{animation:none}}
 /* calentamiento ↔ fuerza en la ficha del ejercicio */
 .rel{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 4px}
 .rel-l{width:100%;font:700 12px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
@@ -1625,7 +1635,7 @@ nav.tabs button{font-size:11px}
 
 </script>
 <script>
-/* Diario de entrenos de CrossFit: sesiones, bloques, ejercicios y biblioteca de dibujos. */
+/* Wodia · Box Training: diario de entrenos del box con sesiones, bloques, ejercicios y dibujos animados. */
 (function () {
   'use strict';
   var Fig = window.Fig;
@@ -1810,7 +1820,25 @@ nav.tabs button{font-size:11px}
     return h('div', { class: 'bres' }, h('label', { class: 'f' }, [c.res[0], inp]));
   }
   /* ---------- Tipo de entreno (disciplina) y su color ---------- */
-  var DISC = [['crossfit', 'CrossFit'], ['hyrox', 'Hyrox'], ['funcional', 'Funcional'], ['pump', 'Pump'], ['calistenia', 'Calistenia'], ['weightlifting', 'Weightlifting'], ['gymnastics', 'Gymnastics']];
+  var DISC = [['crossfit', 'Cross Training'], ['hyrox', 'Hyrox'], ['funcional', 'Funcional'], ['pump', 'Pump'], ['calistenia', 'Calistenia'], ['weightlifting', 'Weightlifting'], ['gymnastics', 'Gymnastics']];
+  /* ---------- logo de Wodia: un disco de peso que sale como el sol ---------- */
+  var LOGO_N = 0;
+  function logoSVG(detail, cls, clip) {
+    var n = ++LOGO_N, plate = '<g class="lg-plate">' +
+      '<path d="M18 64 A32 32 0 0 1 82 64 Z" fill="#FF6A2B"/>' +
+      '<path d="M21 64 A29 29 0 0 1 79 64" fill="none" stroke="#16181B" stroke-width="1.4" opacity=".3"/>' +
+      '<path d="M37 64 A13 13 0 0 1 63 64 Z" fill="#DAD6CD"/>' +
+      '<path class="lg-hole" d="M43.5 64 A6.5 6.5 0 0 1 56.5 64 Z"/>' +
+      (detail ? '<path id="lgkg' + n + '" d="M32 64 A18 18 0 0 1 68 64" fill="none"/>' +
+        '<text font-family="Archivo, sans-serif" font-weight="800" font-size="10" letter-spacing="1.3" fill="#FAF7F2"><textPath href="#lgkg' + n + '" startOffset="50%" text-anchor="middle">20 KG</textPath></text>' +
+        '<circle cx="43.4" cy="57.4" r="1.3" fill="#16181B" opacity=".35"/><circle cx="56.6" cy="57.4" r="1.3" fill="#16181B" opacity=".35"/>' : '') + '</g>';
+    if (clip) plate = '<clipPath id="lgclip' + n + '"><rect x="0" y="0" width="100" height="64"/></clipPath><g clip-path="url(#lgclip' + n + ')">' + plate + '</g>';
+    return '<svg class="' + (cls || 'lg') + '" viewBox="0 0 100 100" aria-hidden="true">' + plate +
+      '<g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><line x1="8" y1="64" x2="92" y2="64"/>' +
+      '<g class="lg-rays"><line x1="50" y1="24" x2="50" y2="14"/><line x1="22" y1="36" x2="15" y2="29"/><line x1="78" y1="36" x2="85" y2="29"/></g>' +
+      '<line x1="30" y1="76" x2="70" y2="76" stroke-width="3" opacity=".5"/></g></svg>';
+  }
+  function brandHTML() { return logoSVG(false) + '<span class="wm">WODIA</span>'; }
   function discOk(d) { for (var i = 0; i < DISC.length; i++) if (DISC[i][0] === d) return d; return 'crossfit'; }
   function discName(d) { d = discOk(d); for (var i = 0; i < DISC.length; i++) if (DISC[i][0] === d) return DISC[i][1]; return ''; }
   function dvar(d) { return '--dc:var(--d-' + discOk(d) + ')'; }
@@ -2194,7 +2222,7 @@ nav.tabs button{font-size:11px}
   }
   function topbar() {
     var dark = themeNow() === 'dark';
-    return h('header', { class: 'top' }, [h('div', { class: 'brand', html: 'Cross<i>Fit</i> · Entrenos' }), h('div', { class: 'tops' }, [chip(),
+    return h('header', { class: 'top' }, [h('div', { class: 'brand', html: brandHTML() }), h('div', { class: 'tops' }, [chip(),
       h('button', { class: 'thm', type: 'button', 'aria-label': dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', title: dark ? 'Modo claro' : 'Modo oscuro', onclick: toggleTheme, html: dark ? ICON.sun : ICON.moon })])]);
   }
   function tabs() {
@@ -2538,7 +2566,7 @@ nav.tabs button{font-size:11px}
       if (navigator.canShare && window.File) {
         var f = new File([blob], name, { type: 'application/json' });
         if (navigator.canShare({ files: [f] })) {
-          navigator.share({ files: [f], title: 'Copia de entrenos' }).then(function () { markBackup(); toast('Copia guardada'); }, function () {});
+          navigator.share({ files: [f], title: 'Copia de Wodia' }).then(function () { markBackup(); toast('Copia guardada'); }, function () {});
           return;
         }
       }
@@ -2562,8 +2590,8 @@ nav.tabs button{font-size:11px}
     if (Store.dl || window.CF_APP) btns.appendChild(h('button', {
       class: 'btn pri', type: 'button', text: 'Descargar copia',
       onclick: function () {
-        if (!Store.dl) { appDownload('entrenos-crossfit-' + todayStr() + '.json', buildBackup()); return; }
-        Store.dl.save({ filename: 'entrenos-crossfit-' + todayStr() + '.json', data: buildBackup() }).then(function () { toast('Copia guardada'); }, function (e) {
+        if (!Store.dl) { appDownload('wodia-copia-' + todayStr() + '.json', buildBackup()); return; }
+        Store.dl.save({ filename: 'wodia-copia-' + todayStr() + '.json', data: buildBackup() }).then(function () { toast('Copia guardada'); }, function (e) {
           if (e && e.code === 'declined') return;
           toast('No se pudo descargar. Usa «Copiar texto».');
         });
@@ -2913,7 +2941,7 @@ nav.tabs button{font-size:11px}
       el.className = 'proj wait' + (el.classList.contains('idle') ? ' idle' : '');
       el.appendChild(pjControls(null, 0));
       el.appendChild(h('div', { class: 'pj-wait' }, [
-        h('div', { class: 'pj-logo', html: 'Cross<i>Fit</i> · Entrenos' }),
+        h('div', { class: 'pj-logo', html: brandHTML() }),
         h('h1', { text: PJ.tv ? 'Pantalla lista' : 'Este entreno ya no existe' }),
         PJ.tv ? h('p', { text: Store.db ? 'Desde el móvil, abre un entreno y pulsa «Enviar a la pantalla». O elige uno de hoy:' : 'Elige un entreno de hoy:' }) : null,
         PJ.tv && list.length ? h('div', { class: 'pj-pick' }, list.map(function (x) {
@@ -3099,20 +3127,15 @@ nav.tabs button{font-size:11px}
   /* ---------- Bienvenida al abrir la app ---------- */
   function splash() {
     if (!window.CF_APP) return;
-    var ex = null, i;
-    for (i = 0; i < Fig.LIB.length; i++) if (Fig.LIB[i].id === 'thruster') ex = Fig.LIB[i];
-    var fig = h('div', { class: 'spl-fig' });
-    var el = h('div', { class: 'splash', 'aria-hidden': 'true' }, [fig, h('div', { class: 'spl-t', html: 'Cross<i>Fit</i> · Entrenos' })]);
+    var el = h('div', { class: 'splash' + (reduce ? ' still' : ''), 'aria-hidden': 'true' }, [
+      h('div', { class: 'spl-logo', html: logoSVG(true, 'lg', true) }),
+      h('div', { class: 'spl-w' }, [h('div', { class: 'spl-name', text: 'WODIA' }), h('div', { class: 'spl-sub', text: 'BOX TRAINING' })])
+    ]);
     var done = false;
     function end() { if (done) return; done = true; el.classList.add('out'); setTimeout(function () { el.remove(); }, 380); }
     el.addEventListener('click', end);
     document.body.appendChild(el);
-    var t0 = performance.now(), dur = reduce ? 500 : 1500;
-    (function tick(now) {
-      if (done) return;
-      if (ex) { try { fig.innerHTML = Fig.svgFrame(ex, Fig.pose(ex, reduce ? 0 : 0.8 + (now - t0) / 1000 * 1.35), { cls: 'fig' }); } catch (e) {} }
-      if (now - t0 < dur) requestAnimationFrame(tick); else end();
-    })(t0);
+    setTimeout(end, reduce ? 700 : 1800);
   }
 
   /* ---------- arranque ---------- */
