@@ -12,7 +12,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Entrenos">
-<script>window.CF_APP = true;</script>
+<script>window.CF_APP = true;
+try { var t0 = localStorage.getItem('cf_theme') || 'dark'; document.documentElement.classList.add(t0 === 'light' ? 'light' : 'dark'); } catch (e) { document.documentElement.classList.add('dark'); }</script>
 <title>Entrenos CrossFit</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">

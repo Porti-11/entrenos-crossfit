@@ -528,6 +528,8 @@
     mes: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h0M12 14h0M16 14h0M8 17.5h0M12 17.5h0"/></svg>',
     ex: '<svg viewBox="0 0 24 24"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg>',
     cp: '<svg viewBox="0 0 24 24"><path d="M12 4v11M8 11.5l4 4 4-4M5 20h14"/></svg>',
+    sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
     tv: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
     cast: '<svg viewBox="0 0 24 24"><path d="M3 8V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M3 12a8 8 0 0 1 8 8M3 16a4 4 0 0 1 4 4M3 20h.01"/></svg>'
   };
@@ -537,8 +539,29 @@
     if (S.slow && !S.fresh) return h('span', { class: 'chip warn', text: 'Sin conexión' });
     return null;
   }
+  /* Modo claro / oscuro: la app empieza en oscuro; la página de Claude sigue al sistema hasta que se elija */
+  function themeNow() {
+    var r = document.documentElement;
+    if (r.classList.contains('dark')) return 'dark';
+    if (r.classList.contains('light')) return 'light';
+    try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'light'; }
+  }
+  function applyTheme(t) {
+    var r = document.documentElement;
+    r.classList.toggle('dark', t === 'dark'); r.classList.toggle('light', t === 'light');
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', themeNow() === 'dark' ? '#121315' : '#f3f1ec');
+  }
+  (function () { var t = null; try { t = localStorage.getItem('cf_theme'); } catch (e) {} applyTheme(t || (window.CF_APP ? 'dark' : 'auto')); })();
+  function toggleTheme() {
+    var t = themeNow() === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('cf_theme', t); } catch (e) {}
+    applyTheme(t); render();
+  }
   function topbar() {
-    return h('header', { class: 'top' }, [h('div', { class: 'brand', html: 'Cross<i>Fit</i> · Entrenos' }), chip()]);
+    var dark = themeNow() === 'dark';
+    return h('header', { class: 'top' }, [h('div', { class: 'brand', html: 'Cross<i>Fit</i> · Entrenos' }), h('div', { class: 'tops' }, [chip(),
+      h('button', { class: 'thm', type: 'button', 'aria-label': dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', title: dark ? 'Modo claro' : 'Modo oscuro', onclick: toggleTheme, html: dark ? ICON.sun : ICON.moon })])]);
   }
   function tabs() {
     var cur = S.view === 'day' ? S.dayRet : S.view;
