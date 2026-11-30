@@ -648,7 +648,7 @@
   function tabs() {
     var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' ? 'box' : S.view;
     function tb(id, label) {
-      return h('button', { type: 'button', 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id) { S.view = id; render(); window.scrollTo(0, 0); if (id === 'box') boxRefresh(); } }, html: ICON[id] + '<span>' + label + '</span>' });
+      return h('button', { type: 'button', 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; } S.view = id; render(); window.scrollTo(0, 0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: ICON[id] + '<span>' + label + '</span>' });
     }
     return h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, h('div', { class: 'in' }, [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null, tb('ses', 'Semanas'), tb('mes', 'Meses'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), tb('cp', 'Copia')]));
   }
@@ -1286,7 +1286,9 @@
     app.textContent = '';
     app.appendChild(topbar());
     if (CLOUD && !nbOn()) { app.appendChild(h('main', null, viewLogin())); window.scrollTo(0, 0); return; }
-    var v = S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    var stu = stuMode();
+    if (stu && S.view === 'day') S.view = 'hoy';
+    var v = stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'ses' ? viewStu('semana') : stu && S.view === 'mes' ? viewStu('mes') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     app.appendChild(h('main', null, v));
     app.appendChild(tabs());
     Array.prototype.forEach.call(app.querySelectorAll('.wk-strip'), function (el) {
@@ -1556,6 +1558,10 @@
       tile(top ? top[0] : '—', 'lo más repetido del mes', top ? '×' + top[1] : 'aún sin datos')
     ]);
   }
+  function perfBan() {
+    if (!(CLOUD && nbOn() && NB.perfil && !NB.perfil.nombre)) return null;
+    return h('button', { class: 'pf-ban', type: 'button', onclick: openPerfil }, [avatarEl(null, '?', 'sm'), h('span', null, [h('b', { text: 'Completa tu perfil' }), h('span', { text: 'Tu nombre y una foto para el ranking del box' })]), h('span', { class: 'bx-ban-go', text: '›' })]);
+  }
   function viewHoy() {
     var today = todayStr(), list = byDay()[today] || [], n = new Date(), hr = n.getHours();
     var saludo = hr < 6 ? 'Buenas noches' : hr < 14 ? 'Buenos días' : hr < 21 ? 'Buenas tardes' : 'Buenas noches';
@@ -1573,7 +1579,7 @@
         h('span', { class: 'nx-meta' }, [discChip(c.s.disc), tagOf(c.s) ? h('span', { class: 'ttag', text: tagOf(c.s) }) : null, h('span', { class: 'nx-sum', text: c.s.titulo || exNames(c.s).slice(0, 3).join(' · ') })])
       ]));
     }
-    if (CLOUD && nbOn() && NB.perfil && !NB.perfil.nombre) main.appendChild(h('button', { class: 'pf-ban', type: 'button', onclick: openPerfil }, [avatarEl(null, '?', 'sm'), h('span', null, [h('b', { text: 'Completa tu perfil' }), h('span', { text: 'Tu nombre y una foto para el ranking del box' })]), h('span', { class: 'bx-ban-go', text: '›' })]));
+    var pb = perfBan(); if (pb) main.appendChild(pb);
     var ban = boxHoyBanner(today); if (ban) main.appendChild(ban);
     // 2) entreno de hoy
     main.appendChild(h('div', { class: 'hoy-sec' }, [h('h3', { text: list.length > 1 ? 'Entrenos de hoy' : 'Entreno de hoy' })]));
@@ -1652,7 +1658,7 @@
     Object.keys(NB_COLS).forEach(function (c) { localWrite(c, {}); localNotify(c); });
     NB.applying = false;
     NB.pend = {}; nbSavePend(); NB.err = ''; NB.lastPull = 0;
-    try { localStorage.removeItem('cf_nube_linked'); localStorage.removeItem('cf_box'); localStorage.removeItem('cf_perfil'); } catch (e) {}
+    try { localStorage.removeItem('cf_nube_linked'); localStorage.removeItem('cf_box'); localStorage.removeItem('cf_perfil'); localStorage.removeItem('cf_alumno'); } catch (e) {}
     NB.perfil = null; BX.reset();
   }
   function leaveMsg(e) { return e && e.message === 'pendiente' ? 'Aún hay cambios sin subir. Conéctate a internet y vuelve a probar.' : nbMsg(e); }
@@ -2055,6 +2061,17 @@
   /* ---------- el box ---------- */
   var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0, hor: [], weeks: {}, tab: 'dia', wk: '', mes: '' };
   BX.reset = function () { BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; };
+  /* ---------- Alumno de un box: solo ve lo que publica su box ---------- */
+  function stuCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_alumno') === u.id; } catch (e) { return false; } }
+  function stuMode() {
+    if (!CLOUD || !nbOn()) return false;
+    if (!BX.loaded) return stuCached();
+    return !!(BX.cur && BX.me && BX.me.rol === 'alumno');
+  }
+  function stuRemember() {
+    try { if (BX.cur && BX.me && BX.me.rol === 'alumno') localStorage.setItem('cf_alumno', nbUser().id); else localStorage.removeItem('cf_alumno'); } catch (e) {}
+  }
+  function boxOpenDay(d) { BX.tab = 'dia'; if (stuMode()) S.view = 'hoy'; boxGo(d); window.scrollTo(0, 0); }
   function boxCoach() { return !!(nbOn() && BX.cur && BX.me && BX.me.rol === 'coach'); }
   function boxIn() { return !!(nbOn() && BX.cur && BX.me && (BX.me.rol === 'coach' || BX.me.rol === 'alumno')); }
   function boxMembers() { return BX.mem.filter(function (m) { return m.rol !== 'pendiente'; }); }
@@ -2086,7 +2103,7 @@
       try { localStorage.setItem('cf_box', BX.cur.id); } catch (e) {}
       if (BX.mine[BX.cur.id] === 'pendiente') { BX.mem = []; BX.me = { rol: 'pendiente' }; return; }
       return boxLoadCur();
-    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; rerender(true); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); });
+    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); });
   }
   function boxLoadCur() {
     var id = BX.cur.id, u = nbUser();
@@ -2132,11 +2149,11 @@
   }
   function boxRefresh() {
     if (!boxIn() || !BX.wods[BX.date]) return;
-    nbSelect('miembros', 'select=*&box_id=eq.' + BX.cur.id + '&order=nombre').then(function (m) { BX.mem = m; return boxLoadPerf(); }, function () {}).then(function () { return boxLoadDay(BX.date); }).then(function () { if (S.view === 'box') rerender(false); }, function () {});
+    nbSelect('miembros', 'select=*&box_id=eq.' + BX.cur.id + '&order=nombre').then(function (m) { BX.mem = m; return boxLoadPerf(); }, function () {}).then(function () { return boxLoadDay(BX.date); }).then(function () { if (S.view === 'box' || (stuMode() && /^(hoy|day)$/.test(S.view))) rerender(false); }, function () {});
   }
   function boxPoll() {
     clearInterval(BX.poll);
-    BX.poll = setInterval(function () { if (S.view === 'box' && document.visibilityState === 'visible' && !modalEl && !TM.plan) boxRefresh(); }, 30000);
+    BX.poll = setInterval(function () { if ((S.view === 'box' || (stuMode() && S.view === 'hoy')) && document.visibilityState === 'visible' && !modalEl && !TM.plan) boxRefresh(); }, 30000);
   }
 
   /* El coach publica una sesión de su diario en el box (si ya estaba, se actualiza) */
@@ -2330,7 +2347,7 @@
       if (own) act.push(h('button', { class: 'btn', type: 'button', onclick: function () { openProj(own.id, false); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv }), 'Proyectar']));
       act.push(h('button', { class: 'btn danger', type: 'button', text: 'Eliminar', onclick: function () { coachDelete(w, own); } }));
     }
-    if (!own) act.push(h('button', { class: 'btn' + (copy ? '' : ' pri'), type: 'button', text: copy ? 'Actualizar en mi diario' : 'Guardar en mi diario', onclick: function () { boxToDiary(w); } }));
+    if (!own && !stuMode()) act.push(h('button', { class: 'btn' + (copy ? '' : ' pri'), type: 'button', text: copy ? 'Actualizar en mi diario' : 'Guardar en mi diario', onclick: function () { boxToDiary(w); } }));
     kids.push(h('div', { class: 'hs-act' }, act));
     return h('article', { class: 'hs', style: dvar(s.disc) }, kids);
   }
@@ -2378,52 +2395,7 @@
   function unbusy(btn) { btn.disabled = false; btn.textContent = btn.dataset.t || btn.textContent; }
 
   /* Pantalla «Box» */
-  function viewBox() {
-    var wrap = h('div', { class: 'bx' });
-    var role = BX.me ? (BX.me.rol === 'coach' ? 'Coach' : BX.me.rol === 'alumno' ? 'Alumno' : 'Pendiente') : '';
-    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: BX.cur ? BX.cur.nombre : 'Mi box' }), BX.cur && role ? h('span', { class: 'chip', text: role }) : null]));
-    if (!BX.loaded) {
-      if (!BX.loading && !BX.err) boxLoad();
-      wrap.appendChild(BX.err ? h('div', { class: 'hoy-empty' }, [h('p', { text: BX.err }), h('button', { class: 'btn', type: 'button', text: 'Reintentar', onclick: function () { BX.err = ''; boxLoad(); render(); } })]) : h('div', { class: 'empty', text: 'Cargando tu box…' }));
-      wrap.appendChild(accountEl());
-      return wrap;
-    }
-    if (!BX.cur) { wrap.appendChild(boxJoin()); if (BX.admin) wrap.appendChild(adminCard()); wrap.appendChild(accountEl()); return wrap; }
-    if (BX.me && BX.me.rol === 'pendiente') {
-      wrap.appendChild(h('div', { class: 'card bx-wait' }, [
-        h('h3', { class: 'bx-h3', text: 'Solicitud enviada' }),
-        h('p', { text: 'Has pedido entrar en ' + BX.cur.nombre + '. Cuando tu coach te acepte, aquí verás los entrenos del box y el ranking.' }),
-        h('p', { class: 'muted small', text: 'Mientras tanto puedes usar tu diario con normalidad.' }),
-        h('div', { class: 'bar', style: 'margin-top:10px' }, [
-          h('button', { class: 'btn pri', type: 'button', text: 'Comprobar si ya me han aceptado', onclick: function (ev) { busy(ev.currentTarget, 'Comprobando…'); BX.loaded = false; boxLoad(); } }),
-          h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar solicitud', onclick: function () {
-            nbRpc('quitar_miembro', { p_box: BX.cur.id, p_user: nbUser().id }).then(function () { try { localStorage.removeItem('cf_box'); } catch (e) {} BX.reset(); return boxLoad(); }).then(function () { toast('Solicitud cancelada'); }, function (e) { toast(nbMsg(e)); });
-          } })
-        ])
-      ]));
-      if (BX.admin) wrap.appendChild(adminCard());
-      wrap.appendChild(accountEl());
-      return wrap;
-    }
-    boxPoll();
-    // cabecera: miembros, solicitudes y código
-    var pend = boxPending();
-    var info = [h('span', { text: plural(boxMembers().length, 'miembro', 'miembros') })];
-    if (boxCoach() && pend.length) info.push(h('button', { class: 'btn pri sm', type: 'button', text: plural(pend.length, 'solicitud nueva', 'solicitudes nuevas'), onclick: function () { var d = $('.bx-mems'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } } }));
-    if (boxCoach()) info.push(h('span', { class: 'bx-codew' }, ['Código para tus alumnos: ', h('b', { class: 'bx-code-v', text: BX.cur.codigo })]), h('button', { class: 'btn sm', type: 'button', text: 'Invitar', onclick: shareCode }));
-    if (BX.boxes.length > 1) info.push(h('select', { class: 'i bx-sel', 'aria-label': 'Cambiar de box', onchange: function (ev) {
-      try { localStorage.setItem('cf_box', ev.target.value); } catch (e) {}
-      BX.loaded = false; BX.wods = {}; BX.res = {}; boxLoad(); render();
-    } }, BX.boxes.map(function (b) { var o = h('option', { value: b.id, text: b.nombre + (BX.mine[b.id] === 'pendiente' ? ' (pendiente)' : '') }); if (b.id === BX.cur.id) o.selected = true; return o; })));
-    wrap.appendChild(h('div', { class: 'bx-info' }, info));
-    wrap.appendChild(boxTabs());
-    var tab = BX.tab || 'dia';
-    if (tab === 'horario' && !boxCoach()) tab = BX.tab = 'dia';
-    if (tab === 'semana') viewBoxWeek(wrap);
-    else if (tab === 'mes') viewBoxMonth(wrap);
-    else if (tab === 'horario') viewBoxHorario(wrap);
-    else {
-    // día
+  function boxDayEl(wrap) {
     var d = BX.date || todayStr(), today = todayStr();
     wrap.appendChild(h('div', { class: 'bx-day' }, [
       h('button', { class: 'thm', type: 'button', 'aria-label': 'Día anterior', text: '‹', onclick: function () { boxGo(addDays(d, -1)); } }),
@@ -2450,6 +2422,80 @@
         h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:8px', text: '+ Crear la sesión de este día', onclick: function () { S.editRet = 'box'; openEditor(newSession(d), true); } })
       ])));
     }
+  }
+  function viewStu(tab) {
+    var wrap = h('div', { class: 'bx stu' });
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: BX.cur ? BX.cur.nombre : 'Tu box' }), h('span', { class: 'chip', text: tab === 'dia' ? 'Entrenos' : tab === 'semana' ? 'Semana' : 'Horario del mes' })]));
+    if (!BX.loaded) {
+      if (!BX.loading && !BX.err) boxLoad();
+      wrap.appendChild(BX.err ? h('div', { class: 'hoy-empty' }, [h('p', { text: BX.err }), h('button', { class: 'btn', type: 'button', text: 'Reintentar', onclick: function () { BX.err = ''; boxLoad(); render(); } })]) : h('div', { class: 'empty', text: 'Cargando los entrenos de tu box…' }));
+      return wrap;
+    }
+    if (tab === 'dia') { var pb = perfBan(); if (pb) wrap.appendChild(pb); }
+    boxPoll();
+    if (tab === 'semana') viewBoxWeek(wrap);
+    else if (tab === 'mes') viewBoxMonth(wrap);
+    else boxDayEl(wrap);
+    return wrap;
+  }
+  function viewBox() {
+    var wrap = h('div', { class: 'bx' });
+    var role = BX.me ? (BX.me.rol === 'coach' ? 'Coach' : BX.me.rol === 'alumno' ? 'Alumno' : 'Pendiente') : '';
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: BX.cur ? BX.cur.nombre : 'Mi box' }), BX.cur && role ? h('span', { class: 'chip', text: role }) : null]));
+    if (!BX.loaded) {
+      if (!BX.loading && !BX.err) boxLoad();
+      wrap.appendChild(BX.err ? h('div', { class: 'hoy-empty' }, [h('p', { text: BX.err }), h('button', { class: 'btn', type: 'button', text: 'Reintentar', onclick: function () { BX.err = ''; boxLoad(); render(); } })]) : h('div', { class: 'empty', text: 'Cargando tu box…' }));
+      wrap.appendChild(accountEl());
+      return wrap;
+    }
+    if (!BX.cur) { wrap.appendChild(boxJoin()); if (BX.admin) wrap.appendChild(adminCard()); wrap.appendChild(accountEl()); return wrap; }
+    if (BX.me && BX.me.rol === 'pendiente') {
+      wrap.appendChild(h('div', { class: 'card bx-wait' }, [
+        h('h3', { class: 'bx-h3', text: 'Solicitud enviada' }),
+        h('p', { text: 'Has pedido entrar en ' + BX.cur.nombre + '. Cuando tu coach te acepte, aquí verás los entrenos del box y el ranking.' }),
+        h('p', { class: 'muted small', text: 'Mientras tanto puedes usar tu diario con normalidad.' }),
+        h('div', { class: 'bar', style: 'margin-top:10px' }, [
+          h('button', { class: 'btn pri', type: 'button', text: 'Comprobar si ya me han aceptado', onclick: function (ev) {
+            busy(ev.currentTarget, 'Comprobando…'); BX.loaded = false;
+            boxLoad().then(function () { if (stuMode()) { BX.date = todayStr(); BX.tab = 'dia'; S.view = 'hoy'; render(); window.scrollTo(0, 0); toast('Ya estás dentro de ' + BX.cur.nombre + ' ✓'); } });
+          } }),
+          h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar solicitud', onclick: function () {
+            nbRpc('quitar_miembro', { p_box: BX.cur.id, p_user: nbUser().id }).then(function () { try { localStorage.removeItem('cf_box'); } catch (e) {} BX.reset(); return boxLoad(); }).then(function () { toast('Solicitud cancelada'); }, function (e) { toast(nbMsg(e)); });
+          } })
+        ])
+      ]));
+      if (BX.admin) wrap.appendChild(adminCard());
+      wrap.appendChild(accountEl());
+      return wrap;
+    }
+    boxPoll();
+    // cabecera: miembros, solicitudes y código
+    var pend = boxPending();
+    var info = [h('span', { text: plural(boxMembers().length, 'miembro', 'miembros') })];
+    if (boxCoach() && pend.length) info.push(h('button', { class: 'btn pri sm', type: 'button', text: plural(pend.length, 'solicitud nueva', 'solicitudes nuevas'), onclick: function () { var d = $('.bx-mems'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } } }));
+    if (boxCoach()) info.push(h('span', { class: 'bx-codew' }, ['Código para tus alumnos: ', h('b', { class: 'bx-code-v', text: BX.cur.codigo })]), h('button', { class: 'btn sm', type: 'button', text: 'Invitar', onclick: shareCode }));
+    if (BX.boxes.length > 1) info.push(h('select', { class: 'i bx-sel', 'aria-label': 'Cambiar de box', onchange: function (ev) {
+      try { localStorage.setItem('cf_box', ev.target.value); } catch (e) {}
+      BX.loaded = false; BX.wods = {}; BX.res = {}; boxLoad(); render();
+    } }, BX.boxes.map(function (b) { var o = h('option', { value: b.id, text: b.nombre + (BX.mine[b.id] === 'pendiente' ? ' (pendiente)' : '') }); if (b.id === BX.cur.id) o.selected = true; return o; })));
+    wrap.appendChild(h('div', { class: 'bx-info' }, info));
+    if (stuMode()) {
+      wrap.appendChild(h('div', { class: 'card bx-stu' }, [
+        h('p', { text: 'Los entrenos de ' + BX.cur.nombre + ' los tienes en Hoy, Semanas y Meses.' }),
+        h('div', { class: 'bar' }, [
+          h('button', { class: 'btn pri sm', type: 'button', text: 'Ver el de hoy', onclick: function () { boxOpenDay(todayStr()); } }),
+          h('button', { class: 'btn sm', type: 'button', text: 'Ver la semana', onclick: function () { S.view = 'ses'; render(); window.scrollTo(0, 0); } }),
+          h('button', { class: 'btn sm', type: 'button', text: 'Ver el mes', onclick: function () { S.view = 'mes'; render(); window.scrollTo(0, 0); } })
+        ])
+      ]));
+    } else {
+    wrap.appendChild(boxTabs());
+    var tab = BX.tab || 'dia';
+    if (tab === 'horario' && !boxCoach()) tab = BX.tab = 'dia';
+    if (tab === 'semana') viewBoxWeek(wrap);
+    else if (tab === 'mes') viewBoxMonth(wrap);
+    else if (tab === 'horario') viewBoxHorario(wrap);
+    else boxDayEl(wrap);
     }
     // miembros
     var list2 = boxMembers().slice().sort(function (a, b) { return (a.rol === b.rol ? 0 : a.rol === 'coach' ? -1 : 1) || a.nombre.localeCompare(b.nombre, 'es'); });
@@ -2504,7 +2550,7 @@
   }
   function clsRow(d, c, list, compact) {
     var w = wodForClass(list, c), today = todayStr(), st;
-    if (w) st = h('button', { class: 'cls-st ok', type: 'button', text: '✓ ' + (w.s.titulo || tagOf(w.s) || 'Entreno'), onclick: function () { BX.tab = 'dia'; boxGo(d); } });
+    if (w) st = h('button', { class: 'cls-st ok', type: 'button', text: '✓ ' + (w.s.titulo || tagOf(w.s) || 'Entreno'), onclick: function () { boxOpenDay(d); } });
     else if (boxCoach()) st = h('button', { class: 'btn sm pri', type: 'button', text: '+ Añadir entreno', onclick: function () { addForClass(d, c, list); } });
     else { var sw = d >= today ? seeWhen(d, c) : ''; st = h('span', { class: 'cls-st', text: sw ? 'Se verá ' + sw : d >= today ? 'Aún sin publicar' : 'Sin entreno' }); }
     return h('div', { class: 'cls-r', style: dvar(c.disc) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c) }), h('span', { text: clsTime(c) })]), compact ? null : st]);
@@ -2537,9 +2583,9 @@
       var extra = boxCoach() ? dl.filter(function (w) { return !cls.some(function (c) { return wodForClass([w], c); }); }) : [];
       if (!cls.length && !extra.length) return;
       wrap.appendChild(h('div', { class: 'card wk-d' + (d === today ? ' today' : d < today ? ' past' : '') }, [
-        h('button', { class: 'wk-h', type: 'button', onclick: function () { BX.tab = 'dia'; boxGo(d); } }, [h('b', { text: DLF[wd(d)] + ' ' + dayNum(d) }), d === today ? h('span', { class: 'chip', text: 'Hoy' }) : null, h('span', { class: 'bx-ban-go', text: '›' })])
+        h('button', { class: 'wk-h', type: 'button', onclick: function () { boxOpenDay(d); } }, [h('b', { text: DLF[wd(d)] + ' ' + dayNum(d) }), d === today ? h('span', { class: 'chip', text: 'Hoy' }) : null, h('span', { class: 'bx-ban-go', text: '›' })])
       ].concat(cls.map(function (c) { return clsRow(d, c, dl); }), extra.map(function (w) {
-        return h('div', { class: 'cls-r', style: dvar(w.s.disc) }, [h('i', { class: 'dd' }), h('span', { class: 'cls-n' }, [h('b', { text: discName(w.s.disc) }), h('span', { text: w.s.horas.map(fmtH).join(' · ') || 'Sin hora' })]), h('button', { class: 'cls-st ok', type: 'button', text: '✓ ' + (w.s.titulo || tagOf(w.s) || 'Entreno'), onclick: function () { BX.tab = 'dia'; boxGo(d); } })]);
+        return h('div', { class: 'cls-r', style: dvar(w.s.disc) }, [h('i', { class: 'dd' }), h('span', { class: 'cls-n' }, [h('b', { text: discName(w.s.disc) }), h('span', { text: w.s.horas.map(fmtH).join(' · ') || 'Sin hora' })]), h('button', { class: 'cls-st ok', type: 'button', text: '✓ ' + (w.s.titulo || tagOf(w.s) || 'Entreno'), onclick: function () { boxOpenDay(d); } })]);
       }))));
     })(addDays(mon, i));
   }
@@ -2579,7 +2625,7 @@
     var rows = [];
     for (var d = first; d.slice(0, 7) === m; d = addDays(d, 1)) (function (d) {
       var cls = classesOf(d); if (!cls.length) return;
-      rows.push(h('button', { class: 'mo-r' + (d === today ? ' today' : d < today ? ' past' : ''), type: 'button', onclick: function () { BX.tab = 'dia'; boxGo(d); } }, [
+      rows.push(h('button', { class: 'mo-r' + (d === today ? ' today' : d < today ? ' past' : ''), type: 'button', onclick: function () { boxOpenDay(d); } }, [
         h('span', { class: 'mo-d' }, [h('b', { text: String(dayNum(d)) }), h('span', { text: DL[wd(d)].slice(0, 3) })]),
         h('span', { class: 'mo-c' }, cls.map(function (c) { return h('span', { class: 'mo-l', style: dvar(c.disc) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), clsName(c) + ' ' + clsTime(c)]); }))
       ]));
@@ -3209,7 +3255,7 @@
       });
       if (CLOUD) {
         if (!fromLink && nbOn()) { if (nbLinked() === nbUser().id) { nbPerfilLoad(); nbPull(true).then(boxLoad); } else nbLink().catch(function () {}); }
-        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { nbPull(false).catch(function () {}); if (S.view === 'box') boxRefresh(); else if (boxIn() && !BX.wods[todayStr()]) boxLoadDay(todayStr()).then(function () { rerender(false); }, function () {}); } });
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { nbPull(false).catch(function () {}); if (S.view === 'box' || (stuMode() && S.view === 'hoy')) boxRefresh(); else if (boxIn() && !BX.wods[todayStr()]) boxLoadDay(todayStr()).then(function () { rerender(false); }, function () {}); } });
         window.addEventListener('online', function () { if (nbOn()) nbFlushSoon(100); });
         window.addEventListener('storage', function (ev) { if (ev.key === 'cf_nube' && ev.newValue && !nbOn()) { try { location.reload(); } catch (e) {} } });
       }
