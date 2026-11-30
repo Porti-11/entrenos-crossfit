@@ -600,6 +600,8 @@
   /* ---------- pantallas ---------- */
   var ICON = {
     bell: '<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
+    sunrise: '<svg viewBox="0 0 24 24"><path d="M3 18h18M6 21h12M7 18a5 5 0 0 1 10 0"/><path d="M12 3v6M9.5 5.5 12 3l2.5 2.5M4.6 11.6l1.4 1.4M19.4 11.6 18 13"/></svg>',
+    sunset: '<svg viewBox="0 0 24 24"><path d="M3 18h18M6 21h12M7 18a5 5 0 0 1 10 0"/><path d="M12 3v6M9.5 6.5 12 9l2.5-2.5M4.6 11.6l1.4 1.4M19.4 11.6 18 13"/></svg>',
     mega: '<svg viewBox="0 0 24 24"><path d="M3.5 10v4a1 1 0 0 0 1 1H7l6 4.5v-15L7 9H4.5a1 1 0 0 0-1 1z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
     box: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><path d="M16 5.3a3 3 0 0 1 0 5.6M18 14.6c1.6.7 2.7 2.4 3 4.9"/></svg>',
     rm: '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20.5h7M9.5 17h5"/></svg>',
@@ -3220,17 +3222,56 @@
     ]));
     var list = BX.weeks[mon];
     if (!list) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando la semana…' })); boxLoadWeek(mon).then(function () { rerender(true); }, function (e) { toast(nbMsg(e)); }); return; }
-    if (!(BX.hor || []).length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: boxCoach() ? 'Todavía no hay horario. Ponlo en «Horario» y cada semana te saldrán las clases para rellenar.' : 'Tu box todavía no ha puesto su horario.' })]));
-    for (var i = 0; i < 7; i++) (function (d) {
+    if (!(BX.hor || []).length) { wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: boxCoach() ? 'Todavía no hay horario. Ponlo en «Horario» y cada semana te saldrán las clases para rellenar.' : 'Tu box todavía no ha puesto su horario.' })])); return; }
+    var coach = boxCoach(), ready = rsReady(mon), days = [], hours = [], extra = [];
+    for (var i = 0; i < 7; i++) days.push(addDays(mon, i));
+    days.forEach(function (d) {
       var dl = list.filter(function (w) { return w.fecha === d; }), cls = classesOf(d);
-      var extra = boxCoach() ? dl.filter(function (w) { return !cls.some(function (c) { return wodForClass([w], c); }); }) : [];
-      if (!cls.length && !extra.length) return;
-      wrap.appendChild(h('div', { class: 'card wk-d' + (d === today ? ' today' : d < today ? ' past' : '') }, [
-        h('button', { class: 'wk-h', type: 'button', onclick: function () { boxOpenDay(d); } }, [h('b', { text: DLF[wd(d)] + ' ' + dayNum(d) }), d === today ? h('span', { class: 'chip', text: 'Hoy' }) : null, h('span', { class: 'bx-ban-go', text: '›' })])
-      ].concat(cls.map(function (c) { return clsRow(d, c, dl); }), extra.map(function (w) {
-        return h('div', { class: 'cls-r', style: dvar(w.s.disc) }, [h('i', { class: 'dd' }), h('span', { class: 'cls-n' }, [h('b', { text: discName(w.s.disc) }), h('span', { text: w.s.horas.map(fmtH).join(' · ') || 'Sin hora' })]), h('button', { class: 'cls-st ok', type: 'button', text: '✓ ' + (w.s.titulo || tagOf(w.s) || 'Entreno'), onclick: function () { boxOpenDay(d); } })]);
+      cls.forEach(function (c) { var hr = +hhmm(c.inicio).slice(0, 2); if (hours.indexOf(hr) < 0) hours.push(hr); });
+      if (coach) dl.forEach(function (w) { if (!cls.some(function (c) { return wodForClass([w], c); })) extra.push(w); });
+    });
+    hours.sort(function (x, y) { return x - y; });
+    var g = h('div', { class: 'wkg' }), nowD = new Date(), nowH = nowD.getHours(), nowM = nowD.getMinutes();
+    g.appendChild(h('div', { class: 'wkg-r wkg-hd' }, [h('span')].concat(days.map(function (d) {
+      return h('button', { class: 'wkg-wd' + (d === today ? ' today' : ''), type: 'button', 'aria-label': 'Abrir el ' + DLF[wd(d)] + ' ' + dayNum(d), onclick: function () { boxOpenDay(d); } }, [h('span', { text: 'LMXJVSD'.charAt(wd(d)) }), h('b', { text: String(dayNum(d)) })]);
+    }))));
+    function block(d, c) {
+      var dl = list.filter(function (w) { return w.fecha === d; }), w = wodForClass(dl, c);
+      var all = ready ? rsList(c, d) : [], pl = all.filter(function (r) { return r.estado === 'plaza'; }), cap = rsCap(c);
+      var me = !coach && ready ? rsMine(c, d) : null, on = coach ? !!w : !!(me && me.estado === 'plaza'), wait = !coach && me && me.estado === 'espera';
+      var occ = cap ? pl.length + ' de ' + cap + ' plazas' : plural(pl.length, 'apuntado', 'apuntados');
+      var lab = clsName(c) + ' ' + clsTime(c) + ', ' + DLF[wd(d)] + ' ' + dayNum(d) + (ready ? ', ' + occ : '') + (coach ? (w ? ', con entreno' : ', sin entreno') : on ? ', tienes plaza' : wait ? ', en lista de espera' : '');
+      var gone = Date.now() >= rsTime(d, c.inicio);
+      return h('button', { class: 'wkg-k' + (on ? ' on' : '') + (wait ? ' wait' : '') + (gone && d === today ? ' gone' : ''), type: 'button', style: dvar(c.disc), 'aria-label': lab, title: lab,
+        onclick: function () { if (!coach) clsSheet(d, c); else if (w) boxOpenDay(d); else addForClass(d, c, dl); } }, [
+        h('b', null, [hhmm(c.inicio), on && !coach ? h('em', { class: 'wkg-ok', text: ' ✓' }) : null]), h('span', { text: clsName(c) }),
+        ready && cap ? h('i', { class: 'wkg-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.min(100, Math.round(pl.length / cap * 100)) + '%' })) : null]);
+    }
+    var lastFr = '', prevH = null;
+    hours.forEach(function (hr) {
+      var fr = hr < 14 ? 'm' : 't';
+      if (fr !== lastFr) { g.appendChild(h('div', { class: 'wkg-band' }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: fr === 'm' ? ICON.sunrise : ICON.sunset }), fr === 'm' ? 'Mañana' : 'Tarde'])); lastFr = fr; }
+      else if (prevH != null && hr > prevH + 1) g.appendChild(h('div', { class: 'wkg-gap', text: p2(prevH + 1) + ':00 – ' + p2(hr) + ':00 · sin clases' }));
+      prevH = hr;
+      g.appendChild(h('div', { class: 'wkg-r' }, [h('span', { class: 'wkg-ax', text: p2(hr) + ':00' })].concat(days.map(function (d) {
+        var cs = classesOf(d).filter(function (c) { return +hhmm(c.inicio).slice(0, 2) === hr; });
+        var kids = cs.map(function (c) { return block(d, c); });
+        if (d === today && hr === nowH) kids.unshift(h('i', { class: 'wkg-now', 'aria-hidden': 'true', style: 'top:' + Math.round(nowM / 60 * 100) + '%' }));
+        return h('div', { class: 'wkg-c' + (d === today ? ' today' : d < today ? ' past' : '') }, kids);
       }))));
-    })(addDays(mon, i));
+    });
+    wrap.appendChild(g);
+    var sw = function (cls) { return h('i', { class: 'wkg-sw ' + cls, 'aria-hidden': 'true' }); };
+    wrap.appendChild(h('div', { class: 'wkg-leg' }, coach
+      ? [h('span', null, [sw(''), 'Sin entreno']), h('span', null, [sw('on'), 'Con entreno']), h('span', null, [h('i', { class: 'wkg-sw bar', 'aria-hidden': 'true' }), 'Plazas ocupadas'])]
+      : [h('span', null, [sw(''), 'Libre']), h('span', null, [sw('on'), 'Tu reserva']), h('span', null, [sw('wait'), 'Lista de espera']), h('span', null, [h('i', { class: 'wkg-sw bar', 'aria-hidden': 'true' }), 'Plazas ocupadas'])]));
+    wrap.appendChild(h('p', { class: 'cal-hint muted small', text: coach ? 'Pulsa una clase sin entreno para añadírselo, o una con entreno para ver ese día.' : 'Pulsa una clase para reservar y ver su entreno.' }));
+    if (extra.length) {
+      wrap.appendChild(h('div', { class: 'rk-h', style: 'margin-top:14px', text: 'Entrenos fuera del horario' }));
+      extra.forEach(function (w) {
+        wrap.appendChild(h('div', { class: 'cls-r', style: dvar(w.s.disc) }, [h('i', { class: 'dd' }), h('span', { class: 'cls-n' }, [h('b', { text: DLF[wd(w.fecha)] + ' ' + dayNum(w.fecha) + ' · ' + discName(w.s.disc) }), h('span', { text: w.s.horas.map(fmtH).join(' · ') || 'Sin hora' })]), h('button', { class: 'cls-st ok', type: 'button', text: '✓ ' + (w.s.titulo || tagOf(w.s) || 'Entreno'), onclick: function () { boxOpenDay(w.fecha); } })]));
+      });
+    }
   }
   function copyPrevWeek(mon) {
     var prev = addDays(mon, -7);
@@ -3333,7 +3374,7 @@
       }
       body.appendChild(h('button', { class: 'btn ghost wide cs-day', type: 'button', text: 'Ver el día completo ›', onclick: function () { closeModal(); boxOpenDay(d); } }));
     }
-    openModal(sheet);
+    openModal(sheet, function () { rerender(true); });  // al cerrar, se redibuja lo de detrás (semana o mes)
     fill();
     if (!rsReady(d)) boxWeekResv(d).then(function () { if (modalEl && modalEl.contains(sheet)) fill(); }, function () {});
   }
