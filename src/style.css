@@ -745,3 +745,29 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .av-ok{font-size:13.5px;font-weight:700;color:var(--acc);white-space:nowrap}
 .av-bell{margin:8px 0 0}
 .nf-ic svg,.bell svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- Tablón de anuncios ---------- */
+.nf-ic svg,.an-ic svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nf.anuncio .nf-m span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.an-pop h3{font-size:22px;margin:10px 0 8px}
+.an-k{display:flex;align-items:center;gap:8px;font:600 13px/1.2 var(--body);color:var(--acc)}
+.an-k i{margin-left:auto;font-style:normal;color:var(--mute);font-weight:500}
+.an-ic{flex:none;width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--acc) 18%,transparent)}
+.an-ic svg{width:18px;height:18px}
+.an-t{white-space:pre-wrap;line-height:1.5;margin:0 0 10px;font-size:15.5px;overflow-wrap:anywhere}
+.an-new .f{margin-bottom:10px}
+.an-new textarea{min-height:96px;resize:vertical}
+.an-note{margin:-2px 0 12px}
+.an-h{margin:18px 0 10px}
+.an-c{margin-bottom:10px}
+.an-c.off{opacity:.72}
+.an-ch{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:6px}
+.an-ch b{font-size:16px;overflow-wrap:anywhere}
+.an-ch .chip.on{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+.an-f{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.an-v{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
+.an-v b{font-size:14px}
+.an-bar{display:block;height:6px;border-radius:99px;background:var(--soft);overflow:hidden;max-width:220px}
+.an-bar i{display:block;height:100%;border-radius:99px;background:var(--acc)}
+.bx-tabs button{padding-left:4px;padding-right:4px}
+@media (max-width:380px){.bx-tabs button{font-size:13.5px}}

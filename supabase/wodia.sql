@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 8)
+--  WODIA · Box conectado — instalación en Supabase (versión 9)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -470,6 +470,66 @@ create or replace function public.push_quitar(p_endpoint text) returns void
 language sql security definer set search_path = public as $$
   delete from public.push_subs where endpoint = p_endpoint and user_id = auth.uid();
 $$;
+-- ---------- 9. Tablón de anuncios del box ----------
+create table if not exists public.anuncios (
+  id      uuid primary key default gen_random_uuid(),
+  box_id  uuid not null references public.boxes(id) on delete cascade,
+  autor   uuid default auth.uid() references auth.users(id) on delete set null,
+  titulo  text not null check (char_length(btrim(titulo)) between 1 and 80),
+  texto   text not null check (char_length(btrim(texto)) between 1 and 1000),
+  hasta   date not null,
+  creado  timestamptz not null default now()
+);
+create index if not exists anuncios_box on public.anuncios (box_id, creado desc);
+create table if not exists public.anuncios_vistos (
+  anuncio_id uuid not null references public.anuncios(id) on delete cascade,
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  visto      timestamptz not null default now(),
+  primary key (anuncio_id, user_id)
+);
+alter table public.anuncios enable row level security;
+alter table public.anuncios_vistos enable row level security;
+revoke all on public.anuncios, public.anuncios_vistos from anon, authenticated;
+grant select, insert, delete on public.anuncios to authenticated;
+grant select on public.anuncios_vistos to authenticated;
+-- Los del box ven los anuncios; solo el coach los publica (se muestran de hoy a 3 meses como mucho) y los borra
+drop policy if exists anuncios_ver on public.anuncios;
+create policy anuncios_ver on public.anuncios for select to authenticated using (public.es_miembro(box_id));
+drop policy if exists anuncios_crear on public.anuncios;
+create policy anuncios_crear on public.anuncios for insert to authenticated
+  with check (public.es_coach(box_id) and autor = auth.uid() and hasta between current_date - 1 and current_date + 91);  -- un día de margen por la zona horaria
+drop policy if exists anuncios_quitar on public.anuncios;
+create policy anuncios_quitar on public.anuncios for delete to authenticated using (public.es_coach(box_id));
+-- Cada uno ve lo que ha leído; el coach, quién ha leído los anuncios de su box (para «visto por»)
+drop policy if exists anuncios_vistos_ver on public.anuncios_vistos;
+create policy anuncios_vistos_ver on public.anuncios_vistos for select to authenticated
+  using (user_id = auth.uid() or exists (select 1 from public.anuncios a where a.id = anuncio_id and public.es_coach(a.box_id)));
+-- La campanita guarda también los anuncios (y se borran si el coach borra el anuncio)
+alter table public.notificaciones add column if not exists anuncio_id uuid references public.anuncios(id) on delete cascade;
+alter table public.notificaciones add column if not exists push_pend boolean not null default false;
+create index if not exists notificaciones_push on public.notificaciones (push_pend) where push_pend;
+-- Al publicar: a la campanita de todos los del box (menos quien lo publica), con notificación pendiente al móvil
+create or replace function public.anuncios_repartir() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.notificaciones (user_id, tipo, titulo, texto, anuncio_id, push_pend)
+  select m.user_id, 'anuncio', new.titulo, new.texto, new.id, true
+  from public.miembros m
+  where m.box_id = new.box_id and m.rol in ('coach', 'alumno') and m.user_id is distinct from new.autor;
+  return null;
+end $$;
+drop trigger if exists anuncios_reparto on public.anuncios;
+create trigger anuncios_reparto after insert on public.anuncios for each row execute function public.anuncios_repartir();
+-- «Entendido»: queda como visto y se marca leído en la campanita
+create or replace function public.anuncio_visto(p_anuncio uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.anuncios a where a.id = p_anuncio and public.es_miembro(a.box_id)) then return; end if;
+  insert into public.anuncios_vistos (anuncio_id, user_id) values (p_anuncio, auth.uid()) on conflict do nothing;
+  update public.notificaciones set leida = true where user_id = auth.uid() and anuncio_id = p_anuncio and not leida;
+end $$;
+revoke execute on function public.anuncios_repartir() from public, anon, authenticated;
+
 create or replace function public.notif_leidas() returns void
 language sql security definer set search_path = public as $$
   update public.notificaciones set leida = true where user_id = auth.uid() and not leida;
@@ -668,6 +728,23 @@ begin
   select decrypted_secret into snd from vault.decrypted_secrets where name = 'brevo_remitente' limit 1;
   select decrypted_secret into purl from vault.decrypted_secrets where name = 'push_url' limit 1;
   select decrypted_secret into ptok from vault.decrypted_secrets where name = 'push_token' limit 1;
+  -- anuncios pendientes de notificación al móvil (uno por persona y anuncio)
+  for v in
+    select nf.id, nf.titulo, nf.texto, b.nombre as box,
+           (select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)) from public.push_subs s where s.user_id = nf.user_id) as subs
+    from public.notificaciones nf
+    join public.anuncios an on an.id = nf.anuncio_id
+    join public.boxes b on b.id = an.box_id
+    where nf.push_pend
+    order by nf.id limit 200
+  loop
+    if purl is not null and ptok is not null and v.subs is not null then
+      perform net.http_post(url := purl,
+        body := jsonb_build_object('subs', v.subs, 'title', v.titulo, 'body', left(v.box || ': ' || v.texto, 280), 'url', './', 'tag', 'anuncio-' || v.id),
+        headers := jsonb_build_object('x-wodia', ptok, 'Content-Type', 'application/json'));
+    end if;
+    update public.notificaciones set push_pend = false where id = v.id;
+  end loop;
   for v in
     select a.id, a.user_id, a.tipo, a.fecha, a.intentos, u.email, coalesce(p.nombre, '') as nombre, h.inicio, h.fin, h.nombre as hnombre, h.disc,
            b.nombre as box, b.cancelar_horas, coalesce(aj.por_correo, true) as por_correo
@@ -755,7 +832,7 @@ begin
     'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)',
     'public.reservar(uuid, date)', 'public.cancelar_reserva(uuid, date)', 'public.coach_quitar_reserva(uuid, date, uuid)',
     'public.box_ajustes(uuid, integer)', 'public.reserva_apertura(date)', 'public.clase_inicio(date, time without time zone)',
-    'public.push_guardar(text, text, text)', 'public.push_quitar(text)', 'public.notif_leidas()'
+    'public.push_guardar(text, text, text)', 'public.push_quitar(text)', 'public.notif_leidas()', 'public.anuncio_visto(uuid)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';
