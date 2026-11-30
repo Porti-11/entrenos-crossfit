@@ -4450,19 +4450,18 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     return wrap;
   }
   /* ---------- Horario fijo, semana y mes ---------- */
-  function monday(d) { return addDays(d, -wd(d)); }
-  function hm(t) { return String(t || '').slice(0, 5); }
-  function clsTime(c) { return hm(c.inicio) + '–' + hm(c.fin); }
+  function hhmm(t) { return String(t || '').slice(0, 5); }
+  function clsTime(c) { return hhmm(c.inicio) + '–' + hhmm(c.fin); }
   function clsName(c) { return c.nombre || discName(c.disc); }
   function classesOf(d) { var dw = wd(d) + 1; return (BX.hor || []).filter(function (c) { return c.dia === dw; }).sort(function (x, y) { return x.inicio < y.inicio ? -1 : x.inicio > y.inicio ? 1 : 0; }); }
   function wodForClass(list, c) {
-    var st = hm(c.inicio);
+    var st = hhmm(c.inicio);
     return (list || []).filter(function (w) { return discOk(w.s.disc) === discOk(c.disc) && w.s.horas.some(function (x) { return x.slice(0, 5) === st; }); })[0] || null;
   }
   function seeWhen(d, c) {
     var v = addDays(d, -1), t = todayStr(), n = new Date(), now = p2(n.getHours()) + ':' + p2(n.getMinutes());
-    if (v < t || (v === t && hm(c.inicio) <= now)) return '';
-    return (v === t ? 'hoy' : v === addDays(t, 1) ? 'mañana' : 'el ' + DL[wd(v)] + ' ' + dayNum(v)) + ' a las ' + hm(c.inicio);
+    if (v < t || (v === t && hhmm(c.inicio) <= now)) return '';
+    return (v === t ? 'hoy' : v === addDays(t, 1) ? 'mañana' : 'el ' + DL[wd(v)] + ' ' + dayNum(v)) + ' a las ' + hhmm(c.inicio);
   }
   function normW(w) { return { id: w.id, fecha: w.fecha, s: normSes(w.id, Object.assign({}, w.sesion || {}, { fecha: w.fecha })) }; }
   function boxLoadWeek(mon) {
@@ -4472,15 +4471,15 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
   }
   function addForClass(d, c, list) {
     var s = newSession(d); s.disc = discOk(c.disc);
-    s.horas = classesOf(d).filter(function (x) { return discOk(x.disc) === discOk(c.disc) && !wodForClass(list, x); }).map(function (x) { return hm(x.inicio) + '-' + hm(x.fin); });
-    if (!s.horas.length) s.horas = [hm(c.inicio) + '-' + hm(c.fin)];
+    s.horas = classesOf(d).filter(function (x) { return discOk(x.disc) === discOk(c.disc) && !wodForClass(list, x); }).map(function (x) { return hhmm(x.inicio) + '-' + hhmm(x.fin); });
+    if (!s.horas.length) s.horas = [hhmm(c.inicio) + '-' + hhmm(c.fin)];
     BX.pubNext = s.id; S.editRet = 'box'; openEditor(s, true);
   }
   /* ---------- Inscripciones: plazas, lista de espera, apuntarse y borrarse ---------- */
   function rsKey(c, d) { return c.id + '|' + d; }
   function rsList(c, d) { return BX.resv[rsKey(c, d)] || []; }
   function rsMine(c, d) { var u = nbUser(), me = u && u.id; return rsList(c, d).filter(function (r) { return r.user_id === me; })[0] || null; }
-  function rsTime(d, t) { return new Date(d + 'T' + hm(t) + ':00').getTime(); }
+  function rsTime(d, t) { return new Date(d + 'T' + hhmm(t) + ':00').getTime(); }
   function rsOpenDay(d) { return addDays(d, -(wd(d) + 1)); }
   function rsOpenAt(d) { return new Date(rsOpenDay(d) + 'T20:00:00').getTime(); }
   function rsCancelH() { var x = BX.cur && BX.cur.cancelar_horas; return x == null ? 2 : +x; }
