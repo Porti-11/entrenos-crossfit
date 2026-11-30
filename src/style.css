@@ -647,3 +647,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .del-opts .btn{white-space:normal;text-align:center}
 @media (max-width:480px){.bx-pub .bx-pubr{flex-wrap:wrap}.bx-puba{width:100%;justify-content:flex-end}}
 .bx-stu p{margin:0 0 10px}
+.pf-boxr+.pf-boxr{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.pf-boxn{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.pf-boxn b{font-size:16px}
+.pf-code{display:inline-block;font-size:26px;margin:6px 0 10px}

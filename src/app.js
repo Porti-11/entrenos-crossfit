@@ -1856,6 +1856,7 @@
       h('div', { class: 'f', style: 'margin-top:12px' }, ['Sexo (para separar el ranking)', h('div', { class: 'seg seg-w', role: 'group', 'aria-label': 'Sexo' }, segs)]),
       h('div', { style: 'margin-top:14px' }, save)
     ]));
+    var mb = myBoxCard(); if (mb) wrap.appendChild(mb);
     wrap.appendChild(h('div', { class: 'card pf-acc' }, [
       h('h3', { class: 'bx-h3', text: 'Cuenta' }),
       h('p', { class: 'muted small', style: 'margin:0 0 4px', text: 'Correo: ' + nbUser().email }),
@@ -2386,10 +2387,32 @@
     });
   }
   function codeFrom(name) { var c = norm(name).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10); return (c.length >= 3 ? c : 'BOX') + String(Math.floor(10 + Math.random() * 90)); }
-  function shareCode() {
-    var txt = 'Únete a ' + BX.cur.nombre + ' en Wodia: abre ' + location.origin + location.pathname + ' , entra en «Box» y pon el código ' + BX.cur.codigo;
-    if (navigator.share) { navigator.share({ title: 'Wodia · ' + BX.cur.nombre, text: txt }).catch(function () {}); return; }
-    try { navigator.clipboard.writeText(txt).then(function () { toast('Invitación copiada ✓'); }, function () { toast('Código: ' + BX.cur.codigo); }); } catch (e) { toast('Código: ' + BX.cur.codigo); }
+  function shareCode(b) {
+    if (!b || !b.codigo) b = BX.cur;
+    var txt = 'Únete a ' + b.nombre + ' en Wodia: abre ' + location.origin + location.pathname + ' , entra en «Box» y pon el código ' + b.codigo;
+    if (navigator.share) { navigator.share({ title: 'Wodia · ' + b.nombre, text: txt }).catch(function () {}); return; }
+    try { navigator.clipboard.writeText(txt).then(function () { toast('Invitación copiada ✓'); }, function () { toast('Código: ' + b.codigo); }); } catch (e) { toast('Código: ' + b.codigo); }
+  }
+  function copyCode(b) {
+    try { navigator.clipboard.writeText(b.codigo).then(function () { toast('Código copiado: ' + b.codigo); }, function () { toast('Código: ' + b.codigo); }); } catch (e) { toast('Código: ' + b.codigo); }
+  }
+  /* En «Mi perfil»: el código de cada box del que eres coach, por si se olvida */
+  function myBoxCard() {
+    if (!CLOUD || !nbOn()) return null;
+    if (!BX.loaded) { if (!BX.loading && !BX.err) boxLoad(); return null; }
+    var mine = (BX.boxes || []).filter(function (b) { return BX.mine[b.id] === 'coach' && b.codigo; });
+    if (!mine.length) return null;
+    return h('div', { class: 'card pf-box' }, [h('h3', { class: 'bx-h3', text: mine.length > 1 ? 'Mis boxes' : 'Mi box' })].concat(mine.map(function (b) {
+      return h('div', { class: 'pf-boxr' }, [
+        h('div', { class: 'pf-boxn' }, [h('b', { text: b.nombre }), h('span', { class: 'chip', text: 'Coach' })]),
+        h('div', { class: 'muted small', text: 'Código para que tus alumnos entren' }),
+        h('div', { class: 'bx-code-v pf-code', text: b.codigo }),
+        h('div', { class: 'bar' }, [
+          h('button', { class: 'btn sm', type: 'button', text: 'Copiar código', onclick: function () { copyCode(b); } }),
+          h('button', { class: 'btn pri sm', type: 'button', text: 'Invitar', onclick: function () { shareCode(b); } })
+        ])
+      ]);
+    })));
   }
   function busy(btn, t) { btn.disabled = true; btn.dataset.t = btn.textContent; btn.textContent = t; }
   function unbusy(btn) { btn.disabled = false; btn.textContent = btn.dataset.t || btn.textContent; }
