@@ -1662,7 +1662,7 @@
     NB.applying = false;
     NB.pend = {}; nbSavePend(); NB.err = ''; NB.lastPull = 0;
     try { localStorage.removeItem('cf_nube_linked'); localStorage.removeItem('cf_box'); localStorage.removeItem('cf_perfil'); localStorage.removeItem('cf_alumno'); } catch (e) {}
-    NB.perfil = null; BX.reset();
+    NB.perfil = null; NB.ajustes = null; BX.reset();
   }
   function leaveMsg(e) { return e && e.message === 'pendiente' ? 'Aún hay cambios sin subir. Conéctate a internet y vuelve a probar.' : nbMsg(e); }
   function switchAccount(id) {
@@ -1860,6 +1860,7 @@
       h('div', { style: 'margin-top:14px' }, save)
     ]));
     var mb = myBoxCard(); if (mb) wrap.appendChild(mb);
+    var av = avisosCard(); if (av) wrap.appendChild(av);
     wrap.appendChild(h('div', { class: 'card pf-acc' }, [
       h('h3', { class: 'bx-h3', text: 'Cuenta' }),
       h('p', { class: 'muted small', style: 'margin:0 0 4px', text: 'Correo: ' + nbUser().email }),
@@ -2409,6 +2410,48 @@
   function copyCode(b) {
     try { navigator.clipboard.writeText(b.codigo).then(function () { toast('Código copiado: ' + b.codigo); }, function () { toast('Código: ' + b.codigo); }); } catch (e) { toast('Código: ' + b.codigo); }
   }
+  /* En «Mi perfil»: avisos por correo (plaza al salir de la lista de espera y recordatorio de clase) */
+  function ajLoad() {
+    var u = nbUser(), aj = NB.ajustes;
+    if (aj && aj.uid === u.id) return aj;
+    if (!NB.ajLoading) {
+      NB.ajLoading = true;
+      nbSelect('ajustes', 'select=aviso_plaza,recordatorio_h&user_id=eq.' + u.id).then(function (r) {
+        NB.ajustes = { uid: u.id, aviso_plaza: !r[0] || r[0].aviso_plaza !== false, recordatorio_h: r[0] && r[0].recordatorio_h ? +r[0].recordatorio_h : null };
+        NB.ajLoading = false; rerender(false);
+      }, function () { NB.ajustes = { uid: u.id, err: true }; NB.ajLoading = false; rerender(false); });
+    }
+    return null;
+  }
+  function avisosCard() {
+    if (!CLOUD || !nbOn()) return null;
+    var u = nbUser(), aj = ajLoad();
+    if (!aj) {
+      return h('div', { class: 'card pf-avisos' }, [h('h3', { class: 'bx-h3', text: 'Avisos por correo' }), h('p', { class: 'muted small', text: 'Cargando…' })]);
+    }
+    if (aj.err) return null;
+    function save(patch) {
+      var prev = Object.assign({}, NB.ajustes);
+      Object.assign(NB.ajustes, patch); render();
+      nbUpsert('ajustes', [{ aviso_plaza: NB.ajustes.aviso_plaza, recordatorio_h: NB.ajustes.recordatorio_h }]).then(function () { toast('Guardado ✓'); }, function (e) { NB.ajustes = prev; render(); toast(nbMsg(e)); });
+    }
+    function yesNo(label, on, set) {
+      return h('div', { class: 'av-row' }, [h('span', { class: 'av-l', text: label }),
+        h('div', { class: 'seg', role: 'group', 'aria-label': label }, [
+          h('button', { type: 'button', 'aria-pressed': on ? 'true' : 'false', text: 'Sí', onclick: function () { if (!on) set(true); } }),
+          h('button', { type: 'button', 'aria-pressed': on ? 'false' : 'true', text: 'No', onclick: function () { if (on) set(false); } })])]);
+    }
+    var rec = aj.recordatorio_h, kids = [h('h3', { class: 'bx-h3', text: 'Avisos por correo' }),
+      h('p', { class: 'muted small', text: 'Te llegan a ' + (u.email || 'tu correo') + '.' }),
+      yesNo('Avisarme cuando salga de la lista de espera y tenga plaza', aj.aviso_plaza, function (v) { save({ aviso_plaza: v }); }),
+      yesNo('Recordatorio antes de mis clases', !!rec, function (v) { save({ recordatorio_h: v ? 2 : null }); })];
+    if (rec) {
+      var sel = h('select', { class: 'i', 'aria-label': 'Cuánto antes del recordatorio' }, [1, 2, 3, 12, 24].map(function (n) { var o = h('option', { value: String(n), text: plural(n, 'hora', 'horas') + ' antes' }); if (n === rec) o.selected = true; return o; }));
+      sel.onchange = function () { save({ recordatorio_h: +sel.value }); };
+      kids.push(h('label', { class: 'f av-when' }, ['¿Cuánto antes?', sel]));
+    }
+    return h('div', { class: 'card pf-avisos' }, kids);
+  }
   /* En «Mi perfil»: el código de cada box del que eres coach, por si se olvida */
   function myBoxCard() {
     if (!CLOUD || !nbOn()) return null;
@@ -2554,6 +2597,8 @@
     else if (list.length) { wrap.appendChild(h('div', { class: 'rk-h stu-wh', text: list.length > 1 ? 'Entrenos del día' : 'Entreno del día' })); list.forEach(function (w) { wrap.appendChild(boxWodCard(w)); }); }
     else if (!cls.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Tu coach todavía no ha publicado el entreno de este día.' })]));
     wrap.appendChild(h('p', { class: 'rs-rules', text: 'Las reservas de cada semana se abren el domingo anterior a las 20:00. ' + (rsCancelH() ? 'Puedes borrarte hasta ' + plural(rsCancelH(), 'hora', 'horas') + ' antes de la clase.' : 'Puedes borrarte hasta que empiece la clase.') }));
+    var ajs = ajLoad();
+    if (ajs && !ajs.err && !ajs.recordatorio_h) wrap.appendChild(h('button', { class: 'stu-lnk stu-rec', type: 'button', text: '¿Quieres un recordatorio por correo antes de tus clases? Actívalo aquí', onclick: openPerfil }));
   }
   function viewBox() {
     var wrap = h('div', { class: 'bx' });

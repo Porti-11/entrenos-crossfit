@@ -717,3 +717,10 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .stu-cl.past{opacity:.55}
 .stu-cl.mine .stu-t b{color:var(--acc)}
 .stu-wh{margin:16px 0 8px}
+/* ---------- Avisos por correo (Mi perfil) ---------- */
+.av-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.av-l{font-size:14.5px;font-weight:600;line-height:1.35}
+.av-row .seg{flex:none}
+.av-row .seg button{min-height:36px;padding:0 14px}
+.av-when{margin-top:4px}
+.stu-rec{display:block;text-align:left;margin:-4px 0 8px;font-size:12.5px;line-height:1.4}

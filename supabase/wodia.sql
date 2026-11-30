@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 6)
+--  WODIA · Box conectado — instalación en Supabase (versión 7)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -396,6 +396,38 @@ alter table public.horario add column if not exists plazas smallint default 12;
 alter table public.horario drop constraint if exists horario_plazas_check;
 alter table public.horario add constraint horario_plazas_check check (plazas is null or plazas between 1 and 200);
 
+-- ---------- 8. Avisos por correo (tablas; el envío está más abajo) ----------
+-- Lo que elige cada persona en «Mi perfil → Avisos»
+create table if not exists public.ajustes (
+  user_id        uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  aviso_plaza    boolean not null default true,
+  recordatorio_h smallint check (recordatorio_h in (1, 2, 3, 12, 24)),
+  actualizado    timestamptz not null default now()
+);
+alter table public.ajustes enable row level security;
+revoke all on public.ajustes from anon;
+grant select, insert, update on public.ajustes to authenticated;
+drop policy if exists ajustes_mios on public.ajustes;
+create policy ajustes_mios on public.ajustes for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop trigger if exists ajustes_act on public.ajustes;
+create trigger ajustes_act before update on public.ajustes for each row execute function public.tocar_actualizado();
+-- Cola de correos pendientes (solo la usa el servidor)
+create table if not exists public.avisos (
+  id        bigserial primary key,
+  user_id   uuid not null references auth.users(id) on delete cascade,
+  tipo      text not null check (tipo in ('plaza', 'recordatorio')),
+  clase_id  uuid not null,
+  fecha     date not null,
+  creado    timestamptz not null default now(),
+  enviado   timestamptz,
+  peticion  bigint,
+  intentos  smallint not null default 0,
+  error     text,
+  unique (user_id, tipo, clase_id, fecha)
+);
+alter table public.avisos enable row level security;
+revoke all on public.avisos from anon, authenticated;
+
 -- estado: plaza (dentro) o espera (lista de espera, por orden de llegada)
 create table if not exists public.reservas (
   box_id   uuid not null,
@@ -435,14 +467,24 @@ begin
   if not found then return; end if;
   if now() >= public.clase_inicio(p_fecha, c.inicio) then return; end if;
   if c.plazas is null then
-    update public.reservas set estado = 'plaza' where clase_id = p_clase and fecha = p_fecha and estado = 'espera';
+    with up as (update public.reservas set estado = 'plaza' where clase_id = p_clase and fecha = p_fecha and estado = 'espera' returning user_id)
+    insert into public.avisos (user_id, tipo, clase_id, fecha)
+    select up.user_id, 'plaza', p_clase, p_fecha from up
+    where coalesce((select a.aviso_plaza from public.ajustes a where a.user_id = up.user_id), true)
+    on conflict do nothing;
     return;
   end if;
   select count(*) into n from public.reservas where clase_id = p_clase and fecha = p_fecha and estado = 'plaza';
   if n < c.plazas then
-    update public.reservas r set estado = 'plaza'
-    from (select user_id from public.reservas where clase_id = p_clase and fecha = p_fecha and estado = 'espera' order by creado limit c.plazas - n) e
-    where r.clase_id = p_clase and r.fecha = p_fecha and r.user_id = e.user_id;
+    with up as (
+      update public.reservas r set estado = 'plaza'
+      from (select user_id from public.reservas where clase_id = p_clase and fecha = p_fecha and estado = 'espera' order by creado limit c.plazas - n) e
+      where r.clase_id = p_clase and r.fecha = p_fecha and r.user_id = e.user_id
+      returning r.user_id)
+    insert into public.avisos (user_id, tipo, clase_id, fecha)
+    select up.user_id, 'plaza', p_clase, p_fecha from up
+    where coalesce((select a.aviso_plaza from public.ajustes a where a.user_id = up.user_id), true)
+    on conflict do nothing;
   end if;
 end $$;
 create or replace function public.reservas_al_borrar() returns trigger
@@ -522,6 +564,102 @@ end $$;
 revoke execute on function public.reservas_promover(uuid, date) from public, anon, authenticated;
 revoke execute on function public.reservas_al_borrar() from public, anon, authenticated;
 revoke execute on function public.horario_al_cambiar_plazas() from public, anon, authenticated;
+
+-- ---------- 8b. Envío de los avisos (lo lanza cada minuto una tarea de Supabase) ----------
+-- Recordatorios: a quien lo tenga activado, X horas antes de su clase (si reservó antes de ese momento)
+create or replace function public.avisos_programar() returns integer
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  insert into public.avisos (user_id, tipo, clase_id, fecha)
+  select r.user_id, 'recordatorio', r.clase_id, r.fecha
+  from public.reservas r
+  join public.horario h on h.id = r.clase_id
+  join public.ajustes a on a.user_id = r.user_id
+  where r.estado = 'plaza' and a.recordatorio_h is not null
+    and r.fecha between current_date - 1 and current_date + 2
+    and public.clase_inicio(r.fecha, h.inicio) > now()
+    and public.clase_inicio(r.fecha, h.inicio) <= now() + make_interval(hours => a.recordatorio_h)
+    and r.creado < public.clase_inicio(r.fecha, h.inicio) - make_interval(hours => a.recordatorio_h)
+  on conflict do nothing;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+create or replace function public.wodia_html(t text) returns text language sql immutable as $$
+  select replace(replace(replace(coalesce(t, ''), '&', '&amp;'), '<', '&lt;'), '>', '&gt;');
+$$;
+-- Manda por Brevo los avisos pendientes (la clave y el remitente están guardados cifrados en Vault)
+create or replace function public.avisos_enviar() returns integer
+language plpgsql security definer set search_path = public as $$
+declare
+  k text; snd text; v record; n int := 0; req bigint; hoy date := (now() at time zone 'Europe/Madrid')::date;
+  v_sub text; v_txt text; v_nota text; v_html text; v_clase text; v_cuando text; v_dia text; v_hola text;
+  dias text[] := array['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  meses text[] := array['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+begin
+  -- los que fallaron vuelven a la cola (hasta 3 intentos)
+  update public.avisos a set enviado = null, peticion = null, intentos = a.intentos + 1,
+         error = left(coalesce(rp.error_msg, rp.status_code::text || ' ' || coalesce(rp.content, '')), 300)
+  from net._http_response rp
+  where a.peticion = rp.id and a.enviado is not null
+    and (rp.error_msg is not null or rp.timed_out is true or rp.status_code >= 300);
+  delete from public.avisos where creado < now() - interval '30 days';
+  select decrypted_secret into k from vault.decrypted_secrets where name = 'brevo_api_key' limit 1;
+  select decrypted_secret into snd from vault.decrypted_secrets where name = 'brevo_remitente' limit 1;
+  if k is null or snd is null then return 0; end if;
+  for v in
+    select a.id, a.tipo, a.fecha, u.email, coalesce(p.nombre, '') as nombre, h.inicio, h.fin, h.nombre as hnombre, h.disc,
+           b.nombre as box, b.cancelar_horas
+    from public.avisos a
+    join auth.users u on u.id = a.user_id
+    join public.horario h on h.id = a.clase_id
+    join public.boxes b on b.id = h.box_id
+    left join public.perfiles p on p.user_id = a.user_id
+    where a.enviado is null and a.intentos < 3 and u.email is not null
+      and public.clase_inicio(a.fecha, h.inicio) > now()
+      and exists (select 1 from public.reservas r where r.clase_id = a.clase_id and r.fecha = a.fecha and r.user_id = a.user_id and r.estado = 'plaza')
+    order by a.id limit 50
+  loop
+    v_clase := coalesce(nullif(v.hnombre, ''), case v.disc when 'crossfit' then 'Cross Training' when 'hyrox' then 'Hyrox' when 'funcional' then 'Funcional'
+      when 'pump' then 'Pump' when 'calistenia' then 'Calistenia' when 'weightlifting' then 'Weightlifting' when 'gymnastics' then 'Gymnastics' else 'Clase' end);
+    v_dia := case when v.fecha = hoy then 'hoy' when v.fecha = hoy + 1 then 'mañana' else 'el ' || dias[extract(isodow from v.fecha)::int] || ' ' || extract(day from v.fecha)::int end;
+    v_cuando := dias[extract(isodow from v.fecha)::int] || ' ' || extract(day from v.fecha)::int || ' de ' || meses[extract(month from v.fecha)::int]
+      || ', de ' || to_char(v.inicio, 'HH24:MI') || ' a ' || to_char(v.fin, 'HH24:MI');
+    v_hola := case when v.nombre <> '' then 'Hola ' || public.wodia_html(v.nombre) || ', ' else 'Hola, ' end;
+    v_nota := 'Si al final no puedes ir, bórrate en la app ' || case when coalesce(v.cancelar_horas, 2) > 0 then 'hasta ' || v.cancelar_horas || case when v.cancelar_horas = 1 then ' hora' else ' horas' end || ' antes' else 'antes de que empiece' end || ' para dejar el sitio a otra persona.';
+    if v.tipo = 'plaza' then
+      v_sub := '¡Ya tienes plaza! ' || v_clase || ' ' || v_dia || ' a las ' || to_char(v.inicio, 'HH24:MI');
+      v_txt := v_hola || 'alguien ha dejado su sitio y has pasado de la lista de espera a la clase.';
+    else
+      v_sub := 'Recordatorio: ' || v_clase || ' ' || v_dia || ' a las ' || to_char(v.inicio, 'HH24:MI');
+      v_txt := v_hola || 'te recordamos tu próxima clase.';
+    end if;
+    v_html := '<div style="background:#faf7f2;padding:24px 12px;font-family:-apple-system,BlinkMacSystemFont,''Segoe UI'',Roboto,Helvetica,Arial,sans-serif;color:#1b1c1e">'
+      || '<div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #ece6dc;border-radius:14px;padding:28px 24px">'
+      || '<div style="text-align:center;margin:0 0 18px"><img src="https://porti-11.github.io/entrenos-crossfit/icons/icon-192.png" width="56" height="56" alt="Wodia" style="border-radius:12px">'
+      || '<div style="font-weight:800;letter-spacing:.1em;font-size:18px;margin-top:6px">WODIA</div></div>'
+      || '<h1 style="font-size:21px;line-height:1.25;margin:0 0 12px">' || case when v.tipo = 'plaza' then '¡Ya tienes plaza!' else 'Recordatorio de tu clase' end || '</h1>'
+      || '<p style="font-size:15px;line-height:1.55;margin:0 0 16px">' || v_txt || '</p>'
+      || '<div style="border:1px solid #ece6dc;border-left:4px solid #e8540f;border-radius:0 10px 10px 0;padding:12px 14px;margin:0 0 18px">'
+      || '<div style="font-size:17px;font-weight:700">' || public.wodia_html(v_clase) || '</div>'
+      || '<div style="font-size:14px;color:#444;margin-top:4px">' || v_cuando || '</div>'
+      || '<div style="font-size:14px;color:#444;margin-top:2px">' || public.wodia_html(v.box) || '</div></div>'
+      || '<p style="text-align:center;margin:0 0 20px"><a href="https://porti-11.github.io/entrenos-crossfit/" style="display:inline-block;background:#e8540f;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 24px;border-radius:10px">Abrir Wodia</a></p>'
+      || '<p style="font-size:13px;line-height:1.5;color:#6b6b6b;margin:0">' || v_nota || '<br><br>Puedes cambiar estos avisos en Wodia → Mi perfil → Avisos por correo.</p>'
+      || '</div><p style="text-align:center;font-size:12px;color:#8a8a8a;margin:14px 0 0">Wodia · Box Training</p></div>';
+    select net.http_post(
+      url := 'https://api.brevo.com/v3/smtp/email',
+      body := jsonb_build_object('sender', jsonb_build_object('name', 'Wodia', 'email', snd), 'to', jsonb_build_array(jsonb_build_object('email', v.email)),
+                                 'subject', v_sub, 'htmlContent', v_html),
+      headers := jsonb_build_object('api-key', k, 'Content-Type', 'application/json', 'Accept', 'application/json')
+    ) into req;
+    update public.avisos set enviado = now(), peticion = req where id = v.id;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke execute on function public.avisos_programar() from public, anon, authenticated;
+revoke execute on function public.avisos_enviar() from public, anon, authenticated;
 
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
