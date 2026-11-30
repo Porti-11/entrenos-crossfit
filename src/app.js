@@ -2670,11 +2670,12 @@
     if (an.err) { wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'No se han podido cargar los anuncios.' })])); return; }
     var bor = an.list.filter(function (a) { return a.estado === 'borrador'; }), pro = an.list.filter(function (a) { return a.estado === 'programado'; }), pub = an.list.filter(function (a) { return a.estado === 'publicado'; });
     function actions(a) {
-      return h('div', { class: 'an-acts' }, [
-        h('button', { class: 'btn sm', type: 'button', text: 'Editar', onclick: function () { anEdit(a); } }),
-        h('button', { class: 'btn sm pri', type: 'button', text: 'Publicar ya', onclick: function (ev) { anPublishNow(a, ev.currentTarget); } }),
-        h('button', { class: 'btn sm danger', type: 'button', text: 'Borrar', onclick: function () { anDelete(a); } })
-      ]);
+      var bor = a.estado === 'borrador';
+      var ed = h('button', { class: 'btn sm', type: 'button', text: 'Editar', onclick: function () { anEdit(a); } });
+      var pr = h('button', { class: 'btn sm', type: 'button', text: 'Programar', onclick: function () { anProgramar(a); } });
+      var py = h('button', { class: 'btn sm pri', type: 'button', text: 'Publicar ya', onclick: function (ev) { anPublishNow(a, ev.currentTarget); } });
+      var bo = h('button', { class: 'btn sm danger', type: 'button', text: 'Borrar', onclick: function () { anDelete(a); } });
+      return h('div', { class: 'an-acts' + (bor ? ' four' : '') }, bor ? [pr, py, ed, bo] : [ed, py, bo]);
     }
     function by(a) { return 'Escrito por ' + anQuien(a.autor) + (a.editor ? ' · cambiado por ' + anQuien(a.editor) + ' ' + anAgo(a.editado) : ' ' + anAgo(a.creado)); }
     if (bor.length) {
@@ -2721,7 +2722,7 @@
     return nbRpc('anuncio_guardar', { p_id: o.id || null, p_box: BX.cur.id, p_titulo: o.t, p_texto: o.x, p_hasta: o.h, p_estado: o.estado, p_sale: o.sale || null });
   }
   function anAfter(msg) {
-    BX.anDraft = null; toast(msg);
+    toast(msg);
     return anLoadBox(true).catch(function () {}).then(function () { render(); });
   }
   function anSave(estado, btn) {
@@ -2742,12 +2743,52 @@
     function go() {
       busy(btn, estado === 'borrador' ? 'Guardando…' : estado === 'programado' ? 'Programando…' : 'Publicando…');
       anRpcSave(o).then(function () {
+        BX.anDraft = null;
         var nc = boxMembers().filter(function (m) { return m.rol === 'coach' && m.user_id !== nbUser().id; }).length;
         return anAfter(estado === 'publicado' ? 'Anuncio publicado ✓' : estado === 'programado' ? 'Programado: saldrá ' + anCuando(sale) + ' ✓' : 'Guardado en borradores ✓' + (nc ? ' Los otros coaches tienen un aviso para revisarlo.' : ''));
       }, function (e) { unbusy(btn); toast(nbMsg(e)); if (/ya_publicado|anuncio_no_existe/.test(String(e && e.message))) { BX.anDraft = null; anLoadBox(true).catch(function () {}).then(function () { render(); }); } });
     }
     if (estado !== 'publicado') { go(); return; }
     ask({ title: 'Publicar anuncio', text: '«' + t + '» les saldrá ahora a ' + plural(anDest(dr.id ? dr : null), 'persona', 'personas') + ' del box hasta el ' + anFecha(dr.h) + '.', ok: 'Publicar' }).then(function (ok) { if (ok) go(); });
+  }
+  // Desde un borrador: elegir día y hora y programarlo sin abrir el editor
+  function anProgramar(a) {
+    var today = todayStr();
+    var l = a.sale && new Date(a.sale).getTime() > Date.now() + 60000 ? anLocal(a.sale) : { d: addDays(today, 1), hr: '09:00' };
+    var dd = h('input', { class: 'i', type: 'date', min: today, max: addDays(today, 90), value: l.d, 'aria-label': 'Día que sale' });
+    var hh = h('input', { class: 'i', type: 'time', step: '300', value: l.hr, 'aria-label': 'Hora a la que sale' });
+    var hAuto = !(a.hasta >= l.d && a.hasta <= addDays(l.d, 90));
+    var hs = h('input', { class: 'i', type: 'date', value: hAuto ? addDays(l.d, 7) : a.hasta, 'aria-label': 'Se muestra hasta' });
+    var note = h('p', { class: 'muted small an-note' });
+    function ok() { return /^\d{4}-\d{2}-\d{2}$/.test(dd.value) && /^\d{2}:\d{2}$/.test(hh.value); }
+    function upd() {
+      var b = /^\d{4}-\d{2}-\d{2}$/.test(dd.value) ? dd.value : today; hs.min = b; hs.max = addDays(b, 90);
+      note.textContent = ok() && /^\d{4}-\d{2}-\d{2}$/.test(hs.value) ? 'Saldrá ' + anCuando(dd.value + 'T' + hh.value + ':00') + ' y se mostrará al abrir la app hasta el ' + anFecha(hs.value) + '.' : 'Elige el día y la hora.';
+    }
+    dd.onchange = function () { if (/^\d{4}-\d{2}-\d{2}$/.test(dd.value) && (hAuto || hs.value < dd.value || hs.value > addDays(dd.value, 90))) { hs.value = addDays(dd.value, 7); hAuto = true; } upd(); };
+    hh.oninput = hh.onchange = upd; hs.oninput = hs.onchange = function () { hAuto = false; upd(); };
+    var pb = h('button', { class: 'btn pri grow', type: 'button', text: 'Programar', onclick: function () {
+      if (!ok()) { toast('Elige el día y la hora a la que sale'); return; }
+      var at = new Date(dd.value + 'T' + hh.value + ':00');
+      if (at.getTime() < Date.now() + 60000) { toast('Esa hora ya ha pasado: elige una más tarde'); return; }
+      if (dd.value > addDays(today, 90)) { toast('Se puede programar como mucho a 3 meses vista'); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(hs.value) || hs.value < dd.value || hs.value > addDays(dd.value, 90)) { toast('«Se muestra hasta» tiene que ser el día que sale o después (como mucho 3 meses)'); return; }
+      var sale = at.toISOString();
+      busy(pb, 'Programando…');
+      anRpcSave({ id: a.id, t: a.titulo, x: a.texto, h: hs.value, estado: 'programado', sale: sale }).then(function () {
+        closeModal(); if (BX.anDraft && BX.anDraft.id === a.id) BX.anDraft = null;
+        return anAfter('Programado: saldrá ' + anCuando(sale) + ' ✓');
+      }, function (e) { unbusy(pb); toast(nbMsg(e)); if (/ya_publicado|anuncio_no_existe/.test(String(e && e.message))) { closeModal(); anLoadBox(true).catch(function () {}).then(function () { render(); }); } });
+    } });
+    openModal(h('div', { class: 'sheet an-prog' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Programar anuncio' }),
+      h('p', { class: 'muted', style: 'margin:0 0 12px', text: '«' + a.titulo + '»' + (a.sale ? ' · hora propuesta: ' + anCuando(a.sale) : '') }),
+      h('div', { class: 'an-when' }, [h('label', { class: 'f' }, ['Día', dd]), h('label', { class: 'f' }, ['Hora', hh])]),
+      h('label', { class: 'f' }, ['Se muestra hasta', hs]), note,
+      h('div', { class: 'bar', style: 'margin-top:6px' }, [pb, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
+    ]));
+    upd();
   }
   function anPublishNow(a, btn) {
     var today = todayStr();
