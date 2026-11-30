@@ -1585,7 +1585,56 @@
     try { NB.s = JSON.parse(localStorage.getItem('cf_nube') || 'null'); } catch (e) { NB.s = null; }
     try { NB.pend = JSON.parse(localStorage.getItem('cf_pend') || '{}') || {}; } catch (e) { NB.pend = {}; }
   }
-  function nbSaveSes() { try { if (NB.s) localStorage.setItem('cf_nube', JSON.stringify(NB.s)); else localStorage.removeItem('cf_nube'); } catch (e) {} }
+  function nbSaveSes() {
+    try { if (NB.s) localStorage.setItem('cf_nube', JSON.stringify(NB.s)); else localStorage.removeItem('cf_nube'); } catch (e) {}
+    if (NB.s && NB.s.user && NB.s.user.id) acctPut(NB.s.user.id, { email: NB.s.user.email || '', s: NB.s });
+  }
+  /* Varias cuentas en el mismo aparato */
+  function acctAll() { try { var o = JSON.parse(localStorage.getItem('cf_cuentas') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function acctPut(id, patch) {
+    var o = acctAll(), e = o[id] || { id: id };
+    Object.keys(patch).forEach(function (k) { e[k] = patch[k]; });
+    e.id = id; e.t = Date.now(); o[id] = e;
+    try { localStorage.setItem('cf_cuentas', JSON.stringify(o)); } catch (err) {}
+  }
+  function acctDel(id) { var o = acctAll(); delete o[id]; try { localStorage.setItem('cf_cuentas', JSON.stringify(o)); } catch (e) {} }
+  function acctList() { var o = acctAll(); return Object.keys(o).map(function (k) { return o[k]; }).filter(function (x) { return x && x.id && x.email; }).sort(function (a, b) { return (b.t || 0) - (a.t || 0); }); }
+  function acctLabel(x) { return x.nombre ? x.nombre + (x.apellidos ? ' ' + x.apellidos.trim().charAt(0).toUpperCase() + '.' : '') : x.email; }
+  /* Antes de dejar esta cuenta se sube todo lo pendiente */
+  function nbPrepareLeave() {
+    if (!nbOn()) return Promise.resolve();
+    return nbFlush().then(function () { if (Object.keys(NB.pend).length) throw nbErr('pendiente', 0); });
+  }
+  function nbClearLocal() {
+    NB.applying = true;
+    Object.keys(NB_COLS).forEach(function (c) { localWrite(c, {}); localNotify(c); });
+    NB.applying = false;
+    NB.pend = {}; nbSavePend(); NB.err = ''; NB.lastPull = 0;
+    try { localStorage.removeItem('cf_nube_linked'); localStorage.removeItem('cf_box'); localStorage.removeItem('cf_perfil'); } catch (e) {}
+    NB.perfil = null; BX.reset();
+  }
+  function leaveMsg(e) { return e && e.message === 'pendiente' ? 'Aún hay cambios sin subir. Conéctate a internet y vuelve a probar.' : nbMsg(e); }
+  function switchAccount(id) {
+    var x = acctAll()[id];
+    if (!x) return;
+    if (!x.s || !x.s.refresh_token) { BX.email = x.email; BX.step = 'login'; if (nbOn()) { toast('Para usar ' + x.email + ' tienes que volver a entrar con su contraseña'); } render(); return; }
+    if (navigator.onLine === false) { toast('Necesitas internet para cambiar de cuenta'); return; }
+    toast('Cambiando de cuenta…');
+    nbPrepareLeave().then(function () {
+      nbClearLocal();
+      NB.s = x.s; nbSaveSes();
+      S.view = 'hoy'; render(); window.scrollTo(0, 0);
+      return nbLink();
+    }).then(function () { toast('Ahora estás como ' + acctLabel(acctAll()[id] || x) + ' ✓'); render(); }, function (e) { toast(leaveMsg(e)); render(); });
+  }
+  function addAccount() {
+    if (navigator.onLine === false) { toast('Necesitas internet para añadir otra cuenta'); return; }
+    nbPrepareLeave().then(function () {
+      nbClearLocal();
+      NB.s = null; nbSaveSes();
+      BX.step = 'login'; BX.email = ''; S.view = 'hoy'; render(); window.scrollTo(0, 0);
+    }, function (e) { toast(leaveMsg(e)); });
+  }
   function nbSavePend() { try { localStorage.setItem('cf_pend', JSON.stringify(NB.pend)); } catch (e) {} }
   function nbOn() { return !!(CLOUD && NB.s && NB.s.user && NB.s.user.id); }
   function nbUser() { return nbOn() ? NB.s.user : null; }
@@ -1636,7 +1685,7 @@
       nbRefreshing = null; nbSetSession(j);
     }, function (e) {
       nbRefreshing = null;
-      if (e.status >= 400 && e.status < 500) { NB.s = null; nbSaveSes(); BX.reset(); toast('Tu sesión ha caducado. Vuelve a entrar con tu correo.'); rerender(true); }
+      if (e.status >= 400 && e.status < 500) { var lost = NB.s && NB.s.user && NB.s.user.id; NB.s = null; nbSaveSes(); if (lost) acctPut(lost, { s: null }); BX.reset(); toast('Tu sesión ha caducado. Vuelve a entrar con tu correo.'); rerender(true); }
       throw e;
     });
     return nbRefreshing;
@@ -1680,6 +1729,7 @@
     return nbSelect('perfiles', 'select=nombre,apellidos,sexo,foto&user_id=eq.' + nbUser().id).then(function (r) {
       NB.perfil = r[0] ? { nombre: r[0].nombre || '', apellidos: r[0].apellidos || '', sexo: r[0].sexo || '', foto: r[0].foto || null } : Object.assign({}, PF0);
       try { localStorage.setItem('cf_perfil', JSON.stringify(NB.perfil)); } catch (e) {}
+      if (nbOn()) acctPut(nbUser().id, { nombre: NB.perfil.nombre, apellidos: NB.perfil.apellidos, foto: NB.perfil.foto });
       rerender(false);
     }, function () {});
   }
@@ -1687,6 +1737,7 @@
     var row = { nombre: str(p.nombre, 40).trim(), apellidos: str(p.apellidos, 60).trim(), sexo: p.sexo === 'f' || p.sexo === 'm' ? p.sexo : '', foto: p.foto || null };
     return nbUpsert('perfiles', [row]).then(function () {
       NB.perfil = row; try { localStorage.setItem('cf_perfil', JSON.stringify(row)); } catch (e) {}
+      if (nbOn()) acctPut(nbUser().id, { nombre: row.nombre, apellidos: row.apellidos, foto: row.foto });
     });
   }
   function shortName(nombre, inicial) { return (nombre || '').trim() + (inicial ? ' ' + inicial + '.' : ''); }
@@ -1766,6 +1817,18 @@
         h('button', { class: 'btn danger', type: 'button', text: 'Cerrar sesión', onclick: nbLogout })
       ])
     ]));
+    var me = nbUser().id, list = acctList();
+    wrap.appendChild(h('div', { class: 'card pf-accs' }, [
+      h('h3', { class: 'bx-h3', text: 'Cuentas en este aparato' }),
+      h('p', { class: 'muted small', style: 'margin:0 0 6px', text: 'Pasa de una cuenta a otra sin cerrar ninguna. Antes de cambiar se sube todo lo que tengas pendiente.' })
+    ].concat(list.map(function (x) {
+      var cur = x.id === me;
+      return h('div', { class: 'acc-r' + (cur ? ' cur' : '') }, [
+        avatarEl(cur ? myPerfil().foto : x.foto, x.nombre ? x.nombre + ' ' + (x.apellidos || '') : x.email, 'sm'),
+        h('span', { class: 'acc-t' }, [h('b', { text: cur ? myName() : acctLabel(x) }), h('span', { text: x.email })]),
+        cur ? h('span', { class: 'chip', text: 'En uso' }) : h('button', { class: 'btn sm', type: 'button', text: x.s ? 'Cambiar' : 'Entrar', onclick: function () { switchAccount(x.id); } })
+      ]);
+    }), [h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: '+ Añadir otra cuenta', onclick: addAccount })])));
     return wrap;
   }
   function openPerfil() { if (S.view !== 'perfil') S.perfilRet = S.view; S.view = 'perfil'; render(); window.scrollTo(0, 0); }
@@ -1871,17 +1934,16 @@
     return p.then(function () { return nbPull(true); }).then(function () { nbPerfilLoad(); boxLoad(); });
   }
   function nbLogout() {
-    var n = Object.keys(NB.pend).length;
-    ask({ title: 'Cerrar sesión', text: (n ? 'Hay ' + plural(n, 'cambio', 'cambios') + ' sin subir que se perderán. ' : '') + 'Tus entrenos siguen guardados en tu cuenta, pero se quitan de este aparato hasta que vuelvas a entrar.', ok: 'Cerrar sesión', danger: true }).then(function (ok) {
+    var n = Object.keys(NB.pend).length, me = nbUser(), others = acctList().filter(function (x) { return x.id !== me.id && x.s; });
+    ask({ title: 'Cerrar sesión', text: (n ? 'Hay ' + plural(n, 'cambio', 'cambios') + ' sin subir que se perderán. ' : '') + 'Se cierra la sesión de ' + me.email + ' en este aparato. Sus entrenos siguen guardados en su cuenta.' + (others.length ? ' Pasarás a ' + acctLabel(others[0]) + '.' : ''), ok: 'Cerrar sesión', danger: true }).then(function (ok) {
       if (!ok) return;
-      nbRaw('/auth/v1/logout', { method: 'POST' }).catch(function () {});
-      NB.applying = true;
-      Object.keys(NB_COLS).forEach(function (c) { localWrite(c, {}); localNotify(c); });
-      NB.applying = false;
-      NB.pend = {}; nbSavePend(); NB.s = null; nbSaveSes(); NB.err = '';
-      try { localStorage.removeItem('cf_nube_linked'); localStorage.removeItem('cf_box'); localStorage.removeItem('cf_perfil'); } catch (e) {}
-      NB.perfil = null; BX.reset(); BX.step = 'mail'; if (S.view === 'perfil') S.view = 'hoy';
-      toast('Sesión cerrada'); render();
+      nbRaw('/auth/v1/logout?scope=local', { method: 'POST' }).catch(function () {});
+      nbClearLocal();
+      acctDel(me.id);
+      NB.s = null; nbSaveSes();
+      BX.step = 'login'; if (S.view === 'perfil') S.view = 'hoy';
+      toast('Sesión cerrada');
+      if (others.length) switchAccount(others[0].id); else render();
     });
   }
 
@@ -2490,9 +2552,17 @@
   }
   /* Pantalla de entrada: antes de ver la app hay que entrar con el correo */
   function viewLogin() {
+    var saved = acctList();
     return h('div', { class: 'login' }, [
       h('div', { class: 'login-logo', html: logoSVG(true, 'lg', true) }),
       h('div', { class: 'login-w' }, [h('div', { class: 'login-name', text: 'WODIA' }), h('div', { class: 'login-sub', text: 'BOX TRAINING' })]),
+      saved.length ? h('div', { class: 'card login-accs' }, [h('h3', { class: 'bx-h3', text: 'Cuentas en este aparato' })].concat(saved.map(function (x) {
+        return h('button', { class: 'acc-r acc-b', type: 'button', onclick: function () { switchAccount(x.id); } }, [
+          avatarEl(x.foto, x.nombre ? x.nombre + ' ' + (x.apellidos || '') : x.email, 'sm'),
+          h('span', { class: 'acc-t' }, [h('b', { text: acctLabel(x) }), h('span', { text: x.s ? x.email : x.email + ' · hay que volver a entrar' })]),
+          h('span', { class: 'bx-ban-go', text: '›' })
+        ]);
+      }), [h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'O entra con otra cuenta:' })])) : null,
       boxLogin()
     ]);
   }
