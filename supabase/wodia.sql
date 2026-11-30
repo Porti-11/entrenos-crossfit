@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 9)
+--  WODIA · Box conectado — instalación en Supabase (versión 10)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -487,17 +487,32 @@ create table if not exists public.anuncios_vistos (
   visto      timestamptz not null default now(),
   primary key (anuncio_id, user_id)
 );
+-- Estados: borrador (lo ven y cambian los coaches), programado (sale solo a su hora) y publicado
+alter table public.anuncios add column if not exists estado text not null default 'publicado';
+alter table public.anuncios add column if not exists sale timestamptz;
+alter table public.anuncios add column if not exists publicado timestamptz;
+alter table public.anuncios add column if not exists editado timestamptz;
+alter table public.anuncios add column if not exists editor uuid references auth.users(id) on delete set null;
+update public.anuncios set publicado = creado where estado = 'publicado' and publicado is null;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'anuncios_estado_ok') then
+    alter table public.anuncios add constraint anuncios_estado_ok check (estado in ('borrador', 'programado', 'publicado') and (estado <> 'programado' or sale is not null));
+  end if;
+end $$;
+create index if not exists anuncios_programados on public.anuncios (sale) where estado = 'programado';
 alter table public.anuncios enable row level security;
 alter table public.anuncios_vistos enable row level security;
 revoke all on public.anuncios, public.anuncios_vistos from anon, authenticated;
 grant select, insert, delete on public.anuncios to authenticated;
 grant select on public.anuncios_vistos to authenticated;
--- Los del box ven los anuncios; solo el coach los publica (se muestran de hoy a 3 meses como mucho) y los borra
+-- Los del box ven los anuncios publicados (borradores y programados, solo los coaches con anuncios_box);
+-- solo el coach los publica (se muestran de hoy a 3 meses como mucho) y los borra
 drop policy if exists anuncios_ver on public.anuncios;
-create policy anuncios_ver on public.anuncios for select to authenticated using (public.es_miembro(box_id));
+create policy anuncios_ver on public.anuncios for select to authenticated using (public.es_miembro(box_id) and estado = 'publicado');
 drop policy if exists anuncios_crear on public.anuncios;
 create policy anuncios_crear on public.anuncios for insert to authenticated
-  with check (public.es_coach(box_id) and autor = auth.uid() and hasta between current_date - 1 and current_date + 91);  -- un día de margen por la zona horaria
+  with check (public.es_coach(box_id) and autor = auth.uid() and estado = 'publicado' and sale is null and editor is null
+              and hasta between current_date - 1 and current_date + 91);  -- un día de margen por la zona horaria
 drop policy if exists anuncios_quitar on public.anuncios;
 create policy anuncios_quitar on public.anuncios for delete to authenticated using (public.es_coach(box_id));
 -- Cada uno ve lo que ha leído; el coach, quién ha leído los anuncios de su box (para «visto por»)
@@ -508,23 +523,108 @@ create policy anuncios_vistos_ver on public.anuncios_vistos for select to authen
 alter table public.notificaciones add column if not exists anuncio_id uuid references public.anuncios(id) on delete cascade;
 alter table public.notificaciones add column if not exists push_pend boolean not null default false;
 create index if not exists notificaciones_push on public.notificaciones (push_pend) where push_pend;
--- Al publicar: a la campanita de todos los del box (menos quien lo publica), con notificación pendiente al móvil
+-- Al pasar a publicado se apunta la hora
+create or replace function public.anuncios_antes() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.estado = 'publicado' then
+    if tg_op = 'INSERT' or old.estado <> 'publicado' then new.publicado := now(); new.sale := null; end if;
+  else
+    new.publicado := null;  -- en borradores, «sale» es la hora propuesta (si la hay)
+  end if;
+  return new;
+end $$;
+drop trigger if exists anuncios_antes on public.anuncios;
+create trigger anuncios_antes before insert or update on public.anuncios for each row execute function public.anuncios_antes();
+-- Al publicar: a la campanita de todos los del box (menos quien lo escribió y quien lo publica), con notificación al móvil.
+-- Al dejarlo en borradores: aviso en la campanita de los otros coaches para que lo revisen.
 create or replace function public.anuncios_repartir() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare quien text;
 begin
-  insert into public.notificaciones (user_id, tipo, titulo, texto, anuncio_id, push_pend)
-  select m.user_id, 'anuncio', new.titulo, new.texto, new.id, true
-  from public.miembros m
-  where m.box_id = new.box_id and m.rol in ('coach', 'alumno') and m.user_id is distinct from new.autor;
+  if new.estado = 'publicado' and (tg_op = 'INSERT' or old.estado <> 'publicado') then
+    delete from public.notificaciones where anuncio_id = new.id and tipo = 'borrador';
+    insert into public.notificaciones (user_id, tipo, titulo, texto, anuncio_id, push_pend)
+    select m.user_id, 'anuncio', new.titulo, new.texto, new.id, true
+    from public.miembros m
+    where m.box_id = new.box_id and m.rol in ('coach', 'alumno')
+      and m.user_id is distinct from new.autor and m.user_id is distinct from auth.uid();
+  elsif new.estado = 'borrador' and (tg_op = 'INSERT' or old.estado <> 'borrador') then
+    select nullif(btrim(m.nombre), '') into quien from public.miembros m where m.box_id = new.box_id and m.user_id = auth.uid();
+    insert into public.notificaciones (user_id, tipo, titulo, texto, anuncio_id)
+    select m.user_id, 'borrador', 'Anuncio en borradores', coalesce(quien, 'Otro coach') || ' ha dejado «' || new.titulo || '» en borradores para que lo revises.', new.id
+    from public.miembros m
+    where m.box_id = new.box_id and m.rol = 'coach' and m.user_id is distinct from auth.uid()
+      and not exists (select 1 from public.notificaciones n where n.user_id = m.user_id and n.anuncio_id = new.id and n.tipo = 'borrador' and not n.leida);
+  end if;
   return null;
 end $$;
 drop trigger if exists anuncios_reparto on public.anuncios;
-create trigger anuncios_reparto after insert on public.anuncios for each row execute function public.anuncios_repartir();
+create trigger anuncios_reparto after insert or update on public.anuncios for each row execute function public.anuncios_repartir();
+-- Coach: todos los anuncios de su box, también borradores y programados
+create or replace function public.anuncios_box(p_box uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  return coalesce((select jsonb_agg(to_jsonb(a) order by case a.estado when 'borrador' then 0 when 'programado' then 1 else 2 end, a.sale, a.publicado desc, a.creado desc)
+    from (select * from public.anuncios where box_id = p_box order by creado desc limit 100) a), '[]'::jsonb);
+end $$;
+-- Coach: crear o cambiar un anuncio (solo mientras no ha salido) y elegir si queda en borradores, programado o se publica ya
+create or replace function public.anuncio_guardar(p_id uuid, p_box uuid, p_titulo text, p_texto text, p_hasta date, p_estado text, p_sale timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a public.anuncios; hoy date := (now() at time zone 'Europe/Madrid')::date; base date;
+begin
+  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  if p_estado is null or p_estado not in ('borrador', 'programado', 'publicado') then raise exception 'estado_no_valido'; end if;
+  if p_estado = 'programado' and p_sale is null then raise exception 'hora_no_valida'; end if;
+  if p_estado <> 'publicado' and p_sale is not null then
+    if p_sale < now() - interval '5 minutes' or p_sale > now() + interval '92 days' then raise exception 'hora_no_valida'; end if;
+    base := (p_sale at time zone 'Europe/Madrid')::date;
+  else
+    base := hoy;
+  end if;
+  if p_hasta is null or p_hasta < base or p_hasta > base + 91 then raise exception 'fecha_no_valida'; end if;
+  if p_id is null then
+    if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+    insert into public.anuncios (box_id, autor, titulo, texto, hasta, estado, sale)
+    values (p_box, auth.uid(), btrim(p_titulo), btrim(p_texto), p_hasta, p_estado, case when p_estado <> 'publicado' then p_sale end)
+    returning * into a;
+  else
+    select * into a from public.anuncios where id = p_id for update;
+    if not found then raise exception 'anuncio_no_existe'; end if;
+    if not public.es_coach(a.box_id) then raise exception 'solo_coach'; end if;
+    if a.estado = 'publicado' then raise exception 'ya_publicado'; end if;
+    update public.anuncios set titulo = btrim(p_titulo), texto = btrim(p_texto), hasta = p_hasta, estado = p_estado,
+           sale = case when p_estado <> 'publicado' then p_sale end, editado = now(), editor = auth.uid()
+    where id = p_id returning * into a;
+  end if;
+  return to_jsonb(a);
+end $$;
+-- Coach: borrar un anuncio en cualquier estado (se quita también de las campanitas)
+create or replace function public.anuncio_borrar(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare b uuid;
+begin
+  select box_id into b from public.anuncios where id = p_id;
+  if b is null then return; end if;
+  if not public.es_coach(b) then raise exception 'solo_coach'; end if;
+  delete from public.anuncios where id = p_id;
+end $$;
+-- Cada minuto: salen los programados que ya han llegado a su hora
+create or replace function public.anuncios_publicar_programados() returns integer
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  update public.anuncios set estado = 'publicado' where estado = 'programado' and sale <= now();
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke execute on function public.anuncios_publicar_programados() from public, anon, authenticated;
 -- «Entendido»: queda como visto y se marca leído en la campanita
 create or replace function public.anuncio_visto(p_anuncio uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if not exists (select 1 from public.anuncios a where a.id = p_anuncio and public.es_miembro(a.box_id)) then return; end if;
+  if not exists (select 1 from public.anuncios a where a.id = p_anuncio and a.estado = 'publicado' and public.es_miembro(a.box_id)) then return; end if;
   insert into public.anuncios_vistos (anuncio_id, user_id) values (p_anuncio, auth.uid()) on conflict do nothing;
   update public.notificaciones set leida = true where user_id = auth.uid() and anuncio_id = p_anuncio and not leida;
 end $$;
@@ -724,6 +824,11 @@ begin
     and (rp.error_msg is not null or rp.timed_out is true or rp.status_code >= 300);
   delete from public.avisos where creado < now() - interval '30 days';
   delete from public.notificaciones where creado < now() - interval '60 days';
+  -- anuncios programados que ya tienen que salir (si algo falla aquí, se sigue con lo demás)
+  begin
+    perform public.anuncios_publicar_programados();
+  exception when others then null;
+  end;
   select decrypted_secret into k from vault.decrypted_secrets where name = 'brevo_api_key' limit 1;
   select decrypted_secret into snd from vault.decrypted_secrets where name = 'brevo_remitente' limit 1;
   select decrypted_secret into purl from vault.decrypted_secrets where name = 'push_url' limit 1;
@@ -832,7 +937,8 @@ begin
     'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)',
     'public.reservar(uuid, date)', 'public.cancelar_reserva(uuid, date)', 'public.coach_quitar_reserva(uuid, date, uuid)',
     'public.box_ajustes(uuid, integer)', 'public.reserva_apertura(date)', 'public.clase_inicio(date, time without time zone)',
-    'public.push_guardar(text, text, text)', 'public.push_quitar(text)', 'public.notif_leidas()', 'public.anuncio_visto(uuid)'
+    'public.push_guardar(text, text, text)', 'public.push_quitar(text)', 'public.notif_leidas()', 'public.anuncio_visto(uuid)',
+    'public.anuncios_box(uuid)', 'public.anuncio_guardar(uuid, uuid, text, text, date, text, timestamp with time zone)', 'public.anuncio_borrar(uuid)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';
