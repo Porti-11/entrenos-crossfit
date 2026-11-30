@@ -603,3 +603,11 @@ nav.tabs button span{white-space:nowrap}
 .acc-b{cursor:pointer;border-radius:10px;padding-left:4px;padding-right:4px}
 .acc-b:hover{background:var(--soft)}
 .login-accs{margin-bottom:12px}
+/* unidades (cal / metros) y hombre-mujer */
+.useg{display:flex;margin-top:5px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.useg[hidden]{display:none}
+.useg button{flex:1;border:0;background:transparent;color:var(--mute);font:700 11.5px/1 var(--body);padding:6px 2px;text-transform:none;letter-spacing:0}
+.useg button+button{border-left:1px solid var(--line)}
+.useg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.u-hint{color:var(--mute)}
+.hs-ex .for-me{color:var(--acc);font-weight:700;font-size:13px}

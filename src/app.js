@@ -320,7 +320,7 @@
           tipo: Object.prototype.hasOwnProperty.call(TCFG, b.tipo) ? b.tipo : '', wod: cleanWod(b.wod), res: str(b.res, 80),
           ejercicios: ex.map(function (e) {
             e = e && typeof e === 'object' ? e : {};
-            return { nombre: str(e.nombre, 80), tiempo: str(e.tiempo, 30), series: str(e.series, 20), reps: str(e.reps, 30), peso: str(e.peso, 30), descanso: str(e.descanso, 30), minuto: str(e.minuto, 20), pct: str(e.pct, 30), notas: str(e.notas, 300) };
+            return { nombre: str(e.nombre, 80), tiempo: str(e.tiempo, 30), series: str(e.series, 20), reps: str(e.reps, 30), peso: str(e.peso, 30), descanso: str(e.descanso, 30), minuto: str(e.minuto, 20), pct: str(e.pct, 30), ud: e.ud === 'cal' || e.ud === 'm' || e.ud === 'reps' ? e.ud : '', notas: str(e.notas, 300) };
           })
         };
       })
@@ -790,13 +790,30 @@
     if (S.view !== 'day') S.dayRet = (S.view === 'mes' || S.view === 'hoy') ? S.view : 'ses';
     S.day = d; S.view = 'day'; render(); window.scrollTo(0, 0);
   }
+  /* Calorías o metros en máquinas, carrera y Hyrox; «15/12» = hombre / mujer */
+  var UNITS = { remo: ['cal', 'm'], skierg: ['cal', 'm'], 'air-bike': ['cal', 'm'], correr: ['m'], 'sled-push': ['m', 'reps'], 'sled-pull': ['m', 'reps'], 'sandbag-lunge': ['m', 'reps'], 'paseo-del-granjero': ['m', 'reps'], 'burpee-broad-jump': ['m', 'reps'] };
+  var UNIT_LAB = { reps: 'Reps', cal: 'Calorías', m: 'Metros' }, UNIT_SHORT = { reps: 'reps', cal: 'cal', m: 'm' };
+  function exUnits(name) { var ex = findEx(name); return ex && UNITS[ex.id] ? UNITS[ex.id] : null; }
+  function exUnit(e) { var us = exUnits(e.nombre); if (!us) return 'reps'; return us.indexOf(e.ud) >= 0 ? e.ud : us[0]; }
+  function withUnit(v, u) { v = String(v || '').trim(); if (!v) return ''; return /[a-záéíóúñ]/i.test(v) ? v : v + ' ' + UNIT_SHORT[u]; }
+  function mfSplit(v) { var m = /^\s*(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)\s*(.*)$/.exec(String(v || '')); return m ? { h: m[1], m: m[2], rest: m[3].trim() } : null; }
+  /* Lo que le toca a cada uno según el sexo de su perfil: «Para ti: 12 cal · 30 kg» */
+  function forMe(e, b) {
+    var sx = CLOUD && nbOn() ? myPerfil().sexo : '';
+    if (sx !== 'f' && sx !== 'm') return '';
+    var keys = (TCFG[(b && b.tipo) || ''] || TCFG['']).ex, out = [], r = keys.indexOf('reps') >= 0 && mfSplit(e.reps), p = keys.indexOf('peso') >= 0 && mfSplit(e.peso);
+    if (r) out.push(withUnit((sx === 'f' ? r.m : r.h) + (r.rest ? ' ' + r.rest : ''), e.ud ? exUnit(e) : 'reps'));
+    if (p) out.push((sx === 'f' ? p.m : p.h) + ' ' + (p.rest || 'kg'));
+    return out.length ? 'Para ti: ' + out.join(' · ') : '';
+  }
   function exDetail(e, b, tv) {
     var keys = (TCFG[(b && b.tipo) || ''] || TCFG['']).ex, on = {}, p = [], e0 = e;
     keys.forEach(function (k) { on[k] = true; });
     e = { minuto: on.minuto ? e.minuto : '', series: on.series ? e.series : '', reps: on.reps ? e.reps : '', peso: on.peso ? e.peso : '', tiempo: on.tiempo ? e.tiempo : '', descanso: on.descanso ? e.descanso : '' };
     if (e.minuto) p.push('Minuto ' + e.minuto);
-    if (e.series && e.reps) p.push(e.series + ' × ' + e.reps);
-    else { if (e.series) p.push(e.series + ' series'); if (e.reps) p.push(e.reps + ' reps'); }
+    var u = e0.ud ? exUnit(e0) : 'reps';
+    if (e.series && e.reps) p.push(e.series + ' × ' + (u === 'reps' ? e.reps : withUnit(e.reps, u)));
+    else { if (e.series) p.push(e.series + ' series'); if (e.reps) p.push(withUnit(e.reps, u)); }
     if (on.pct && e0.pct && pctList(e0.pct).length) p.push(pctText(e0, !tv));
     if (e.peso) p.push(e.peso);
     if (e.tiempo) p.push(e.tiempo);
@@ -1091,8 +1108,29 @@
     upd();
     return h('label', { class: 'f' }, [label, inp, hint]);
   }
+  function unitCtl(lab, e) {
+    var inp = lab.querySelector('input'), txt = lab.firstChild, orig = txt.nodeValue;
+    var seg = h('span', { class: 'useg', role: 'group', 'aria-label': 'Unidad' }), hint = h('span', { class: 'f-hint u-hint' });
+    lab.appendChild(seg); lab.appendChild(hint);
+    function upd() {
+      var us = exUnits(e.nombre);
+      seg.textContent = '';
+      if (!us) { if (e.ud) e.ud = ''; txt.nodeValue = orig; inp.placeholder = EXF.reps[1]; hint.textContent = ''; seg.hidden = true; return; }
+      var u = exUnit(e); e.ud = u;
+      txt.nodeValue = UNIT_LAB[u]; inp.placeholder = u === 'cal' ? '15/12' : u === 'm' ? '500' : EXF.reps[1];
+      hint.textContent = u === 'reps' ? '' : 'Hombre/mujer: ' + (u === 'cal' ? '15/12' : '1000/800');
+      seg.hidden = us.length < 2;
+      if (us.length > 1) us.forEach(function (x) {
+        seg.appendChild(h('button', { type: 'button', 'aria-pressed': x === u ? 'true' : 'false', text: x === 'cal' ? 'Cal' : UNIT_LAB[x], onclick: function (ev) { ev.preventDefault(); e.ud = x; touch(); upd(); } }));
+      });
+    }
+    upd();
+    return upd;
+  }
   function exEl(bi, ei) {
     var b = S.editing.bloques[bi], e = b.ejercicios[ei], ex0 = findEx(e.nombre);
+    var updUnit = null;
+    function miniU(label, key, e2, ph) { var el = mini(label, key, e2, ph); if (key === 'reps') updUnit = unitCtl(el, e2); return el; }
     if (ex0 && ex0.n !== e.nombre) e.nombre = ex0.n;
     var thumb = h('button', { class: 'thumb', type: 'button', 'aria-label': 'Ver el ejercicio' });
     var input = h('input', { class: 'i', value: e.nombre, placeholder: 'Ejercicio (p. ej. Thruster)', maxlength: '80', autocomplete: 'off', 'aria-label': 'Nombre del ejercicio', 'data-ex': bi + '-' + ei });
@@ -1108,13 +1146,13 @@
       sugg.textContent = '';
       if (!items.length || (cur && norm(cur.n) === norm(input.value))) { hide(); return; }
       items.forEach(function (ex) {
-        sugg.appendChild(h('button', { type: 'button', onclick: function () { e.nombre = ex.n; input.value = ex.n; paintThumb(); hide(); touch(); } }, [
+        sugg.appendChild(h('button', { type: 'button', onclick: function () { e.nombre = ex.n; input.value = ex.n; paintThumb(); hide(); touch(); if (updUnit) updUnit(); } }, [
           h('span', { class: 'st', html: hasPic(ex) ? thumbHTML(ex) : '' }), h('span', { text: ex.n })
         ]));
       });
       sugg.hidden = false;
     }
-    input.addEventListener('input', function () { e.nombre = input.value; paintThumb(); show(); touch(); });
+    input.addEventListener('input', function () { e.nombre = input.value; paintThumb(); show(); touch(); if (updUnit) updUnit(); });
     input.addEventListener('focus', show);
     input.addEventListener('blur', function () { setTimeout(hide, 200); });
     thumb.addEventListener('click', function () {
@@ -1129,7 +1167,7 @@
     var note = h('input', { class: 'i note', value: e.notas, placeholder: 'Notas (técnica, sensaciones…)', maxlength: '300', 'aria-label': 'Notas del ejercicio', oninput: function () { e.notas = this.value; touch(); } });
     return h('div', { class: 'ex' }, [
       h('div', { class: 'exh' }, [thumb, h('div', { class: 'nw' }, [input, sugg, act])]),
-      exGrid(b, e, mini),
+      exGrid(b, e, miniU),
       note
     ]);
   }
@@ -1462,7 +1500,8 @@
     return b.ejercicios.filter(function (e) { return e.nombre.trim(); }).map(function (e) {
       var ex = findEx(e.nombre), pic = h('span', { class: 'hs-fig tiny', html: hasPic(ex) ? thumbHTML(ex) : '' }), det = exDetail(e, b);
       if (hasPic(ex)) liveAdd(pic, ex);
-      var inner = [pic, h('span', { class: 'hs-ex' }, [h('b', { text: ex ? ex.n : e.nombre }), det ? h('span', { text: det }) : null, e.notas ? h('em', { text: e.notas }) : null])];
+      var mine = forMe(e, b);
+      var inner = [pic, h('span', { class: 'hs-ex' }, [h('b', { text: ex ? ex.n : e.nombre }), det ? h('span', { text: det }) : null, mine ? h('span', { class: 'for-me', text: mine }) : null, e.notas ? h('em', { text: e.notas }) : null])];
       return ex ? h('button', { class: 'hs-row', type: 'button', onclick: function () { openDetail(ex); } }, inner) : h('div', { class: 'hs-row' }, inner);
     });
   }
