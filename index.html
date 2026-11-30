@@ -592,6 +592,27 @@ nav.tabs button span{white-space:nowrap}
 .pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:6px 10px;font:700 12.5px/1 var(--body);text-transform:none;letter-spacing:0}
 .bx-accb{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 .bx-acc .bx-accb .btn{margin-left:0}
+/* perfil y fotos */
+.av{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;background:color-mix(in srgb,var(--acc) 22%,var(--soft));color:var(--ink);font:800 12px/1 "Archivo",var(--disp);letter-spacing:.02em}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.av.xs{width:26px;height:26px;font-size:10.5px}
+.av.sm{width:34px;height:34px;font-size:13px}
+.av.xl{width:104px;height:104px;font-size:36px}
+.av-btn{border:2px solid var(--line);background:none;padding:0;border-radius:50%;display:inline-flex;width:40px;height:40px;align-items:center;justify-content:center}
+.av-btn.on{border-color:var(--acc)}
+.av-btn .av.sm{width:34px;height:34px}
+.pf-card,.pf-acc{max-width:560px}
+.pf-top{display:flex;align-items:center;gap:16px}
+.pf-fb{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.pf-ban{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px dashed var(--acc);background:transparent;color:var(--ink);border-radius:16px;padding:10px 14px;margin-bottom:12px}
+.pf-ban > span:nth-child(2){display:flex;flex-direction:column;gap:2px;flex:1}
+.pf-ban b{font:700 16px/1.1 var(--body)}
+.pf-ban span span{font-size:13px;color:var(--mute)}
+.rk-w{margin-top:10px}
+.rk-sx{margin-bottom:6px}
+.rk-sx button{min-height:34px;font-size:13px}
+.rk-w .rk{margin-top:4px}
+.bx-m .av{margin-right:2px}
 
 </style>
 </head>
@@ -2430,9 +2451,11 @@ nav.tabs button span{white-space:nowrap}
   }
   function topbar() {
     var dark = themeNow() === 'dark';
+    var me = CLOUD && nbOn() ? myPerfil() : null;
     return h('header', { class: 'top' }, [h('div', { class: 'brand', html: brandHTML() }), h('div', { class: 'tops' }, [chip(),
       h('button', { class: 'thm', type: 'button', 'aria-label': 'Cronómetro', title: 'Cronómetro', onclick: openTimerSetup, html: ICON.timer }),
-      h('button', { class: 'thm', type: 'button', 'aria-label': dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', title: dark ? 'Modo claro' : 'Modo oscuro', onclick: toggleTheme, html: dark ? ICON.sun : ICON.moon })])]);
+      h('button', { class: 'thm', type: 'button', 'aria-label': dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', title: dark ? 'Modo claro' : 'Modo oscuro', onclick: toggleTheme, html: dark ? ICON.sun : ICON.moon }),
+      me ? h('button', { class: 'av-btn' + (S.view === 'perfil' ? ' on' : ''), type: 'button', 'aria-label': 'Mi perfil', title: 'Mi perfil', onclick: openPerfil }, avatarEl(me.foto, me.nombre ? me.nombre + ' ' + me.apellidos : (nbUser().email || '?'), 'sm')) : null])]);
   }
   function tabs() {
     var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' ? 'box' : S.view;
@@ -3035,7 +3058,7 @@ nav.tabs button span{white-space:nowrap}
     app.textContent = '';
     app.appendChild(topbar());
     if (CLOUD && !nbOn()) { app.appendChild(h('main', null, viewLogin())); window.scrollTo(0, 0); return; }
-    var v = S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    var v = S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     app.appendChild(h('main', null, v));
     app.appendChild(tabs());
     Array.prototype.forEach.call(app.querySelectorAll('.wk-strip'), function (el) {
@@ -3320,6 +3343,7 @@ nav.tabs button span{white-space:nowrap}
         h('span', { class: 'nx-meta' }, [discChip(c.s.disc), tagOf(c.s) ? h('span', { class: 'ttag', text: tagOf(c.s) }) : null, h('span', { class: 'nx-sum', text: c.s.titulo || exNames(c.s).slice(0, 3).join(' · ') })])
       ]));
     }
+    if (CLOUD && nbOn() && NB.perfil && !NB.perfil.nombre) main.appendChild(h('button', { class: 'pf-ban', type: 'button', onclick: openPerfil }, [avatarEl(null, '?', 'sm'), h('span', null, [h('b', { text: 'Completa tu perfil' }), h('span', { text: 'Tu nombre y una foto para el ranking del box' })]), h('span', { class: 'bx-ban-go', text: '›' })]));
     var ban = boxHoyBanner(today); if (ban) main.appendChild(ban);
     // 2) entreno de hoy
     main.appendChild(h('div', { class: 'hoy-sec' }, [h('h3', { text: list.length > 1 ? 'Entrenos de hoy' : 'Entreno de hoy' })]));
@@ -3460,6 +3484,103 @@ nav.tabs button span{white-space:nowrap}
   function nbVerify(email, code) {
     return nbRaw('/auth/v1/verify', { method: 'POST', body: { type: 'email', email: email, token: code }, anon: true }).then(function (j) { nbSetSession(j); return nbAfterLoginSoft(); });
   }
+  /* ---------- Perfil ---------- */
+  var PF0 = { nombre: '', apellidos: '', sexo: '', foto: null };
+  function myPerfil() { if (!NB.perfil) { try { NB.perfil = JSON.parse(localStorage.getItem('cf_perfil') || 'null'); } catch (e) {} } return NB.perfil || PF0; }
+  function nbPerfilLoad() {
+    if (!nbOn()) return Promise.resolve();
+    return nbSelect('perfiles', 'select=nombre,apellidos,sexo,foto&user_id=eq.' + nbUser().id).then(function (r) {
+      NB.perfil = r[0] ? { nombre: r[0].nombre || '', apellidos: r[0].apellidos || '', sexo: r[0].sexo || '', foto: r[0].foto || null } : Object.assign({}, PF0);
+      try { localStorage.setItem('cf_perfil', JSON.stringify(NB.perfil)); } catch (e) {}
+      rerender(false);
+    }, function () {});
+  }
+  function nbPerfilSave(p) {
+    var row = { nombre: str(p.nombre, 40).trim(), apellidos: str(p.apellidos, 60).trim(), sexo: p.sexo === 'f' || p.sexo === 'm' ? p.sexo : '', foto: p.foto || null };
+    return nbUpsert('perfiles', [row]).then(function () {
+      NB.perfil = row; try { localStorage.setItem('cf_perfil', JSON.stringify(row)); } catch (e) {}
+    });
+  }
+  function shortName(nombre, inicial) { return (nombre || '').trim() + (inicial ? ' ' + inicial + '.' : ''); }
+  function initials(t) { var p = String(t || '').trim().split(/\s+/); return ((p[0] || '?').charAt(0) + (p[1] ? p[1].charAt(0) : '')).toUpperCase(); }
+  function avatarEl(foto, name, cls) {
+    var el = h('span', { class: 'av ' + (cls || ''), 'aria-hidden': 'true' });
+    if (foto && /^data:image\//.test(foto)) el.appendChild(h('img', { src: foto, alt: '' }));
+    else el.textContent = initials(name);
+    return el;
+  }
+  /* Foto: se recorta en cuadrado y se guarda pequeña (unos 10 KB) */
+  function fileToAvatar(file) {
+    return new Promise(function (res, rej) {
+      if (!file || !/^image\//.test(file.type || 'image/')) { rej(new Error('no_imagen')); return; }
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        try {
+          var S2 = 192, c = document.createElement('canvas'); c.width = c.height = S2;
+          var s = Math.min(img.naturalWidth, img.naturalHeight), sx = (img.naturalWidth - s) / 2, sy = (img.naturalHeight - s) / 2;
+          var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, S2, S2); g.drawImage(img, sx, sy, s, s, 0, 0, S2, S2);
+          var q = 0.82, d = c.toDataURL('image/jpeg', q);
+          while (d.length > 55000 && q > 0.4) { q -= 0.12; d = c.toDataURL('image/jpeg', q); }
+          URL.revokeObjectURL(url); res(d);
+        } catch (e) { URL.revokeObjectURL(url); rej(e); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('no_imagen')); };
+      img.src = url;
+    });
+  }
+  function viewPerfil() {
+    var p = Object.assign({}, myPerfil()), wrap = h('div', { class: 'bx perfil' });
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Mi perfil' }), h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: function () { S.view = S.perfilRet || 'hoy'; render(); } })]));
+    var av = h('div', { class: 'pf-av' });
+    function drawAv() { av.textContent = ''; av.appendChild(avatarEl(p.foto, (nm.value || '') + ' ' + (ap.value || ''), 'xl')); }
+    var file = h('input', { type: 'file', accept: 'image/*', hidden: 'hidden', 'aria-label': 'Elegir foto' });
+    file.onchange = function () {
+      var f = file.files && file.files[0]; if (!f) return;
+      fileToAvatar(f).then(function (d) { p.foto = d; drawAv(); toast('Foto lista. Pulsa «Guardar» para quedártela.'); }, function () { toast('Esa imagen no se puede usar. Prueba con otra.'); });
+      file.value = '';
+    };
+    var nm = h('input', { class: 'i', value: p.nombre, maxlength: '40', autocomplete: 'given-name', placeholder: 'Ana', 'aria-label': 'Nombre', oninput: drawAvSoon });
+    var ap = h('input', { class: 'i', value: p.apellidos, maxlength: '60', autocomplete: 'family-name', placeholder: 'García López', 'aria-label': 'Apellidos', oninput: drawAvSoon });
+    function drawAvSoon() { if (!p.foto) drawAv(); prev.textContent = previewText(); }
+    function previewText() { var n = nm.value.trim(); return n ? 'En el ranking sales como «' + shortName(n, ap.value.trim().charAt(0).toUpperCase()) + '». Tus apellidos completos solo los ve tu coach.' : 'Pon tu nombre: es el que verán tus compañeros en el ranking.'; }
+    var prev = h('p', { class: 'muted small', style: 'margin:8px 0 0' });
+    var sx = p.sexo;
+    var segs = [['f', 'Mujer'], ['m', 'Hombre'], ['', 'Prefiero no decirlo']].map(function (o) {
+      return h('button', { type: 'button', 'aria-pressed': sx === o[0] ? 'true' : 'false', text: o[1], onclick: function (ev) { sx = o[0]; Array.prototype.forEach.call(ev.currentTarget.parentNode.children, function (b) { b.setAttribute('aria-pressed', 'false'); }); ev.currentTarget.setAttribute('aria-pressed', 'true'); } });
+    });
+    var save = h('button', { class: 'btn pri wide', type: 'button', text: 'Guardar' });
+    save.onclick = function () {
+      if (!nm.value.trim()) { nm.focus(); toast('Pon tu nombre'); return; }
+      busy(save, 'Guardando…');
+      nbPerfilSave({ nombre: nm.value, apellidos: ap.value, sexo: sx, foto: p.foto }).then(function () {
+        unbusy(save); toast('Perfil guardado ✓');
+        if (BX.cur) boxLoadCur().then(function () {}, function () {});
+        render();
+      }, function (e) { unbusy(save); toast(nbMsg(e)); });
+    };
+    drawAv(); prev.textContent = previewText();
+    wrap.appendChild(h('div', { class: 'card pf-card' }, [
+      h('div', { class: 'pf-top' }, [av, h('div', { class: 'pf-fb' }, [
+        h('button', { class: 'btn sm', type: 'button', text: p.foto ? 'Cambiar foto' : 'Poner foto', onclick: function () { file.click(); } }),
+        h('button', { class: 'btn sm ghost', type: 'button', text: 'Quitar foto', onclick: function () { p.foto = null; drawAv(); } }), file
+      ])]),
+      h('label', { class: 'f', style: 'margin-top:14px' }, ['Nombre', nm]),
+      h('label', { class: 'f', style: 'margin-top:10px' }, ['Apellidos', ap]), prev,
+      h('div', { class: 'f', style: 'margin-top:12px' }, ['Sexo (para separar el ranking)', h('div', { class: 'seg seg-w', role: 'group', 'aria-label': 'Sexo' }, segs)]),
+      h('div', { style: 'margin-top:14px' }, save)
+    ]));
+    wrap.appendChild(h('div', { class: 'card pf-acc' }, [
+      h('h3', { class: 'bx-h3', text: 'Cuenta' }),
+      h('p', { class: 'muted small', style: 'margin:0 0 4px', text: 'Correo: ' + nbUser().email }),
+      h('p', { class: 'bx-sync', id: 'nb-sync', style: 'margin:0 0 10px', text: syncText() }),
+      h('div', { class: 'bar' }, [
+        h('button', { class: 'btn', type: 'button', text: 'Cambiar contraseña', onclick: function () { askNewPassword('Cambiar contraseña', 'La usarás para entrar en Wodia desde cualquier aparato.'); } }),
+        h('button', { class: 'btn danger', type: 'button', text: 'Cerrar sesión', onclick: nbLogout })
+      ])
+    ]));
+    return wrap;
+  }
+  function openPerfil() { if (S.view !== 'perfil') S.perfilRet = S.view; S.view = 'perfil'; render(); window.scrollTo(0, 0); }
   /* Correo y contraseña */
   function nbRedirect() { return '?redirect_to=' + qv(location.origin + location.pathname); }
   function nbAfterLoginSoft() {
@@ -3559,7 +3680,7 @@ nav.tabs button span{white-space:nowrap}
         try { localStorage.setItem('cf_nube_linked', u.id); } catch (e) {}
       });
     }
-    return p.then(function () { return nbPull(true); }).then(function () { boxLoad(); });
+    return p.then(function () { return nbPull(true); }).then(function () { nbPerfilLoad(); boxLoad(); });
   }
   function nbLogout() {
     var n = Object.keys(NB.pend).length;
@@ -3570,8 +3691,8 @@ nav.tabs button span{white-space:nowrap}
       Object.keys(NB_COLS).forEach(function (c) { localWrite(c, {}); localNotify(c); });
       NB.applying = false;
       NB.pend = {}; nbSavePend(); NB.s = null; nbSaveSes(); NB.err = '';
-      try { localStorage.removeItem('cf_nube_linked'); localStorage.removeItem('cf_box'); } catch (e) {}
-      BX.reset(); BX.step = 'mail';
+      try { localStorage.removeItem('cf_nube_linked'); localStorage.removeItem('cf_box'); localStorage.removeItem('cf_perfil'); } catch (e) {}
+      NB.perfil = null; BX.reset(); BX.step = 'mail'; if (S.view === 'perfil') S.view = 'hoy';
       toast('Sesión cerrada'); render();
     });
   }
@@ -3641,7 +3762,7 @@ nav.tabs button span{white-space:nowrap}
 
   /* ---------- el box ---------- */
   var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0 };
-  BX.reset = function () { BX.admin = false; BX.mine = {}; BX.adm = null; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; };
+  BX.reset = function () { BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; };
   function boxCoach() { return !!(nbOn() && BX.cur && BX.me && BX.me.rol === 'coach'); }
   function boxIn() { return !!(nbOn() && BX.cur && BX.me && (BX.me.rol === 'coach' || BX.me.rol === 'alumno')); }
   function boxMembers() { return BX.mem.filter(function (m) { return m.rol !== 'pendiente'; }); }
@@ -3684,8 +3805,12 @@ nav.tabs button span{white-space:nowrap}
       BX.mem = r[0];
       BX.me = BX.mem.filter(function (m) { return m.user_id === u.id; })[0] || null;
       BX.pub = {}; r[1].forEach(function (w) { BX.pub[w.id] = w.fecha; });
-      return boxLoadDay(BX.date || todayStr());
+      return boxLoadPerf().then(function () { return boxLoadDay(BX.date || todayStr()); });
     });
+  }
+  function boxLoadPerf() {
+    if (!BX.cur) return Promise.resolve();
+    return nbRpc('perfiles_box', { p_box: BX.cur.id }).then(function (j) { BX.perf = {}; (Array.isArray(j) ? j : []).forEach(function (x) { BX.perf[x.user_id] = x; }); }, function () {});
   }
   function boxLoadDay(d) {
     BX.date = d;
@@ -3704,7 +3829,7 @@ nav.tabs button span{white-space:nowrap}
       rs.forEach(function (r) { (BX.res[r.wod_id] = BX.res[r.wod_id] || []).push(r); });
       // alguien nuevo en el ranking: se recarga la lista de miembros
       var known = {}; BX.mem.forEach(function (m) { known[m.user_id] = 1; });
-      if (rs.some(function (r) { return !known[r.user_id]; })) return nbSelect('miembros', 'select=*&box_id=eq.' + BX.cur.id + '&order=nombre').then(function (m) { BX.mem = m; });
+      if (rs.some(function (r) { return !known[r.user_id]; })) return nbSelect('miembros', 'select=*&box_id=eq.' + BX.cur.id + '&order=nombre').then(function (m) { BX.mem = m; return boxLoadPerf(); });
     });
   }
   function boxGo(d) {
@@ -3713,7 +3838,7 @@ nav.tabs button span{white-space:nowrap}
   }
   function boxRefresh() {
     if (!boxIn() || !BX.wods[BX.date]) return;
-    nbSelect('miembros', 'select=*&box_id=eq.' + BX.cur.id + '&order=nombre').then(function (m) { BX.mem = m; }, function () {}).then(function () { return boxLoadDay(BX.date); }).then(function () { if (S.view === 'box') rerender(false); }, function () {});
+    nbSelect('miembros', 'select=*&box_id=eq.' + BX.cur.id + '&order=nombre').then(function (m) { BX.mem = m; return boxLoadPerf(); }, function () {}).then(function () { return boxLoadDay(BX.date); }).then(function () { if (S.view === 'box') rerender(false); }, function () {});
   }
   function boxPoll() {
     clearInterval(BX.poll);
@@ -3798,19 +3923,33 @@ nav.tabs button span{white-space:nowrap}
     return withK;
   }
   var RES_PH = { fortime: '12:34 o CAP + 20', rft: '12:34 o CAP + 20', chipper: '18:20 o CAP + 30', escalera: '9:45', amrap: '5 + 12', rm: '100 kg', series: '80 kg', emomf: '70 kg', deathby: '12', tabata: '64 reps', emom: 'Completado', intervalos: 'Resultado' };
-  function memName(id) { for (var i = 0; i < BX.mem.length; i++) if (BX.mem[i].user_id === id) return BX.mem[i].nombre; return 'Antiguo miembro'; }
+  function memPerf(id) { return (BX.perf && BX.perf[id]) || null; }
+  function memName(id) {
+    var p = memPerf(id); if (p) return shortName(p.nombre, p.inicial);
+    for (var i = 0; i < BX.mem.length; i++) if (BX.mem[i].user_id === id) return BX.mem[i].nombre;
+    return 'Antiguo miembro';
+  }
+  function memFull(m) { var p = memPerf(m.user_id); return p ? (p.apellidos != null && p.apellidos !== '' ? p.nombre + ' ' + p.apellidos : shortName(p.nombre, p.inicial)) : m.nombre; }
+  function memAvatar(id, cls) { var p = memPerf(id); return avatarEl(p && p.foto, p ? p.nombre + ' ' + (p.inicial || '') : memName(id), cls || 'xs'); }
   function rankEl(b, rows) {
     var me = nbUser().id;
+    var hasSex = rows.some(function (r) { var p = memPerf(r.user_id); return p && p.sexo; });
+    var sx = hasSex ? (BX.sexo || 'all') : 'all';
+    var shown = sx === 'all' ? rows : rows.filter(function (r) { var p = memPerf(r.user_id); return p && p.sexo === sx; });
     function group(lab, list) {
       if (!list.length) return null;
       return h('div', { class: 'rk-g' }, [h('div', { class: 'rk-h', text: lab + ' · ' + list.length })].concat(rankList(b.tipo, list).map(function (x) {
         return h('div', { class: 'rk-r' + (x.r.user_id === me ? ' me' : '') + (x.pos === 1 ? ' top' : '') }, [
-          h('span', { class: 'rk-p', text: x.pos ? String(x.pos) : '–' }), h('span', { class: 'rk-n', text: memName(x.r.user_id) + (x.r.user_id === me ? ' (tú)' : '') }), h('b', { class: 'rk-v', text: x.r.valor })
+          h('span', { class: 'rk-p', text: x.pos ? String(x.pos) : '–' }), memAvatar(x.r.user_id), h('span', { class: 'rk-n', text: memName(x.r.user_id) + (x.r.user_id === me ? ' (tú)' : '') }), h('b', { class: 'rk-v', text: x.r.valor })
         ]);
       })));
     }
     if (!rows.length) return h('p', { class: 'rk-empty', text: 'Todavía no hay resultados. ¡Sé el primero!' });
-    return h('div', { class: 'rk' }, [group('RX', rows.filter(function (r) { return r.rx; })), group('Escalado', rows.filter(function (r) { return !r.rx; }))]);
+    var filt = hasSex ? h('div', { class: 'seg rk-sx', role: 'group', 'aria-label': 'Filtrar ranking' }, [['all', 'Todos'], ['f', 'Mujeres'], ['m', 'Hombres']].map(function (o) {
+      return h('button', { type: 'button', 'aria-pressed': sx === o[0] ? 'true' : 'false', text: o[1], onclick: function () { BX.sexo = o[0]; render(); } });
+    })) : null;
+    var body = shown.length ? h('div', { class: 'rk' }, [group('RX', shown.filter(function (r) { return r.rx; })), group('Escalado', shown.filter(function (r) { return !r.rx; }))]) : h('p', { class: 'rk-empty', text: 'Nadie en este grupo todavía.' });
+    return h('div', { class: 'rk-w' }, [filt, body]);
   }
   function boxResEl(w, b, bi) {
     var key = w.id + '/' + bi, rows = (BX.res[w.id] || []).filter(function (r) { return r.bloque === bi; }), mine = myRes(w)[bi];
@@ -3872,7 +4011,8 @@ nav.tabs button span{white-space:nowrap}
     } else if (boxCoach() && !isMe && m.rol === 'alumno') {
       acts.push(h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () { quitar('Quitar del box', 'Se quitará a ' + m.nombre + ' del box y sus resultados del ranking.', 'Quitado'); } }));
     }
-    return h('div', { class: 'bx-m' }, [h('span', { class: 'bx-mn', text: m.nombre + (isMe ? ' (tú)' : '') }), m.rol === 'coach' ? h('span', { class: 'chip', text: 'Coach' }) : null, h('span', { class: 'bx-ma' }, acts)]);
+    var shown = boxCoach() || isMe ? memFull(m) : memName(m.user_id);
+    return h('div', { class: 'bx-m' }, [memAvatar(m.user_id, 'xs'), h('span', { class: 'bx-mn', text: shown + (isMe ? ' (tú)' : '') }), m.rol === 'coach' ? h('span', { class: 'chip', text: 'Coach' }) : null, h('span', { class: 'bx-ma' }, acts)]);
   }
   function askText(o) {
     return new Promise(function (res) {
@@ -3966,15 +4106,11 @@ nav.tabs button span{white-space:nowrap}
     if (boxCoach() && pend.length) memKids.push(h('div', { class: 'bx-sol' }, [h('div', { class: 'rk-h', text: 'Quieren entrar' })].concat(pend.map(memberRow))));
     memKids = memKids.concat(list2.map(memberRow));
     memKids.push(h('div', { class: 'bar', style: 'margin-top:10px' }, [
-      h('button', { class: 'btn sm', type: 'button', text: 'Cambiar mi nombre', onclick: function () {
-        askText({ title: 'Tu nombre en el box', fields: [{ label: 'Nombre', value: BX.me ? BX.me.nombre : '', max: '40' }] }).then(function (v) {
-          if (v && v[0]) nbRpc('mi_nombre', { p_box: BX.cur.id, p_nombre: v[0] }).then(function () { return boxLoadCur(); }).then(function () { toast('Nombre cambiado ✓'); render(); }, function (e) { toast(nbMsg(e)); });
-        });
-      } }),
+      h('button', { class: 'btn sm', type: 'button', text: 'Mi perfil', onclick: openPerfil }),
       boxCoach() ? h('button', { class: 'btn sm', type: 'button', text: 'Editar box', onclick: function () { editBox(BX.cur, function () { return boxLoad(); }); } }) : null,
       h('button', { class: 'btn sm', type: 'button', text: 'Unirme a otro box', onclick: function () {
-        askText({ title: 'Unirme a otro box', text: 'Tu coach tendrá que aceptarte.', fields: [{ label: 'Código del box', ph: 'BOXNORTE26', max: '20', upper: true }, { label: 'Tu nombre', value: BX.me ? BX.me.nombre : '', max: '40' }] }).then(function (v) {
-          if (v) nbRpc('unirse_box', { p_codigo: v[0], p_mi_nombre: v[1] }).then(function (b) { try { localStorage.setItem('cf_box', b.id); } catch (e) {} BX.wods = {}; BX.res = {}; return boxLoad(); }).then(function () { toast('Solicitud enviada ✓'); }, function (e) { toast(nbMsg(e)); });
+        askText({ title: 'Unirme a otro box', text: 'Tu coach tendrá que aceptarte.', fields: [{ label: 'Código del box', ph: 'BOXNORTE26', max: '20', upper: true }] }).then(function (v) {
+          if (v) nbRpc('unirse_box', { p_codigo: v[0], p_mi_nombre: myName() }).then(function (b) { try { localStorage.setItem('cf_box', b.id); } catch (e) {} BX.wods = {}; BX.res = {}; return boxLoad(); }).then(function () { toast('Solicitud enviada ✓'); }, function (e) { toast(nbMsg(e)); });
         });
       } }),
       h('button', { class: 'btn sm danger', type: 'button', text: 'Salir del box', onclick: function () {
@@ -4069,12 +4205,10 @@ nav.tabs button span{white-space:nowrap}
     return h('div', { class: 'bx-acc' }, [
       h('span', { class: 'muted small', text: 'Has entrado como ' + nbUser().email }),
       h('span', { class: 'bx-sync', id: 'nb-sync', text: syncText() }),
-      h('span', { class: 'bx-accb' }, [
-        h('button', { class: 'btn sm ghost', type: 'button', text: 'Cambiar contraseña', onclick: function () { askNewPassword('Cambiar contraseña', 'La usarás para entrar en Wodia desde cualquier aparato.'); } }),
-        h('button', { class: 'btn sm ghost', type: 'button', text: 'Cerrar sesión', onclick: nbLogout })
-      ])
+      h('span', { class: 'bx-accb' }, [h('button', { class: 'btn sm ghost', type: 'button', text: 'Mi perfil', onclick: openPerfil })])
     ]);
   }
+  function myName() { var p = myPerfil(); return p.nombre ? shortName(p.nombre, (p.apellidos || '').trim().charAt(0).toUpperCase()) : (nbUser().email || '').split('@')[0]; }
   function boxLogin() {
     var st = BX.step;
     if (st !== 'signup' && st !== 'forgot' && st !== 'sent-signup' && st !== 'sent-forgot') st = 'login';
@@ -4146,18 +4280,23 @@ nav.tabs button span{white-space:nowrap}
     return card;
   }
   function boxJoin() {
-    var wrap = h('div', { class: 'bx-join' });
+    var wrap = h('div', { class: 'bx-join' }), pf = myPerfil(), need = !pf.nombre;
     var code = h('input', { class: 'i', placeholder: 'BOXNORTE26', maxlength: '20', autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Código del box' });
-    var nm = h('input', { class: 'i', placeholder: 'Ana García', maxlength: '40', autocomplete: 'name', 'aria-label': 'Tu nombre' });
+    var nm = h('input', { class: 'i', placeholder: 'Ana', maxlength: '40', autocomplete: 'given-name', 'aria-label': 'Tu nombre' });
+    var ap = h('input', { class: 'i', placeholder: 'García López', maxlength: '60', autocomplete: 'family-name', 'aria-label': 'Tus apellidos' });
     var join = h('button', { class: 'btn pri wide', type: 'button', text: 'Pedir entrar' });
     join.onclick = function () {
       if (code.value.trim().length < 5) { code.focus(); toast('Escribe el código que te ha dado tu coach'); return; }
-      if (!nm.value.trim()) { nm.focus(); toast('Pon tu nombre (es el que sale en el ranking)'); return; }
+      if (need && !nm.value.trim()) { nm.focus(); toast('Pon tu nombre (es el que sale en el ranking)'); return; }
       busy(join, 'Enviando…');
-      nbRpc('unirse_box', { p_codigo: code.value, p_mi_nombre: nm.value.trim() }).then(function (b) { try { localStorage.setItem('cf_box', b.id); } catch (e) {} toast('Solicitud enviada a ' + b.nombre + ' ✓'); return boxLoad(); }, function (e) { unbusy(join); toast(nbMsg(e)); });
+      var first = need ? nbPerfilSave(Object.assign({}, pf, { nombre: nm.value, apellidos: ap.value })) : Promise.resolve();
+      first.then(function () { return nbRpc('unirse_box', { p_codigo: code.value, p_mi_nombre: myName() }); }).then(function (b) { try { localStorage.setItem('cf_box', b.id); } catch (e) {} toast('Solicitud enviada a ' + b.nombre + ' ✓'); return boxLoad(); }, function (e) { unbusy(join); toast(nbMsg(e)); });
     };
-    wrap.appendChild(h('div', { class: 'card' }, [h('h3', { class: 'bx-h3', text: 'Unirme a mi box' }), h('p', { class: 'muted small', text: 'Pide el código a tu coach. Cuando te acepte, verás los entrenos del box.' }),
-      h('label', { class: 'f' }, ['Código del box', code]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Tu nombre (sale en el ranking)', nm]), h('div', { style: 'margin-top:12px' }, join)]));
+    var kids = [h('h3', { class: 'bx-h3', text: 'Unirme a mi box' }), h('p', { class: 'muted small', text: 'Pide el código a tu coach. Cuando te acepte, verás los entrenos del box.' }), h('label', { class: 'f' }, ['Código del box', code])];
+    if (need) kids.push(h('label', { class: 'f', style: 'margin-top:10px' }, ['Tu nombre', nm]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Tus apellidos (solo los verá tu coach)', ap]));
+    else kids.push(h('p', { class: 'muted small', style: 'margin:10px 0 0' }, ['Entrarás como «' + myName() + '». ', h('button', { class: 'lnk', type: 'button', text: 'Cambiar mi perfil', onclick: openPerfil })]));
+    kids.push(h('div', { style: 'margin-top:12px' }, join));
+    wrap.appendChild(h('div', { class: 'card' }, kids));
     wrap.appendChild(h('p', { class: 'muted small bx-coachnote', text: '¿Eres coach y tu box quiere usar Wodia? Pide el alta a Wodia: cuando entres con tu correo, ya serás coach de tu box.' }));
     return wrap;
   }
@@ -4554,7 +4693,7 @@ nav.tabs button span{white-space:nowrap}
         if (S.view !== 'edit' && !modalEl) render();
       });
       if (CLOUD) {
-        if (!fromLink && nbOn()) { if (nbLinked() === nbUser().id) nbPull(true).then(boxLoad); else nbLink().catch(function () {}); }
+        if (!fromLink && nbOn()) { if (nbLinked() === nbUser().id) { nbPerfilLoad(); nbPull(true).then(boxLoad); } else nbLink().catch(function () {}); }
         document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { nbPull(false).catch(function () {}); if (S.view === 'box') boxRefresh(); else if (boxIn() && !BX.wods[todayStr()]) boxLoadDay(todayStr()).then(function () { rerender(false); }, function () {}); } });
         window.addEventListener('online', function () { if (nbOn()) nbFlushSoon(100); });
         window.addEventListener('storage', function (ev) { if (ev.key === 'cf_nube' && ev.newValue && !nbOn()) { try { location.reload(); } catch (e) {} } });

@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 3)
+--  WODIA · Box conectado — instalación en Supabase (versión 4)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -83,6 +83,17 @@ create table if not exists public.entrenos (
   primary key (user_id, col, id)
 );
 
+-- Perfil de cada uno: nombre, apellidos, sexo (para separar el ranking) y foto pequeña.
+-- Los compañeros del box ven «Nombre I.» y la foto; los apellidos completos solo los ve su coach.
+create table if not exists public.perfiles (
+  user_id      uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  nombre       text not null default '' check (char_length(nombre) <= 40),
+  apellidos    text not null default '' check (char_length(apellidos) <= 60),
+  sexo         text not null default '' check (sexo in ('', 'f', 'm')),
+  foto         text check (foto is null or (char_length(foto) < 60000 and foto like 'data:image/%')),
+  actualizado  timestamptz not null default now()
+);
+
 -- ---------- 2. Fecha de última modificación ----------
 create or replace function public.tocar_actualizado() returns trigger
 language plpgsql set search_path = public as $$
@@ -92,6 +103,8 @@ drop trigger if exists wods_act on public.wods;
 create trigger wods_act before update on public.wods for each row execute function public.tocar_actualizado();
 drop trigger if exists resultados_act on public.resultados;
 create trigger resultados_act before update on public.resultados for each row execute function public.tocar_actualizado();
+drop trigger if exists perfiles_act on public.perfiles;
+create trigger perfiles_act before update on public.perfiles for each row execute function public.tocar_actualizado();
 drop trigger if exists entrenos_act on public.entrenos;
 create trigger entrenos_act before update on public.entrenos for each row execute function public.tocar_actualizado();
 
@@ -131,15 +144,16 @@ alter table public.invitaciones enable row level security;
 alter table public.wods         enable row level security;
 alter table public.resultados   enable row level security;
 alter table public.entrenos     enable row level security;
+alter table public.perfiles     enable row level security;
 -- admins e invitaciones no tienen reglas: solo se tocan con las funciones de abajo.
 
 -- Permisos de la app sobre cada tabla (los proyectos nuevos de Supabase no los dan solos).
 -- Las reglas de arriba deciden luego qué filas ve y cambia cada persona.
 grant usage on schema public to authenticated;
-revoke all on public.boxes, public.miembros, public.admins, public.invitaciones, public.wods, public.resultados, public.entrenos from anon;
+revoke all on public.boxes, public.miembros, public.admins, public.invitaciones, public.wods, public.resultados, public.entrenos, public.perfiles from anon;
 revoke all on public.admins, public.invitaciones from authenticated;
 grant select on public.boxes, public.miembros to authenticated;
-grant select, insert, update, delete on public.wods, public.resultados, public.entrenos to authenticated;
+grant select, insert, update, delete on public.wods, public.resultados, public.entrenos, public.perfiles to authenticated;
 
 drop policy if exists boxes_ver on public.boxes;
 create policy boxes_ver on public.boxes for select to authenticated using (public.en_box(id) or public.es_admin());
@@ -167,6 +181,10 @@ drop policy if exists res_quitar on public.resultados;
 create policy res_quitar on public.resultados for delete to authenticated
   using (user_id = auth.uid() or public.es_coach(box_id));
 
+-- Perfil: cada uno lee y cambia el suyo (los compañeros lo ven con perfiles_box).
+drop policy if exists perfil_mio on public.perfiles;
+create policy perfil_mio on public.perfiles for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
 drop policy if exists entrenos_mios on public.entrenos;
 create policy entrenos_mios on public.entrenos for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
@@ -235,12 +253,32 @@ begin
   if not public.es_admin() then raise exception 'solo_admin'; end if;
   select coalesce(json_agg(x order by x.nombre), '[]'::json) into j from (
     select b.id, b.nombre, b.codigo, b.creado,
-      (select coalesce(json_agg(json_build_object('user_id', m.user_id, 'nombre', m.nombre, 'email', lower(u.email)) order by m.nombre), '[]'::json)
-         from public.miembros m join auth.users u on u.id = m.user_id where m.box_id = b.id and m.rol = 'coach') as coaches,
+      (select coalesce(json_agg(json_build_object('user_id', m.user_id, 'nombre', coalesce(nullif(trim(coalesce(p.nombre, '') || ' ' || coalesce(p.apellidos, '')), ''), m.nombre), 'email', lower(u.email)) order by m.nombre), '[]'::json)
+         from public.miembros m join auth.users u on u.id = m.user_id left join public.perfiles p on p.user_id = m.user_id
+         where m.box_id = b.id and m.rol = 'coach') as coaches,
       (select coalesce(json_agg(i.email order by i.email), '[]'::json) from public.invitaciones i where i.box_id = b.id) as invitados,
       (select count(*) from public.miembros m where m.box_id = b.id and m.rol = 'alumno') as alumnos,
       (select count(*) from public.miembros m where m.box_id = b.id and m.rol = 'pendiente') as pendientes
     from public.boxes b) x;
+  return j;
+end $$;
+
+-- Nombres y fotos de la gente del box (los apellidos completos solo para el coach)
+create or replace function public.perfiles_box(p_box uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare j json; coach boolean := public.es_coach(p_box); miembro boolean := public.es_miembro(p_box);
+begin
+  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  select coalesce(json_agg(json_build_object(
+      'user_id', m.user_id, 'rol', m.rol,
+      'nombre', coalesce(nullif(trim(p.nombre), ''), m.nombre),
+      'inicial', upper(left(trim(coalesce(p.apellidos, '')), 1)),
+      'apellidos', case when coach or m.user_id = auth.uid() then coalesce(p.apellidos, '') else null end,
+      'sexo', coalesce(p.sexo, ''),
+      'foto', p.foto)), '[]'::json) into j
+  from public.miembros m left join public.perfiles p on p.user_id = m.user_id
+  where m.box_id = p_box
+    and (m.user_id = auth.uid() or (miembro and (m.rol <> 'pendiente' or coach)));
   return j;
 end $$;
 
@@ -315,7 +353,7 @@ begin
     'public.mi_email()', 'public.es_admin()', 'public.es_miembro(uuid)', 'public.en_box(uuid)', 'public.es_coach(uuid)',
     'public.soy_admin()', 'public.reclamar()', 'public.crear_box(text, text, text)', 'public.admin_invitar_coach(uuid, text)',
     'public.admin_quitar_invitacion(uuid, text)', 'public.admin_boxes()', 'public.unirse_box(text, text)',
-    'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)'
+    'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';
