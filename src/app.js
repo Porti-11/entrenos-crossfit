@@ -648,7 +648,7 @@
   function tabs() {
     var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' ? 'box' : S.view;
     function tb(id, label) {
-      return h('button', { type: 'button', 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; } S.view = id; render(); window.scrollTo(0, 0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: ICON[id] + '<span>' + label + '</span>' });
+      return h('button', { type: 'button', 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); window.scrollTo(0, 0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: ICON[id] + '<span>' + label + '</span>' });
     }
     return h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, h('div', { class: 'in' }, [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null, tb('ses', 'Semanas'), tb('mes', 'Meses'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), tb('cp', 'Copia')]));
   }
@@ -2472,8 +2472,88 @@
     boxPoll();
     if (tab === 'semana') viewBoxWeek(wrap);
     else if (tab === 'mes') viewBoxMonth(wrap);
-    else boxDayEl(wrap);
+    else stuDayEl(wrap);
     return wrap;
+  }
+  /* ---------- Día del alumno (estilo app de box): tira de días, tu próxima clase y clases con plazas ---------- */
+  function dayLabel(d) { var t = todayStr(); return d === t ? 'Hoy' : d === addDays(t, 1) ? 'Mañana' : DLF[wd(d)] + ' ' + dayNum(d); }
+  function stuNext() {
+    var t = todayStr(), now = Date.now();
+    for (var i = 0; i < 14; i++) {
+      var d = addDays(t, i), cs = classesOf(d);
+      for (var j = 0; j < cs.length; j++) { var r = rsMine(cs[j], d); if (r && r.estado === 'plaza' && rsTime(d, cs[j].inicio) > now) return { d: d, c: cs[j] }; }
+    }
+    return null;
+  }
+  function stuRow(d, c, list, ready) {
+    var today = todayStr(), now = Date.now(), start = rsTime(d, c.inicio), past = now >= start;
+    var all = ready ? rsList(c, d) : [], pl = all.filter(function (r) { return r.estado === 'plaza'; }), es = all.filter(function (r) { return r.estado === 'espera'; });
+    var cap = rsCap(c), full = cap != null && pl.length >= cap, me = ready ? rsMine(c, d) : null;
+    var info = !ready ? '…' : cap != null ? (full ? 'Llena' : pl.length + '/' + cap + ' plazas') : plural(pl.length, 'apuntado', 'apuntados');
+    if (ready && es.length) info += ' · ' + es.length + ' en espera';
+    var w = list ? wodForClass(list, c) : null, sw = !w && d >= today ? seeWhen(d, c) : '';
+    var wodTxt = w ? '✓ Entreno publicado' : sw ? 'Entreno: se verá ' + sw : d >= today && !past ? 'Entreno: aún sin publicar' : '';
+    var act = [];
+    if (ready) {
+      if (past) act.push(h('span', { class: 'stu-s' + (me && me.estado === 'plaza' ? ' ok' : ''), text: me && me.estado === 'plaza' ? '✓ Fuiste' : 'Cerrada' }));
+      else if (now < rsOpenAt(d)) { var so = rsOpenDay(d); act.push(h('span', { class: 'stu-s', text: 'Abre ' + (so === today ? 'hoy' : so === addDays(today, 1) ? 'mañana' : 'dom ' + dayNum(so)) + ' 20:00' })); }
+      else if (me && me.estado === 'plaza') {
+        act.push(h('span', { class: 'stu-s ok', text: '✓ Dentro' }));
+        if (now <= start - rsCancelH() * 3600e3) act.push(h('button', { class: 'stu-lnk', type: 'button', text: 'Borrarme', onclick: function () { rsCancel(c, d, me); } }));
+        else act.push(h('span', { class: 'stu-s small', text: 'Ya no puedes borrarte' }));
+      } else if (me) {
+        var pos = 0; es.forEach(function (r, i) { if (r.user_id === me.user_id) pos = i + 1; });
+        act.push(h('span', { class: 'stu-s wait', text: 'Espera n.º ' + pos }));
+        act.push(h('button', { class: 'stu-lnk', type: 'button', text: 'Salir', onclick: function () { rsCancel(c, d, me); } }));
+      } else act.push(h('button', { class: 'btn sm' + (full ? '' : ' pri'), type: 'button', text: full ? 'Lista de espera' : 'Reservar', onclick: function (ev) { rsBook(c, d, ev.currentTarget); } }));
+    }
+    var pct = cap ? Math.min(100, Math.round(pl.length / cap * 100)) : 0;
+    return h('div', { class: 'stu-cl' + (past ? ' past' : '') + (me && me.estado === 'plaza' ? ' mine' : ''), style: dvar(c.disc) }, [
+      h('i', { class: 'stu-cb', 'aria-hidden': 'true' }),
+      h('div', { class: 'stu-t' }, [h('b', { text: hhmm(c.inicio) }), h('span', { text: hhmm(c.fin) })]),
+      h('div', { class: 'stu-m' }, [h('b', { text: clsName(c) }),
+        cap != null && ready ? h('span', { class: 'stu-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + pct + '%' })) : null,
+        h('span', { class: 'stu-i' + (full ? ' full' : ''), text: info }), wodTxt ? h('span', { class: 'stu-w', text: wodTxt }) : null]),
+      h('div', { class: 'stu-a' }, act)
+    ]);
+  }
+  function stuDayEl(wrap) {
+    var today = todayStr(), d = BX.date || today, s0 = BX.stripStart || today;
+    if (d < s0 || d > addDays(s0, 6)) s0 = d;
+    BX.stripStart = s0;
+    var r1 = rsReady(s0), r2 = rsReady(addDays(s0, 6)), r3 = rsReady(today), r4 = rsReady(addDays(today, 7)), ready = r1 && r2;
+    // tira de días
+    var cells = [];
+    for (var i = 0; i < 7; i++) (function (x) {
+      var cs = classesOf(x), st = '';
+      if (ready) cs.forEach(function (c) { var r = rsMine(c, x); if (r) st = st === 'plaza' || r.estado === 'plaza' ? 'plaza' : 'espera'; });
+      cells.push(h('button', { class: 'sd' + (x === d ? ' sel' : '') + (cs.length ? '' : ' off'), type: 'button', 'aria-pressed': x === d ? 'true' : 'false', 'aria-label': DLF[wd(x)] + ' ' + dayNum(x) + (st === 'plaza' ? ', tienes plaza' : st === 'espera' ? ', en lista de espera' : ''), onclick: function () { boxGo(x); } }, [
+        h('span', { class: 'sd-w', text: x === today ? 'Hoy' : DL[wd(x)].slice(0, 3) }), h('b', { text: String(dayNum(x)) }), h('i', { class: 'sd-dot' + (st ? ' ' + st : ''), 'aria-hidden': 'true' })]));
+    })(addDays(s0, i));
+    wrap.appendChild(h('div', { class: 'stu-strip' }, [
+      h('button', { class: 'thm sd-nav', type: 'button', 'aria-label': 'Días anteriores', text: '‹', onclick: function () { BX.stripStart = addDays(s0, -7); boxGo(addDays(s0, -7)); } }),
+      h('div', { class: 'sd-days' }, cells),
+      h('button', { class: 'thm sd-nav', type: 'button', 'aria-label': 'Días siguientes', text: '›', onclick: function () { BX.stripStart = addDays(s0, 7); boxGo(addDays(s0, 7)); } })
+    ]));
+    if (d !== today) wrap.appendChild(h('button', { class: 'btn sm stu-today', type: 'button', text: 'Volver a hoy', onclick: function () { BX.stripStart = null; boxGo(today); } }));
+    // tu próxima clase
+    if (r3 && r4) {
+      var nx = stuNext();
+      wrap.appendChild(nx ? h('button', { class: 'stu-next', type: 'button', style: dvar(nx.c.disc), onclick: function () { boxGo(nx.d); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.box }),
+        h('span', { class: 'stu-nx' }, [h('span', { text: 'Tu próxima clase' }), h('b', { text: dayLabel(nx.d) + ' · ' + hhmm(nx.c.inicio) + ' · ' + clsName(nx.c) })]), h('span', { class: 'bx-ban-go', text: '›' })])
+        : h('div', { class: 'stu-next none' }, [h('span', { class: 'stu-nx' }, [h('span', { text: 'Tu próxima clase' }), h('b', { text: 'Aún no has reservado ninguna' })])]));
+    }
+    // clases del día
+    var list = BX.wods[d], cls = classesOf(d);
+    var card = h('div', { class: 'card stu-cls' }, [h('div', { class: 'rk-h', text: (d === today ? 'Hoy · ' : '') + DLF[wd(d)] + ' ' + dayNum(d) + ' de ' + MN[monIdx(d)] })]);
+    if (!cls.length) card.appendChild(h('p', { class: 'muted', style: 'margin:6px 0 2px', text: 'Este día no hay clases en el horario.' }));
+    else cls.forEach(function (c) { card.appendChild(stuRow(d, c, list, ready)); });
+    wrap.appendChild(card);
+    // entreno del día
+    if (!list) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); boxLoadDay(d).then(function () { rerender(true); }, function (e) { toast(nbMsg(e)); }); }
+    else if (list.length) { wrap.appendChild(h('div', { class: 'rk-h stu-wh', text: list.length > 1 ? 'Entrenos del día' : 'Entreno del día' })); list.forEach(function (w) { wrap.appendChild(boxWodCard(w)); }); }
+    else if (!cls.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Tu coach todavía no ha publicado el entreno de este día.' })]));
+    wrap.appendChild(h('p', { class: 'rs-rules', text: 'Las reservas de cada semana se abren el domingo anterior a las 20:00. ' + (rsCancelH() ? 'Puedes borrarte hasta ' + plural(rsCancelH(), 'hora', 'horas') + ' antes de la clase.' : 'Puedes borrarte hasta que empiece la clase.') }));
   }
   function viewBox() {
     var wrap = h('div', { class: 'bx' });
