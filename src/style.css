@@ -611,3 +611,34 @@ nav.tabs button span{white-space:nowrap}
 .useg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .u-hint{color:var(--mute)}
 .hs-ex .for-me{color:var(--acc);font-weight:700;font-size:13px}
+/* ---------- Box: Día · Semana · Mes · Horario ---------- */
+.bx-tabs{margin:2px 0 14px}
+.bx-cls{padding:10px 14px}
+.cls-r{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--line)}
+.bx-cls .rk-h+.cls-r,.wk-h+.cls-r{border-top:0}
+.cls-r>.dd{width:11px;height:11px}
+.cls-n{display:flex;flex-direction:column;min-width:0;flex:1}
+.cls-n b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cls-n span{color:var(--mute);font-size:13px;font-weight:600}
+.cls-st{font-size:13px;color:var(--mute);text-align:right;max-width:52%}
+button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
+.cls-st.ok{color:var(--ink);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wk-d{padding:10px 14px;margin-bottom:10px}
+.wk-d.past{opacity:.72}
+.wk-d.today{box-shadow:inset 3px 0 0 var(--acc)}
+.wk-h{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:4px 0 6px;color:var(--ink);text-align:left}
+button.wk-h{cursor:pointer}
+.wk-h b{font:700 16px/1.1 var(--disp);letter-spacing:.05em;text-transform:uppercase}
+.wk-h .bx-ban-go{margin-left:auto;color:var(--mute);font-size:20px}
+.mo-list{padding:4px 0;overflow:hidden}
+.mo-r{display:flex;align-items:flex-start;gap:14px;width:100%;border:0;background:transparent;padding:10px 14px;text-align:left;color:var(--ink);cursor:pointer}
+.mo-r+.mo-r{border-top:1px solid var(--line)}
+.mo-r.past{opacity:.6}
+.mo-r.today{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.mo-d{display:flex;flex-direction:column;align-items:center;min-width:34px}
+.mo-d b{font:700 20px/1 var(--disp)}
+.mo-d span{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--mute);letter-spacing:.06em}
+.mo-c{display:flex;flex-wrap:wrap;gap:6px 14px;padding-top:2px}
+.mo-l{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;white-space:nowrap}
+.h-days button{padding:0;min-width:0}
+.h-add{margin-top:6px}

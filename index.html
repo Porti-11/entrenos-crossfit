@@ -631,6 +631,37 @@ nav.tabs button span{white-space:nowrap}
 .useg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .u-hint{color:var(--mute)}
 .hs-ex .for-me{color:var(--acc);font-weight:700;font-size:13px}
+/* ---------- Box: Día · Semana · Mes · Horario ---------- */
+.bx-tabs{margin:2px 0 14px}
+.bx-cls{padding:10px 14px}
+.cls-r{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--line)}
+.bx-cls .rk-h+.cls-r,.wk-h+.cls-r{border-top:0}
+.cls-r>.dd{width:11px;height:11px}
+.cls-n{display:flex;flex-direction:column;min-width:0;flex:1}
+.cls-n b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cls-n span{color:var(--mute);font-size:13px;font-weight:600}
+.cls-st{font-size:13px;color:var(--mute);text-align:right;max-width:52%}
+button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
+.cls-st.ok{color:var(--ink);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wk-d{padding:10px 14px;margin-bottom:10px}
+.wk-d.past{opacity:.72}
+.wk-d.today{box-shadow:inset 3px 0 0 var(--acc)}
+.wk-h{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:4px 0 6px;color:var(--ink);text-align:left}
+button.wk-h{cursor:pointer}
+.wk-h b{font:700 16px/1.1 var(--disp);letter-spacing:.05em;text-transform:uppercase}
+.wk-h .bx-ban-go{margin-left:auto;color:var(--mute);font-size:20px}
+.mo-list{padding:4px 0;overflow:hidden}
+.mo-r{display:flex;align-items:flex-start;gap:14px;width:100%;border:0;background:transparent;padding:10px 14px;text-align:left;color:var(--ink);cursor:pointer}
+.mo-r+.mo-r{border-top:1px solid var(--line)}
+.mo-r.past{opacity:.6}
+.mo-r.today{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.mo-d{display:flex;flex-direction:column;align-items:center;min-width:34px}
+.mo-d b{font:700 20px/1 var(--disp)}
+.mo-d span{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--mute);letter-spacing:.06em}
+.mo-c{display:flex;flex-wrap:wrap;gap:6px 14px;padding-top:2px}
+.mo-l{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;white-space:nowrap}
+.h-days button{padding:0;min-width:0}
+.h-add{margin-top:6px}
 
 </style>
 </head>
@@ -2413,7 +2444,7 @@ nav.tabs button span{white-space:nowrap}
     if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
     S.touched = true; s.mod = Date.now(); setStatus('Guardando…');
     var btn = $('#savebtn'); if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
-    flushSave(s).then(function () { toast('Sesión guardada ✓'); backFromEditor(); checkNewRm(s); if (boxCoach() && BX.pub[s.id]) boxPublish(s, true); }, function () {
+    flushSave(s).then(function () { toast('Sesión guardada ✓'); backFromEditor(); checkNewRm(s); if (boxCoach() && (BX.pub[s.id] || BX.pubNext === s.id)) { var nuevo = BX.pubNext === s.id && !BX.pub[s.id]; BX.pubNext = null; boxPublish(s, !nuevo); } }, function () {
       if (btn) { btn.disabled = false; btn.textContent = 'Guardar sesión'; }
       toast('No se pudo guardar. Revisa la conexión y vuelve a pulsar «Guardar sesión».');
     });
@@ -3880,8 +3911,8 @@ nav.tabs button span{white-space:nowrap}
   function refreshSync() { var el = $('#nb-sync'); if (el) { el.textContent = syncText(); el.classList.toggle('warn', !!(NB.err && Object.keys(NB.pend).length)); } }
 
   /* ---------- el box ---------- */
-  var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0 };
-  BX.reset = function () { BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; };
+  var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0, hor: [], weeks: {}, tab: 'dia', wk: '', mes: '' };
+  BX.reset = function () { BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; };
   function boxCoach() { return !!(nbOn() && BX.cur && BX.me && BX.me.rol === 'coach'); }
   function boxIn() { return !!(nbOn() && BX.cur && BX.me && (BX.me.rol === 'coach' || BX.me.rol === 'alumno')); }
   function boxMembers() { return BX.mem.filter(function (m) { return m.rol !== 'pendiente'; }); }
@@ -3919,8 +3950,10 @@ nav.tabs button span{white-space:nowrap}
     var id = BX.cur.id, u = nbUser();
     return Promise.all([
       nbSelect('miembros', 'select=*&box_id=eq.' + id + '&order=nombre'),
-      nbSelect('wods', 'select=id,fecha&box_id=eq.' + id + '&fecha=gte.' + addDays(todayStr(), -60) + '&order=fecha')
+      nbSelect('wods', 'select=id,fecha&box_id=eq.' + id + '&fecha=gte.' + addDays(todayStr(), -60) + '&order=fecha'),
+      nbSelect('horario', 'select=*&box_id=eq.' + id + '&order=dia,inicio').catch(function () { return []; })
     ]).then(function (r) {
+      BX.hor = r[2] || [];
       BX.mem = r[0];
       BX.me = BX.mem.filter(function (m) { return m.user_id === u.id; })[0] || null;
       BX.pub = {}; r[1].forEach(function (w) { BX.pub[w.id] = w.fecha; });
@@ -3974,7 +4007,9 @@ nav.tabs button span{white-space:nowrap}
       BX.pub[s.id] = s.fecha;
       if (old && old !== s.fecha) delete BX.wods[old];
       delete BX.wods[s.fecha];
-      if (!quiet) toast((old ? 'Actualizado' : 'Publicado') + ' en ' + BX.cur.nombre + ' ✓');
+      BX.weeks = {};
+      if (quiet === 'silent') {}
+      else if (!quiet) toast((old ? 'Actualizado' : 'Publicado') + ' en ' + BX.cur.nombre + ' ✓');
       else toast('Actualizado también en el box ✓');
       if (BX.date === s.fecha) return boxLoadDay(s.fecha);
     }).then(function () { rerender(true); }, function (e) { toast('No se pudo publicar. ' + nbMsg(e)); });
@@ -3983,7 +4018,7 @@ nav.tabs button span{white-space:nowrap}
     ask({ title: 'Quitar del box', text: 'Se quitará «' + (w.s.titulo || 'este entreno') + '» del box y también los resultados que hayan apuntado. Tu sesión sigue en tu diario.', ok: 'Quitar', danger: true }).then(function (ok) {
       if (!ok) return;
       nbDelete('wods', 'box_id=eq.' + BX.cur.id + '&id=eq.' + qv(w.id)).then(function () {
-        delete BX.pub[w.id]; delete BX.res[w.id];
+        delete BX.pub[w.id]; delete BX.res[w.id]; BX.weeks = {};
         BX.wods[w.fecha] = (BX.wods[w.fecha] || []).filter(function (x) { return x.id !== w.id; });
         toast('Quitado del box'); render();
       }, function (e) { toast(nbMsg(e)); });
@@ -4196,6 +4231,13 @@ nav.tabs button span{white-space:nowrap}
       BX.loaded = false; BX.wods = {}; BX.res = {}; boxLoad(); render();
     } }, BX.boxes.map(function (b) { var o = h('option', { value: b.id, text: b.nombre + (BX.mine[b.id] === 'pendiente' ? ' (pendiente)' : '') }); if (b.id === BX.cur.id) o.selected = true; return o; })));
     wrap.appendChild(h('div', { class: 'bx-info' }, info));
+    wrap.appendChild(boxTabs());
+    var tab = BX.tab || 'dia';
+    if (tab === 'horario' && !boxCoach()) tab = BX.tab = 'dia';
+    if (tab === 'semana') viewBoxWeek(wrap);
+    else if (tab === 'mes') viewBoxMonth(wrap);
+    else if (tab === 'horario') viewBoxHorario(wrap);
+    else {
     // día
     var d = BX.date || todayStr(), today = todayStr();
     wrap.appendChild(h('div', { class: 'bx-day' }, [
@@ -4204,9 +4246,10 @@ nav.tabs button span{white-space:nowrap}
       h('button', { class: 'thm', type: 'button', 'aria-label': 'Día siguiente', text: '›', onclick: function () { boxGo(addDays(d, 1)); } }),
       d !== today ? h('button', { class: 'btn sm', type: 'button', text: 'Hoy', onclick: function () { boxGo(today); } }) : null
     ]));
-    var list = BX.wods[d];
+    var list = BX.wods[d], dcls = classesOf(d);
+    if (list && dcls.length) wrap.appendChild(h('div', { class: 'card bx-cls' }, [h('div', { class: 'rk-h', text: 'Clases de este día' })].concat(dcls.map(function (c) { return clsRow(d, c, list); }))));
     if (!list) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); boxLoadDay(d).then(function () { rerender(true); }, function (e) { toast(nbMsg(e)); }); }
-    else if (!list.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: boxCoach() ? 'Todavía no has publicado el entreno de este día.' : 'Tu coach todavía no ha publicado el entreno de este día.' })]));
+    else if (!list.length && !dcls.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: boxCoach() ? 'Todavía no has publicado el entreno de este día.' : 'Tu coach todavía no ha publicado el entreno de este día.' })]));
     else list.forEach(function (w) { wrap.appendChild(boxWodCard(w)); });
     // coach: publicar sesiones de su diario de ese día
     if (boxCoach() && list) {
@@ -4218,6 +4261,7 @@ nav.tabs button span{white-space:nowrap}
       wrap.appendChild(h('div', { class: 'card bx-pub' }, [h('h3', { class: 'bx-h3', text: 'Publicar en el box' }), pubs.length ? null : h('p', { class: 'muted small', text: 'Apunta el entreno de este día en tu diario y publícalo aquí.' })].concat(pubs, [
         h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:8px', text: '+ Crear la sesión de este día', onclick: function () { S.editRet = 'box'; openEditor(newSession(d), true); } })
       ])));
+    }
     }
     // miembros
     var list2 = boxMembers().slice().sort(function (a, b) { return (a.rol === b.rol ? 0 : a.rol === 'coach' ? -1 : 1) || a.nombre.localeCompare(b.nombre, 'es'); });
@@ -4242,6 +4286,158 @@ nav.tabs button span{white-space:nowrap}
     if (BX.admin) wrap.appendChild(adminCard());
     wrap.appendChild(accountEl());
     return wrap;
+  }
+  /* ---------- Horario fijo, semana y mes ---------- */
+  function monday(d) { return addDays(d, -wd(d)); }
+  function hm(t) { return String(t || '').slice(0, 5); }
+  function clsTime(c) { return hm(c.inicio) + '–' + hm(c.fin); }
+  function clsName(c) { return c.nombre || discName(c.disc); }
+  function classesOf(d) { var dw = wd(d) + 1; return (BX.hor || []).filter(function (c) { return c.dia === dw; }).sort(function (x, y) { return x.inicio < y.inicio ? -1 : x.inicio > y.inicio ? 1 : 0; }); }
+  function wodForClass(list, c) {
+    var st = hm(c.inicio);
+    return (list || []).filter(function (w) { return discOk(w.s.disc) === discOk(c.disc) && w.s.horas.some(function (x) { return x.slice(0, 5) === st; }); })[0] || null;
+  }
+  function seeWhen(d, c) {
+    var v = addDays(d, -1), t = todayStr(), n = new Date(), now = p2(n.getHours()) + ':' + p2(n.getMinutes());
+    if (v < t || (v === t && hm(c.inicio) <= now)) return '';
+    return (v === t ? 'hoy' : v === addDays(t, 1) ? 'mañana' : 'el ' + DL[wd(v)] + ' ' + dayNum(v)) + ' a las ' + hm(c.inicio);
+  }
+  function normW(w) { return { id: w.id, fecha: w.fecha, s: normSes(w.id, Object.assign({}, w.sesion || {}, { fecha: w.fecha })) }; }
+  function boxLoadWeek(mon) {
+    return nbSelect('wods', 'select=*&box_id=eq.' + BX.cur.id + '&fecha=gte.' + mon + '&fecha=lte.' + addDays(mon, 6) + '&order=fecha').then(function (ws) {
+      BX.weeks[mon] = ws.filter(function (w) { return okId(w.id); }).map(normW);
+    });
+  }
+  function addForClass(d, c, list) {
+    var s = newSession(d); s.disc = discOk(c.disc);
+    s.horas = classesOf(d).filter(function (x) { return discOk(x.disc) === discOk(c.disc) && !wodForClass(list, x); }).map(function (x) { return hm(x.inicio) + '-' + hm(x.fin); });
+    if (!s.horas.length) s.horas = [hm(c.inicio) + '-' + hm(c.fin)];
+    BX.pubNext = s.id; S.editRet = 'box'; openEditor(s, true);
+  }
+  function clsRow(d, c, list, compact) {
+    var w = wodForClass(list, c), today = todayStr(), st;
+    if (w) st = h('button', { class: 'cls-st ok', type: 'button', text: '✓ ' + (w.s.titulo || tagOf(w.s) || 'Entreno'), onclick: function () { BX.tab = 'dia'; boxGo(d); } });
+    else if (boxCoach()) st = h('button', { class: 'btn sm pri', type: 'button', text: '+ Añadir entreno', onclick: function () { addForClass(d, c, list); } });
+    else { var sw = d >= today ? seeWhen(d, c) : ''; st = h('span', { class: 'cls-st', text: sw ? 'Se verá ' + sw : d >= today ? 'Aún sin publicar' : 'Sin entreno' }); }
+    return h('div', { class: 'cls-r', style: dvar(c.disc) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c) }), h('span', { text: clsTime(c) })]), compact ? null : st]);
+  }
+  function boxTabs() {
+    var opts = [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']];
+    if (boxCoach()) opts.push(['horario', 'Horario']);
+    return h('div', { class: 'seg seg-w bx-tabs', role: 'tablist' }, opts.map(function (o) {
+      return h('button', { type: 'button', role: 'tab', 'aria-pressed': (BX.tab || 'dia') === o[0] ? 'true' : 'false', text: o[1], onclick: function () { BX.tab = o[0]; render(); } });
+    }));
+  }
+  function viewBoxWeek(wrap) {
+    var today = todayStr(), mon = BX.wk || monday(BX.date || today), sun = addDays(mon, 6);
+    BX.wk = mon;
+    wrap.appendChild(h('div', { class: 'bx-day' }, [
+      h('button', { class: 'thm', type: 'button', 'aria-label': 'Semana anterior', text: '‹', onclick: function () { BX.wk = addDays(mon, -7); render(); } }),
+      h('div', { class: 'bx-dt' }, [h('b', { text: mon === monday(today) ? 'Esta semana' : 'Semana' }), h('span', { text: dayNum(mon) + ' ' + MN[monIdx(mon)].slice(0, 3) + ' – ' + dayNum(sun) + ' ' + MN[monIdx(sun)].slice(0, 3) })]),
+      h('button', { class: 'thm', type: 'button', 'aria-label': 'Semana siguiente', text: '›', onclick: function () { BX.wk = addDays(mon, 7); render(); } }),
+      mon !== monday(today) ? h('button', { class: 'btn sm', type: 'button', text: 'Hoy', onclick: function () { BX.wk = monday(today); render(); } }) : null
+    ]));
+    if (boxCoach()) wrap.appendChild(h('div', { class: 'bar', style: 'margin:0 0 12px' }, [
+      h('button', { class: 'btn sm', type: 'button', text: 'Copiar la semana anterior', onclick: function () { copyPrevWeek(mon); } }),
+      h('button', { class: 'btn sm', type: 'button', text: 'Editar horario', onclick: function () { BX.tab = 'horario'; render(); } })
+    ]));
+    var list = BX.weeks[mon];
+    if (!list) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando la semana…' })); boxLoadWeek(mon).then(function () { rerender(true); }, function (e) { toast(nbMsg(e)); }); return; }
+    if (!(BX.hor || []).length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: boxCoach() ? 'Todavía no hay horario. Ponlo en «Horario» y cada semana te saldrán las clases para rellenar.' : 'Tu box todavía no ha puesto su horario.' })]));
+    for (var i = 0; i < 7; i++) (function (d) {
+      var dl = list.filter(function (w) { return w.fecha === d; }), cls = classesOf(d);
+      var extra = boxCoach() ? dl.filter(function (w) { return !cls.some(function (c) { return wodForClass([w], c); }); }) : [];
+      if (!cls.length && !extra.length) return;
+      wrap.appendChild(h('div', { class: 'card wk-d' + (d === today ? ' today' : d < today ? ' past' : '') }, [
+        h('button', { class: 'wk-h', type: 'button', onclick: function () { BX.tab = 'dia'; boxGo(d); } }, [h('b', { text: DLF[wd(d)] + ' ' + dayNum(d) }), d === today ? h('span', { class: 'chip', text: 'Hoy' }) : null, h('span', { class: 'bx-ban-go', text: '›' })])
+      ].concat(cls.map(function (c) { return clsRow(d, c, dl); }), extra.map(function (w) {
+        return h('div', { class: 'cls-r', style: dvar(w.s.disc) }, [h('i', { class: 'dd' }), h('span', { class: 'cls-n' }, [h('b', { text: discName(w.s.disc) }), h('span', { text: w.s.horas.map(fmtH).join(' · ') || 'Sin hora' })]), h('button', { class: 'cls-st ok', type: 'button', text: '✓ ' + (w.s.titulo || tagOf(w.s) || 'Entreno'), onclick: function () { BX.tab = 'dia'; boxGo(d); } })]);
+      }))));
+    })(addDays(mon, i));
+  }
+  function copyPrevWeek(mon) {
+    var prev = addDays(mon, -7);
+    Promise.all([boxLoadWeek(prev), boxLoadWeek(mon)]).then(function () {
+      var src = BX.weeks[prev] || [], dst = BX.weeks[mon] || [];
+      if (!src.length) { toast('La semana anterior no tiene entrenos publicados'); return; }
+      return ask({ title: 'Copiar la semana anterior', text: 'Se copiarán ' + plural(src.length, 'entreno', 'entrenos') + ' a esta semana, en los mismos días y horas.' + (dst.length ? ' Esta semana ya tiene ' + plural(dst.length, 'entreno', 'entrenos') + ' y se mantienen.' : '') + ' Después puedes cambiar lo que quieras.', ok: 'Copiar' }).then(function (ok) {
+        if (!ok) return;
+        toast('Copiando…');
+        var chain = Promise.resolve(), n = 0;
+        src.forEach(function (w) {
+          chain = chain.then(function () {
+            var c = JSON.parse(JSON.stringify(w.s));
+            c.id = uid(); c.fecha = addDays(w.fecha, 7); c.creado = Date.now(); c.mod = Date.now();
+            c.bloques.forEach(function (b) { b.res = ''; });
+            return flushSave(c).then(function () { return boxPublish(c, 'silent'); }).then(function () { n++; });
+          });
+        });
+        return chain.then(function () { toast(plural(n, 'entreno copiado', 'entrenos copiados') + ' ✓'); BX.weeks = {}; render(); });
+      });
+    }).catch(function (e) { toast(nbMsg(e)); });
+  }
+  function viewBoxMonth(wrap) {
+    var today = todayStr(), m = BX.mes || today.slice(0, 7);
+    BX.mes = m;
+    var first = m + '-01', y = +m.slice(0, 4), mi = +m.slice(5, 7) - 1;
+    var prevM = (mi === 0 ? (y - 1) + '-12' : y + '-' + p2(mi)), nextM = (mi === 11 ? (y + 1) + '-01' : y + '-' + p2(mi + 2));
+    wrap.appendChild(h('div', { class: 'bx-day' }, [
+      h('button', { class: 'thm', type: 'button', 'aria-label': 'Mes anterior', text: '‹', onclick: function () { BX.mes = prevM; render(); } }),
+      h('div', { class: 'bx-dt' }, [h('b', { text: MN[mi].charAt(0).toUpperCase() + MN[mi].slice(1) }), h('span', { text: String(y) })]),
+      h('button', { class: 'thm', type: 'button', 'aria-label': 'Mes siguiente', text: '›', onclick: function () { BX.mes = nextM; render(); } }),
+      m !== today.slice(0, 7) ? h('button', { class: 'btn sm', type: 'button', text: 'Hoy', onclick: function () { BX.mes = today.slice(0, 7); render(); } }) : null
+    ]));
+    if (!(BX.hor || []).length) { wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: boxCoach() ? 'Todavía no hay horario. Ponlo en «Horario».' : 'Tu box todavía no ha puesto su horario.' })])); return; }
+    var rows = [];
+    for (var d = first; d.slice(0, 7) === m; d = addDays(d, 1)) (function (d) {
+      var cls = classesOf(d); if (!cls.length) return;
+      rows.push(h('button', { class: 'mo-r' + (d === today ? ' today' : d < today ? ' past' : ''), type: 'button', onclick: function () { BX.tab = 'dia'; boxGo(d); } }, [
+        h('span', { class: 'mo-d' }, [h('b', { text: String(dayNum(d)) }), h('span', { text: DL[wd(d)].slice(0, 3) })]),
+        h('span', { class: 'mo-c' }, cls.map(function (c) { return h('span', { class: 'mo-l', style: dvar(c.disc) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), clsName(c) + ' ' + clsTime(c)]); }))
+      ]));
+    })(d);
+    wrap.appendChild(h('div', { class: 'card mo-list' }, rows));
+  }
+  function viewBoxHorario(wrap) {
+    wrap.appendChild(h('p', { class: 'muted', style: 'margin:0 0 10px', text: 'Las clases de tu box. Se repiten cada semana: en «Semana» te salen para ponerles su entreno y en «Mes» las ve todo el box.' }));
+    for (var dw = 1; dw <= 7; dw++) (function (dw) {
+      var cls = (BX.hor || []).filter(function (c) { return c.dia === dw; });
+      if (!cls.length) return;
+      wrap.appendChild(h('div', { class: 'card wk-d' }, [h('div', { class: 'wk-h' }, [h('b', { text: DLF[dw - 1] })])].concat(cls.map(function (c) {
+        return h('div', { class: 'cls-r', style: dvar(c.disc) }, [h('i', { class: 'dd' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c) }), h('span', { text: clsTime(c) + (c.nombre ? ' · ' + discName(c.disc) : '') })]),
+          h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () {
+            ask({ title: 'Quitar clase', text: 'Se quitará ' + clsName(c) + ' ' + clsTime(c) + ' de los ' + DL[dw - 1] + '. Los entrenos ya publicados no se tocan.', ok: 'Quitar', danger: true }).then(function (ok) {
+              if (ok) nbDelete('horario', 'id=eq.' + qv(c.id)).then(function () { BX.hor = BX.hor.filter(function (x) { return x.id !== c.id; }); toast('Clase quitada'); render(); }, function (e) { toast(nbMsg(e)); });
+            });
+          } })]);
+      }))));
+    })(dw);
+    // añadir clase
+    var days = {}, dsel = h('div', { class: 'seg seg-w h-days', role: 'group', 'aria-label': 'Días' }, ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(function (l, i) {
+      return h('button', { type: 'button', 'aria-pressed': 'false', text: l, 'aria-label': DLF[i], onclick: function (ev) { days[i + 1] = !days[i + 1]; ev.currentTarget.setAttribute('aria-pressed', days[i + 1] ? 'true' : 'false'); } });
+    }));
+    var tipo = h('select', { class: 'i', 'aria-label': 'Tipo de clase' }, DISC.map(function (o) { return h('option', { value: o[0], text: o[1] }); }));
+    var ini = h('input', { class: 'i', type: 'time', value: '19:00', 'aria-label': 'Empieza' }), fin = h('input', { class: 'i', type: 'time', value: '20:00', 'aria-label': 'Acaba' });
+    ini.addEventListener('change', function () { if (fixT(ini.value)) fin.value = addMin(fixT(ini.value), 60); });
+    var nom = h('input', { class: 'i', maxlength: '40', placeholder: 'Opcional: Open Box, Iniciación…', 'aria-label': 'Nombre de la clase' });
+    var add = h('button', { class: 'btn pri wide', type: 'button', text: 'Añadir clase' });
+    add.onclick = function () {
+      var ds = Object.keys(days).filter(function (k) { return days[k]; }).map(Number);
+      var a1 = fixT(ini.value), b1 = fixT(fin.value);
+      if (!ds.length) { toast('Elige al menos un día'); return; }
+      if (!a1 || !b1 || b1 <= a1) { toast('Revisa las horas: la clase tiene que acabar después de empezar'); return; }
+      busy(add, 'Añadiendo…');
+      nbUpsert('horario', ds.map(function (dw) { return { box_id: BX.cur.id, dia: dw, disc: tipo.value, nombre: nom.value.trim(), inicio: a1, fin: b1 }; })).then(function () {
+        return nbSelect('horario', 'select=*&box_id=eq.' + BX.cur.id + '&order=dia,inicio');
+      }).then(function (r) { BX.hor = r; toast(plural(ds.length, 'clase añadida', 'clases añadidas') + ' ✓'); render(); }, function (e) { unbusy(add); toast(nbMsg(e)); });
+    };
+    wrap.appendChild(h('div', { class: 'card h-add' }, [h('h3', { class: 'bx-h3', text: '+ Añadir clase' }),
+      h('div', { class: 'f' }, ['Días', dsel]),
+      h('label', { class: 'f', style: 'margin-top:10px' }, ['Tipo de clase', tipo]),
+      h('div', { class: 'row2', style: 'margin-top:10px' }, [h('label', { class: 'f' }, ['Empieza', ini]), h('label', { class: 'f' }, ['Acaba', fin])]),
+      h('label', { class: 'f', style: 'margin-top:10px' }, ['Nombre (opcional)', nom]),
+      h('div', { style: 'margin-top:12px' }, add)
+    ]));
   }
   function editBox(b, after) {
     askText({ title: 'Editar box', fields: [{ label: 'Nombre del box', value: b.nombre }, { label: 'Código para los alumnos', value: b.codigo, max: '20', upper: true }], text: 'Si cambias el código, el antiguo deja de valer para pedir entrar (los que ya están siguen dentro).' }).then(function (v) {

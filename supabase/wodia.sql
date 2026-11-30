@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 4)
+--  WODIA · Box conectado — instalación en Supabase (versión 5)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -58,6 +58,21 @@ create table if not exists public.wods (
   primary key (box_id, id)
 );
 create index if not exists wods_fecha on public.wods (box_id, fecha);
+-- Desde cuándo ven los alumnos cada entreno: 24 h antes de su primera clase (hora de España)
+alter table public.wods add column if not exists visible_desde timestamptz;
+
+-- Horario fijo de cada box: cada semana se repiten estas clases (dia 1 = lunes … 7 = domingo)
+create table if not exists public.horario (
+  id      uuid primary key default gen_random_uuid(),
+  box_id  uuid not null references public.boxes(id) on delete cascade,
+  dia     smallint not null check (dia between 1 and 7),
+  disc    text not null check (char_length(disc) between 1 and 30),
+  nombre  text not null default '' check (char_length(nombre) <= 40),
+  inicio  time not null,
+  fin     time not null check (fin > inicio),
+  creado  timestamptz not null default now()
+);
+create index if not exists horario_box on public.horario (box_id, dia, inicio);
 
 create table if not exists public.resultados (
   box_id       uuid not null,
@@ -103,6 +118,19 @@ drop trigger if exists wods_act on public.wods;
 create trigger wods_act before update on public.wods for each row execute function public.tocar_actualizado();
 drop trigger if exists resultados_act on public.resultados;
 create trigger resultados_act before update on public.resultados for each row execute function public.tocar_actualizado();
+create or replace function public.wod_visible_desde() returns trigger
+language plpgsql set search_path = public as $$
+declare t time;
+begin
+  select min(substring(x from '^\s*(\d{1,2}:\d{2})')::time) into t
+  from jsonb_array_elements_text(case when jsonb_typeof(new.sesion->'horas') = 'array' then new.sesion->'horas' else '[]'::jsonb end) x
+  where x ~ '^\s*\d{1,2}:\d{2}';
+  new.visible_desde := ((new.fecha + coalesce(t, time '00:00')) at time zone 'Europe/Madrid') - interval '24 hours';
+  return new;
+end $$;
+drop trigger if exists wods_visible on public.wods;
+create trigger wods_visible before insert or update on public.wods for each row execute function public.wod_visible_desde();
+update public.wods set fecha = fecha where visible_desde is null;
 drop trigger if exists perfiles_act on public.perfiles;
 create trigger perfiles_act before update on public.perfiles for each row execute function public.tocar_actualizado();
 drop trigger if exists entrenos_act on public.entrenos;
@@ -145,23 +173,36 @@ alter table public.wods         enable row level security;
 alter table public.resultados   enable row level security;
 alter table public.entrenos     enable row level security;
 alter table public.perfiles     enable row level security;
+alter table public.horario      enable row level security;
 -- admins e invitaciones no tienen reglas: solo se tocan con las funciones de abajo.
 
 -- Permisos de la app sobre cada tabla (los proyectos nuevos de Supabase no los dan solos).
 -- Las reglas de arriba deciden luego qué filas ve y cambia cada persona.
 grant usage on schema public to authenticated;
-revoke all on public.boxes, public.miembros, public.admins, public.invitaciones, public.wods, public.resultados, public.entrenos, public.perfiles from anon;
+revoke all on public.boxes, public.miembros, public.admins, public.invitaciones, public.wods, public.resultados, public.entrenos, public.perfiles, public.horario from anon;
 revoke all on public.admins, public.invitaciones from authenticated;
 grant select on public.boxes, public.miembros to authenticated;
-grant select, insert, update, delete on public.wods, public.resultados, public.entrenos, public.perfiles to authenticated;
+grant select, insert, update, delete on public.wods, public.resultados, public.entrenos, public.perfiles, public.horario to authenticated;
 
 drop policy if exists boxes_ver on public.boxes;
 create policy boxes_ver on public.boxes for select to authenticated using (public.en_box(id) or public.es_admin());
 drop policy if exists miembros_ver on public.miembros;
 create policy miembros_ver on public.miembros for select to authenticated using (public.es_miembro(box_id) or user_id = auth.uid() or public.es_admin());
 
+-- Los alumnos ven cada entreno desde 24 h antes de su clase; el coach los ve siempre.
 drop policy if exists wods_ver on public.wods;
-create policy wods_ver on public.wods for select to authenticated using (public.es_miembro(box_id));
+create policy wods_ver on public.wods for select to authenticated
+  using (public.es_coach(box_id) or (public.es_miembro(box_id) and coalesce(visible_desde, '-infinity'::timestamptz) <= now()));
+
+-- Horario: lo ven los del box; solo el coach lo cambia.
+drop policy if exists horario_ver on public.horario;
+create policy horario_ver on public.horario for select to authenticated using (public.es_miembro(box_id));
+drop policy if exists horario_crear on public.horario;
+create policy horario_crear on public.horario for insert to authenticated with check (public.es_coach(box_id));
+drop policy if exists horario_cambiar on public.horario;
+create policy horario_cambiar on public.horario for update to authenticated using (public.es_coach(box_id)) with check (public.es_coach(box_id));
+drop policy if exists horario_quitar on public.horario;
+create policy horario_quitar on public.horario for delete to authenticated using (public.es_coach(box_id));
 drop policy if exists wods_crear on public.wods;
 create policy wods_crear on public.wods for insert to authenticated with check (public.es_coach(box_id));
 drop policy if exists wods_cambiar on public.wods;
