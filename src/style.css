@@ -857,3 +857,16 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .wkg-k.gone{opacity:.5}
 .wkg-ok{display:none;font-style:normal}
 @media (min-width:560px){.wkg-ok{display:inline}}
+/* ---------- Calendario: selector y mes con el estilo de la semana ---------- */
+.cal-seg{margin:4px 0 12px}
+.cal-d{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:3px 0 4px;gap:3px;min-height:58px}
+.cal-d.off{background:transparent}
+.cal-d.today{background:color-mix(in srgb,var(--acc) 8%,transparent);border-color:var(--line);box-shadow:none}
+.cal-n{padding:2px 1px 1px;color:var(--ink)}
+.cal-n b{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font:700 12.5px/1 var(--body)}
+.cal-d.today .cal-n{color:var(--accink)}
+.cal-d.today .cal-n b{background:var(--acc);color:var(--accink)}
+.cal .wkg-k{padding:3px 2px 3px 4px;gap:1px}
+.cal .wkg-k b{font-size:10.5px}
+.cal .wkg-k span{font-size:10px}
+@media (min-width:560px){.cal-d{min-height:90px;padding:4px 0 6px}.cal .wkg-k{padding:4px 5px 4px 6px}.cal .wkg-k b{font-size:12px}.cal .wkg-k span{font-size:11.5px}.cal-n b{width:26px;height:26px;font-size:14px}}

@@ -877,6 +877,19 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .wkg-k.gone{opacity:.5}
 .wkg-ok{display:none;font-style:normal}
 @media (min-width:560px){.wkg-ok{display:inline}}
+/* ---------- Calendario: selector y mes con el estilo de la semana ---------- */
+.cal-seg{margin:4px 0 12px}
+.cal-d{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:3px 0 4px;gap:3px;min-height:58px}
+.cal-d.off{background:transparent}
+.cal-d.today{background:color-mix(in srgb,var(--acc) 8%,transparent);border-color:var(--line);box-shadow:none}
+.cal-n{padding:2px 1px 1px;color:var(--ink)}
+.cal-n b{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font:700 12.5px/1 var(--body)}
+.cal-d.today .cal-n{color:var(--accink)}
+.cal-d.today .cal-n b{background:var(--acc);color:var(--accink)}
+.cal .wkg-k{padding:3px 2px 3px 4px;gap:1px}
+.cal .wkg-k b{font-size:10.5px}
+.cal .wkg-k span{font-size:10px}
+@media (min-width:560px){.cal-d{min-height:90px;padding:4px 0 6px}.cal .wkg-k{padding:4px 5px 4px 6px}.cal .wkg-k b{font-size:12px}.cal .wkg-k span{font-size:11.5px}.cal-n b{width:26px;height:26px;font-size:14px}}
 
 </style>
 </head>
@@ -2676,6 +2689,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
   /* ---------- pantallas ---------- */
   var ICON = {
     bell: '<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
+    cal: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2"/></svg>',
     sunrise: '<svg viewBox="0 0 24 24"><path d="M3 18h18M6 21h12M7 18a5 5 0 0 1 10 0"/><path d="M12 3v6M9.5 5.5 12 3l2.5 2.5M4.6 11.6l1.4 1.4M19.4 11.6 18 13"/></svg>',
     sunset: '<svg viewBox="0 0 24 24"><path d="M3 18h18M6 21h12M7 18a5 5 0 0 1 10 0"/><path d="M12 3v6M9.5 6.5 12 9l2.5-2.5M4.6 11.6l1.4 1.4M19.4 11.6 18 13"/></svg>',
     mega: '<svg viewBox="0 0 24 24"><path d="M3.5 10v4a1 1 0 0 0 1 1H7l6 4.5v-15L7 9H4.5a1 1 0 0 0-1 1z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
@@ -2733,7 +2747,8 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     function tb(id, label) {
       return h('button', { type: 'button', 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); window.scrollTo(0, 0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: ICON[id] + '<span>' + label + '</span>' });
     }
-    return h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, h('div', { class: 'in' }, [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null, tb('ses', 'Semanas'), tb('mes', 'Meses'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), tb('cp', 'Copia')]));
+    var stu = CLOUD && stuMode();
+    return h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, h('div', { class: 'in' }, [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null].concat(stu ? [tb('cal', 'Calendario')] : [tb('ses', 'Semanas'), tb('mes', 'Meses')], [tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), tb('cp', 'Copia')])));
   }
   function newSession(fecha) {
     return { id: uid(), fecha: fecha || todayStr(), disc: S.lastDisc || 'crossfit', horas: [], titulo: '', notas: '', creado: Date.now(), mod: Date.now(), bloques: ['Calentamiento', 'Fuerza', 'WOD'].map(function (n) { return newBlock(n); }) };
@@ -2870,7 +2885,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 
   /* ---------- día ---------- */
   function openDay(d) {
-    if (S.view !== 'day') S.dayRet = (S.view === 'mes' || S.view === 'hoy') ? S.view : 'ses';
+    if (S.view !== 'day') S.dayRet = (S.view === 'mes' || S.view === 'hoy' || S.view === 'cal') ? S.view : 'ses';
     S.day = d; S.view = 'day'; render(); window.scrollTo(0, 0);
   }
   /* Calorías o metros en máquinas, carrera y Hyrox; «15/12» = hombre / mujer */
@@ -3371,7 +3386,9 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     if (CLOUD && !nbOn()) { app.appendChild(h('main', null, viewLogin())); window.scrollTo(0, 0); return; }
     var stu = stuMode();
     if (stu && S.view === 'day') S.view = 'hoy';
-    var v = S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'ses' ? viewStu('semana') : stu && S.view === 'mes' ? viewStu('mes') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    if (stu && (S.view === 'ses' || S.view === 'mes')) { calSet(S.view === 'ses' ? 'semana' : 'mes'); S.view = 'cal'; }
+    if (!stu && S.view === 'cal') S.view = calVista() === 'mes' ? 'mes' : 'ses';
+    var v = S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     app.appendChild(h('main', null, v));
     app.appendChild(tabs());
     Array.prototype.forEach.call(app.querySelectorAll('.wk-strip'), function (el) {
@@ -4972,7 +4989,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
   }
   function viewStu(tab) {
     var wrap = h('div', { class: 'bx stu' });
-    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: BX.cur ? BX.cur.nombre : 'Tu box' }), h('span', { class: 'chip', text: tab === 'dia' ? 'Entrenos' : tab === 'semana' ? 'Semana' : 'Horario del mes' })]));
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: BX.cur ? BX.cur.nombre : 'Tu box' }), h('span', { class: 'chip', text: tab === 'dia' ? 'Entrenos' : 'Calendario' })]));
     if (!BX.loaded) {
       if (!BX.loading && !BX.err) boxLoad();
       wrap.appendChild(BX.err ? h('div', { class: 'hoy-empty' }, [h('p', { text: BX.err }), h('button', { class: 'btn', type: 'button', text: 'Reintentar', onclick: function () { BX.err = ''; boxLoad(); render(); } })]) : h('div', { class: 'empty', text: 'Cargando los entrenos de tu box…' }));
@@ -4980,8 +4997,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     }
     if (tab === 'dia') { var pb = perfBan(); if (pb) wrap.appendChild(pb); }
     boxPoll();
-    if (tab === 'semana') viewBoxWeek(wrap);
-    else if (tab === 'mes') viewBoxMonth(wrap);
+    if (tab === 'cal') viewBoxCal(wrap);
     else stuDayEl(wrap);
     return wrap;
   }
@@ -5121,8 +5137,8 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     wrap.appendChild(boxTabs());
     var tab = BX.tab || 'dia';
     if ((tab === 'horario' || tab === 'anuncios') && !boxCoach()) tab = BX.tab = 'dia';
-    if (tab === 'semana') viewBoxWeek(wrap);
-    else if (tab === 'mes') viewBoxMonth(wrap);
+    if (tab === 'semana' || tab === 'mes') { calSet(tab); tab = BX.tab = 'cal'; }
+    if (tab === 'cal') viewBoxCal(wrap);
     else if (tab === 'horario') viewBoxHorario(wrap);
     else if (tab === 'anuncios') viewBoxAnuncios(wrap);
     else boxDayEl(wrap);
@@ -5274,7 +5290,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     return h('div', { class: 'cls-w' }, [top, compact ? null : rsLine(d, c)]);
   }
   function boxTabs() {
-    var opts = [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']];
+    var opts = [['dia', 'Día'], ['cal', 'Calendario']];
     if (boxCoach()) opts.push(['horario', 'Horario'], ['anuncios', 'Anuncios']);
     return h('div', { class: 'seg seg-w bx-tabs', role: 'tablist' }, opts.map(function (o) {
       return h('button', { type: 'button', role: 'tab', 'aria-pressed': (BX.tab || 'dia') === o[0] ? 'true' : 'false', text: o[1], onclick: function () {
@@ -5282,6 +5298,36 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
         if (o[0] === 'anuncios') anLoadBox(true).then(function () { rerender(false); }, function () {});
       } });
     }));
+  }
+  /* ---------- Calendario del box: semana o mes ---------- */
+  function calVista() { var v = null; try { v = localStorage.getItem('cf_cal'); } catch (e) {} return v === 'mes' ? 'mes' : 'semana'; }
+  function calSet(v) { try { localStorage.setItem('cf_cal', v === 'mes' ? 'mes' : 'semana'); } catch (e) {} }
+  function viewBoxCal(wrap) {
+    var v = calVista();
+    wrap.appendChild(h('div', { class: 'seg seg-w cal-seg', role: 'group', 'aria-label': 'Ver por semana o por mes' }, [['semana', 'Semana'], ['mes', 'Mes']].map(function (o) {
+      return h('button', { type: 'button', 'aria-pressed': v === o[0] ? 'true' : 'false', text: o[1], onclick: function () { if (v !== o[0]) { calSet(o[0]); render(); } } });
+    })));
+    if (v === 'mes') viewBoxMonth(wrap); else viewBoxWeek(wrap);
+  }
+  // Bloque de una clase (semana y mes): color de la clase, barra de ocupación; lleno = tu reserva (alumno) o con entreno (coach)
+  function calBlock(d, c, dl, ready, coach) {
+    var today = todayStr(), w = wodForClass(dl, c);
+    var all = ready ? rsList(c, d) : [], pl = all.filter(function (r) { return r.estado === 'plaza'; }), cap = rsCap(c);
+    var me = !coach && ready ? rsMine(c, d) : null, on = coach ? !!w : !!(me && me.estado === 'plaza'), wait = !coach && me && me.estado === 'espera';
+    var occ = cap ? pl.length + ' de ' + cap + ' plazas' : plural(pl.length, 'apuntado', 'apuntados');
+    var lab = clsName(c) + ' ' + clsTime(c) + ', ' + DLF[wd(d)] + ' ' + dayNum(d) + (ready ? ', ' + occ : '') + (coach ? (w ? ', con entreno' : ', sin entreno') : on ? ', tienes plaza' : wait ? ', en lista de espera' : '');
+    var gone = Date.now() >= rsTime(d, c.inicio);
+    return h('button', { class: 'wkg-k' + (on ? ' on' : '') + (wait ? ' wait' : '') + (gone && d === today ? ' gone' : ''), type: 'button', style: dvar(c.disc), 'aria-label': lab, title: lab,
+      onclick: function () { if (!coach) clsSheet(d, c); else if (w) boxOpenDay(d); else addForClass(d, c, dl); } }, [
+      h('b', null, [hhmm(c.inicio), on && !coach ? h('em', { class: 'wkg-ok', text: ' ✓' }) : null]), h('span', { text: clsName(c) }),
+      ready && cap ? h('i', { class: 'wkg-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.min(100, Math.round(pl.length / cap * 100)) + '%' })) : null]);
+  }
+  function calLegend(wrap, coach) {
+    var sw = function (cls) { return h('i', { class: 'wkg-sw ' + cls, 'aria-hidden': 'true' }); };
+    wrap.appendChild(h('div', { class: 'wkg-leg' }, coach
+      ? [h('span', null, [sw(''), 'Sin entreno']), h('span', null, [sw('on'), 'Con entreno']), h('span', null, [h('i', { class: 'wkg-sw bar', 'aria-hidden': 'true' }), 'Plazas ocupadas'])]
+      : [h('span', null, [sw(''), 'Libre']), h('span', null, [sw('on'), 'Tu reserva']), h('span', null, [sw('wait'), 'Lista de espera']), h('span', null, [h('i', { class: 'wkg-sw bar', 'aria-hidden': 'true' }), 'Plazas ocupadas'])]));
+    wrap.appendChild(h('p', { class: 'cal-hint muted small', text: coach ? 'Pulsa una clase sin entreno para añadírselo, o una con entreno para ver ese día.' : 'Pulsa una clase para reservar y ver su entreno.' }));
   }
   function viewBoxWeek(wrap) {
     var today = todayStr(), mon = BX.wk || monday(BX.date || today), sun = addDays(mon, 6);
@@ -5311,18 +5357,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     g.appendChild(h('div', { class: 'wkg-r wkg-hd' }, [h('span')].concat(days.map(function (d) {
       return h('button', { class: 'wkg-wd' + (d === today ? ' today' : ''), type: 'button', 'aria-label': 'Abrir el ' + DLF[wd(d)] + ' ' + dayNum(d), onclick: function () { boxOpenDay(d); } }, [h('span', { text: 'LMXJVSD'.charAt(wd(d)) }), h('b', { text: String(dayNum(d)) })]);
     }))));
-    function block(d, c) {
-      var dl = list.filter(function (w) { return w.fecha === d; }), w = wodForClass(dl, c);
-      var all = ready ? rsList(c, d) : [], pl = all.filter(function (r) { return r.estado === 'plaza'; }), cap = rsCap(c);
-      var me = !coach && ready ? rsMine(c, d) : null, on = coach ? !!w : !!(me && me.estado === 'plaza'), wait = !coach && me && me.estado === 'espera';
-      var occ = cap ? pl.length + ' de ' + cap + ' plazas' : plural(pl.length, 'apuntado', 'apuntados');
-      var lab = clsName(c) + ' ' + clsTime(c) + ', ' + DLF[wd(d)] + ' ' + dayNum(d) + (ready ? ', ' + occ : '') + (coach ? (w ? ', con entreno' : ', sin entreno') : on ? ', tienes plaza' : wait ? ', en lista de espera' : '');
-      var gone = Date.now() >= rsTime(d, c.inicio);
-      return h('button', { class: 'wkg-k' + (on ? ' on' : '') + (wait ? ' wait' : '') + (gone && d === today ? ' gone' : ''), type: 'button', style: dvar(c.disc), 'aria-label': lab, title: lab,
-        onclick: function () { if (!coach) clsSheet(d, c); else if (w) boxOpenDay(d); else addForClass(d, c, dl); } }, [
-        h('b', null, [hhmm(c.inicio), on && !coach ? h('em', { class: 'wkg-ok', text: ' ✓' }) : null]), h('span', { text: clsName(c) }),
-        ready && cap ? h('i', { class: 'wkg-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.min(100, Math.round(pl.length / cap * 100)) + '%' })) : null]);
-    }
+    function block(d, c) { return calBlock(d, c, list.filter(function (w) { return w.fecha === d; }), ready, coach); }
     var lastFr = '', prevH = null;
     hours.forEach(function (hr) {
       var fr = hr < 14 ? 'm' : 't';
@@ -5337,11 +5372,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
       }))));
     });
     wrap.appendChild(g);
-    var sw = function (cls) { return h('i', { class: 'wkg-sw ' + cls, 'aria-hidden': 'true' }); };
-    wrap.appendChild(h('div', { class: 'wkg-leg' }, coach
-      ? [h('span', null, [sw(''), 'Sin entreno']), h('span', null, [sw('on'), 'Con entreno']), h('span', null, [h('i', { class: 'wkg-sw bar', 'aria-hidden': 'true' }), 'Plazas ocupadas'])]
-      : [h('span', null, [sw(''), 'Libre']), h('span', null, [sw('on'), 'Tu reserva']), h('span', null, [sw('wait'), 'Lista de espera']), h('span', null, [h('i', { class: 'wkg-sw bar', 'aria-hidden': 'true' }), 'Plazas ocupadas'])]));
-    wrap.appendChild(h('p', { class: 'cal-hint muted small', text: coach ? 'Pulsa una clase sin entreno para añadírselo, o una con entreno para ver ese día.' : 'Pulsa una clase para reservar y ver su entreno.' }));
+    calLegend(wrap, coach);
     if (extra.length) {
       wrap.appendChild(h('div', { class: 'rk-h', style: 'margin-top:14px', text: 'Entrenos fuera del horario' }));
       extra.forEach(function (w) {
@@ -5382,25 +5413,25 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
       m !== today.slice(0, 7) ? h('button', { class: 'btn sm', type: 'button', text: 'Hoy', onclick: function () { BX.mes = today.slice(0, 7); render(); } }) : null
     ]));
     if (!(BX.hor || []).length) { wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: boxCoach() ? 'Todavía no hay horario. Ponlo en «Horario».' : 'Tu box todavía no ha puesto su horario.' })])); return; }
-    var lastD = addDays(nextM + '-01', -1), mk = first + '|' + lastD, coach = boxCoach();
-    var ready = coach || BX.resvLd[mk] === 'ok';
-    if (!coach && BX.resvLd[mk] !== 'ok' && BX.resvLd[mk] !== 'p') boxLoadResv(first, lastD).then(function () { rerender(true); }, function () {});
+    var lastD = addDays(nextM + '-01', -1), mk = first + '|' + lastD, coach = boxCoach(), wk = 'm:' + m;
+    var ready = BX.resvLd[mk] === 'ok';
+    if (BX.resvLd[mk] !== 'ok' && BX.resvLd[mk] !== 'p') boxLoadResv(first, lastD).then(function () { rerender(true); }, function () {});
+    var list = coach ? BX.weeks[wk] : [];
+    if (coach && !list) {
+      list = [];
+      if (!BX.weeks['p' + wk]) { BX.weeks['p' + wk] = 1; nbSelect('wods', 'select=*&box_id=eq.' + BX.cur.id + '&fecha=gte.' + first + '&fecha=lte.' + lastD + '&order=fecha').then(function (ws) {
+        BX.weeks[wk] = ws.filter(function (w) { return okId(w.id); }).map(normW); delete BX.weeks['p' + wk]; rerender(true);
+      }, function () { delete BX.weeks['p' + wk]; }); }
+    }
     var grid = h('div', { class: 'cal' }, ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(function (x) { return h('span', { class: 'cal-wd', 'aria-hidden': 'true', text: x }); }));
     for (var i = 0, off = wd(first); i < off; i++) grid.appendChild(h('span', { class: 'cal-e' }));
     for (var d = first; d.slice(0, 7) === m; d = addDays(d, 1)) (function (d) {
-      var cls = classesOf(d);
-      var pills = cls.map(function (c) {
-        var mr = !coach && ready ? rsMine(c, d) : null, st = mr ? (mr.estado === 'plaza' ? 'plaza' : 'espera') : '';
-        return h('button', { class: 'cal-p' + (st ? ' ' + st : ''), type: 'button', style: dvar(c.disc),
-          'aria-label': clsName(c) + ' ' + clsTime(c) + ', ' + DLF[wd(d)] + ' ' + dayNum(d) + (st === 'plaza' ? ', tienes plaza' : st === 'espera' ? ', en lista de espera' : ''),
-          onclick: function () { if (coach) boxOpenDay(d); else clsSheet(d, c); } }, [
-          h('b', { text: hhmm(c.inicio) + (st === 'plaza' ? ' ✓' : '') }), h('span', { text: clsName(c) })]);
-      });
+      var cls = classesOf(d), dl = list.filter(function (w) { return w.fecha === d; });
       grid.appendChild(h('div', { class: 'cal-d' + (d === today ? ' today' : d < today ? ' past' : '') + (cls.length ? '' : ' off') }, [
-        h('button', { class: 'cal-n', type: 'button', 'aria-label': 'Abrir el ' + DLF[wd(d)] + ' ' + dayNum(d), text: String(dayNum(d)), onclick: function () { boxOpenDay(d); } })].concat(pills)));
+        h('button', { class: 'cal-n', type: 'button', 'aria-label': 'Abrir el ' + DLF[wd(d)] + ' ' + dayNum(d), onclick: function () { boxOpenDay(d); } }, h('b', { text: String(dayNum(d)) }))].concat(cls.map(function (c) { return calBlock(d, c, dl, ready, coach); }))));
     })(d);
     wrap.appendChild(grid);
-    wrap.appendChild(h('p', { class: 'cal-hint muted small', text: coach ? 'Pulsa una clase o un día para ver ese día del box.' : 'Pulsa una clase para reservar y ver su entreno. ✓ = tienes plaza.' }));
+    calLegend(wrap, coach);
   }
   // Ventanita de una clase (alumno): plazas, reservar o borrarse y el entreno publicado
   function clsSheet(d, c) {
