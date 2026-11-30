@@ -9,7 +9,7 @@ for tag, fn in [('CSS', 'style.css'), ('ENGINE', 'engine.js'), ('EX', 'ex.js'), 
 import json
 cloud = None
 if os.environ.get('CLOUD_OFF'): cloud = None
-elif os.environ.get('CLOUD_URL'): cloud = {'url': os.environ['CLOUD_URL'], 'key': os.environ.get('CLOUD_KEY', '')}
+elif os.environ.get('CLOUD_URL'): cloud = {'url': os.environ['CLOUD_URL'], 'key': os.environ.get('CLOUD_KEY', ''), 'vapid': os.environ.get('CLOUD_VAPID', '')}
 elif os.path.exists('appsrc/cloud.json'): cloud = json.load(open('appsrc/cloud.json'))
 assert t.count('window.CF_APP = true;') == 1
 t = t.replace('window.CF_APP = true;', 'window.CF_APP = true; window.WODIA_CLOUD = %s;' % json.dumps(cloud))

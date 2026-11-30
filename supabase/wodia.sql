@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 7)
+--  WODIA · Box conectado — instalación en Supabase (versión 8)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -427,6 +427,53 @@ create table if not exists public.avisos (
 );
 alter table public.avisos enable row level security;
 revoke all on public.avisos from anon, authenticated;
+alter table public.avisos add column if not exists peticion_push bigint;
+-- Por dónde quiere cada uno los avisos (la campanita de la app siempre)
+alter table public.ajustes add column if not exists por_correo boolean not null default true;
+-- Móviles con las notificaciones activadas (una fila por aparato)
+create table if not exists public.push_subs (
+  endpoint    text primary key check (endpoint like 'https://%' and char_length(endpoint) < 1000),
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  p256dh      text not null check (char_length(p256dh) < 200),
+  auth        text not null check (char_length(auth) < 100),
+  actualizado timestamptz not null default now()
+);
+create index if not exists push_subs_user on public.push_subs (user_id);
+alter table public.push_subs enable row level security;
+revoke all on public.push_subs from anon, authenticated;
+-- La campanita: historial de avisos de cada uno
+create table if not exists public.notificaciones (
+  id      bigserial primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  tipo    text not null,
+  titulo  text not null,
+  texto   text not null default '',
+  fecha   date,
+  creado  timestamptz not null default now(),
+  leida   boolean not null default false
+);
+create index if not exists notificaciones_user on public.notificaciones (user_id, creado desc);
+alter table public.notificaciones enable row level security;
+revoke all on public.notificaciones from anon, authenticated;
+grant select on public.notificaciones to authenticated;
+drop policy if exists notificaciones_mias on public.notificaciones;
+create policy notificaciones_mias on public.notificaciones for select to authenticated using (user_id = auth.uid());
+-- Guardar / quitar las notificaciones de este aparato, y marcar la campanita como leída
+create or replace function public.push_guardar(p_endpoint text, p_p256dh text, p_auth text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  insert into public.push_subs (endpoint, user_id, p256dh, auth) values (p_endpoint, auth.uid(), p_p256dh, p_auth)
+  on conflict (endpoint) do update set user_id = auth.uid(), p256dh = excluded.p256dh, auth = excluded.auth, actualizado = now();
+end $$;
+create or replace function public.push_quitar(p_endpoint text) returns void
+language sql security definer set search_path = public as $$
+  delete from public.push_subs where endpoint = p_endpoint and user_id = auth.uid();
+$$;
+create or replace function public.notif_leidas() returns void
+language sql security definer set search_path = public as $$
+  update public.notificaciones set leida = true where user_id = auth.uid() and not leida;
+$$;
 
 -- estado: plaza (dentro) o espera (lista de espera, por orden de llegada)
 create table if not exists public.reservas (
@@ -588,72 +635,108 @@ end $$;
 create or replace function public.wodia_html(t text) returns text language sql immutable as $$
   select replace(replace(replace(coalesce(t, ''), '&', '&amp;'), '<', '&lt;'), '>', '&gt;');
 $$;
--- Manda por Brevo los avisos pendientes (la clave y el remitente están guardados cifrados en Vault)
+-- Manda los avisos pendientes: a la campanita, al móvil (función wodia-push) y por correo (Brevo).
+-- Las claves están guardadas cifradas en Vault: brevo_api_key, brevo_remitente, push_url, push_token.
 create or replace function public.avisos_enviar() returns integer
 language plpgsql security definer set search_path = public as $$
 declare
-  k text; snd text; v record; n int := 0; req bigint; hoy date := (now() at time zone 'Europe/Madrid')::date;
-  v_sub text; v_txt text; v_nota text; v_html text; v_clase text; v_cuando text; v_dia text; v_hola text;
+  k text; snd text; purl text; ptok text; v record; n int := 0; req bigint; preq bigint; subs jsonb;
+  hoy date := (now() at time zone 'Europe/Madrid')::date;
+  v_tit text; v_cuerpo text; v_sub text; v_txt text; v_nota text; v_html text; v_clase text; v_cuando text; v_dia text; v_hola text; v_hora text;
   dias text[] := array['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
   meses text[] := array['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 begin
-  -- los que fallaron vuelven a la cola (hasta 3 intentos)
+  -- móviles que ya no existen (el servicio de notificaciones dijo «ya no está»); si algo falla aquí, se sigue
+  begin
+    delete from public.push_subs s using (
+      select jsonb_array_elements_text(rp.content::jsonb -> 'gone') as ep
+      from net._http_response rp
+      where rp.id in (select peticion_push from public.avisos where peticion_push is not null and creado > now() - interval '2 days')
+        and rp.status_code = 200 and left(rp.content, 1) = '{'
+    ) g where s.endpoint = g.ep;
+  exception when others then null;
+  end;
+  -- los correos que fallaron vuelven a la cola (hasta 3 intentos)
   update public.avisos a set enviado = null, peticion = null, intentos = a.intentos + 1,
          error = left(coalesce(rp.error_msg, rp.status_code::text || ' ' || coalesce(rp.content, '')), 300)
   from net._http_response rp
   where a.peticion = rp.id and a.enviado is not null
     and (rp.error_msg is not null or rp.timed_out is true or rp.status_code >= 300);
   delete from public.avisos where creado < now() - interval '30 days';
+  delete from public.notificaciones where creado < now() - interval '60 days';
   select decrypted_secret into k from vault.decrypted_secrets where name = 'brevo_api_key' limit 1;
   select decrypted_secret into snd from vault.decrypted_secrets where name = 'brevo_remitente' limit 1;
-  if k is null or snd is null then return 0; end if;
+  select decrypted_secret into purl from vault.decrypted_secrets where name = 'push_url' limit 1;
+  select decrypted_secret into ptok from vault.decrypted_secrets where name = 'push_token' limit 1;
   for v in
-    select a.id, a.tipo, a.fecha, u.email, coalesce(p.nombre, '') as nombre, h.inicio, h.fin, h.nombre as hnombre, h.disc,
-           b.nombre as box, b.cancelar_horas
+    select a.id, a.user_id, a.tipo, a.fecha, a.intentos, u.email, coalesce(p.nombre, '') as nombre, h.inicio, h.fin, h.nombre as hnombre, h.disc,
+           b.nombre as box, b.cancelar_horas, coalesce(aj.por_correo, true) as por_correo
     from public.avisos a
     join auth.users u on u.id = a.user_id
     join public.horario h on h.id = a.clase_id
     join public.boxes b on b.id = h.box_id
     left join public.perfiles p on p.user_id = a.user_id
-    where a.enviado is null and a.intentos < 3 and u.email is not null
+    left join public.ajustes aj on aj.user_id = a.user_id
+    where a.enviado is null and a.intentos < 3
       and public.clase_inicio(a.fecha, h.inicio) > now()
       and exists (select 1 from public.reservas r where r.clase_id = a.clase_id and r.fecha = a.fecha and r.user_id = a.user_id and r.estado = 'plaza')
     order by a.id limit 50
   loop
+    req := null; preq := null;
     v_clase := coalesce(nullif(v.hnombre, ''), case v.disc when 'crossfit' then 'Cross Training' when 'hyrox' then 'Hyrox' when 'funcional' then 'Funcional'
       when 'pump' then 'Pump' when 'calistenia' then 'Calistenia' when 'weightlifting' then 'Weightlifting' when 'gymnastics' then 'Gymnastics' else 'Clase' end);
+    v_hora := to_char(v.inicio, 'HH24:MI');
     v_dia := case when v.fecha = hoy then 'hoy' when v.fecha = hoy + 1 then 'mañana' else 'el ' || dias[extract(isodow from v.fecha)::int] || ' ' || extract(day from v.fecha)::int end;
     v_cuando := dias[extract(isodow from v.fecha)::int] || ' ' || extract(day from v.fecha)::int || ' de ' || meses[extract(month from v.fecha)::int]
-      || ', de ' || to_char(v.inicio, 'HH24:MI') || ' a ' || to_char(v.fin, 'HH24:MI');
-    v_hola := case when v.nombre <> '' then 'Hola ' || public.wodia_html(v.nombre) || ', ' else 'Hola, ' end;
-    v_nota := 'Si al final no puedes ir, bórrate en la app ' || case when coalesce(v.cancelar_horas, 2) > 0 then 'hasta ' || v.cancelar_horas || case when v.cancelar_horas = 1 then ' hora' else ' horas' end || ' antes' else 'antes de que empiece' end || ' para dejar el sitio a otra persona.';
+      || ', de ' || v_hora || ' a ' || to_char(v.fin, 'HH24:MI');
     if v.tipo = 'plaza' then
-      v_sub := '¡Ya tienes plaza! ' || v_clase || ' ' || v_dia || ' a las ' || to_char(v.inicio, 'HH24:MI');
-      v_txt := v_hola || 'alguien ha dejado su sitio y has pasado de la lista de espera a la clase.';
+      v_tit := '¡Ya tienes plaza!';
+      v_cuerpo := v_clase || ' ' || v_dia || ' a las ' || v_hora || '. Has pasado de la lista de espera a la clase.';
+      v_sub := '¡Ya tienes plaza! ' || v_clase || ' ' || v_dia || ' a las ' || v_hora;
     else
-      v_sub := 'Recordatorio: ' || v_clase || ' ' || v_dia || ' a las ' || to_char(v.inicio, 'HH24:MI');
-      v_txt := v_hola || 'te recordamos tu próxima clase.';
+      v_tit := 'Recordatorio: ' || v_clase;
+      v_cuerpo := 'Tienes clase ' || v_dia || ' a las ' || v_hora || ' en ' || v.box || '.';
+      v_sub := 'Recordatorio: ' || v_clase || ' ' || v_dia || ' a las ' || v_hora;
     end if;
-    v_html := '<div style="background:#faf7f2;padding:24px 12px;font-family:-apple-system,BlinkMacSystemFont,''Segoe UI'',Roboto,Helvetica,Arial,sans-serif;color:#1b1c1e">'
-      || '<div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #ece6dc;border-radius:14px;padding:28px 24px">'
-      || '<div style="text-align:center;margin:0 0 18px"><img src="https://porti-11.github.io/entrenos-crossfit/icons/icon-192.png" width="56" height="56" alt="Wodia" style="border-radius:12px">'
-      || '<div style="font-weight:800;letter-spacing:.1em;font-size:18px;margin-top:6px">WODIA</div></div>'
-      || '<h1 style="font-size:21px;line-height:1.25;margin:0 0 12px">' || case when v.tipo = 'plaza' then '¡Ya tienes plaza!' else 'Recordatorio de tu clase' end || '</h1>'
-      || '<p style="font-size:15px;line-height:1.55;margin:0 0 16px">' || v_txt || '</p>'
-      || '<div style="border:1px solid #ece6dc;border-left:4px solid #e8540f;border-radius:0 10px 10px 0;padding:12px 14px;margin:0 0 18px">'
-      || '<div style="font-size:17px;font-weight:700">' || public.wodia_html(v_clase) || '</div>'
-      || '<div style="font-size:14px;color:#444;margin-top:4px">' || v_cuando || '</div>'
-      || '<div style="font-size:14px;color:#444;margin-top:2px">' || public.wodia_html(v.box) || '</div></div>'
-      || '<p style="text-align:center;margin:0 0 20px"><a href="https://porti-11.github.io/entrenos-crossfit/" style="display:inline-block;background:#e8540f;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 24px;border-radius:10px">Abrir Wodia</a></p>'
-      || '<p style="font-size:13px;line-height:1.5;color:#6b6b6b;margin:0">' || v_nota || '<br><br>Puedes cambiar estos avisos en Wodia → Mi perfil → Avisos por correo.</p>'
-      || '</div><p style="text-align:center;font-size:12px;color:#8a8a8a;margin:14px 0 0">Wodia · Box Training</p></div>';
-    select net.http_post(
-      url := 'https://api.brevo.com/v3/smtp/email',
-      body := jsonb_build_object('sender', jsonb_build_object('name', 'Wodia', 'email', snd), 'to', jsonb_build_array(jsonb_build_object('email', v.email)),
-                                 'subject', v_sub, 'htmlContent', v_html),
-      headers := jsonb_build_object('api-key', k, 'Content-Type', 'application/json', 'Accept', 'application/json')
-    ) into req;
-    update public.avisos set enviado = now(), peticion = req where id = v.id;
+    if v.intentos = 0 then
+      -- campanita
+      insert into public.notificaciones (user_id, tipo, titulo, texto, fecha) values (v.user_id, v.tipo, v_tit, v_cuerpo, v.fecha);
+      -- móvil
+      select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)) into subs from public.push_subs s where s.user_id = v.user_id;
+      if purl is not null and ptok is not null and subs is not null then
+        select net.http_post(url := purl,
+          body := jsonb_build_object('subs', subs, 'title', v_tit, 'body', v_cuerpo, 'url', './#dia=' || v.fecha::text, 'tag', v.tipo || '-' || v.fecha::text),
+          headers := jsonb_build_object('x-wodia', ptok, 'Content-Type', 'application/json')) into preq;
+      end if;
+    end if;
+    -- correo con el diseño de la app
+    if v.por_correo and k is not null and snd is not null and v.email is not null then
+      v_hola := case when v.nombre <> '' then 'Hola ' || public.wodia_html(v.nombre) || ', ' else 'Hola, ' end;
+      v_txt := v_hola || case when v.tipo = 'plaza' then 'alguien ha dejado su sitio y has pasado de la lista de espera a la clase.' else 'te recordamos tu próxima clase.' end;
+      v_nota := 'Si al final no puedes ir, bórrate en la app ' || case when coalesce(v.cancelar_horas, 2) > 0 then 'hasta ' || v.cancelar_horas || case when v.cancelar_horas = 1 then ' hora' else ' horas' end || ' antes' else 'antes de que empiece' end || ' para dejar el sitio a otra persona.';
+      v_html := '<div style="background:#16181b;padding:28px 12px;font-family:-apple-system,BlinkMacSystemFont,''Segoe UI'',Roboto,Helvetica,Arial,sans-serif;color:#f1efe9">'
+        || '<div style="max-width:480px;margin:0 auto">'
+        || '<div style="margin:0 0 16px"><img src="https://porti-11.github.io/entrenos-crossfit/icons/icon-192.png" width="40" height="40" alt="" style="border-radius:10px;vertical-align:middle">'
+        || '<span style="font-weight:800;letter-spacing:.08em;font-size:20px;vertical-align:middle;margin-left:10px;color:#f1efe9">WODIA</span></div>'
+        || '<div style="background:#1f2125;border:1px solid #2e3136;border-radius:16px;padding:24px 20px">'
+        || '<div style="font-size:24px;line-height:1.15;font-weight:800;letter-spacing:.02em;text-transform:uppercase;margin:0 0 12px;color:#f1efe9">' || case when v.tipo = 'plaza' then '¡Ya tienes plaza!' else 'Recordatorio de tu clase' end || '</div>'
+        || '<p style="font-size:15px;line-height:1.55;margin:0 0 16px;color:#d9d6cf">' || v_txt || '</p>'
+        || '<div style="background:#16181b;border:1px solid #2e3136;border-left:4px solid #ff6a2b;border-radius:0 12px 12px 0;padding:14px 16px;margin:0 0 20px">'
+        || '<div style="font-size:30px;line-height:1;font-weight:800;color:#ff6a2b">' || v_hora || '</div>'
+        || '<div style="font-size:17px;font-weight:700;margin-top:6px;color:#f1efe9">' || public.wodia_html(v_clase) || '</div>'
+        || '<div style="font-size:14px;color:#9b9ba1;margin-top:4px">' || v_cuando || '</div>'
+        || '<div style="font-size:14px;color:#9b9ba1;margin-top:2px">' || public.wodia_html(v.box) || '</div></div>'
+        || '<p style="text-align:center;margin:0 0 18px"><a href="https://porti-11.github.io/entrenos-crossfit/#dia=' || v.fecha::text || '" style="display:inline-block;background:#ff6a2b;color:#1a0e07;text-decoration:none;font-weight:800;font-size:16px;padding:14px 26px;border-radius:12px">Abrir Wodia</a></p>'
+        || '<p style="font-size:13px;line-height:1.5;color:#9b9ba1;margin:0">' || v_nota || '</p></div>'
+        || '<p style="text-align:center;font-size:12px;color:#6f6f75;margin:16px 0 0">Puedes elegir cómo te llegan estos avisos en Wodia → Mi perfil → Avisos.</p></div></div>';
+      select net.http_post(
+        url := 'https://api.brevo.com/v3/smtp/email',
+        body := jsonb_build_object('sender', jsonb_build_object('name', 'Wodia', 'email', snd), 'to', jsonb_build_array(jsonb_build_object('email', v.email)),
+                                   'subject', v_sub, 'htmlContent', v_html),
+        headers := jsonb_build_object('api-key', k, 'Content-Type', 'application/json', 'Accept', 'application/json')
+      ) into req;
+    end if;
+    update public.avisos set enviado = now(), peticion = req, peticion_push = coalesce(preq, peticion_push) where id = v.id;
     n := n + 1;
   end loop;
   return n;
@@ -671,7 +754,8 @@ begin
     'public.admin_quitar_invitacion(uuid, text)', 'public.admin_boxes()', 'public.unirse_box(text, text)',
     'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)',
     'public.reservar(uuid, date)', 'public.cancelar_reserva(uuid, date)', 'public.coach_quitar_reserva(uuid, date, uuid)',
-    'public.box_ajustes(uuid, integer)', 'public.reserva_apertura(date)', 'public.clase_inicio(date, time without time zone)'
+    'public.box_ajustes(uuid, integer)', 'public.reserva_apertura(date)', 'public.clase_inicio(date, time without time zone)',
+    'public.push_guardar(text, text, text)', 'public.push_quitar(text)', 'public.notif_leidas()'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';

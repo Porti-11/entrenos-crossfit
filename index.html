@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Wodia">
-<script>window.CF_APP = true; window.WODIA_CLOUD = {"url": "https://wzbizgyojrubztqngzen.supabase.co", "key": "sb_publishable_OpLqjkMA-zuRdo5y800zwg_XKa37zz6"};
+<script>window.CF_APP = true; window.WODIA_CLOUD = {"url": "https://wzbizgyojrubztqngzen.supabase.co", "key": "sb_publishable_OpLqjkMA-zuRdo5y800zwg_XKa37zz6", "vapid": "BMPnOYNnO5tnkZYipgjxNgNQUh6peVZUYWo8wbrFMzVkJah9mXknBAL4FwlgYBNlKP8AdoJNgYTJHMrinDZNnzQ"};
 try { var t0 = localStorage.getItem('cf_theme') || 'dark'; document.documentElement.classList.add(t0 === 'light' ? 'light' : 'dark'); } catch (e) { document.documentElement.classList.add('dark'); }</script>
 <title>Wodia · Box Training</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -744,6 +744,27 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .av-row .seg button{min-height:36px;padding:0 14px}
 .av-when{margin-top:4px}
 .stu-rec{display:block;text-align:left;margin:-4px 0 8px;font-size:12.5px;line-height:1.4}
+/* ---------- Campanita y avisos ---------- */
+.bell{position:relative}
+.bell .ico{width:20px;height:20px;display:inline-flex}
+.bell.on{border-color:var(--acc)}
+.bell-n{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:var(--accink);font:800 11px/18px var(--body);text-align:center}
+.nf-list{padding:4px 0;overflow:hidden}
+.nf{display:flex;align-items:flex-start;gap:12px;width:100%;border:0;background:transparent;padding:12px 14px;text-align:left;color:var(--ink);cursor:pointer}
+.nf+.nf{border-top:1px solid var(--line)}
+.nf.new{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.nf-ic{flex:none;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+.nf-ic svg{width:18px;height:18px}
+.nf-m{display:flex;flex-direction:column;gap:2px;min-width:0}
+.nf-m b{font-size:15px}
+.nf-m span{font-size:13.5px;color:var(--mute);line-height:1.4}
+.nf-m i{font-style:normal;font-size:12px;color:var(--mute);margin-top:2px}
+.av-sec{margin:12px 0 0}
+.av-note{font-size:12.5px;color:var(--mute);text-align:right;max-width:55%;line-height:1.35}
+.av-push{display:flex;align-items:center;gap:10px;flex:none}
+.av-ok{font-size:13.5px;font-weight:700;color:var(--acc);white-space:nowrap}
+.av-bell{margin:8px 0 0}
+.nf-ic svg,.bell svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 </style>
 </head>
@@ -2540,6 +2561,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 
   /* ---------- pantallas ---------- */
   var ICON = {
+    bell: '<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
     box: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><path d="M16 5.3a3 3 0 0 1 0 5.6M18 14.6c1.6.7 2.7 2.4 3 4.9"/></svg>',
     rm: '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20.5h7M9.5 17h5"/></svg>',
     hoy: '<svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg>',
@@ -2586,6 +2608,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     return h('header', { class: 'top' }, [h('div', { class: 'brand', html: brandHTML() }), h('div', { class: 'tops' }, [chip(),
       h('button', { class: 'thm', type: 'button', 'aria-label': 'Cronómetro', title: 'Cronómetro', onclick: openTimerSetup, html: ICON.timer }),
       h('button', { class: 'thm', type: 'button', 'aria-label': dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', title: dark ? 'Modo claro' : 'Modo oscuro', onclick: toggleTheme, html: dark ? ICON.sun : ICON.moon }),
+      me ? bellBtn() : null,
       me ? h('button', { class: 'av-btn' + (S.view === 'perfil' ? ' on' : ''), type: 'button', 'aria-label': 'Mi perfil', title: 'Mi perfil', onclick: openPerfil }, avatarEl(me.foto, me.nombre ? me.nombre + ' ' + me.apellidos : (nbUser().email || '?'), 'sm')) : null])]);
   }
   function tabs() {
@@ -3231,7 +3254,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     if (CLOUD && !nbOn()) { app.appendChild(h('main', null, viewLogin())); window.scrollTo(0, 0); return; }
     var stu = stuMode();
     if (stu && S.view === 'day') S.view = 'hoy';
-    var v = stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'ses' ? viewStu('semana') : stu && S.view === 'mes' ? viewStu('mes') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    var v = S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'ses' ? viewStu('semana') : stu && S.view === 'mes' ? viewStu('mes') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     app.appendChild(h('main', null, v));
     app.appendChild(tabs());
     Array.prototype.forEach.call(app.querySelectorAll('.wk-strip'), function (el) {
@@ -3605,7 +3628,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     NB.applying = false;
     NB.pend = {}; nbSavePend(); NB.err = ''; NB.lastPull = 0;
     try { localStorage.removeItem('cf_nube_linked'); localStorage.removeItem('cf_box'); localStorage.removeItem('cf_perfil'); localStorage.removeItem('cf_alumno'); } catch (e) {}
-    NB.perfil = null; NB.ajustes = null; BX.reset();
+    NB.perfil = null; NB.ajustes = null; NB.notif = null; NB.push = undefined; BX.reset();
   }
   function leaveMsg(e) { return e && e.message === 'pendiente' ? 'Aún hay cambios sin subir. Conéctate a internet y vuelve a probar.' : nbMsg(e); }
   function switchAccount(id) {
@@ -3933,13 +3956,15 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     var n = Object.keys(NB.pend).length, me = nbUser(), others = acctList().filter(function (x) { return x.id !== me.id && x.s; });
     ask({ title: 'Cerrar sesión', text: (n ? 'Hay ' + plural(n, 'cambio', 'cambios') + ' sin subir que se perderán. ' : '') + 'Se cierra la sesión de ' + me.email + ' en este aparato. Sus entrenos siguen guardados en su cuenta.' + (others.length ? ' Pasarás a ' + acctLabel(others[0]) + '.' : ''), ok: 'Cerrar sesión', danger: true }).then(function (ok) {
       if (!ok) return;
-      nbRaw('/auth/v1/logout?scope=local', { method: 'POST' }).catch(function () {});
-      nbClearLocal();
-      acctDel(me.id);
-      NB.s = null; nbSaveSes();
-      BX.step = 'login'; if (S.view === 'perfil') S.view = 'hoy';
-      toast('Sesión cerrada');
-      if (others.length) switchAccount(others[0].id); else render();
+      pushOff(true).then(function () {
+        nbRaw('/auth/v1/logout?scope=local', { method: 'POST' }).catch(function () {});
+        nbClearLocal();
+        acctDel(me.id);
+        NB.s = null; nbSaveSes();
+        BX.step = 'login'; if (S.view === 'perfil' || S.view === 'avisos') S.view = 'hoy';
+        toast('Sesión cerrada');
+        if (others.length) switchAccount(others[0].id); else render();
+      });
     });
   }
 
@@ -4359,24 +4384,140 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     if (aj && aj.uid === u.id) return aj;
     if (!NB.ajLoading) {
       NB.ajLoading = true;
-      nbSelect('ajustes', 'select=aviso_plaza,recordatorio_h&user_id=eq.' + u.id).then(function (r) {
-        NB.ajustes = { uid: u.id, aviso_plaza: !r[0] || r[0].aviso_plaza !== false, recordatorio_h: r[0] && r[0].recordatorio_h ? +r[0].recordatorio_h : null };
+      nbSelect('ajustes', 'select=aviso_plaza,recordatorio_h,por_correo&user_id=eq.' + u.id).then(function (r) {
+        NB.ajustes = { uid: u.id, aviso_plaza: !r[0] || r[0].aviso_plaza !== false, recordatorio_h: r[0] && r[0].recordatorio_h ? +r[0].recordatorio_h : null, por_correo: !r[0] || r[0].por_correo !== false };
         NB.ajLoading = false; rerender(false);
       }, function () { NB.ajustes = { uid: u.id, err: true }; NB.ajLoading = false; rerender(false); });
     }
     return null;
   }
+  /* ---------- Notificaciones en el móvil (Web Push) ---------- */
+  function b64uBytes(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var r = atob(s), o = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
+  function pushOk() { return !!(CLOUD && CLOUD.vapid && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window); }
+  function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function pushReg(wait) { return navigator.serviceWorker.getRegistration().then(function (r) { return r || (wait ? navigator.serviceWorker.ready : null); }); }
+  function pushCheck() {
+    if (!pushOk() || NB.pushChecking) return;
+    NB.pushChecking = true;
+    pushReg(false).then(function (reg) { return reg ? reg.pushManager.getSubscription() : null; }).then(function (sub) {
+      NB.pushSub = sub; NB.push = sub ? 'on' : (Notification.permission === 'denied' ? 'denied' : 'off');
+      NB.pushChecking = false;
+      if (sub && nbOn()) { var j = sub.toJSON(); nbRpc('push_guardar', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }).catch(function () {}); }
+      rerender(false);
+    }, function () { NB.push = 'off'; NB.pushChecking = false; rerender(false); });
+  }
+  function pushOn(btn) {
+    if (btn) busy(btn, 'Activando…');
+    Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') { NB.push = p === 'denied' ? 'denied' : 'off'; throw new Error('permiso'); }
+      return pushReg(true);
+    }).then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(CLOUD.vapid) }); }).then(function (sub) {
+        var j = sub.toJSON();
+        return nbRpc('push_guardar', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }).then(function () {
+          NB.pushSub = sub; NB.push = 'on';
+          try { reg.showNotification('Wodia', { body: 'Listo: así te llegarán los avisos de tu box.', icon: './icons/icon-192.png', badge: './icons/badge-96.png', tag: 'wodia-prueba' }); } catch (e) {}
+          toast('Notificaciones activadas ✓'); render();
+        });
+      });
+    }).catch(function (e) {
+      render();
+      toast(e && e.message === 'permiso' ? (NB.push === 'denied' ? 'Las notificaciones están bloqueadas para Wodia en este aparato.' : 'No has dado permiso para las notificaciones.') : 'No se pudieron activar: ' + (e && e.message ? e.message : e));
+    });
+  }
+  function pushOff(silent) {
+    if (!pushOk()) return Promise.resolve();
+    var t = new Promise(function (r) { setTimeout(r, 4000); });
+    return Promise.race([t, pushReg(false).then(function (reg) { return reg ? reg.pushManager.getSubscription() : null; }).then(function (sub) {
+      if (!sub) return;
+      var ep = sub.endpoint;
+      return (nbOn() ? nbRpc('push_quitar', { p_endpoint: ep }).catch(function () {}) : Promise.resolve()).then(function () { return sub.unsubscribe(); });
+    }).then(function () { NB.pushSub = null; NB.push = 'off'; if (!silent) { toast('Notificaciones quitadas en este aparato'); render(); } }, function () {})]);
+  }
+  function pushRow() {
+    var lab = 'Notificación en este móvil', ctl;
+    if (!pushOk()) {
+      ctl = h('span', { class: 'av-note', text: !window.CF_APP ? 'Solo en la app de Wodia' : isIOS() ? 'En iPhone/iPad: añade Wodia a la pantalla de inicio (Compartir → «Añadir a pantalla de inicio») y actívalas desde ahí' : 'Este navegador no las admite' });
+    } else if (NB.push === undefined) { pushCheck(); ctl = h('span', { class: 'av-note', text: '…' }); }
+    else if (NB.push === 'on') ctl = h('div', { class: 'av-push' }, [h('span', { class: 'av-ok', text: '✓ Activadas' }), h('button', { class: 'stu-lnk', type: 'button', text: 'Quitar', onclick: function () { pushOff(); } })]);
+    else if (NB.push === 'denied') ctl = h('span', { class: 'av-note', text: 'Bloqueadas: permítelas para Wodia en los ajustes del navegador o del móvil' });
+    else ctl = h('button', { class: 'btn sm pri', type: 'button', text: 'Activar', onclick: function (ev) { pushOn(ev.currentTarget); } });
+    return h('div', { class: 'av-row' }, [h('span', { class: 'av-l', text: lab }), ctl]);
+  }
+  /* ---------- La campanita: avisos guardados ---------- */
+  function nfLoad() {
+    if (!CLOUD || !nbOn() || NB.nfLoading) return Promise.resolve();
+    NB.nfLoading = true;
+    var uid = nbUser().id;
+    return nbSelect('notificaciones', 'select=id,tipo,titulo,texto,fecha,creado,leida&order=creado.desc&limit=30').then(function (r) {
+      NB.nfLoading = false;
+      if (!nbOn() || nbUser().id !== uid) return;
+      NB.notif = { uid: uid, list: r };
+      if (S.view === 'avisos') nfRead(); else rerender(false);
+    }, function () { NB.nfLoading = false; NB.notif = NB.notif || { uid: uid, list: [], err: true }; });
+  }
+  function nfUnread() { var n = NB.notif; if (!n || !nbOn() || n.uid !== nbUser().id) return 0; return n.list.filter(function (x) { return !x.leida; }).length; }
+  function nfRead() {
+    if (!nfUnread()) return;
+    NB.notif.list.forEach(function (x) { x.leida = true; });
+    nbRpc('notif_leidas').catch(function () {});
+    rerender(false);
+  }
+  function bellBtn() {
+    if (!NB.notif || NB.notif.uid !== nbUser().id) { nfLoad(); if (NB.push === undefined) pushCheck(); }
+    var n = nfUnread();
+    return h('button', { class: 'thm bell' + (S.view === 'avisos' ? ' on' : ''), type: 'button', 'aria-label': n ? 'Avisos: ' + plural(n, 'nuevo', 'nuevos') : 'Avisos', title: 'Avisos', onclick: function () {
+      if (S.view !== 'avisos') S.avisosRet = S.view;
+      S.view = 'avisos'; render(); window.scrollTo(0, 0); nfLoad(); nfRead();
+    } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.bell }), n ? h('b', { class: 'bell-n', text: n > 9 ? '9+' : String(n) }) : null]);
+  }
+  function agoText(ts) {
+    var m = Math.round((Date.now() - new Date(ts).getTime()) / 60000);
+    if (m < 1) return 'ahora'; if (m < 60) return 'hace ' + m + ' min';
+    var hh = Math.round(m / 60); if (hh < 24) return 'hace ' + plural(hh, 'hora', 'horas');
+    var d = Math.round(hh / 24); return d === 1 ? 'ayer' : 'hace ' + d + ' días';
+  }
+  function viewAvisos() {
+    var wrap = h('div', { class: 'bx avisos' });
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Avisos' }),
+      h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: function () { S.view = S.avisosRet && S.avisosRet !== 'avisos' ? S.avisosRet : 'hoy'; render(); window.scrollTo(0, 0); } })]));
+    var nf = NB.notif && NB.notif.uid === nbUser().id ? NB.notif : null;
+    if (!nf) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
+    if (!nf.list.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Aquí te saldrán los avisos de tu box: cuando consigas plaza al salir de la lista de espera y los recordatorios de tus clases.' })]));
+    else wrap.appendChild(h('div', { class: 'card nf-list' }, nf.list.map(function (x) {
+      return h('button', { class: 'nf' + (x.leida ? '' : ' new'), type: 'button', onclick: function () { if (x.fecha) goDay(x.fecha); } }, [
+        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: ICON.bell }),
+        h('span', { class: 'nf-m' }, [h('b', { text: x.titulo }), h('span', { text: x.texto }), h('i', { text: agoText(x.creado) })])]);
+    })));
+    wrap.appendChild(h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: 'Elegir cómo me llegan los avisos', onclick: openPerfil }));
+    return wrap;
+  }
+  // Abre un día del box (desde un aviso o una notificación)
+  function goDay(d) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+    BX.date = d; BX.stripStart = null; BX.tab = 'dia';
+    S.view = stuMode() ? 'hoy' : CLOUD ? 'box' : 'hoy';
+    render(); window.scrollTo(0, 0);
+    if (BX.cur) boxLoadDay(d).then(function () { rerender(true); }, function () {});
+  }
+  function hashDay() {
+    var m = /^#dia=(\d{4}-\d{2}-\d{2})$/.exec(location.hash || '');
+    if (!m) return false;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    if (CLOUD && nbOn()) goDay(m[1]);
+    return true;
+  }
   function avisosCard() {
     if (!CLOUD || !nbOn()) return null;
     var u = nbUser(), aj = ajLoad();
     if (!aj) {
-      return h('div', { class: 'card pf-avisos' }, [h('h3', { class: 'bx-h3', text: 'Avisos por correo' }), h('p', { class: 'muted small', text: 'Cargando…' })]);
+      return h('div', { class: 'card pf-avisos' }, [h('h3', { class: 'bx-h3', text: 'Avisos' }), h('p', { class: 'muted small', text: 'Cargando…' })]);
     }
     if (aj.err) return null;
     function save(patch) {
       var prev = Object.assign({}, NB.ajustes);
       Object.assign(NB.ajustes, patch); render();
-      nbUpsert('ajustes', [{ aviso_plaza: NB.ajustes.aviso_plaza, recordatorio_h: NB.ajustes.recordatorio_h }]).then(function () { toast('Guardado ✓'); }, function (e) { NB.ajustes = prev; render(); toast(nbMsg(e)); });
+      nbUpsert('ajustes', [{ aviso_plaza: NB.ajustes.aviso_plaza, recordatorio_h: NB.ajustes.recordatorio_h, por_correo: NB.ajustes.por_correo !== false }]).then(function () { toast('Guardado ✓'); }, function (e) { NB.ajustes = prev; render(); toast(nbMsg(e)); });
     }
     function yesNo(label, on, set) {
       return h('div', { class: 'av-row' }, [h('span', { class: 'av-l', text: label }),
@@ -4384,8 +4525,8 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
           h('button', { type: 'button', 'aria-pressed': on ? 'true' : 'false', text: 'Sí', onclick: function () { if (!on) set(true); } }),
           h('button', { type: 'button', 'aria-pressed': on ? 'false' : 'true', text: 'No', onclick: function () { if (on) set(false); } })])]);
     }
-    var rec = aj.recordatorio_h, kids = [h('h3', { class: 'bx-h3', text: 'Avisos por correo' }),
-      h('p', { class: 'muted small', text: 'Te llegan a ' + (u.email || 'tu correo') + '.' }),
+    var rec = aj.recordatorio_h, kids = [h('h3', { class: 'bx-h3', text: 'Avisos' }),
+      h('div', { class: 'rk-h av-sec', text: 'Qué te avisamos' }),
       yesNo('Avisarme cuando salga de la lista de espera y tenga plaza', aj.aviso_plaza, function (v) { save({ aviso_plaza: v }); }),
       yesNo('Recordatorio antes de mis clases', !!rec, function (v) { save({ recordatorio_h: v ? 2 : null }); })];
     if (rec) {
@@ -4393,6 +4534,10 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
       sel.onchange = function () { save({ recordatorio_h: +sel.value }); };
       kids.push(h('label', { class: 'f av-when' }, ['¿Cuánto antes?', sel]));
     }
+    kids.push(h('div', { class: 'rk-h av-sec', text: 'Cómo te llegan' }));
+    kids.push(pushRow());
+    kids.push(yesNo('Por correo (' + (u.email || 'tu correo') + ')', aj.por_correo !== false, function (v) { save({ por_correo: v }); }));
+    kids.push(h('p', { class: 'muted small av-bell', text: 'Además, siempre quedan guardados en la campanita de arriba.' }));
     return h('div', { class: 'card pf-avisos' }, kids);
   }
   /* En «Mi perfil»: el código de cada box del que eres coach, por si se olvida */
@@ -5450,7 +5595,15 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     Store.init().then(function () {
       render();
       try { if (location.hash === '#pantalla') openProj(null, true); } catch (e) {}
-      window.addEventListener('hashchange', function () { try { if (location.hash === '#pantalla' && !PJ.el) openProj(null, true); else if (CLOUD && /access_token=/.test(location.hash)) nbFromHash(); } catch (e) {} });
+      if (CLOUD) {
+        setTimeout(hashDay, 600);
+        if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
+          var d = ev.data || {}; if (d.wodia === 'abrir' && d.url) { var m = /#dia=(\d{4}-\d{2}-\d{2})/.exec(d.url); nfLoad(); if (m) goDay(m[1]); }
+        });
+        setInterval(function () { if (document.visibilityState === 'visible' && nbOn()) nfLoad(); }, 60000);
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) nfLoad(); });
+      }
+      window.addEventListener('hashchange', function () { try { if (hashDay()) return; if (location.hash === '#pantalla' && !PJ.el) openProj(null, true); else if (CLOUD && /access_token=/.test(location.hash)) nbFromHash(); } catch (e) {} });
       var timer = setTimeout(function () { if (!S.fresh) { S.slow = true; if (S.view !== 'edit') render(); } }, 10000);
       Store.sub('sesiones', function (docs, meta) {
         if (docs === null) { S.slow = true; if (S.view !== 'edit') render(); return; }
