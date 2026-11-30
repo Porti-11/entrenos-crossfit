@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 5)
+--  WODIA · Box conectado — instalación en Supabase (versión 6)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -386,6 +386,143 @@ begin
   return b;
 end $$;
 
+-- ---------- 7. Inscripciones a las clases ----------
+-- Cada box decide hasta cuántas horas antes se puede borrar un alumno (por defecto 2)
+alter table public.boxes add column if not exists cancelar_horas smallint not null default 2;
+alter table public.boxes drop constraint if exists boxes_cancelar_horas_check;
+alter table public.boxes add constraint boxes_cancelar_horas_check check (cancelar_horas between 0 and 48);
+-- Plazas de cada clase del horario (vacío = sin límite)
+alter table public.horario add column if not exists plazas smallint default 12;
+alter table public.horario drop constraint if exists horario_plazas_check;
+alter table public.horario add constraint horario_plazas_check check (plazas is null or plazas between 1 and 200);
+
+-- estado: plaza (dentro) o espera (lista de espera, por orden de llegada)
+create table if not exists public.reservas (
+  box_id   uuid not null,
+  clase_id uuid not null references public.horario(id) on delete cascade,
+  fecha    date not null,
+  user_id  uuid not null default auth.uid(),
+  estado   text not null default 'plaza' check (estado in ('plaza', 'espera')),
+  creado   timestamptz not null default clock_timestamp(),
+  primary key (clase_id, fecha, user_id),
+  foreign key (box_id, user_id) references public.miembros(box_id, user_id) on delete cascade
+);
+create index if not exists reservas_box_fecha on public.reservas (box_id, fecha);
+alter table public.reservas enable row level security;
+revoke all on public.reservas from anon;
+revoke all on public.reservas from authenticated;
+grant select on public.reservas to authenticated;
+-- Los del box ven quién va a cada clase; apuntarse y borrarse solo con las acciones de abajo
+drop policy if exists reservas_ver on public.reservas;
+create policy reservas_ver on public.reservas for select to authenticated using (public.es_miembro(box_id));
+
+-- Las reservas de la semana se abren el domingo anterior a las 20:00 (hora de España)
+create or replace function public.reserva_apertura(p_fecha date) returns timestamptz
+language sql stable set search_path = public as $$
+  select ((p_fecha - extract(isodow from p_fecha)::int) + time '20:00') at time zone 'Europe/Madrid';
+$$;
+create or replace function public.clase_inicio(p_fecha date, p_inicio time) returns timestamptz
+language sql stable set search_path = public as $$
+  select (p_fecha + p_inicio) at time zone 'Europe/Madrid';
+$$;
+
+-- Si queda sitio, pasan de la lista de espera a la clase por orden de llegada
+create or replace function public.reservas_promover(p_clase uuid, p_fecha date) returns void
+language plpgsql security definer set search_path = public as $$
+declare c public.horario; n int;
+begin
+  select * into c from public.horario where id = p_clase for update;
+  if not found then return; end if;
+  if now() >= public.clase_inicio(p_fecha, c.inicio) then return; end if;
+  if c.plazas is null then
+    update public.reservas set estado = 'plaza' where clase_id = p_clase and fecha = p_fecha and estado = 'espera';
+    return;
+  end if;
+  select count(*) into n from public.reservas where clase_id = p_clase and fecha = p_fecha and estado = 'plaza';
+  if n < c.plazas then
+    update public.reservas r set estado = 'plaza'
+    from (select user_id from public.reservas where clase_id = p_clase and fecha = p_fecha and estado = 'espera' order by creado limit c.plazas - n) e
+    where r.clase_id = p_clase and r.fecha = p_fecha and r.user_id = e.user_id;
+  end if;
+end $$;
+create or replace function public.reservas_al_borrar() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.estado = 'plaza' then perform public.reservas_promover(old.clase_id, old.fecha); end if;
+  return null;
+end $$;
+drop trigger if exists reservas_hueco on public.reservas;
+create trigger reservas_hueco after delete on public.reservas for each row execute function public.reservas_al_borrar();
+create or replace function public.horario_al_cambiar_plazas() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare f date;
+begin
+  if new.plazas is distinct from old.plazas then
+    for f in select distinct fecha from public.reservas where clase_id = new.id and estado = 'espera' and fecha >= current_date loop
+      perform public.reservas_promover(new.id, f);
+    end loop;
+  end if;
+  return null;
+end $$;
+drop trigger if exists horario_plazas on public.horario;
+create trigger horario_plazas after update of plazas on public.horario for each row execute function public.horario_al_cambiar_plazas();
+
+-- Apuntarse: devuelve 'plaza' o 'espera'
+create or replace function public.reservar(p_clase uuid, p_fecha date) returns text
+language plpgsql security definer set search_path = public as $$
+declare c public.horario; n int; est text;
+begin
+  select * into c from public.horario where id = p_clase for update;
+  if not found or extract(isodow from p_fecha)::int <> c.dia then raise exception 'clase_no_existe'; end if;
+  if not public.es_miembro(c.box_id) then raise exception 'no_eres_del_box'; end if;
+  if now() >= public.clase_inicio(p_fecha, c.inicio) then raise exception 'clase_empezada'; end if;
+  if now() < public.reserva_apertura(p_fecha) then raise exception 'reserva_no_abierta'; end if;
+  select estado into est from public.reservas where clase_id = p_clase and fecha = p_fecha and user_id = auth.uid();
+  if found then return est; end if;
+  select count(*) into n from public.reservas where clase_id = p_clase and fecha = p_fecha and estado = 'plaza';
+  est := case when c.plazas is null or n < c.plazas then 'plaza' else 'espera' end;
+  insert into public.reservas (box_id, clase_id, fecha, user_id, estado) values (c.box_id, p_clase, p_fecha, auth.uid(), est);
+  return est;
+end $$;
+-- Borrarse: con plaza, solo hasta las horas que diga el box; de la lista de espera, siempre
+create or replace function public.cancelar_reserva(p_clase uuid, p_fecha date) returns void
+language plpgsql security definer set search_path = public as $$
+declare c public.horario; r public.reservas; hh int;
+begin
+  select * into c from public.horario where id = p_clase;
+  if not found then raise exception 'clase_no_existe'; end if;
+  select * into r from public.reservas where clase_id = p_clase and fecha = p_fecha and user_id = auth.uid();
+  if not found then return; end if;
+  if r.estado = 'plaza' then
+    select cancelar_horas into hh from public.boxes where id = c.box_id;
+    if now() > public.clase_inicio(p_fecha, c.inicio) - make_interval(hours => coalesce(hh, 2)) then raise exception 'fuera_de_plazo'; end if;
+  end if;
+  delete from public.reservas where clase_id = p_clase and fecha = p_fecha and user_id = auth.uid();
+end $$;
+-- El coach puede quitar a alguien de una clase (sin límite de horas)
+create or replace function public.coach_quitar_reserva(p_clase uuid, p_fecha date, p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare c public.horario;
+begin
+  select * into c from public.horario where id = p_clase;
+  if not found then raise exception 'clase_no_existe'; end if;
+  if not public.es_coach(c.box_id) then raise exception 'solo_coach'; end if;
+  delete from public.reservas where clase_id = p_clase and fecha = p_fecha and user_id = p_user;
+end $$;
+-- Ajustes del box (por ahora: hasta cuántas horas antes se pueden borrar)
+create or replace function public.box_ajustes(p_box uuid, p_cancelar_horas int) returns public.boxes
+language plpgsql security definer set search_path = public as $$
+declare b public.boxes;
+begin
+  if not (public.es_coach(p_box) or public.es_admin()) then raise exception 'solo_coach'; end if;
+  if p_cancelar_horas is null or p_cancelar_horas < 0 or p_cancelar_horas > 48 then raise exception 'horas_no_validas'; end if;
+  update public.boxes set cancelar_horas = p_cancelar_horas where id = p_box returning * into b;
+  return b;
+end $$;
+revoke execute on function public.reservas_promover(uuid, date) from public, anon, authenticated;
+revoke execute on function public.reservas_al_borrar() from public, anon, authenticated;
+revoke execute on function public.horario_al_cambiar_plazas() from public, anon, authenticated;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -394,7 +531,9 @@ begin
     'public.mi_email()', 'public.es_admin()', 'public.es_miembro(uuid)', 'public.en_box(uuid)', 'public.es_coach(uuid)',
     'public.soy_admin()', 'public.reclamar()', 'public.crear_box(text, text, text)', 'public.admin_invitar_coach(uuid, text)',
     'public.admin_quitar_invitacion(uuid, text)', 'public.admin_boxes()', 'public.unirse_box(text, text)',
-    'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)'
+    'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)',
+    'public.reservar(uuid, date)', 'public.cancelar_reserva(uuid, date)', 'public.coach_quitar_reserva(uuid, date, uuid)',
+    'public.box_ajustes(uuid, integer)', 'public.reserva_apertura(date)', 'public.clase_inicio(date, time without time zone)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';

@@ -651,3 +651,24 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .pf-boxn{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 .pf-boxn b{font-size:16px}
 .pf-code{display:inline-block;font-size:26px;margin:6px 0 10px}
+/* ---------- Reservas de clases ---------- */
+.cls-w{border-top:1px solid var(--line)}
+.cls-w>.cls-r{border-top:0}
+.bx-cls .rk-h+.cls-w,.wk-d>.wk-h+.cls-w{border-top:0}
+.rs{padding:0 2px 10px 21px}
+.rs-l{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.rs-occ{font-size:13px;font-weight:700;color:var(--mute)}
+.rs-occ.full{color:var(--danger)}
+.rs-st{font-size:13px;font-weight:600;color:var(--mute)}
+.rs-st.ok{color:var(--ink)}
+.rs-st.wait{color:var(--ink)}
+.rs-st.small{font-size:12px;font-weight:500}
+.rs-l .btn.sm{min-height:34px}
+.rs-list{margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.rs-p{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:14px}
+.rs-n{min-width:18px;color:var(--mute);font-size:12px;font-weight:700}
+.rs-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs-rules{margin:10px 0 0;font-size:12.5px;color:var(--mute);line-height:1.45}
+.mo-bk{font-weight:800}
+.mo-bk.wait{font-weight:600;color:var(--mute)}
+.rs-aj{margin-bottom:12px}

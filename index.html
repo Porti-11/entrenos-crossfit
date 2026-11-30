@@ -671,6 +671,27 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .pf-boxn{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 .pf-boxn b{font-size:16px}
 .pf-code{display:inline-block;font-size:26px;margin:6px 0 10px}
+/* ---------- Reservas de clases ---------- */
+.cls-w{border-top:1px solid var(--line)}
+.cls-w>.cls-r{border-top:0}
+.bx-cls .rk-h+.cls-w,.wk-d>.wk-h+.cls-w{border-top:0}
+.rs{padding:0 2px 10px 21px}
+.rs-l{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.rs-occ{font-size:13px;font-weight:700;color:var(--mute)}
+.rs-occ.full{color:var(--danger)}
+.rs-st{font-size:13px;font-weight:600;color:var(--mute)}
+.rs-st.ok{color:var(--ink)}
+.rs-st.wait{color:var(--ink)}
+.rs-st.small{font-size:12px;font-weight:500}
+.rs-l .btn.sm{min-height:34px}
+.rs-list{margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.rs-p{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:14px}
+.rs-n{min-width:18px;color:var(--mute);font-size:12px;font-weight:700}
+.rs-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs-rules{margin:10px 0 0;font-size:12.5px;color:var(--mute);line-height:1.45}
+.mo-bk{font-weight:800}
+.mo-bk.wait{font-weight:600;color:var(--mute)}
+.rs-aj{margin-bottom:12px}
 
 </style>
 </head>
@@ -3495,6 +3516,9 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
   var NB_MSG = {
     codigo_no_existe: 'Ese código de box no existe. Revísalo con tu coach.', codigo_ocupado: 'Ese código ya lo usa otro box. Elige otro.',
     codigo_no_valido: 'El código del box tiene que tener de 5 a 20 letras o números.', nombre_box_corto: 'Pon el nombre del box.',
+    reserva_no_abierta: 'Las reservas de esa semana se abren el domingo anterior a las 20:00.', clase_empezada: 'Esa clase ya ha empezado.',
+    fuera_de_plazo: 'Ya no puedes borrarte: queda poco para la clase. Habla con tu coach.', clase_no_existe: 'Esa clase ya no está en el horario.',
+    no_eres_del_box: 'Solo los del box pueden apuntarse.', horas_no_validas: 'Elige entre 0 y 48 horas.',
     falta_nombre: 'Pon tu nombre.', solo_coach: 'Eso solo lo puede hacer un coach.', ultimo_coach: 'El box tiene que tener al menos un coach.',
     sin_sesion: 'Tienes que entrar con tu correo.', solo_admin: 'Eso solo lo puede hacer el administrador de Wodia.',
     correo_no_valido: 'Ese correo no es válido.'
@@ -3930,8 +3954,8 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
   function refreshSync() { var el = $('#nb-sync'); if (el) { el.textContent = syncText(); el.classList.toggle('warn', !!(NB.err && Object.keys(NB.pend).length)); } }
 
   /* ---------- el box ---------- */
-  var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0, hor: [], weeks: {}, tab: 'dia', wk: '', mes: '' };
-  BX.reset = function () { BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; };
+  var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0, hor: [], weeks: {}, tab: 'dia', wk: '', mes: '', resv: {}, resvLd: {}, rsOpen: {} };
+  BX.reset = function () { BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; };
   /* ---------- Alumno de un box: solo ve lo que publica su box ---------- */
   function stuCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_alumno') === u.id; } catch (e) { return false; } }
   function stuMode() {
@@ -4020,7 +4044,17 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
   }
   function boxRefresh() {
     if (!boxIn() || !BX.wods[BX.date]) return;
-    nbSelect('miembros', 'select=*&box_id=eq.' + BX.cur.id + '&order=nombre').then(function (m) { BX.mem = m; return boxLoadPerf(); }, function () {}).then(function () { return boxLoadDay(BX.date); }).then(function () { if (S.view === 'box' || (stuMode() && /^(hoy|day)$/.test(S.view))) rerender(false); }, function () {});
+    var id = BX.cur.id;
+    Promise.all([
+      nbSelect('miembros', 'select=*&box_id=eq.' + id + '&order=nombre'),
+      nbSelect('boxes', 'select=*&id=eq.' + id).catch(function () { return []; }),
+      nbSelect('horario', 'select=*&box_id=eq.' + id + '&order=dia,inicio').catch(function () { return null; })
+    ]).then(function (r) {
+      BX.mem = r[0];
+      if (r[1] && r[1][0] && BX.cur && BX.cur.id === id) Object.assign(BX.cur, r[1][0]);
+      if (r[2]) BX.hor = r[2];
+      return boxLoadPerf();
+    }, function () {}).then(function () { return boxLoadDay(BX.date); }).then(function () { return boxWeekResv(BX.date, true).catch(function () {}); }).then(function () { if (S.view === 'box' || (stuMode() && /^(hoy|day)$/.test(S.view))) rerender(false); }, function () {});
   }
   function boxPoll() {
     clearInterval(BX.poll);
@@ -4297,7 +4331,8 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
       d !== today ? h('button', { class: 'btn sm', type: 'button', text: 'Hoy', onclick: function () { boxGo(today); } }) : null
     ]));
     var list = BX.wods[d], dcls = classesOf(d);
-    if (list && dcls.length) wrap.appendChild(h('div', { class: 'card bx-cls' }, [h('div', { class: 'rk-h', text: 'Clases de este día' })].concat(dcls.map(function (c) { return clsRow(d, c, list); }))));
+    if (list && dcls.length) wrap.appendChild(h('div', { class: 'card bx-cls' }, [h('div', { class: 'rk-h', text: 'Clases de este día' })].concat(dcls.map(function (c) { return clsRow(d, c, list); }),
+      [boxCoach() ? null : h('p', { class: 'rs-rules', text: 'Las reservas de cada semana se abren el domingo anterior a las 20:00. ' + (rsCancelH() ? 'Puedes borrarte hasta ' + plural(rsCancelH(), 'hora', 'horas') + ' antes de la clase.' : 'Puedes borrarte hasta que empiece la clase.') })])));
     if (!list) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); boxLoadDay(d).then(function () { rerender(true); }, function (e) { toast(nbMsg(e)); }); }
     else if (!list.length && !dcls.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: boxCoach() ? 'Todavía no has publicado el entreno de este día.' : 'Tu coach todavía no ha publicado el entreno de este día.' })]));
     else list.forEach(function (w) { wrap.appendChild(boxWodCard(w)); });
@@ -4369,7 +4404,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     if (boxCoach()) info.push(h('span', { class: 'bx-codew' }, ['Código para tus alumnos: ', h('b', { class: 'bx-code-v', text: BX.cur.codigo })]), h('button', { class: 'btn sm', type: 'button', text: 'Invitar', onclick: shareCode }));
     if (BX.boxes.length > 1) info.push(h('select', { class: 'i bx-sel', 'aria-label': 'Cambiar de box', onchange: function (ev) {
       try { localStorage.setItem('cf_box', ev.target.value); } catch (e) {}
-      BX.loaded = false; BX.wods = {}; BX.res = {}; boxLoad(); render();
+      BX.loaded = false; BX.wods = {}; BX.res = {}; BX.resv = {}; BX.resvLd = {}; boxLoad(); render();
     } }, BX.boxes.map(function (b) { var o = h('option', { value: b.id, text: b.nombre + (BX.mine[b.id] === 'pendiente' ? ' (pendiente)' : '') }); if (b.id === BX.cur.id) o.selected = true; return o; })));
     wrap.appendChild(h('div', { class: 'bx-info' }, info));
     if (stuMode()) {
@@ -4441,12 +4476,101 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     if (!s.horas.length) s.horas = [hm(c.inicio) + '-' + hm(c.fin)];
     BX.pubNext = s.id; S.editRet = 'box'; openEditor(s, true);
   }
+  /* ---------- Inscripciones: plazas, lista de espera, apuntarse y borrarse ---------- */
+  function rsKey(c, d) { return c.id + '|' + d; }
+  function rsList(c, d) { return BX.resv[rsKey(c, d)] || []; }
+  function rsMine(c, d) { var u = nbUser(), me = u && u.id; return rsList(c, d).filter(function (r) { return r.user_id === me; })[0] || null; }
+  function rsTime(d, t) { return new Date(d + 'T' + hm(t) + ':00').getTime(); }
+  function rsOpenDay(d) { return addDays(d, -(wd(d) + 1)); }
+  function rsOpenAt(d) { return new Date(rsOpenDay(d) + 'T20:00:00').getTime(); }
+  function rsCancelH() { var x = BX.cur && BX.cur.cancelar_horas; return x == null ? 2 : +x; }
+  function rsCap(c) { return c.plazas == null ? null : +c.plazas; }
+  function boxLoadResv(from, to, force) {
+    var k = from + '|' + to;
+    if (!BX.cur || (!force && BX.resvLd[k])) return Promise.resolve();
+    BX.resvLd[k] = BX.resvLd[k] || 'p';
+    return nbSelect('reservas', 'select=clase_id,fecha,user_id,estado,creado&box_id=eq.' + BX.cur.id + '&fecha=gte.' + from + '&fecha=lte.' + to + '&order=creado').then(function (rs) {
+      Object.keys(BX.resv).forEach(function (key) { var f = key.slice(key.indexOf('|') + 1); if (f >= from && f <= to) delete BX.resv[key]; });
+      rs.forEach(function (r) { var key = r.clase_id + '|' + r.fecha; (BX.resv[key] = BX.resv[key] || []).push(r); });
+      BX.resvLd[k] = 'ok';
+    }, function (e) { delete BX.resvLd[k]; throw e; });
+  }
+  function boxWeekResv(d, force) { var m = monday(d); return boxLoadResv(m, addDays(m, 6), force); }
+  // devuelve true si ya están cargadas las reservas de esa semana; si no, las pide
+  function rsReady(d) {
+    var m = monday(d), k = m + '|' + addDays(m, 6);
+    if (BX.resvLd[k] === 'ok') return true;
+    if (!BX.resvLd[k]) boxLoadResv(m, addDays(m, 6)).then(function () { rerender(true); }, function () { BX.resvLd[k] = 'err'; });
+    return false;
+  }
+  function rsReload(d) { return boxWeekResv(d, true).then(function () { BX.weeks = {}; render(); }, function () { render(); }); }
+  function rsBook(c, d, btn) {
+    busy(btn, '…');
+    nbRpc('reservar', { p_clase: c.id, p_fecha: d }).then(function (est) {
+      toast(est === 'plaza' ? '¡Plaza reservada! ✓' : 'La clase está llena: estás en la lista de espera');
+      return rsReload(d);
+    }, function (e) { toast(nbMsg(e)); return rsReload(d); });
+  }
+  function rsCancel(c, d, mine) {
+    var go = function () {
+      nbRpc('cancelar_reserva', { p_clase: c.id, p_fecha: d }).then(function () {
+        toast(mine.estado === 'plaza' ? 'Te has borrado de la clase' : 'Has salido de la lista de espera');
+        return rsReload(d);
+      }, function (e) { toast(nbMsg(e)); return rsReload(d); });
+    };
+    if (mine.estado !== 'plaza') { go(); return; }
+    ask({ title: 'Borrarme de la clase', text: 'Dejarás tu plaza en ' + clsName(c) + ' ' + clsTime(c) + ' del ' + DL[wd(d)] + ' ' + dayNum(d) + '. Si hay lista de espera, entrará el siguiente.', ok: 'Borrarme', danger: true }).then(function (ok) { if (ok) go(); });
+  }
+  function rsKick(c, d, r) {
+    var nm = rsName(r.user_id);
+    ask({ title: 'Quitar de la clase', text: 'Se quitará a ' + nm + ' de ' + clsName(c) + ' ' + clsTime(c) + ' del ' + DL[wd(d)] + ' ' + dayNum(d) + '.' + (r.estado === 'plaza' ? ' Si hay lista de espera, entrará el siguiente.' : ''), ok: 'Quitar', danger: true }).then(function (ok) {
+      if (ok) nbRpc('coach_quitar_reserva', { p_clase: c.id, p_fecha: d, p_user: r.user_id }).then(function () { toast('Quitado de la clase'); return rsReload(d); }, function (e) { toast(nbMsg(e)); });
+    });
+  }
+  function rsName(uid) { var m = memOf(uid); return m ? memFull(m) : memName(uid); }
+  function memOf(uid) { return (BX.mem || []).filter(function (m) { return m.user_id === uid; })[0] || null; }
+  function rsWhenOpen(d) { var s = rsOpenDay(d), t = todayStr(); return (s === t ? 'hoy' : s === addDays(t, 1) ? 'mañana' : 'el domingo ' + dayNum(s)) + ' a las 20:00'; }
+  function rsLine(d, c) {
+    if (!BX.me || (BX.me.rol !== 'coach' && BX.me.rol !== 'alumno')) return null;
+    if (!rsReady(d)) return null;
+    var key = rsKey(c, d), all = rsList(c, d), pl = all.filter(function (r) { return r.estado === 'plaza'; }), es = all.filter(function (r) { return r.estado === 'espera'; });
+    var cap = rsCap(c), full = cap != null && pl.length >= cap, now = Date.now(), start = rsTime(d, c.inicio), past = now >= start;
+    var occ = cap != null ? pl.length + '/' + cap + ' plazas' : plural(pl.length, 'apuntado', 'apuntados');
+    if (es.length) occ += ' · ' + es.length + ' en espera';
+    var kids = [h('span', { class: 'rs-occ' + (full ? ' full' : ''), text: occ })], extra = null;
+    if (boxCoach()) {
+      if (all.length) kids.push(h('button', { class: 'btn sm', type: 'button', text: BX.rsOpen[key] ? 'Ocultar' : 'Ver apuntados', onclick: function () { BX.rsOpen[key] = !BX.rsOpen[key]; render(); } }));
+      if (BX.rsOpen[key] && all.length) {
+        var row = function (r, i) {
+          return h('div', { class: 'rs-p' }, [h('span', { class: 'rs-n', text: (i + 1) + '.' }), memAvatar(r.user_id, 'xs'), h('span', { class: 'rs-nm', text: rsName(r.user_id) }),
+            past ? null : h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () { rsKick(c, d, r); } })]);
+        };
+        extra = h('div', { class: 'rs-list' }, [h('div', { class: 'rk-h', text: 'Con plaza (' + pl.length + ')' })].concat(pl.map(row),
+          es.length ? [h('div', { class: 'rk-h', style: 'margin-top:8px', text: 'Lista de espera (' + es.length + ')' })].concat(es.map(row)) : []));
+      }
+    } else {
+      var me = rsMine(c, d);
+      if (past) kids.push(h('span', { class: 'rs-st' + (me && me.estado === 'plaza' ? ' ok' : ''), text: me && me.estado === 'plaza' ? '✓ Ibas apuntado' : 'Cerrada' }));
+      else if (now < rsOpenAt(d)) kids.push(h('span', { class: 'rs-st', text: 'Reservas: ' + rsWhenOpen(d) }));
+      else if (me && me.estado === 'plaza') {
+        kids.push(h('span', { class: 'rs-st ok', text: '✓ Tienes plaza' }));
+        if (now <= start - rsCancelH() * 3600e3) kids.push(h('button', { class: 'btn sm', type: 'button', text: 'Borrarme', onclick: function () { rsCancel(c, d, me); } }));
+        else kids.push(h('span', { class: 'rs-st small', text: 'Ya no puedes borrarte' }));
+      } else if (me) {
+        var pos = 0; es.forEach(function (r, i) { if (r.user_id === me.user_id) pos = i + 1; });
+        kids.push(h('span', { class: 'rs-st wait', text: 'Lista de espera: n.º ' + pos }));
+        kids.push(h('button', { class: 'btn sm', type: 'button', text: 'Salir', onclick: function () { rsCancel(c, d, me); } }));
+      } else kids.push(h('button', { class: 'btn sm' + (full ? '' : ' pri'), type: 'button', text: full ? 'Lista de espera' : 'Reservar', onclick: function (ev) { rsBook(c, d, ev.currentTarget); } }));
+    }
+    return h('div', { class: 'rs' }, [h('div', { class: 'rs-l' }, kids), extra]);
+  }
   function clsRow(d, c, list, compact) {
     var w = wodForClass(list, c), today = todayStr(), st;
     if (w) st = h('button', { class: 'cls-st ok', type: 'button', text: '✓ ' + (w.s.titulo || tagOf(w.s) || 'Entreno'), onclick: function () { boxOpenDay(d); } });
     else if (boxCoach()) st = h('button', { class: 'btn sm pri', type: 'button', text: '+ Añadir entreno', onclick: function () { addForClass(d, c, list); } });
     else { var sw = d >= today ? seeWhen(d, c) : ''; st = h('span', { class: 'cls-st', text: sw ? 'Se verá ' + sw : d >= today ? 'Aún sin publicar' : 'Sin entreno' }); }
-    return h('div', { class: 'cls-r', style: dvar(c.disc) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c) }), h('span', { text: clsTime(c) })]), compact ? null : st]);
+    var top = h('div', { class: 'cls-r', style: dvar(c.disc) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c) }), h('span', { text: clsTime(c) })]), compact ? null : st]);
+    return h('div', { class: 'cls-w' }, [top, compact ? null : rsLine(d, c)]);
   }
   function boxTabs() {
     var opts = [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']];
@@ -4515,26 +4639,47 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
       m !== today.slice(0, 7) ? h('button', { class: 'btn sm', type: 'button', text: 'Hoy', onclick: function () { BX.mes = today.slice(0, 7); render(); } }) : null
     ]));
     if (!(BX.hor || []).length) { wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: boxCoach() ? 'Todavía no hay horario. Ponlo en «Horario».' : 'Tu box todavía no ha puesto su horario.' })])); return; }
-    var rows = [];
+    var rows = [], lastD = addDays(nextM + '-01', -1), mk = first + '|' + lastD;
+    if (!boxCoach() && BX.resvLd[mk] !== 'ok' && BX.resvLd[mk] !== 'p') boxLoadResv(first, lastD).then(function () { rerender(true); }, function () {});
     for (var d = first; d.slice(0, 7) === m; d = addDays(d, 1)) (function (d) {
       var cls = classesOf(d); if (!cls.length) return;
       rows.push(h('button', { class: 'mo-r' + (d === today ? ' today' : d < today ? ' past' : ''), type: 'button', onclick: function () { boxOpenDay(d); } }, [
         h('span', { class: 'mo-d' }, [h('b', { text: String(dayNum(d)) }), h('span', { text: DL[wd(d)].slice(0, 3) })]),
-        h('span', { class: 'mo-c' }, cls.map(function (c) { return h('span', { class: 'mo-l', style: dvar(c.disc) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), clsName(c) + ' ' + clsTime(c)]); }))
+        h('span', { class: 'mo-c' }, cls.map(function (c) { var mr = boxCoach() ? null : rsMine(c, d); return h('span', { class: 'mo-l', style: dvar(c.disc) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), clsName(c) + ' ' + clsTime(c), mr ? h('b', { class: 'mo-bk' + (mr.estado === 'plaza' ? '' : ' wait'), text: mr.estado === 'plaza' ? ' ✓' : ' (espera)' }) : null]); }))
       ]));
     })(d);
     wrap.appendChild(h('div', { class: 'card mo-list' }, rows));
   }
+  function editPlazas(c) {
+    askText({ title: 'Plazas: ' + clsName(c) + ' ' + clsTime(c), text: 'Déjalo vacío para que no haya límite. Si subes las plazas, los que estén en lista de espera entran solos.', fields: [{ label: 'Plazas', value: c.plazas == null ? '' : String(c.plazas), ph: 'Sin límite', max: '3' }] }).then(function (v) {
+      if (!v) return;
+      var n = v[0] === '' ? null : Math.round(+v[0]);
+      if (n != null && !(n >= 1 && n <= 200)) { toast('Las plazas van de 1 a 200 (o vacío = sin límite)'); return; }
+      nbApi('/rest/v1/horario?id=eq.' + qv(c.id), { method: 'PATCH', body: { plazas: n }, headers: { Prefer: 'return=minimal' } }).then(function () {
+        c.plazas = n; BX.resv = {}; BX.resvLd = {}; toast('Plazas guardadas ✓'); render();
+      }, function (e) { toast(nbMsg(e)); });
+    });
+  }
   function viewBoxHorario(wrap) {
     wrap.appendChild(h('p', { class: 'muted', style: 'margin:0 0 10px', text: 'Las clases de tu box. Se repiten cada semana: en «Semana» te salen para ponerles su entreno y en «Mes» las ve todo el box.' }));
+    // ajustes de las reservas
+    var hsel = h('select', { class: 'i', 'aria-label': 'Horas para borrarse' }, [0, 1, 2, 3, 4, 6, 8, 12, 24, 48].map(function (n) { var o = h('option', { value: String(n), text: n ? 'Hasta ' + plural(n, 'hora', 'horas') + ' antes' : 'Hasta que empiece la clase' }); if (n === rsCancelH()) o.selected = true; return o; }));
+    hsel.onchange = function () {
+      var n = +hsel.value;
+      nbRpc('box_ajustes', { p_box: BX.cur.id, p_cancelar_horas: n }).then(function (b) { BX.cur.cancelar_horas = b && b.cancelar_horas != null ? b.cancelar_horas : n; toast('Guardado ✓'); render(); }, function (e) { toast(nbMsg(e)); render(); });
+    };
+    wrap.appendChild(h('div', { class: 'card rs-aj' }, [h('h3', { class: 'bx-h3', text: 'Reservas' }),
+      h('p', { class: 'muted small', text: 'Los alumnos reservan su plaza en cada clase. Las reservas de cada semana se abren el domingo anterior a las 20:00 y se cierran al empezar la clase. Si una clase se llena, se apuntan a la lista de espera y entran solos cuando alguien se borra.' }),
+      h('label', { class: 'f', style: 'margin-top:8px' }, ['Los alumnos pueden borrarse', hsel])]));
     for (var dw = 1; dw <= 7; dw++) (function (dw) {
       var cls = (BX.hor || []).filter(function (c) { return c.dia === dw; });
       if (!cls.length) return;
       wrap.appendChild(h('div', { class: 'card wk-d' }, [h('div', { class: 'wk-h' }, [h('b', { text: DLF[dw - 1] })])].concat(cls.map(function (c) {
-        return h('div', { class: 'cls-r', style: dvar(c.disc) }, [h('i', { class: 'dd' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c) }), h('span', { text: clsTime(c) + (c.nombre ? ' · ' + discName(c.disc) : '') })]),
+        return h('div', { class: 'cls-r', style: dvar(c.disc) }, [h('i', { class: 'dd' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c) }), h('span', { text: clsTime(c) + (c.nombre ? ' · ' + discName(c.disc) : '') + ' · ' + (c.plazas == null ? 'sin límite' : c.plazas + ' plazas') })]),
+          h('button', { class: 'btn sm', type: 'button', text: 'Plazas', onclick: function () { editPlazas(c); } }),
           h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () {
             ask({ title: 'Quitar clase', text: 'Se quitará ' + clsName(c) + ' ' + clsTime(c) + ' de los ' + DL[dw - 1] + '. Los entrenos ya publicados no se tocan.', ok: 'Quitar', danger: true }).then(function (ok) {
-              if (ok) nbDelete('horario', 'id=eq.' + qv(c.id)).then(function () { BX.hor = BX.hor.filter(function (x) { return x.id !== c.id; }); toast('Clase quitada'); render(); }, function (e) { toast(nbMsg(e)); });
+              if (ok) nbDelete('horario', 'id=eq.' + qv(c.id)).then(function () { BX.hor = BX.hor.filter(function (x) { return x.id !== c.id; }); BX.resv = {}; BX.resvLd = {}; toast('Clase quitada'); render(); }, function (e) { toast(nbMsg(e)); });
             });
           } })]);
       }))));
@@ -4547,14 +4692,17 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     var ini = h('input', { class: 'i', type: 'time', value: '19:00', 'aria-label': 'Empieza' }), fin = h('input', { class: 'i', type: 'time', value: '20:00', 'aria-label': 'Acaba' });
     ini.addEventListener('change', function () { if (fixT(ini.value)) fin.value = addMin(fixT(ini.value), 60); });
     var nom = h('input', { class: 'i', maxlength: '40', placeholder: 'Opcional: Open Box, Iniciación…', 'aria-label': 'Nombre de la clase' });
+    var plz = h('input', { class: 'i', type: 'number', inputmode: 'numeric', min: '1', max: '200', value: '12', placeholder: 'Sin límite', 'aria-label': 'Plazas' });
     var add = h('button', { class: 'btn pri wide', type: 'button', text: 'Añadir clase' });
     add.onclick = function () {
       var ds = Object.keys(days).filter(function (k) { return days[k]; }).map(Number);
       var a1 = fixT(ini.value), b1 = fixT(fin.value);
       if (!ds.length) { toast('Elige al menos un día'); return; }
       if (!a1 || !b1 || b1 <= a1) { toast('Revisa las horas: la clase tiene que acabar después de empezar'); return; }
+      var pz = plz.value.trim() === '' ? null : Math.round(+plz.value);
+      if (pz != null && !(pz >= 1 && pz <= 200)) { toast('Las plazas van de 1 a 200 (o déjalo vacío para que no haya límite)'); return; }
       busy(add, 'Añadiendo…');
-      nbUpsert('horario', ds.map(function (dw) { return { box_id: BX.cur.id, dia: dw, disc: tipo.value, nombre: nom.value.trim(), inicio: a1, fin: b1 }; })).then(function () {
+      nbUpsert('horario', ds.map(function (dw) { return { box_id: BX.cur.id, dia: dw, disc: tipo.value, nombre: nom.value.trim(), inicio: a1, fin: b1, plazas: pz }; })).then(function () {
         return nbSelect('horario', 'select=*&box_id=eq.' + BX.cur.id + '&order=dia,inicio');
       }).then(function (r) { BX.hor = r; toast(plural(ds.length, 'clase añadida', 'clases añadidas') + ' ✓'); render(); }, function (e) { unbusy(add); toast(nbMsg(e)); });
     };
@@ -4563,6 +4711,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
       h('label', { class: 'f', style: 'margin-top:10px' }, ['Tipo de clase', tipo]),
       h('div', { class: 'row2', style: 'margin-top:10px' }, [h('label', { class: 'f' }, ['Empieza', ini]), h('label', { class: 'f' }, ['Acaba', fin])]),
       h('label', { class: 'f', style: 'margin-top:10px' }, ['Nombre (opcional)', nom]),
+      h('label', { class: 'f', style: 'margin-top:10px' }, ['Plazas (vacío = sin límite)', plz]),
       h('div', { style: 'margin-top:12px' }, add)
     ]));
   }
