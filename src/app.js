@@ -2354,17 +2354,18 @@
       openTimer(P);
     } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.timer }), 'Cronómetro']);
   }
-  function boxWodCard(w) {
+  function boxWodCard(w, lite) {
     var s = w.s, kids = [h('div', { class: 'hs-top' }, [discChip(s.disc), h('div', { class: 'hrs' }, s.horas.map(function (x) { return h('span', { text: fmtH(x) }); }))])];
     if (s.titulo) kids.push(h('div', { class: 'hs-t', text: s.titulo }));
     s.bloques.forEach(function (b, bi) {
       var rows = hsRows(b); if (!rows.length) return;
       var cfg = TCFG[b.tipo || ''] || TCFG[''], line = b.tipo ? tipoLine(b) : '';
       kids.push(h('div', { class: 'hs-b' }, [
-        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre || 'Bloque' }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null, b.tipo ? boxTmBtn(w, bi) : null])
-      ].concat(rows, [cfg.res && b.tipo ? boxResEl(w, b, bi) : null])));
+        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre || 'Bloque' }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null, b.tipo && !lite ? boxTmBtn(w, bi) : null])
+      ].concat(rows, [cfg.res && b.tipo && !lite ? boxResEl(w, b, bi) : null])));
     });
     if (s.notas) kids.push(h('p', { class: 'bx-notes', text: s.notas }));
+    if (lite) return h('article', { class: 'hs lite', style: dvar(s.disc) }, kids);
     var own = findSes(w.id), copy = findSes(boxCopyId(w)), act = [];
     if (boxCoach()) {
       if (own) act.push(h('button', { class: 'btn', type: 'button', text: 'Editar', onclick: function () { S.editRet = 'box'; openEditor(JSON.parse(JSON.stringify(own)), false); } }));
@@ -3264,16 +3265,77 @@
       m !== today.slice(0, 7) ? h('button', { class: 'btn sm', type: 'button', text: 'Hoy', onclick: function () { BX.mes = today.slice(0, 7); render(); } }) : null
     ]));
     if (!(BX.hor || []).length) { wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: boxCoach() ? 'Todavía no hay horario. Ponlo en «Horario».' : 'Tu box todavía no ha puesto su horario.' })])); return; }
-    var rows = [], lastD = addDays(nextM + '-01', -1), mk = first + '|' + lastD;
-    if (!boxCoach() && BX.resvLd[mk] !== 'ok' && BX.resvLd[mk] !== 'p') boxLoadResv(first, lastD).then(function () { rerender(true); }, function () {});
+    var lastD = addDays(nextM + '-01', -1), mk = first + '|' + lastD, coach = boxCoach();
+    var ready = coach || BX.resvLd[mk] === 'ok';
+    if (!coach && BX.resvLd[mk] !== 'ok' && BX.resvLd[mk] !== 'p') boxLoadResv(first, lastD).then(function () { rerender(true); }, function () {});
+    var grid = h('div', { class: 'cal' }, ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(function (x) { return h('span', { class: 'cal-wd', 'aria-hidden': 'true', text: x }); }));
+    for (var i = 0, off = wd(first); i < off; i++) grid.appendChild(h('span', { class: 'cal-e' }));
     for (var d = first; d.slice(0, 7) === m; d = addDays(d, 1)) (function (d) {
-      var cls = classesOf(d); if (!cls.length) return;
-      rows.push(h('button', { class: 'mo-r' + (d === today ? ' today' : d < today ? ' past' : ''), type: 'button', onclick: function () { boxOpenDay(d); } }, [
-        h('span', { class: 'mo-d' }, [h('b', { text: String(dayNum(d)) }), h('span', { text: DL[wd(d)].slice(0, 3) })]),
-        h('span', { class: 'mo-c' }, cls.map(function (c) { var mr = boxCoach() ? null : rsMine(c, d); return h('span', { class: 'mo-l', style: dvar(c.disc) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), clsName(c) + ' ' + clsTime(c), mr ? h('b', { class: 'mo-bk' + (mr.estado === 'plaza' ? '' : ' wait'), text: mr.estado === 'plaza' ? ' ✓' : ' (espera)' }) : null]); }))
-      ]));
+      var cls = classesOf(d);
+      var pills = cls.map(function (c) {
+        var mr = !coach && ready ? rsMine(c, d) : null, st = mr ? (mr.estado === 'plaza' ? 'plaza' : 'espera') : '';
+        return h('button', { class: 'cal-p' + (st ? ' ' + st : ''), type: 'button', style: dvar(c.disc),
+          'aria-label': clsName(c) + ' ' + clsTime(c) + ', ' + DLF[wd(d)] + ' ' + dayNum(d) + (st === 'plaza' ? ', tienes plaza' : st === 'espera' ? ', en lista de espera' : ''),
+          onclick: function () { if (coach) boxOpenDay(d); else clsSheet(d, c); } }, [
+          h('b', { text: hhmm(c.inicio) + (st === 'plaza' ? ' ✓' : '') }), h('span', { text: clsName(c) })]);
+      });
+      grid.appendChild(h('div', { class: 'cal-d' + (d === today ? ' today' : d < today ? ' past' : '') + (cls.length ? '' : ' off') }, [
+        h('button', { class: 'cal-n', type: 'button', 'aria-label': 'Abrir el ' + DLF[wd(d)] + ' ' + dayNum(d), text: String(dayNum(d)), onclick: function () { boxOpenDay(d); } })].concat(pills)));
     })(d);
-    wrap.appendChild(h('div', { class: 'card mo-list' }, rows));
+    wrap.appendChild(grid);
+    wrap.appendChild(h('p', { class: 'cal-hint muted small', text: coach ? 'Pulsa una clase o un día para ver ese día del box.' : 'Pulsa una clase para reservar y ver su entreno. ✓ = tienes plaza.' }));
+  }
+  // Ventanita de una clase (alumno): plazas, reservar o borrarse y el entreno publicado
+  function clsSheet(d, c) {
+    var body = h('div'), conf = false, busyNow = false;
+    var sheet = h('div', { class: 'sheet cs', style: dvar(c.disc) }, [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }), body]);
+    function after(p) { busyNow = true; fill(); return p.then(function (r) { return r; }, function (e) { toast(nbMsg(e)); }).then(function (r) { return rsReload(d).then(function () { return r; }); }).then(function () { busyNow = false; conf = false; if (modalEl && modalEl.contains(sheet)) fill(); }); }
+    function fill() {
+      body.textContent = '';
+      var today = todayStr(), now = Date.now(), start = rsTime(d, c.inicio), past = now >= start, ready = rsReady(d), list = BX.wods[d];
+      body.appendChild(h('div', { class: 'cs-h' }, [h('i', { class: 'cs-dot', 'aria-hidden': 'true' }), h('div', null, [
+        h('h3', { text: clsName(c) }), h('p', { class: 'muted', text: (d === today ? 'Hoy · ' : d === addDays(today, 1) ? 'Mañana · ' : '') + DLF[wd(d)] + ' ' + dayNum(d) + ' de ' + MN[monIdx(d)] + ' · ' + clsTime(c) })])]));
+      var box = h('div', { class: 'cs-r' });
+      if (!ready) box.appendChild(h('p', { class: 'muted', text: 'Cargando plazas…' }));
+      else {
+        var all = rsList(c, d), pl = all.filter(function (r) { return r.estado === 'plaza'; }), es = all.filter(function (r) { return r.estado === 'espera'; });
+        var cap = rsCap(c), full = cap != null && pl.length >= cap, me = rsMine(c, d);
+        var occ = cap != null ? (full ? 'Llena · ' : '') + pl.length + '/' + cap + ' plazas' : plural(pl.length, 'apuntado', 'apuntados');
+        if (es.length) occ += ' · ' + es.length + ' en espera';
+        box.appendChild(h('div', { class: 'cs-occ' }, [h('span', { text: occ }), cap ? h('span', { class: 'stu-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.min(100, Math.round(pl.length / cap * 100)) + '%' })) : null]));
+        var act;
+        if (past) act = h('p', { class: 'cs-st' + (me && me.estado === 'plaza' ? ' ok' : ''), text: me && me.estado === 'plaza' ? '✓ Fuiste a esta clase' : 'Esta clase ya ha pasado' });
+        else if (now < rsOpenAt(d)) act = h('p', { class: 'cs-st', text: 'Las reservas de esta clase se abren ' + rsWhenOpen(d) + '.' });
+        else if (me && me.estado === 'plaza') {
+          var can = now <= start - rsCancelH() * 3600e3;
+          act = h('div', null, [h('p', { class: 'cs-st ok', text: '✓ Tienes plaza' }),
+            !can ? h('p', { class: 'muted small', text: 'Ya no puedes borrarte: queda poco para la clase.' })
+            : conf ? h('div', { class: 'cs-conf' }, [h('p', { class: 'small', text: '¿Dejas tu plaza? Si hay lista de espera, entrará el siguiente.' }), h('div', { class: 'bar' }, [
+                h('button', { class: 'btn danger grow', type: 'button', text: busyNow ? 'Borrando…' : 'Sí, borrarme', onclick: function () { if (!busyNow) after(nbRpc('cancelar_reserva', { p_clase: c.id, p_fecha: d }).then(function () { toast('Te has borrado de la clase'); })); } }),
+                h('button', { class: 'btn ghost', type: 'button', text: 'No', onclick: function () { conf = false; fill(); } })])])
+            : h('button', { class: 'btn wide', type: 'button', text: 'Borrarme', onclick: function () { conf = true; fill(); } })]);
+        } else if (me) {
+          var pos = 0; es.forEach(function (r, i) { if (r.user_id === me.user_id) pos = i + 1; });
+          act = h('div', null, [h('p', { class: 'cs-st wait', text: 'Estás en la lista de espera: n.º ' + pos }), h('p', { class: 'muted small', text: 'Si alguien se borra, entras solo y te avisamos.' }),
+            h('button', { class: 'btn wide', type: 'button', text: busyNow ? 'Saliendo…' : 'Salir de la lista de espera', onclick: function () { if (!busyNow) after(nbRpc('cancelar_reserva', { p_clase: c.id, p_fecha: d }).then(function () { toast('Has salido de la lista de espera'); })); } })]);
+        } else act = h('button', { class: 'btn wide' + (full ? '' : ' pri'), type: 'button', text: busyNow ? 'Reservando…' : full ? 'Apuntarme a la lista de espera' : 'Reservar plaza', onclick: function () {
+          if (!busyNow) after(nbRpc('reservar', { p_clase: c.id, p_fecha: d }).then(function (est) { toast(est === 'plaza' ? '¡Plaza reservada! ✓' : 'La clase está llena: estás en la lista de espera'); }));
+        } });
+        box.appendChild(act);
+      }
+      body.appendChild(box);
+      // entreno
+      body.appendChild(h('div', { class: 'rk-h cs-wh', text: 'Entreno' }));
+      if (!list) { body.appendChild(h('p', { class: 'muted', text: 'Cargando…' })); boxLoadDay(d).then(function () { if (modalEl && modalEl.contains(sheet)) fill(); }, function () {}); }
+      else {
+        var w = wodForClass(list, c), sw = !w && d >= today ? seeWhen(d, c) : '';
+        body.appendChild(w ? boxWodCard(w, true) : h('p', { class: 'muted', text: sw ? 'Tu coach lo publicará y se verá ' + sw + '.' : d >= today ? 'Tu coach todavía no ha publicado el entreno de esta clase.' : 'No hubo entreno publicado para esta clase.' }));
+      }
+      body.appendChild(h('button', { class: 'btn ghost wide cs-day', type: 'button', text: 'Ver el día completo ›', onclick: function () { closeModal(); boxOpenDay(d); } }));
+    }
+    openModal(sheet);
+    fill();
+    if (!rsReady(d)) boxWeekResv(d).then(function () { if (modalEl && modalEl.contains(sheet)) fill(); }, function () {});
   }
   function editPlazas(c) {
     askText({ title: 'Plazas: ' + clsName(c) + ' ' + clsTime(c), text: 'Déjalo vacío para que no haya límite. Si subes las plazas, los que estén en lista de espera entran solos.', fields: [{ label: 'Plazas', value: c.plazas == null ? '' : String(c.plazas), ph: 'Sin límite', max: '3' }] }).then(function (v) {
