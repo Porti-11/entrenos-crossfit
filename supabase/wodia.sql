@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 10)
+--  WODIA · Box conectado — instalación en Supabase (versión 11)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -383,6 +383,27 @@ begin
   if c !~ '^[A-Z0-9]{5,20}$' then raise exception 'codigo_no_valido'; end if;
   if exists (select 1 from public.boxes where codigo = c and id <> p_box) then raise exception 'codigo_ocupado'; end if;
   update public.boxes set nombre = left(trim(p_nombre), 60), codigo = c where id = p_box returning * into b;
+  return b;
+end $$;
+-- Información del box que ven sus miembros en «Mi box» (la rellena el coach; vacío = no se muestra)
+alter table public.boxes add column if not exists direccion text;
+alter table public.boxes add column if not exists telefono text;
+alter table public.boxes add column if not exists whatsapp text;
+alter table public.boxes add column if not exists instagram text;
+alter table public.boxes add column if not exists web text;
+alter table public.boxes add column if not exists normas text;
+create or replace function public.box_info(p_box uuid, p_direccion text, p_telefono text, p_whatsapp text, p_instagram text, p_web text, p_normas text)
+returns public.boxes language plpgsql security definer set search_path = public as $$
+declare b public.boxes;
+begin
+  if not (public.es_coach(p_box) or public.es_admin()) then raise exception 'solo_coach'; end if;
+  if char_length(coalesce(p_direccion, '')) > 200 or char_length(coalesce(p_telefono, '')) > 30 or char_length(coalesce(p_whatsapp, '')) > 30
+     or char_length(coalesce(p_instagram, '')) > 100 or char_length(coalesce(p_web, '')) > 200 or char_length(coalesce(p_normas, '')) > 1500 then raise exception 'info_larga'; end if;
+  if coalesce(p_telefono, '') !~ '^[0-9 +()./-]*$' or coalesce(p_whatsapp, '') !~ '^[0-9 +()./-]*$' then raise exception 'telefono_no_valido'; end if;
+  if coalesce(p_web, '') ~* '^\s*(javascript|data|vbscript|file):' or coalesce(p_instagram, '') ~* '^\s*(javascript|data|vbscript|file):' then raise exception 'web_no_valida'; end if;
+  update public.boxes set direccion = nullif(btrim(p_direccion), ''), telefono = nullif(btrim(p_telefono), ''), whatsapp = nullif(btrim(p_whatsapp), ''),
+         instagram = nullif(btrim(p_instagram), ''), web = nullif(btrim(p_web), ''), normas = nullif(btrim(p_normas), '')
+  where id = p_box returning * into b;
   return b;
 end $$;
 
@@ -934,7 +955,7 @@ begin
     'public.mi_email()', 'public.es_admin()', 'public.es_miembro(uuid)', 'public.en_box(uuid)', 'public.es_coach(uuid)',
     'public.soy_admin()', 'public.reclamar()', 'public.crear_box(text, text, text)', 'public.admin_invitar_coach(uuid, text)',
     'public.admin_quitar_invitacion(uuid, text)', 'public.admin_boxes()', 'public.unirse_box(text, text)',
-    'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)',
+    'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)', 'public.box_info(uuid, text, text, text, text, text, text)',
     'public.reservar(uuid, date)', 'public.cancelar_reserva(uuid, date)', 'public.coach_quitar_reserva(uuid, date, uuid)',
     'public.box_ajustes(uuid, integer)', 'public.reserva_apertura(date)', 'public.clase_inicio(date, time without time zone)',
     'public.push_guardar(text, text, text)', 'public.push_quitar(text)', 'public.notif_leidas()', 'public.anuncio_visto(uuid)',

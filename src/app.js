@@ -600,6 +600,11 @@
   /* ---------- pantallas ---------- */
   var ICON = {
     bell: '<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
+    pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>',
+    phone: '<svg viewBox="0 0 24 24"><path d="M5 4h3.5l1.6 4.2-2.2 1.4a11 11 0 0 0 6.5 6.5l1.4-2.2L20 15.5V19a1.8 1.8 0 0 1-2 1.8A16 16 0 0 1 3.2 6 1.8 1.8 0 0 1 5 4z"/></svg>',
+    chat: '<svg viewBox="0 0 24 24"><path d="M4 19.5l1.3-3.9A8 8 0 1 1 8.6 19z"/><path d="M9 10.5h6M9 13.5h4"/></svg>',
+    cam: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".6"/></svg>',
+    globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.4 5.3 3.4 8.5s-1 6.1-3.4 8.5c-2.4-2.4-3.4-5.3-3.4-8.5s1-6.1 3.4-8.5z"/></svg>',
     diario: '<svg viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a1.5 1.5 0 0 0 1.5 1.5H19V18M9 7.5h6M9 11h4"/></svg>',
     cal: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2"/></svg>',
     sunrise: '<svg viewBox="0 0 24 24"><path d="M3 18h18M6 21h12M7 18a5 5 0 0 1 10 0"/><path d="M12 3v6M9.5 5.5 12 3l2.5 2.5M4.6 11.6l1.4 1.4M19.4 11.6 18 13"/></svg>',
@@ -661,7 +666,9 @@
       return h('button', { type: 'button', 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); window.scrollTo(0, 0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: ICON[id] + '<span>' + label + '</span>' });
     }
     var stu = CLOUD && stuMode();
-    return h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, h('div', { class: 'in' }, [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null].concat(stu ? [tb('cal', 'Calendario')] : [tb('diario', 'Mi diario')], [tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), tb('cp', 'Copia')])));
+    var items = stu ? [tb('hoy', 'Hoy'), tb('cal', 'Calendario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), tb('box', 'Mi box'), tb('cp', 'Copia')]
+      : [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null, tb('diario', 'Mi diario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), tb('cp', 'Copia')];
+    return h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, h('div', { class: 'in' }, items));
   }
   function newSession(fecha) {
     return { id: uid(), fecha: fecha || todayStr(), disc: S.lastDisc || 'crossfit', horas: [], titulo: '', notas: '', creado: Date.now(), mod: Date.now(), bloques: ['Calentamiento', 'Fuerza', 'WOD'].map(function (n) { return newBlock(n); }) };
@@ -1654,6 +1661,7 @@
     sin_sesion: 'Tienes que entrar con tu correo.', solo_admin: 'Eso solo lo puede hacer el administrador de Wodia.',
     correo_no_valido: 'Ese correo no es válido.',
     hora_no_valida: 'Elige una hora que no haya pasado y como mucho a 3 meses vista.', fecha_no_valida: 'Revisa «Se muestra hasta»: tiene que ser el día que sale o después, y como mucho 3 meses.',
+    info_larga: 'Algún dato es demasiado largo. Acórtalo un poco.', telefono_no_valido: 'El teléfono y el WhatsApp solo pueden llevar números, espacios y el +.', web_no_valida: 'Esa web o Instagram no es válida.',
     ya_publicado: 'Ese anuncio ya se ha publicado: ya no se puede cambiar.', anuncio_no_existe: 'Ese anuncio ya no existe: lo han borrado.', estado_no_valido: 'No se ha podido guardar el anuncio.'
   };
   function nbLoad() {
@@ -2091,7 +2099,7 @@
 
   /* ---------- el box ---------- */
   var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0, hor: [], weeks: {}, tab: 'dia', wk: '', mes: '', resv: {}, resvLd: {}, rsOpen: {} };
-  BX.reset = function () { BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; };
+  BX.reset = function () { BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; };
   /* ---------- Alumno de un box: solo ve lo que publica su box ---------- */
   function stuCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_alumno') === u.id; } catch (e) { return false; } }
   function stuMode() {
@@ -2189,6 +2197,7 @@
       BX.mem = r[0];
       if (r[1] && r[1][0] && BX.cur && BX.cur.id === id) Object.assign(BX.cur, r[1][0]);
       if (r[2]) BX.hor = r[2];
+      if (stuMode() && S.view === 'box') mbLoad(true);
       return boxLoadPerf();
     }, function () {}).then(function () { return boxLoadDay(BX.date); }).then(function () { return boxWeekResv(BX.date, true).catch(function () {}); }).then(function () { return BX.tab === 'anuncios' && boxCoach() ? anLoadBox(true).catch(function () {}) : null; }).then(function () { if (S.view === 'box' || (stuMode() && /^(hoy|day)$/.test(S.view))) rerender(false); }, function () {});
   }
@@ -3047,14 +3056,7 @@
     } }, BX.boxes.map(function (b) { var o = h('option', { value: b.id, text: b.nombre + (BX.mine[b.id] === 'pendiente' ? ' (pendiente)' : '') }); if (b.id === BX.cur.id) o.selected = true; return o; })));
     wrap.appendChild(h('div', { class: 'bx-info' }, info));
     if (stuMode()) {
-      wrap.appendChild(h('div', { class: 'card bx-stu' }, [
-        h('p', { text: 'Los entrenos de ' + BX.cur.nombre + ' los tienes en Hoy, Semanas y Meses.' }),
-        h('div', { class: 'bar' }, [
-          h('button', { class: 'btn pri sm', type: 'button', text: 'Ver el de hoy', onclick: function () { boxOpenDay(todayStr()); } }),
-          h('button', { class: 'btn sm', type: 'button', text: 'Ver la semana', onclick: function () { S.view = 'ses'; render(); window.scrollTo(0, 0); } }),
-          h('button', { class: 'btn sm', type: 'button', text: 'Ver el mes', onclick: function () { S.view = 'mes'; render(); window.scrollTo(0, 0); } })
-        ])
-      ]));
+      myBoxEl(wrap);
     } else {
     wrap.appendChild(boxTabs());
     var tab = BX.tab || 'dia';
@@ -3473,9 +3475,94 @@
     ]));
   }
   function editBox(b, after) {
-    askText({ title: 'Editar box', fields: [{ label: 'Nombre del box', value: b.nombre }, { label: 'Código para los alumnos', value: b.codigo, max: '20', upper: true }], text: 'Si cambias el código, el antiguo deja de valer para pedir entrar (los que ya están siguen dentro).' }).then(function (v) {
-      if (v) nbRpc('editar_box', { p_box: b.id, p_nombre: v[0], p_codigo: v[1] }).then(function () { return after(); }).then(function () { toast('Box actualizado ✓'); }, function (e) { toast(nbMsg(e)); });
+    function inp(label, val, ph, max, type) { var i = h('input', { class: 'i', value: val || '', placeholder: ph || '', maxlength: max, 'aria-label': label, autocomplete: 'off' }); if (type) i.setAttribute('type', type); return i; }
+    var fn = inp('Nombre del box', b.nombre, '', '60'), fc = inp('Código para los alumnos', b.codigo, '', '20');
+    fc.setAttribute('autocapitalize', 'characters'); fc.addEventListener('input', function () { fc.value = fc.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+    var fd = inp('Dirección', b.direccion, 'Calle Mayor 5, Madrid', '200'), ft = inp('Teléfono', b.telefono, '600 123 456', '30', 'tel'), fw = inp('WhatsApp', b.whatsapp, '600 123 456', '30', 'tel');
+    var fi = inp('Instagram', b.instagram, '@tubox', '100'), fwb = inp('Web', b.web, 'tubox.es', '200');
+    var fno = h('textarea', { class: 'i', rows: '4', maxlength: '1500', placeholder: 'Ej.: Trae toalla. Llega 5 minutos antes. Si no vas, bórrate para dejar el sitio.', 'aria-label': 'Normas del box' }); fno.value = b.normas || '';
+    var sv = h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar' });
+    sv.onclick = function () {
+      if (fn.value.trim().length < 2) { toast('Pon el nombre del box'); fn.focus(); return; }
+      busy(sv, 'Guardando…');
+      nbRpc('editar_box', { p_box: b.id, p_nombre: fn.value, p_codigo: fc.value }).then(function () {
+        return nbRpc('box_info', { p_box: b.id, p_direccion: fd.value, p_telefono: ft.value, p_whatsapp: fw.value, p_instagram: fi.value, p_web: fwb.value, p_normas: fno.value });
+      }).then(function () { closeModal(); return after(); }).then(function () { toast('Box actualizado ✓'); }, function (e) { unbusy(sv); toast(nbMsg(e)); });
+    };
+    openModal(h('div', { class: 'sheet eb' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Editar box' }),
+      h('label', { class: 'f' }, ['Nombre del box', fn]), h('label', { class: 'f' }, ['Código para los alumnos', fc]),
+      h('p', { class: 'muted small', text: 'Si cambias el código, el antiguo deja de valer para pedir entrar (los que ya están siguen dentro).' }),
+      h('div', { class: 'rk-h eb-h', text: 'Información para tus alumnos' }),
+      h('p', { class: 'muted small', text: 'La ven en «Mi box». Lo que dejes vacío no sale.' }),
+      h('label', { class: 'f' }, ['Dirección', fd]), h('div', { class: 'eb-2' }, [h('label', { class: 'f' }, ['Teléfono', ft]), h('label', { class: 'f' }, ['WhatsApp', fw])]),
+      h('div', { class: 'eb-2' }, [h('label', { class: 'f' }, ['Instagram', fi]), h('label', { class: 'f' }, ['Web', fwb])]),
+      h('label', { class: 'f' }, ['Normas del box', fno]),
+      h('div', { class: 'bar', style: 'margin-top:12px' }, [sv, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
+    ]));
+  }
+  /* ---------- «Mi box» del alumno: anuncios, asistencia, información del box ---------- */
+  function mbLoad(force) {
+    var id = BX.cur && BX.cur.id, uid = nbUser().id, k = id + '|' + uid + '|' + todayStr();
+    if (!id || (!force && BX.mb && BX.mb.k === k) || BX.mbBusy) return;
+    BX.mbBusy = true;
+    var today = todayStr(), from = addDays(monday(today), -7 * 11);
+    Promise.all([
+      nbSelect('anuncios', 'select=id,box_id,titulo,texto,hasta,publicado,creado&box_id=eq.' + id + '&estado=eq.publicado&hasta=gte.' + today + '&order=publicado.desc&limit=20').catch(function () { return []; }),
+      nbSelect('reservas', 'select=clase_id,fecha&box_id=eq.' + id + '&user_id=eq.' + uid + '&estado=eq.plaza&fecha=gte.' + from + '&fecha=lte.' + today).catch(function () { return null; })
+    ]).then(function (r) { BX.mbBusy = false; BX.mb = { k: k, an: r[0], rs: r[1] }; if (S.view === 'box') rerender(false); }, function () { BX.mbBusy = false; });
+  }
+  function mbStats(rs) {
+    var today = todayStr(), now = Date.now(), byId = {};
+    (BX.hor || []).forEach(function (c) { byId[c.id] = c; });
+    var done = (rs || []).filter(function (r) { var c = byId[r.clase_id]; return r.fecha < today || (r.fecha === today && c && now >= rsTime(r.fecha, c.inicio)); });
+    var mes = done.filter(function (r) { return r.fecha.slice(0, 7) === today.slice(0, 7); }).length, wk = {};
+    done.forEach(function (r) { var m = monday(r.fecha); wk[m] = (wk[m] || 0) + 1; });
+    var w = monday(today), racha = 0;
+    if (!wk[w]) w = addDays(w, -7);
+    while (wk[w]) { racha++; w = addDays(w, -7); }
+    var last = []; for (var i = 7; i >= 0; i--) { var m0 = addDays(monday(today), -7 * i); last.push({ m: m0, n: wk[m0] || 0 }); }
+    return { mes: mes, racha: racha, last: last };
+  }
+  function myBoxEl(wrap) {
+    var b = BX.cur; mbLoad();
+    var mb = BX.mb && BX.mb.k && BX.mb.k.indexOf(b.id + '|') === 0 ? BX.mb : null;
+    // anuncios
+    var an = h('div', { class: 'card mb-c' }, [h('div', { class: 'mb-h' }, [h('span', { class: 'an-ic', 'aria-hidden': 'true', html: ICON.mega }), h('h3', { class: 'bx-h3', text: 'Anuncios' })])]);
+    if (!mb) an.appendChild(h('p', { class: 'muted', text: 'Cargando…' }));
+    else if (!mb.an.length) an.appendChild(h('p', { class: 'muted', style: 'margin:4px 0 0', text: 'Ahora mismo no hay anuncios. Los anteriores están en la campanita.' }));
+    else mb.an.forEach(function (a) {
+      an.appendChild(h('button', { class: 'mb-an', type: 'button', onclick: function () { anPopup([a], 0, true); } }, [h('b', { text: a.titulo }), h('span', { text: a.texto }), h('i', { text: 'Publicado ' + anAgo(a.publicado || a.creado) + ' · hasta el ' + anFecha(a.hasta) })]));
     });
+    wrap.appendChild(an);
+    // asistencia
+    var as = h('div', { class: 'card mb-c' }, [h('div', { class: 'mb-h' }, [h('span', { class: 'an-ic', 'aria-hidden': 'true', html: ICON.cal }), h('h3', { class: 'bx-h3', text: 'Tu asistencia' })])]);
+    if (!mb) as.appendChild(h('p', { class: 'muted', text: 'Cargando…' }));
+    else if (!mb.rs) as.appendChild(h('p', { class: 'muted', text: 'No se ha podido cargar.' }));
+    else {
+      var st = mbStats(mb.rs), mx = Math.max.apply(null, st.last.map(function (x) { return x.n; }).concat([3]));
+      as.appendChild(h('div', { class: 'mb-nums' }, [
+        h('div', null, [h('b', { text: String(st.mes) }), h('span', { text: st.mes === 1 ? 'clase este mes' : 'clases este mes' })]),
+        h('div', null, [h('b', { text: String(st.racha) }), h('span', { text: st.racha === 1 ? 'semana seguida viniendo' : 'semanas seguidas viniendo' })])]));
+      as.appendChild(h('div', { class: 'mb-wk', role: 'img', 'aria-label': 'Clases en las últimas 8 semanas: ' + st.last.map(function (x) { return x.n; }).join(', ') }, st.last.map(function (x, i) {
+        return h('div', { class: 'mb-wc' + (i === st.last.length - 1 ? ' now' : '') }, [h('i', { text: x.n ? String(x.n) : '' }), h('span', { class: 'mb-wb' }, h('span', { style: 'height:' + Math.round(x.n / mx * 100) + '%' })), h('em', { text: i === st.last.length - 1 ? 'Esta' : dayNum(x.m) + ' ' + MN[monIdx(x.m)].slice(0, 3) })]);
+      })));
+      as.appendChild(h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Cuenta las clases que tenías reservadas con plaza y ya han pasado.' }));
+    }
+    wrap.appendChild(as);
+    // información del box
+    var inf = h('div', { class: 'card mb-c' }, [h('div', { class: 'mb-h' }, [h('span', { class: 'an-ic', 'aria-hidden': 'true', html: ICON.box }), h('h3', { class: 'bx-h3', text: 'Información' })])]);
+    if (b.direccion) inf.appendChild(h('a', { class: 'mb-dir', href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.direccion), target: '_blank', rel: 'noopener' }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.pin }), h('span', { text: b.direccion }), h('span', { class: 'bx-ban-go', text: '›' })]));
+    var links = [];
+    if (b.telefono) links.push(['tel:' + b.telefono.replace(/[^\d+]/g, ''), ICON.phone, 'Llamar']);
+    if (b.whatsapp) { var wn = b.whatsapp.replace(/\D/g, ''); if (wn.length === 9) wn = '34' + wn; links.push(['https://wa.me/' + wn, ICON.chat, 'WhatsApp']); }
+    if (b.instagram) { var ig = b.instagram.trim(); links.push([/^https?:\/\//i.test(ig) ? ig : 'https://instagram.com/' + ig.replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, ''), ICON.cam, 'Instagram']); }
+    if (b.web) { var wb = b.web.trim(); links.push([/^https?:\/\//i.test(wb) ? wb : 'https://' + wb, ICON.globe, 'Web']); }
+    if (links.length) inf.appendChild(h('div', { class: 'mb-links' }, links.map(function (l) { return h('a', { class: 'btn sm', href: l[0], target: l[0].slice(0, 4) === 'tel:' ? null : '_blank', rel: 'noopener' }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: l[1] }), l[2]]); })));
+    if (b.normas) inf.appendChild(h('div', { class: 'mb-nor' }, [h('div', { class: 'rk-h', text: 'Normas del box' }), h('p', { text: b.normas })]));
+    inf.appendChild(h('div', { class: 'mb-nor' }, [h('div', { class: 'rk-h', text: 'Reservas' }), h('p', { text: 'Las reservas de cada semana se abren el domingo anterior a las 20:00. ' + (rsCancelH() ? 'Puedes borrarte hasta ' + plural(rsCancelH(), 'hora', 'horas') + ' antes de la clase.' : 'Puedes borrarte hasta que empiece la clase.') + ' Si una clase está llena, te apuntas a la lista de espera y entras solo si alguien se borra.' })]));
+    wrap.appendChild(inf);
   }
   /* ---------- Administración de Wodia (solo el administrador) ---------- */
   function adminCard() {
