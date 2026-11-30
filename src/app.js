@@ -1256,11 +1256,13 @@
           S.editing = c; S.touched = true; S.isNew = false; queueSave(c); drawEditor(); window.scrollTo(0, 0); toast('Sesión duplicada con la fecha de hoy');
         } }),
         h('button', { class: 'btn danger', type: 'button', text: 'Borrar sesión', onclick: function () {
-          ask({ title: 'Borrar sesión', text: 'Se borrará esta sesión y no se puede deshacer.', ok: 'Borrar', danger: true }).then(function (ok) {
+          var inBox = CLOUD && BX.cur && boxCoach() && BX.pub[s.id];
+          ask({ title: 'Borrar sesión', text: 'Se borrará esta sesión y no se puede deshacer.' + (inBox ? ' También se quitará de ' + BX.cur.nombre + ', con los resultados que hayan apuntado.' : ''), ok: 'Borrar', danger: true }).then(function (ok) {
             if (!ok) return;
             if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
             delete Q[s.id];
-            Store.del('sesiones', s.id).then(function () { toast('Sesión borrada'); }, function () { toast('No se pudo borrar'); });
+            var wb = inBox ? boxDropWod({ id: s.id, fecha: BX.pub[s.id] || s.fecha }) : Promise.resolve();
+            Store.del('sesiones', s.id).then(function () { return wb; }).then(function () { toast(inBox ? 'Sesión borrada y quitada del box' : 'Sesión borrada'); if (inBox) render(); }, function (e) { toast(inBox ? nbMsg(e) : 'No se pudo borrar'); });
             backFromEditor();
           });
         } })
@@ -1525,6 +1527,7 @@
       h('button', { class: 'btn pri', type: 'button', onclick: function () { openProj(s.id, false); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv }), 'Proyectar']),
       h('button', { class: 'btn', type: 'button', text: 'Editar', onclick: function () { openEditor(JSON.parse(JSON.stringify(s)), false); } }),
       boxPubBtn(s),
+      boxDelBtn(s),
       Store.db ? h('button', { class: 'btn', type: 'button', onclick: function () { sendToScreen(s.id); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.cast }), 'Enviar a la pantalla']) : null
     ]));
     return h('article', { class: 'hs', style: dvar(s.disc) }, kids);
@@ -2153,6 +2156,49 @@
       if (BX.date === s.fecha) return boxLoadDay(s.fecha);
     }).then(function () { rerender(true); }, function (e) { toast('No se pudo publicar. ' + nbMsg(e)); });
   }
+  /* ---------- Coach: eliminar un entreno (del box, de su diario o de los dos) ---------- */
+  function boxDropWod(w) {
+    return nbDelete('wods', 'box_id=eq.' + BX.cur.id + '&id=eq.' + qv(w.id)).then(function () {
+      delete BX.pub[w.id]; delete BX.res[w.id]; BX.weeks = {};
+      BX.wods[w.fecha] = (BX.wods[w.fecha] || []).filter(function (x) { return x.id !== w.id; });
+    });
+  }
+  function dropOwn(s) {
+    delete Q[s.id];
+    if (S.editing && S.editing.id === s.id) { if (S.timer) { clearTimeout(S.timer); S.timer = 0; } S.editing = null; }
+    return Store.del('sesiones', s.id);
+  }
+  function coachDelete(w, own) {
+    var name = '«' + ((w && w.s.titulo) || (own && own.titulo) || (w && tagOf(w.s)) || (own && tagOf(own)) || 'este entreno') + '»';
+    var who = {}; if (w) (BX.res[w.id] || []).forEach(function (r) { who[r.user_id] = 1; });
+    var nr = Object.keys(who).length;
+    function done(msg) { toast(msg); render(); }
+    function fail(e) { toast(nbMsg(e)); }
+    if (!w) {
+      ask({ title: 'Eliminar sesión', text: 'Se borrará ' + name + ' de tu diario. No se puede deshacer.', ok: 'Eliminar', danger: true }).then(function (ok) {
+        if (ok) dropOwn(own).then(function () { done('Sesión eliminada'); }, function () { toast('No se pudo borrar'); });
+      });
+      return;
+    }
+    var warn = nr ? ' Se borrarán también los resultados de ' + plural(nr, 'persona', 'personas') + '.' : '';
+    var btns = [
+      h('button', { class: 'btn danger wide', type: 'button', text: own ? 'Eliminar del box y de mi diario' : 'Eliminar del box', onclick: function (ev) {
+        busy(ev.currentTarget, 'Eliminando…');
+        boxDropWod(w).then(function () { return own ? dropOwn(own) : null; }).then(function () { closeModal(); done('Entreno eliminado'); }, function (e) { closeModal(); fail(e); });
+      } })
+    ];
+    if (own) btns.push(h('button', { class: 'btn wide', type: 'button', text: 'Quitar solo del box (sigue en mi diario)', onclick: function (ev) {
+      busy(ev.currentTarget, 'Quitando…');
+      boxDropWod(w).then(function () { closeModal(); done('Quitado del box. Sigue en tu diario'); }, function (e) { closeModal(); fail(e); });
+    } }));
+    btns.push(h('button', { class: 'btn ghost wide', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } }));
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Eliminar entreno' }),
+      h('p', { class: 'muted', text: 'Los alumnos dejarán de ver ' + name + ' del ' + DL[wd(w.fecha)] + ' ' + dayNum(w.fecha) + '.' + warn }),
+      h('div', { class: 'del-opts' }, btns)
+    ]));
+  }
   function boxUnpublish(w) {
     ask({ title: 'Quitar del box', text: 'Se quitará «' + (w.s.titulo || 'este entreno') + '» del box y también los resultados que hayan apuntado. Tu sesión sigue en tu diario.', ok: 'Quitar', danger: true }).then(function (ok) {
       if (!ok) return;
@@ -2282,7 +2328,7 @@
     if (boxCoach()) {
       if (own) act.push(h('button', { class: 'btn', type: 'button', text: 'Editar', onclick: function () { S.editRet = 'box'; openEditor(JSON.parse(JSON.stringify(own)), false); } }));
       if (own) act.push(h('button', { class: 'btn', type: 'button', onclick: function () { openProj(own.id, false); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv }), 'Proyectar']));
-      act.push(h('button', { class: 'btn danger', type: 'button', text: 'Quitar del box', onclick: function () { boxUnpublish(w); } }));
+      act.push(h('button', { class: 'btn danger', type: 'button', text: 'Eliminar', onclick: function () { coachDelete(w, own); } }));
     }
     if (!own) act.push(h('button', { class: 'btn' + (copy ? '' : ' pri'), type: 'button', text: copy ? 'Actualizar en mi diario' : 'Guardar en mi diario', onclick: function () { boxToDiary(w); } }));
     kids.push(h('div', { class: 'hs-act' }, act));
@@ -2395,7 +2441,10 @@
       var mine = (byDay()[d] || []).filter(function (s) { return !BX.pub[s.id] && s.id.indexOf('bx-') !== 0; });
       var pubs = mine.map(function (s) {
         return h('div', { class: 'bx-pubr' }, [h('span', { class: 'bx-pubn' }, [h('b', { text: s.titulo || tagOf(s) || 'Sesión' }), h('span', { class: 'muted small', text: s.horas.map(fmtH).join(' · ') || exNames(s).slice(0, 3).join(' · ') })]),
-          h('button', { class: 'btn pri sm', type: 'button', text: 'Publicar', onclick: function (ev) { busy(ev.currentTarget, 'Publicando…'); boxPublish(s); } })]);
+          h('span', { class: 'bx-puba' }, [
+            h('button', { class: 'btn sm danger', type: 'button', text: 'Eliminar', onclick: function () { coachDelete(null, s); } }),
+            h('button', { class: 'btn sm', type: 'button', text: 'Editar', onclick: function () { S.editRet = 'box'; openEditor(JSON.parse(JSON.stringify(s)), false); } }),
+            h('button', { class: 'btn pri sm', type: 'button', text: 'Publicar', onclick: function (ev) { busy(ev.currentTarget, 'Publicando…'); boxPublish(s); } })])]);
       });
       wrap.appendChild(h('div', { class: 'card bx-pub' }, [h('h3', { class: 'bx-h3', text: 'Publicar en el box' }), pubs.length ? null : h('p', { class: 'muted small', text: 'Apunta el entreno de este día en tu diario y publícalo aquí.' })].concat(pubs, [
         h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:8px', text: '+ Crear la sesión de este día', onclick: function () { S.editRet = 'box'; openEditor(newSession(d), true); } })
@@ -2779,6 +2828,10 @@
     return h('button', { class: 'bx-ban', type: 'button', onclick: function () { BX.date = today; S.view = 'box'; render(); window.scrollTo(0, 0); } }, [
       h('span', { class: 'bx-ban-l', text: 'Hoy en ' + BX.cur.nombre }), h('b', { text: t + (l.length > 1 ? ' (+' + (l.length - 1) + ')' : '') }), h('span', { class: 'bx-ban-go', text: 'Ver y apuntar resultado ›' })
     ]);
+  }
+  function boxDelBtn(s) {
+    if (!boxCoach() || !BX.pub[s.id]) return null;
+    return h('button', { class: 'btn danger', type: 'button', text: 'Eliminar', onclick: function () { coachDelete({ id: s.id, fecha: BX.pub[s.id], s: s }, s); } });
   }
   function boxPubBtn(s) {
     if (!boxCoach() || s.id.indexOf('bx-') === 0) return null;

@@ -642,3 +642,7 @@ button.wk-h{cursor:pointer}
 .mo-l{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;white-space:nowrap}
 .h-days button{padding:0;min-width:0}
 .h-add{margin-top:6px}
+.bx-puba{display:flex;gap:6px;flex:none}
+.del-opts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.del-opts .btn{white-space:normal;text-align:center}
+@media (max-width:480px){.bx-pub .bx-pubr{flex-wrap:wrap}.bx-puba{width:100%;justify-content:flex-end}}
