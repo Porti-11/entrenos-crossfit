@@ -13,8 +13,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   const same = url.origin === self.location.origin;
   if (req.mode === 'navigate' || (same && (url.pathname.endsWith('/') || url.pathname.endsWith('.html')))) {
-    // la página: primero internet (última versión), si no hay, la guardada
-    e.respondWith(fetch(req).then((r) => {
+    // la página: primero internet (siempre pregunta si hay versión nueva), si no hay, la guardada
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((r) => {
       if (r && r.ok) { const cp = r.clone(); caches.open(CACHE).then((c) => c.put('./index.html', cp)); }
       return r;
     }).catch(() => caches.match('./index.html').then((hit) => hit || caches.match('./'))));

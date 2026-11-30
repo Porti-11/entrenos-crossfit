@@ -4307,8 +4307,8 @@ button.wk-h{cursor:pointer}
       var pubs = mine.map(function (s) {
         return h('div', { class: 'bx-pubr' }, [h('span', { class: 'bx-pubn' }, [h('b', { text: s.titulo || tagOf(s) || 'Sesión' }), h('span', { class: 'muted small', text: s.horas.map(fmtH).join(' · ') || exNames(s).slice(0, 3).join(' · ') })]),
           h('span', { class: 'bx-puba' }, [
-            h('button', { class: 'btn sm danger', type: 'button', text: 'Eliminar', onclick: function () { coachDelete(null, s); } }),
             h('button', { class: 'btn sm', type: 'button', text: 'Editar', onclick: function () { S.editRet = 'box'; openEditor(JSON.parse(JSON.stringify(s)), false); } }),
+            h('button', { class: 'btn sm danger', type: 'button', text: 'Eliminar', onclick: function () { coachDelete(null, s); } }),
             h('button', { class: 'btn pri sm', type: 'button', text: 'Publicar', onclick: function (ev) { busy(ev.currentTarget, 'Publicando…'); boxPublish(s); } })])]);
       });
       wrap.appendChild(h('div', { class: 'card bx-pub' }, [h('h3', { class: 'bx-h3', text: 'Publicar en el box' }), pubs.length ? null : h('p', { class: 'muted small', text: 'Apunta el entreno de este día en tu diario y publícalo aquí.' })].concat(pubs, [
