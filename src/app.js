@@ -3837,7 +3837,7 @@
   }
   /* En «Hoy»: aviso del WOD publicado en el box */
   function boxHoyBanner(today) {
-    if (!boxIn()) return null;
+    if (!boxIn() || boxCoach()) return null;  // el coach no necesita el aviso de apuntar el resultado
     var l = BX.wods[today];
     if (!l || !l.length) return null;
     var w = l[0], t = w.s.titulo || tagOf(w.s) || 'Entreno del día';
