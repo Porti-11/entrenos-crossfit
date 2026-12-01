@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 16)
+--  WODIA · Box conectado — instalación en Supabase (versión 17)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -1264,6 +1264,23 @@ end $$;
 revoke execute on function public.borradores_avisar(timestamptz) from public, anon, authenticated;
 
 -- ---------- 13. Resumen para el administrador: boxes, gente de cada box, cuentas por libre y quién la usa ----------
+-- Días en que cada cuenta abre la app (para la gráfica de gente activa por semana). Solo lo lee el resumen del administrador.
+create table if not exists public.actividad (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  dia     date not null,
+  primary key (user_id, dia)
+);
+create index if not exists actividad_dia on public.actividad (dia);
+alter table public.actividad enable row level security;
+revoke all on public.actividad from anon, authenticated;
+-- La app lo llama una vez al día al abrirse
+create or replace function public.actividad_hoy() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return; end if;
+  insert into public.actividad (user_id, dia) values (auth.uid(), (now() at time zone 'Europe/Madrid')::date) on conflict do nothing;
+  if random() < 0.02 then delete from public.actividad where dia < (now() at time zone 'Europe/Madrid')::date - 400; end if;
+end $$;
 -- «Activo» = en los últimos 30 días ha entrado, apuntado o cambiado un entreno, reservado una clase, apuntado un resultado o publicado algo en un box.
 create or replace function public.admin_resumen() returns json
 language plpgsql stable security definer set search_path = public as $$
@@ -1299,6 +1316,22 @@ begin
                    (select max(w.actualizado) from public.wods w where w.box_id = b.id),
                    (select max(r.creado) from public.reservas r where r.box_id = b.id)) as ultima
         from public.boxes b) x),
+    'altas', (select coalesce(json_agg(z order by z.mes), '[]'::json) from (
+        select to_char(a.alta at time zone 'Europe/Madrid', 'YYYY-MM') as mes,
+          count(*) filter (where exists (select 1 from miem m where m.user_id = a.id)) as box,
+          count(*) filter (where not exists (select 1 from miem m where m.user_id = a.id)) as libre
+        from act a where a.id is distinct from auth.uid() and a.alta is not null
+          and (a.alta at time zone 'Europe/Madrid') >= date_trunc('month', now() at time zone 'Europe/Madrid') - interval '11 months'
+        group by 1) z),
+    'primera_alta', (select to_char(min(a.alta at time zone 'Europe/Madrid'), 'YYYY-MM') from act a where a.id is distinct from auth.uid()),
+    'semanas', (select coalesce(json_agg(w order by w.semana), '[]'::json) from (
+        select to_char(date_trunc('week', ac.dia), 'YYYY-MM-DD') as semana,
+          count(distinct ac.user_id) filter (where exists (select 1 from miem m where m.user_id = ac.user_id)) as box,
+          count(distinct ac.user_id) filter (where not exists (select 1 from miem m where m.user_id = ac.user_id)) as libre
+        from public.actividad ac
+        where ac.user_id is distinct from auth.uid() and ac.dia >= date_trunc('week', now() at time zone 'Europe/Madrid')::date - 77
+        group by 1) w),
+    'actividad_desde', (select min(dia) from public.actividad),
     'libres_total', (select count(*) from libre),
     'libres_activos', (select count(*) from libre where ultima >= corte),
     'libres', (select coalesce(json_agg(y order by y.ultima desc nulls last, y.alta desc), '[]'::json) from (
@@ -1318,7 +1351,7 @@ begin
   foreach f in array array[
     'public.mi_email()', 'public.es_admin()', 'public.es_miembro(uuid)', 'public.en_box(uuid)', 'public.es_coach(uuid)',
     'public.soy_admin()', 'public.reclamar()', 'public.crear_box(text, text, text)', 'public.admin_invitar_coach(uuid, text)',
-    'public.admin_quitar_invitacion(uuid, text)', 'public.admin_boxes()', 'public.admin_resumen()', 'public.unirse_box(text, text)',
+    'public.admin_quitar_invitacion(uuid, text)', 'public.admin_boxes()', 'public.admin_resumen()', 'public.actividad_hoy()', 'public.unirse_box(text, text)',
     'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)', 'public.box_info(uuid, text, text, text, text, text, text)', 'public.clase_coach_poner(uuid, date, uuid)', 'public.clase_coach_quitar(uuid, date)',
     'public.individual_enviar(uuid, uuid[], date, jsonb)', 'public.individual_editar(uuid, jsonb)', 'public.individual_dia(uuid, date)', 'public.individual_borrar(uuid)',
     'public.individual_resultado(uuid, integer, text, boolean)', 'public.individual_hecho(uuid, boolean)',

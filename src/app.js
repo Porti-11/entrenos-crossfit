@@ -2316,6 +2316,7 @@
     if (!nbOn()) return Promise.resolve();
     BX.loading = true;
     var u = nbUser();
+    actHoy();
     return nbRpc('reclamar').catch(function () { return 0; }).then(function () {
       return Promise.all([
         nbRpc('soy_admin').catch(function () { return false; }),
@@ -4352,6 +4353,150 @@
     }
     indLoad(true).then(go, go);
   }
+  /* ---------- Gráficas del resumen del administrador (azul: en un box · naranja: por su cuenta) ---------- */
+  // Apunta el día en que se abre la app (una vez al día por dispositivo), para la gráfica de gente activa por semana
+  function actHoy() {
+    if (!CLOUD || !nbOn()) return;
+    var k = nbUser().id + '|' + todayStr(), v = null;
+    try { v = localStorage.getItem('cf_act'); } catch (e) {}
+    if (v === k) return;
+    nbRpc('actividad_hoy').then(function () { try { localStorage.setItem('cf_act', k); } catch (e) {} }, function () {});
+  }
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function sv(tag, at, kids) {
+    var el = document.createElementNS(SVGNS, tag), k;
+    for (k in at) if (at[k] != null) el.setAttribute(k, at[k]);
+    (kids || []).forEach(function (c) { if (c != null) el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return el;
+  }
+  function chMax(v) { if (v <= 4) return 4; var x = v / 2, p = Math.pow(10, Math.floor(Math.log(x) / Math.LN10)), m = x / p; return 2 * (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
+  var CH_SER = [['box', 'En un box', 'var(--sv1)'], ['libre', 'Por su cuenta', 'var(--sv2)']];
+  function chLegend(kind) {
+    return h('div', { class: 'ch-lg' }, CH_SER.map(function (s) {
+      return h('span', null, [h('i', { class: 'ch-k ' + kind, style: 'background:' + s[2], 'aria-hidden': 'true' }), s[1]]);
+    }));
+  }
+  function chTip(box) { var t = box.querySelector('.ch-tip'); if (!t) { t = h('div', { class: 'ch-tip', role: 'status' }); box.appendChild(t); } return t; }
+  function chTipShow(box, x, y, title, d) {
+    var t = chTip(box); t.textContent = '';
+    t.appendChild(h('b', { class: 'ch-tt', text: title }));
+    CH_SER.forEach(function (s) { t.appendChild(h('span', { class: 'ch-tr' }, [h('strong', { text: String(d[s[0]] || 0) }), h('i', { class: 'ch-k line', style: 'background:' + s[2] }), s[1]])); });
+    t.hidden = false;
+    var bw = box.clientWidth, tw = t.offsetWidth, th = t.offsetHeight;
+    t.style.left = Math.max(0, Math.min(bw - tw, x - tw / 2)) + 'px';
+    t.style.top = Math.max(0, y - th - 10) + 'px';
+  }
+  function chTipHide(box) { var t = box.querySelector('.ch-tip'); if (t) t.hidden = true; }
+  function chTable(head, rows) {
+    return h('details', { class: 'ch-tb' }, [h('summary', { text: 'Ver los números' }), h('table', null, [
+      h('thead', null, h('tr', null, head.map(function (x) { return h('th', { text: x }); }))),
+      h('tbody', null, rows.map(function (r) { return h('tr', null, r.map(function (x) { return h('td', { text: String(x) }); })); }))
+    ])]);
+  }
+  // Columnas apiladas: cuentas nuevas por mes
+  function chCols(box, data) {
+    box.querySelectorAll('svg').forEach(function (x) { x.remove(); });
+    var W = Math.max(260, box.clientWidth || 320), H = 184, m = { l: 26, r: 4, t: 18, b: 22 }, pw = W - m.l - m.r, ph = H - m.t - m.b, n = data.length || 1;
+    var tot = data.map(function (d) { return (+d.box || 0) + (+d.libre || 0); }), max = chMax(Math.max.apply(null, tot.concat([1]))), band = pw / n, bw = Math.min(24, band * 0.62);
+    var y = function (v) { return m.t + ph - v / max * ph; };
+    var svg = sv('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'ch-svg', role: 'img', 'aria-label': 'Cuentas nuevas por mes: ' + data.map(function (d, i) { return d.full + ' ' + tot[i]; }).join(', ') });
+    [0, max / 2, max].forEach(function (t) {
+      svg.appendChild(sv('line', { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), class: 'ch-grid' }));
+      svg.appendChild(sv('text', { x: m.l - 6, y: y(t) + 4, class: 'ch-ax', 'text-anchor': 'end' }, [String(t)]));
+    });
+    var iMax = tot.indexOf(Math.max.apply(null, tot)), cols = [];
+    data.forEach(function (d, i) {
+      var x = m.l + band * i + (band - bw) / 2, b = +d.box || 0, l = +d.libre || 0, g = sv('g', { class: 'ch-col' });
+      var segs = [[b, 'var(--sv1)'], [l, 'var(--sv2)']].filter(function (s) { return s[0] > 0; }), base = m.t + ph;
+      segs.forEach(function (s, k) {
+        var hgt = s[0] / max * ph - (k > 0 ? 2 : 0), top = base - hgt, r = k === segs.length - 1 ? Math.min(4, hgt, bw / 2) : 0;
+        if (hgt <= 0) return;
+        g.appendChild(sv('path', { d: 'M' + x + ',' + base + 'V' + (top + r) + (r ? 'Q' + x + ',' + top + ' ' + (x + r) + ',' + top : '') + 'H' + (x + bw - r) + (r ? 'Q' + (x + bw) + ',' + top + ' ' + (x + bw) + ',' + (top + r) : '') + 'V' + base + 'Z', fill: s[1] }));
+        base = top - (k < segs.length - 1 ? 2 : 0);
+      });
+      if (tot[i] > 0 && (i === n - 1 || i === iMax)) g.appendChild(sv('text', { x: x + bw / 2, y: y(tot[i]) - 5, class: 'ch-val', 'text-anchor': 'middle' }, [String(tot[i])]));
+      if (band >= 22 || (n - 1 - i) % 2 === 0) svg.appendChild(sv('text', { x: x + bw / 2, y: H - 6, class: 'ch-ax', 'text-anchor': 'middle' }, [d.lab]));
+      svg.appendChild(g); cols.push(g);
+      var hit = sv('rect', { x: m.l + band * i, y: m.t, width: band, height: ph, fill: 'transparent', tabindex: '0', class: 'ch-hit', 'aria-label': d.full + ': ' + b + ' en un box, ' + l + ' por su cuenta' });
+      function on() { cols.forEach(function (c, j) { c.classList.toggle('dim', j !== i); }); chTipShow(box, x + bw / 2, y(Math.max(tot[i], 0)), d.full + ' · ' + plural(tot[i], 'cuenta nueva', 'cuentas nuevas'), d); }
+      function off() { cols.forEach(function (c) { c.classList.remove('dim'); }); chTipHide(box); }
+      hit.addEventListener('pointerenter', on); hit.addEventListener('focus', on); hit.addEventListener('pointerleave', off); hit.addEventListener('blur', off);
+      svg.appendChild(hit);
+    });
+    svg.appendChild(sv('line', { x1: m.l, x2: W - m.r, y1: m.t + ph, y2: m.t + ph, class: 'ch-base' }));
+    box.insertBefore(svg, box.firstChild);
+  }
+  // Líneas: gente que ha abierto la app cada semana
+  function chLines(box, data) {
+    box.querySelectorAll('svg').forEach(function (x) { x.remove(); });
+    var W = Math.max(260, box.clientWidth || 320), H = 184, m = { l: 26, r: 30, t: 14, b: 22 }, pw = W - m.l - m.r, ph = H - m.t - m.b, n = data.length;
+    var max = chMax(Math.max.apply(null, data.map(function (d) { return Math.max(+d.box || 0, +d.libre || 0); }).concat([1])));
+    var x = function (i) { return n === 1 ? m.l + pw / 2 : m.l + i * pw / (n - 1); }, y = function (v) { return m.t + ph - v / max * ph; };
+    var svg = sv('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'ch-svg', role: 'img', 'aria-label': 'Gente activa por semana: ' + data.map(function (d) { return 'semana del ' + d.lab + ', ' + (d.box || 0) + ' en un box y ' + (d.libre || 0) + ' por su cuenta'; }).join('; ') });
+    [0, max / 2, max].forEach(function (t) {
+      svg.appendChild(sv('line', { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), class: 'ch-grid' }));
+      svg.appendChild(sv('text', { x: m.l - 6, y: y(t) + 4, class: 'ch-ax', 'text-anchor': 'end' }, [String(t)]));
+    });
+    var lab = n <= 4 ? data.map(function (_, i) { return i; }) : [0, Math.floor((n - 1) / 2), n - 1];
+    lab.forEach(function (i) { svg.appendChild(sv('text', { x: x(i), y: H - 6, class: 'ch-ax', 'text-anchor': n === 1 ? 'middle' : i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle' }, [data[i].lab])); });
+    var cross = sv('line', { y1: m.t, y2: m.t + ph, class: 'ch-cross', visibility: 'hidden' });
+    svg.appendChild(cross);
+    var ends = [];
+    CH_SER.forEach(function (s) {
+      if (n > 1) svg.appendChild(sv('path', { d: data.map(function (d, i) { return (i ? 'L' : 'M') + x(i) + ',' + y(+d[s[0]] || 0); }).join(''), class: 'ch-line', stroke: s[2] }));
+      var li = n - 1, v = +data[li][s[0]] || 0;
+      svg.appendChild(sv('circle', { cx: x(li), cy: y(v), r: 4, fill: s[2], class: 'ch-dot' }));
+      ends.push(y(v));
+    });
+    // el número al final de cada línea (si se pisan, se quedan en la leyenda y al pasar el dedo)
+    if (Math.abs(ends[0] - ends[1]) >= 13) CH_SER.forEach(function (s, k) { svg.appendChild(sv('text', { x: x(n - 1) + 8, y: ends[k] + 4, class: 'ch-val' }, [String(+data[n - 1][s[0]] || 0)])); });
+    var hit = sv('rect', { x: m.l - 10, y: m.t, width: pw + 20, height: ph, fill: 'transparent', tabindex: '0', class: 'ch-hit', 'aria-label': 'Gente activa por semana. Usa las flechas para ir semana a semana.' }), cur = n - 1;
+    function show(i) {
+      cur = Math.max(0, Math.min(n - 1, i));
+      cross.setAttribute('x1', x(cur)); cross.setAttribute('x2', x(cur)); cross.setAttribute('visibility', 'visible');
+      var d = data[cur]; chTipShow(box, x(cur), y(Math.max(+d.box || 0, +d.libre || 0)), 'Semana del ' + d.lab, d);
+    }
+    function off() { cross.setAttribute('visibility', 'hidden'); chTipHide(box); }
+    hit.addEventListener('pointermove', function (ev) {
+      var r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width);
+      show(n === 1 ? 0 : Math.round((px - m.l) / (pw / (n - 1))));
+    });
+    hit.addEventListener('pointerleave', off); hit.addEventListener('blur', off); hit.addEventListener('focus', function () { show(cur); });
+    hit.addEventListener('keydown', function (ev) { if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); show(cur + (ev.key === 'ArrowRight' ? 1 : -1)); } });
+    svg.appendChild(hit);
+    box.insertBefore(svg, box.firstChild);
+  }
+  function chMonths(R) {
+    var now = todayStr().slice(0, 7), first = R.primera_alta && R.primera_alta < now ? R.primera_alta : now, ms = [], k = now, by = {};
+    (R.altas || []).forEach(function (a) { by[a.mes] = a; });
+    for (var i = 0; i < 12; i++) { ms.unshift(k); if (k <= first) break; var yy = +k.slice(0, 4), mm = +k.slice(5, 7) - 1; if (mm < 1) { mm = 12; yy--; } k = yy + '-' + ('0' + mm).slice(-2); }
+    return ms.map(function (mk) { var a = by[mk] || {}, mi = +mk.slice(5, 7) - 1; return { k: mk, lab: MN[mi].slice(0, 3), full: MN[mi] + ' ' + mk.slice(0, 4), box: +a.box || 0, libre: +a.libre || 0 }; });
+  }
+  function chWeeks(R) {
+    var by = {}, cur = monday(todayStr()), start = R.actividad_desde ? monday(String(R.actividad_desde).slice(0, 10)) : cur, ws = [], k = cur;
+    (R.semanas || []).forEach(function (w) { by[w.semana] = w; });
+    for (var i = 0; i < 12; i++) { ws.unshift(k); if (k <= start) break; k = addDays(k, -7); }
+    return ws.map(function (wk) { var w = by[wk] || {}; return { k: wk, lab: shortD(wk), box: +w.box || 0, libre: +w.libre || 0 }; });
+  }
+  function adminChartsEl(R) {
+    var months = chMonths(R), weeks = chWeeks(R);
+    var cb = h('div', { class: 'ch-box', 'data-ch': 'cols' }), lb = h('div', { class: 'ch-box', 'data-ch': 'lines' });
+    cb._data = months; lb._data = weeks;
+    return h('div', { class: 'card adm-ch' }, [
+      h('h3', { class: 'bx-h3', style: 'margin:0', text: 'Evolución' }),
+      h('div', { class: 'ch' }, [h('div', { class: 'ch-h' }, [h('b', { text: 'Cuentas nuevas por mes' }), h('span', { class: 'muted small', text: 'Según dónde están ahora' })]), chLegend('rect'), cb,
+        chTable(['Mes', 'En un box', 'Por su cuenta', 'Total'], months.slice().reverse().map(function (d) { return [d.full, d.box, d.libre, d.box + d.libre]; }))]),
+      h('div', { class: 'ch' }, [h('div', { class: 'ch-h' }, [h('b', { text: 'Gente activa por semana' }), h('span', { class: 'muted small', text: 'Quien ha abierto la app esa semana' + (R.actividad_desde ? ' · se cuenta desde el ' + shortD(String(R.actividad_desde).slice(0, 10)) : ' · se empieza a contar hoy') })]),
+        chLegend('line'), lb,
+        weeks.length < 3 ? h('p', { class: 'muted small', style: 'margin:6px 0 0', text: 'Cada semana se añade un punto: en unas semanas verás cómo evoluciona.' }) : null,
+        chTable(['Semana del', 'En un box', 'Por su cuenta'], weeks.slice().reverse().map(function (d) { return [d.lab, d.box, d.libre]; }))])
+    ]);
+  }
+  function drawAdminCharts() {
+    Array.prototype.forEach.call(document.querySelectorAll('.ch-box[data-ch]'), function (b) { if (b._data) (b.dataset.ch === 'cols' ? chCols : chLines)(b, b._data); });
+  }
+  var chRz = 0;
+  window.addEventListener('resize', function () { clearTimeout(chRz); chRz = setTimeout(function () { if (S.view === 'admin') drawAdminCharts(); }, 150); });
   /* ---------- Administración de Wodia (solo el administrador) ---------- */
   function adminCard() {
     return h('div', { class: 'card bx-admc' }, [h('div', { class: 'bx-admt' }, [h('b', { text: 'Administrador de Wodia' }), h('span', { class: 'muted small', text: 'Da de alta boxes y sus coaches.' })]),
@@ -4379,6 +4524,7 @@
         tile(+R.cuentas || 0, 'Cuentas en total', (+R.cuentas_activas || 0) + ' activas')
       ])
     ]);
+    var charts = adminChartsEl(R);
     if (bx.length) {
       card.appendChild(h('div', { class: 'rk-h', style: 'margin-top:14px', text: 'Boxes' }));
       card.appendChild(h('div', { class: 'adm-tb', role: 'table', 'aria-label': 'Boxes' }, [h('div', { class: 'adm-tr adm-th', role: 'row' }, ['Box', 'Personas', 'Activos', 'Último uso'].map(function (t) { return h('span', { role: 'columnheader', text: t }); }))].concat(bx.map(function (b) {
@@ -4406,7 +4552,7 @@
       ]));
     });
     if (L.length > more) lib.appendChild(h('button', { class: 'btn sm ghost', type: 'button', style: 'margin-top:8px', text: 'Ver todos (' + L.length + ')', onclick: function () { BX.admMore = true; render(); } }));
-    return h('div', null, [card, lib]);
+    return h('div', null, [card, charts, lib]);
   }
   function viewAdmin() {
     var wrap = h('div', { class: 'bx adm' });
@@ -4436,7 +4582,7 @@
     // lista
     if (!BX.adm) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando boxes…' })); adminLoad().then(function () { if (S.view === 'admin') rerender(true); }); return wrap; }
     if (BX.admErr) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: BX.admErr })]));
-    var resEl = adminResumenEl(); if (resEl) wrap.insertBefore(resEl, wrap.children[1] || null);
+    var resEl = adminResumenEl(); if (resEl) { wrap.insertBefore(resEl, wrap.children[1] || null); setTimeout(drawAdminCharts, 0); }
     wrap.appendChild(h('h3', { class: 'bx-h3', style: 'margin-top:18px', text: plural(BX.adm.length, 'box', 'boxes') }));
     if (!BX.adm.length) wrap.appendChild(h('p', { class: 'muted', text: 'Todavía no hay ningún box dado de alta.' }));
     BX.adm.forEach(function (b) {
@@ -4964,7 +5110,7 @@
           var d = ev.data || {}; if (d.wodia === 'abrir' && d.url) { var m = /#dia=(\d{4}-\d{2}-\d{2})/.exec(d.url), mi = /#ind=([0-9a-f-]{36})/i.exec(d.url); nfLoad(); if (mi) goInd(mi[1]); else if (m) goDay(m[1]); }
         });
         setInterval(function () { if (document.visibilityState === 'visible' && nbOn()) nfLoad(); }, 60000);
-        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) nfLoad(); });
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { nfLoad(); actHoy(); } });
       }
       window.addEventListener('hashchange', function () { try { if (hashDay()) return; if (location.hash === '#pantalla' && !PJ.el) openProj(null, true); else if (CLOUD && /access_token=/.test(location.hash)) nbFromHash(); } catch (e) {} });
       var timer = setTimeout(function () { if (!S.fresh) { S.slow = true; if (S.view !== 'edit') render(); } }, 10000);
