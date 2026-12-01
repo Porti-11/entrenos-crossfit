@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 12)
+--  WODIA · Box conectado — instalación en Supabase (versión 13)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -497,9 +497,10 @@ create table if not exists public.clase_coach (
   clase_id uuid not null references public.horario(id) on delete cascade,
   fecha    date not null,
   box_id   uuid not null references public.boxes(id) on delete cascade,
-  coach_id uuid not null references auth.users(id) on delete cascade,
+  coach_id uuid references auth.users(id) on delete cascade,  -- vacío = ese día la clase va sin coach
   primary key (clase_id, fecha)
 );
+alter table public.clase_coach alter column coach_id drop not null;
 create index if not exists clase_coach_box on public.clase_coach (box_id, fecha);
 alter table public.clase_coach enable row level security;
 revoke all on public.clase_coach from anon, authenticated;
@@ -533,6 +534,22 @@ begin
   if not exists (select 1 from public.miembros m where m.box_id = hc.box_id and m.user_id = p_coach and m.rol = 'coach') then raise exception 'coach_no_valido'; end if;
   insert into public.clase_coach (clase_id, fecha, box_id, coach_id) values (p_clase, p_fecha, hc.box_id, p_coach)
   on conflict (clase_id, fecha) do update set coach_id = excluded.coach_id;
+end $$;
+-- Quitar el coach de una clase solo un día: ese día va sin coach (aunque el horario tenga uno fijo) hasta que se elija otro
+create or replace function public.clase_coach_quitar(p_clase uuid, p_fecha date) returns void
+language plpgsql security definer set search_path = public as $$
+declare hc public.horario;
+begin
+  select * into hc from public.horario where id = p_clase;
+  if not found then raise exception 'clase_no_existe'; end if;
+  if not public.es_coach(hc.box_id) then raise exception 'solo_coach'; end if;
+  if p_fecha is null or p_fecha < current_date - 1 or p_fecha > current_date + 120 or extract(isodow from p_fecha) <> hc.dia then raise exception 'fecha_no_valida'; end if;
+  if hc.coach_id is null then
+    delete from public.clase_coach where clase_id = p_clase and fecha = p_fecha;
+    return;
+  end if;
+  insert into public.clase_coach (clase_id, fecha, box_id, coach_id) values (p_clase, p_fecha, hc.box_id, null)
+  on conflict (clase_id, fecha) do update set coach_id = null;
 end $$;
 -- Si alguien deja de ser coach del box (se va o cambia de rol), sus clases se quedan sin coach
 create or replace function public.coach_sale() returns trigger
@@ -1017,7 +1034,7 @@ begin
     'public.mi_email()', 'public.es_admin()', 'public.es_miembro(uuid)', 'public.en_box(uuid)', 'public.es_coach(uuid)',
     'public.soy_admin()', 'public.reclamar()', 'public.crear_box(text, text, text)', 'public.admin_invitar_coach(uuid, text)',
     'public.admin_quitar_invitacion(uuid, text)', 'public.admin_boxes()', 'public.unirse_box(text, text)',
-    'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)', 'public.box_info(uuid, text, text, text, text, text, text)', 'public.clase_coach_poner(uuid, date, uuid)',
+    'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)', 'public.box_info(uuid, text, text, text, text, text, text)', 'public.clase_coach_poner(uuid, date, uuid)', 'public.clase_coach_quitar(uuid, date)',
     'public.reservar(uuid, date)', 'public.cancelar_reserva(uuid, date)', 'public.coach_quitar_reserva(uuid, date, uuid)',
     'public.box_ajustes(uuid, integer)', 'public.reserva_apertura(date)', 'public.clase_inicio(date, time without time zone)',
     'public.push_guardar(text, text, text)', 'public.push_quitar(text)', 'public.notif_leidas()', 'public.anuncio_visto(uuid)',

@@ -3054,22 +3054,30 @@
   }
   function pickCoach(c, d) {
     var coaches = boxMembers().filter(function (m) { return m.rol === 'coach'; }), cur = d ? clsCoach(c, d) : (c.coach_id || null), fijo = c.coach_id && memOf(c.coach_id) ? c.coach_id : null;
+    var ov = !!(d && BX.cc && (c.id + '|' + d) in BX.cc);  // ese día tiene un cambio puntual (otro coach o «sin coach»)
     function done(msg) { closeModal(); toast(msg); }
+    // Pulsar otra vez el coach marcado lo quita: en el horario la clase queda sin coach; en un día, ese día va sin coach hasta que se elija otro
+    function quitar() {
+      if (!d) { choose(null); return; }
+      nbRpc('clase_coach_quitar', { p_clase: c.id, p_fecha: d }).then(function () { return boxWeekResv(d, true); }).then(function () { done('Coach quitado: este día la clase va sin coach ✓'); render(); }, function (e) { toast(nbMsg(e)); });
+    }
     function choose(u) {
       if (d) {
         nbRpc('clase_coach_poner', { p_clase: c.id, p_fecha: d, p_coach: u }).then(function () { return boxWeekResv(d, true); }).then(function () { done(u && u !== fijo ? 'Coach cambiado solo para este día ✓' : 'Coach como en el horario ✓'); render(); }, function (e) { toast(nbMsg(e)); });
       } else {
-        nbApi('/rest/v1/horario?id=eq.' + qv(c.id), { method: 'PATCH', body: { coach_id: u }, headers: { Prefer: 'return=minimal' } }).then(function () { c.coach_id = u; done(u ? 'Coach de la clase: ' + memName(u) + ' ✓' : 'Clase sin coach'); render(); }, function (e) { toast(nbMsg(e)); });
+        nbApi('/rest/v1/horario?id=eq.' + qv(c.id), { method: 'PATCH', body: { coach_id: u }, headers: { Prefer: 'return=minimal' } }).then(function () { c.coach_id = u; done(u ? 'Coach de la clase: ' + memName(u) + ' ✓' : 'Coach quitado: la clase queda sin coach ✓'); render(); }, function (e) { toast(nbMsg(e)); });
       }
     }
-    var opts = coaches.map(function (m) { return h('button', { class: 'cc-opt' + (m.user_id === cur ? ' sel' : ''), type: 'button', onclick: function () { choose(m.user_id); } }, [memAvatar(m.user_id, 'sm'), h('span', { text: memFull(m) + (m.user_id === nbUser().id ? ' (tú)' : '') }), m.user_id === cur ? h('b', { text: '✓' }) : null]); });
-    if (d) opts.push(h('button', { class: 'cc-opt' + (cur === fijo ? ' sel' : ''), type: 'button', onclick: function () { choose(null); } }, [h('span', { class: 'cc-ic', text: '↺' }), h('span', { text: fijo ? 'Como en el horario (' + memName(fijo) + ')' : 'Como en el horario (sin coach)' })]));
+    var opts = coaches.map(function (m) { return h('button', { class: 'cc-opt' + (m.user_id === cur ? ' sel' : ''), type: 'button', onclick: function () { if (m.user_id === cur) quitar(); else choose(m.user_id); } }, [memAvatar(m.user_id, 'sm'), h('span', { text: memFull(m) + (m.user_id === nbUser().id ? ' (tú)' : '') }), m.user_id === cur ? h('b', { text: '✓' }) : null]); });
+    if (d) opts.push(h('button', { class: 'cc-opt' + (!ov ? ' sel' : ''), type: 'button', onclick: function () { choose(null); } }, [h('span', { class: 'cc-ic', text: '↺' }), h('span', { text: fijo ? 'Como en el horario (' + memName(fijo) + ')' : 'Como en el horario (sin coach)' })]));
     else opts.push(h('button', { class: 'cc-opt' + (!cur ? ' sel' : ''), type: 'button', onclick: function () { choose(null); } }, [h('span', { class: 'cc-ic', text: '–' }), h('span', { text: 'Sin asignar' })]));
     openModal(h('div', { class: 'sheet' }, [
       h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
       h('h3', { text: d ? 'Coach de esta clase' : 'Coach fijo de la clase' }),
       h('p', { class: 'muted', style: 'margin:0 0 12px', text: clsName(c) + ' · ' + (d ? dayLabel(d) + ' · ' : 'cada ' + DLF[c.dia - 1].toLowerCase() + ' · ') + clsTime(c) + (d ? '. Solo cambia este día; el horario sigue igual.' : '. Será el coach de esta clase todas las semanas.') }),
-      h('div', { class: 'cc-opts' }, opts)
+      d && ov && !cur ? h('p', { class: 'cc-none', text: 'Ahora este día la clase va sin coach.' }) : null,
+      h('div', { class: 'cc-opts' }, opts),
+      cur ? h('p', { class: 'muted small', style: 'margin:10px 0 0', text: 'Para quitar al coach marcado, púlsalo otra vez.' }) : null
     ]));
   }
   function coachChip(u) { return h('span', { class: 'cc-chip' }, [memAvatar(u, 'xs'), h('span', { text: 'Coach: ' + memName(u) })]); }
@@ -3392,7 +3400,7 @@
     else if (boxCoach()) st = h('button', { class: 'btn sm pri', type: 'button', text: '+ Añadir entreno', onclick: function () { addForClass(d, c, list); } });
     else { var sw = d >= today ? seeWhen(d, c) : ''; st = h('span', { class: 'cls-st', text: sw ? 'Se verá ' + sw : d >= today ? 'Aún sin publicar' : 'Sin entreno' }); }
     var top = h('div', { class: 'cls-r', style: dvar(c.disc) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c) }), h('span', { text: clsTime(c) })]), compact ? null : st]);
-    var cu = !compact && boxCoach() ? clsCoach(c, d) : null, sub = cu && BX.cc && (c.id + '|' + d) in BX.cc;
+    var cu = !compact && boxCoach() ? clsCoach(c, d) : null, sub = !!(BX.cc && (c.id + '|' + d) in BX.cc);
     var cline = !compact && boxCoach() && rsReady(d) ? h('button', { class: 'cc-line cc-set', type: 'button', onclick: function () { pickCoach(c, d); } }, [cu ? coachChip(cu) : h('span', { class: 'cc-chip none', text: 'Sin coach' }), sub ? h('span', { class: 'cc-sub', text: 'Solo este día' }) : null, h('span', { class: 'cc-chg', text: 'Cambiar' })]) : null;
     return h('div', { class: 'cls-w' }, [top, cline, compact ? null : rsLine(d, c)]);
   }
