@@ -320,7 +320,14 @@
           tipo: Object.prototype.hasOwnProperty.call(TCFG, b.tipo) ? b.tipo : '', wod: cleanWod(b.wod), res: str(b.res, 80),
           ejercicios: ex.map(function (e) {
             e = e && typeof e === 'object' ? e : {};
-            return { nombre: str(e.nombre, 80), tiempo: str(e.tiempo, 30), series: str(e.series, 20), reps: str(e.reps, 30), peso: str(e.peso, 30), descanso: str(e.descanso, 30), minuto: str(e.minuto, 20), pct: str(e.pct, 30), ud: e.ud === 'cal' || e.ud === 'm' || e.ud === 'reps' ? e.ud : '', notas: str(e.notas, 300) };
+            var o = { nombre: str(e.nombre, 80), tiempo: str(e.tiempo, 30), series: str(e.series, 20), reps: str(e.reps, 30), peso: str(e.peso, 30), descanso: str(e.descanso, 30), minuto: str(e.minuto, 20), pct: str(e.pct, 30), ud: e.ud === 'cal' || e.ud === 'm' || e.ud === 'reps' ? e.ud : '', notas: str(e.notas, 300) };
+            // más series del mismo ejercicio (p. ej. 3×2 al 80 % y luego 3×4 al 70 %)
+            var sets = (Array.isArray(e.sets) ? e.sets : []).slice(0, 8).map(function (x) {
+              x = x && typeof x === 'object' ? x : {};
+              return { series: str(x.series, 20), reps: str(x.reps, 30), pct: str(x.pct, 30), peso: str(x.peso, 30), descanso: str(x.descanso, 30), minuto: str(x.minuto, 20), tiempo: str(x.tiempo, 30) };
+            });
+            if (sets.length) o.sets = sets;
+            return o;
           })
         };
       })
@@ -867,6 +874,8 @@
     if (p) out.push((sx === 'f' ? p.m : p.h) + ' ' + (p.rest || 'kg'));
     return out.length ? 'Para ti: ' + out.join(' · ') : '';
   }
+  function exSets(e) { return [e].concat((e.sets || []).map(function (x) { var o = Object.assign({}, e, x); delete o.sets; return o; })); }
+  function exLines(e, b, tv) { return exSets(e).map(function (x) { return exDetail(x, b, tv); }).filter(Boolean); }
   function exDetail(e, b, tv) {
     var keys = (TCFG[(b && b.tipo) || ''] || TCFG['']).ex, on = {}, p = [], e0 = e;
     keys.forEach(function (k) { on[k] = true; });
@@ -901,7 +910,7 @@
         if (hasPic(ex)) liveAdd(pic, ex);
         var inner = [
           pic,
-          h('span', { class: 'xb' }, [h('span', { class: 'xn', text: ex ? ex.n : (e.nombre || 'Ejercicio') }), det ? h('span', { class: 'xd', text: det }) : null, e.notas ? h('span', { class: 'xo', text: e.notas }) : null])
+          h('span', { class: 'xb' }, [h('span', { class: 'xn', text: ex ? ex.n : (e.nombre || 'Ejercicio') })].concat(exLines(e, b).map(function (d) { return h('span', { class: 'xd', text: d }); }), [e.notas ? h('span', { class: 'xo', text: e.notas }) : null]))
         ];
         return ex ? h('button', { class: 'xr', type: 'button', onclick: function () { openDetail(ex); } }, inner) : h('div', { class: 'xr' }, inner);
       });
@@ -1258,11 +1267,30 @@
       h('button', { class: 'ibtn x', type: 'button', 'aria-label': 'Quitar ejercicio', text: '✕', onclick: function () { b.ejercicios.splice(ei, 1); recalc(b); touch(); drawEditor(); } })
     ]);
     var note = h('input', { class: 'i note', value: e.notas, placeholder: 'Notas (técnica, sensaciones…)', maxlength: '300', 'aria-label': 'Notas del ejercicio', oninput: function () { e.notas = this.value; touch(); } });
-    return h('div', { class: 'ex' }, [
+    var cfg = TCFG[b.tipo || ''] || TCFG[''], canSets = blkKind(b) === 'fue' && cfg.ex.indexOf('reps') >= 0;
+    var sets = (e.sets || []).map(function (st, si) {
+      function miniS(label, key, x, ph) {
+        var hint = key === 'pct' ? h('span', { class: 'f-hint' }) : null;
+        function upd() { if (hint) hint.textContent = pctList(st.pct).length ? (pctKg({ nombre: e.nombre, pct: st.pct }) || (e.nombre.trim() ? 'sin 1RM' : '')) : ''; }
+        var inp = h('input', { class: 'i', value: st[key] || '', placeholder: ph || '', maxlength: '30', autocapitalize: 'off', autocomplete: 'off', 'aria-label': label + ' (' + (si + 2) + '.ª fila)', inputmode: key === 'pct' ? 'decimal' : 'text', 'data-set': key === 'reps' ? bi + '-' + ei + '-s' + si : null,
+          oninput: function () { st[key] = inp.value; upd(); touch(); } });
+        upd();
+        return h('label', { class: 'f' }, [label, inp, hint]);
+      }
+      return h('div', { class: 'set-x' }, [
+        h('div', { class: 'set-h' }, [h('span', { text: 'Luego' }), h('button', { class: 'ibtn x', type: 'button', 'aria-label': 'Quitar esta fila de series', text: '✕', onclick: function () { e.sets.splice(si, 1); if (!e.sets.length) delete e.sets; touch(); drawEditor(); } })]),
+        exGrid(b, st, miniS)
+      ]);
+    });
+    var addSet = canSets && (e.sets || []).length < 8 ? h('button', { class: 'btn sm set-add', type: 'button', text: '+ Otra serie', title: 'Por ejemplo: 3 × 2 al 80 % y luego 3 × 4 al 70 %', onclick: function () {
+      var last = (e.sets && e.sets.length) ? e.sets[e.sets.length - 1] : e;
+      (e.sets = e.sets || []).push({ series: last.series || '', reps: '', pct: '', peso: '', descanso: last.descanso || '', minuto: '', tiempo: '' });
+      touch(); drawEditor(bi + '-' + ei + '-s' + (e.sets.length - 1));
+    } }) : null;
+    return h('div', { class: 'ex' + (sets.length ? ' has-sets' : '') }, [
       h('div', { class: 'exh' }, [thumb, h('div', { class: 'nw' }, [input, sugg, act])]),
-      exGrid(b, e, miniU),
-      note
-    ]);
+      exGrid(b, e, miniU)
+    ].concat(sets, [addSet, note]));
   }
   function exPicker(bi, ei, q0) {
     var b = S.editing.bloques[bi], kind = blkKind(b), tab = q0 ? 'todos' : kind, sel = [], have = {};
@@ -1430,7 +1458,7 @@
         : h('div', { class: 'savebar' }, h('button', { id: 'savebtn', class: 'btn pri wide', type: 'button', text: 'Guardar sesión', onclick: saveSession }))
     ]));
     window.scrollTo(0, sy);
-    if (focusKey) { var f = $('[data-ex="' + focusKey + '"]'); if (f) { f.focus(); try { f.scrollIntoView({ block: 'center' }); } catch (e) {} } }
+    if (focusKey) { var f = $('[data-ex="' + focusKey + '"]') || $('[data-set="' + focusKey + '"]'); if (f) { f.focus(); try { f.scrollIntoView({ block: 'center' }); } catch (e) {} } }
   }
 
   function markOverflow() {
@@ -1537,11 +1565,9 @@
   function pjEx(e, b) {
     var ex = findEx(e.nombre), fig = h('div', { class: 'pj-fig' }), det = exDetail(e, b, true);
     if (hasPic(ex)) { fig.innerHTML = thumbHTML(ex); liveAdd(fig, ex); }
-    return h('div', { class: 'pj-ex' }, [fig, h('div', { class: 'pj-tx' }, [
-      h('div', { class: 'pj-n', text: ex ? ex.n : e.nombre }),
-      det ? h('div', { class: 'pj-d', text: det }) : null,
-      e.notas ? h('div', { class: 'pj-o', text: e.notas }) : null
-    ])]);
+    return h('div', { class: 'pj-ex' }, [fig, h('div', { class: 'pj-tx' }, [h('div', { class: 'pj-n', text: ex ? ex.n : e.nombre })].concat(
+      exLines(e, b, true).map(function (d) { return h('div', { class: 'pj-d', text: d }); }),
+      [e.notas ? h('div', { class: 'pj-o', text: e.notas }) : null]))]);
   }
   function pjBlock(b) {
     var exs = b.ejercicios.filter(function (e) { return e.nombre.trim(); }), line = b.tipo ? tipoLine(b) : '';
@@ -1667,8 +1693,9 @@
     return b.ejercicios.filter(function (e) { return e.nombre.trim(); }).map(function (e) {
       var ex = findEx(e.nombre), pic = h('span', { class: 'hs-fig tiny', html: hasPic(ex) ? thumbHTML(ex) : '' }), det = exDetail(e, b);
       if (hasPic(ex)) liveAdd(pic, ex);
-      var mine = forMe(e, b);
-      var inner = [pic, h('span', { class: 'hs-ex' }, [h('b', { text: ex ? ex.n : e.nombre }), det ? h('span', { text: det }) : null, mine ? h('span', { class: 'for-me', text: mine }) : null, e.notas ? h('em', { text: e.notas }) : null])];
+      var lines = [];
+      exSets(e).forEach(function (x) { var d = exDetail(x, b), m = forMe(x, b); if (d) lines.push(h('span', { text: d })); if (m) lines.push(h('span', { class: 'for-me', text: m })); });
+      var inner = [pic, h('span', { class: 'hs-ex' }, [h('b', { text: ex ? ex.n : e.nombre })].concat(lines, [e.notas ? h('em', { text: e.notas }) : null]))];
       return ex ? h('button', { class: 'hs-row', type: 'button', onclick: function () { openDetail(ex); } }, inner) : h('div', { class: 'hs-row' }, inner);
     });
   }

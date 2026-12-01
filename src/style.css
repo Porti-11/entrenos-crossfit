@@ -1072,3 +1072,11 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .exp-foot{padding-top:10px;border-top:1px solid var(--line);margin-top:6px}
 .exh{position:relative}
 .exh .nw{position:static}
+
+/* ---------- Más series del mismo ejercicio (3×2 a… y luego 3×4 a…) ---------- */
+.set-x{margin-top:8px;padding:8px 10px 10px;border-left:3px solid var(--acc);border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.set-x .grid5{margin-top:4px}
+.set-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.set-h span{font:700 11.5px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
+.set-h .ibtn{width:30px;height:30px;font-size:13px}
+.btn.set-add{margin-top:8px}
