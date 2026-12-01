@@ -821,6 +821,8 @@
   var UNIT_LAB = { reps: 'Reps', cal: 'Calorías', m: 'Metros' }, UNIT_SHORT = { reps: 'reps', cal: 'cal', m: 'm' };
   function exUnits(name) { var ex = findEx(name); return ex && UNITS[ex.id] ? UNITS[ex.id] : null; }
   function exUnit(e) { var us = exUnits(e.nombre); if (!us) return 'reps'; return us.indexOf(e.ud) >= 0 ? e.ud : us[0]; }
+  // Peso: si solo hay números (6, 9/6, 20-24) se le añade «kg»; si ya lleva letras o % (BW, 2×24 kg, 60 %), se deja como está
+  function kgTxt(v) { v = String(v || '').trim(); if (!v) return ''; return /[a-záéíóúñ%]/i.test(v) ? v : v + ' kg'; }
   function withUnit(v, u) { v = String(v || '').trim(); if (!v) return ''; return /[a-záéíóúñ]/i.test(v) ? v : v + ' ' + UNIT_SHORT[u]; }
   function mfSplit(v) { var m = /^\s*(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)\s*(.*)$/.exec(String(v || '')); return m ? { h: m[1], m: m[2], rest: m[3].trim() } : null; }
   /* Lo que le toca a cada uno según el sexo de su perfil: «Para ti: 12 cal · 30 kg» */
@@ -828,7 +830,7 @@
     var sx = CLOUD && nbOn() ? myPerfil().sexo : '';
     if (sx !== 'f' && sx !== 'm') return '';
     var keys = (TCFG[(b && b.tipo) || ''] || TCFG['']).ex, out = [], r = keys.indexOf('reps') >= 0 && mfSplit(e.reps), p = keys.indexOf('peso') >= 0 && mfSplit(e.peso);
-    if (r) out.push(withUnit((sx === 'f' ? r.m : r.h) + (r.rest ? ' ' + r.rest : ''), e.ud ? exUnit(e) : 'reps'));
+    if (r) out.push(withUnit((sx === 'f' ? r.m : r.h) + (r.rest ? ' ' + r.rest : ''), exUnit(e)));
     if (p) out.push((sx === 'f' ? p.m : p.h) + ' ' + (p.rest || 'kg'));
     return out.length ? 'Para ti: ' + out.join(' · ') : '';
   }
@@ -837,11 +839,11 @@
     keys.forEach(function (k) { on[k] = true; });
     e = { minuto: on.minuto ? e.minuto : '', series: on.series ? e.series : '', reps: on.reps ? e.reps : '', peso: on.peso ? e.peso : '', tiempo: on.tiempo ? e.tiempo : '', descanso: on.descanso ? e.descanso : '' };
     if (e.minuto) p.push('Minuto ' + e.minuto);
-    var u = e0.ud ? exUnit(e0) : 'reps';
+    var u = exUnit(e0);  // remo, ski, bici… sin unidad elegida: la suya por defecto (cal)
     if (e.series && e.reps) p.push(e.series + ' × ' + (u === 'reps' ? e.reps : withUnit(e.reps, u)));
     else { if (e.series) p.push(e.series + ' series'); if (e.reps) p.push(withUnit(e.reps, u)); }
     if (on.pct && e0.pct && pctList(e0.pct).length) p.push(pctText(e0, !tv));
-    if (e.peso) p.push(e.peso);
+    if (e.peso) p.push(kgTxt(e.peso));
     if (e.tiempo) p.push(e.tiempo);
     if (e.descanso) p.push('descanso ' + e.descanso);
     return p.join(' · ');
