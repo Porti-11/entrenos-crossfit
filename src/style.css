@@ -563,6 +563,17 @@ nav.tabs button span{white-space:nowrap}
 .adm-b .adm-bh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
 .adm-bn{font:700 20px/1.1 var(--disp);letter-spacing:.04em;text-transform:uppercase}
 .adm-rows{margin-top:6px}
+.adm-q{margin:2px 0 4px;max-width:520px}
+.adm-qn{margin:4px 2px 8px}
+.adm-b>summary{list-style:none;margin:0;font-weight:400;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center;border-radius:10px}
+.adm-b>summary::-webkit-details-marker{display:none}
+.adm-b>summary>*{grid-column:1}
+.adm-b>summary::after{content:'›';grid-column:2;grid-row:1/span 2;font-size:26px;line-height:1;color:var(--mute);transition:transform .15s}
+.adm-b[open]>summary::after{transform:rotate(90deg)}
+.adm-b>summary:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+.adm-b .adm-bh .bx-code-v{flex-shrink:0}
+.adm-bd{margin-top:4px}
+@media(max-width:420px){.adm-b .adm-bh{flex-wrap:wrap;gap:6px}.adm-b .adm-bh .bx-code-v{font-size:16px;margin-left:0}}
 .bx-coachnote{max-width:520px;margin:10px 2px}
 /* contraseña */
 .seg-w{display:flex;width:100%}
