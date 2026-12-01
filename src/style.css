@@ -1042,3 +1042,33 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .dr-n span{font-size:13.5px}
 .dr-n em{font-style:normal;font-size:12px;color:var(--mute)}
 .nf-ic.entreno_borrador{background:color-mix(in srgb,#e0a100 20%,transparent);color:#c98f00}
+
+/* ---------- Elegir ejercicios: recomendados, búsqueda y «Ver todos» ---------- */
+.sugg{max-height:min(62vh,460px);overflow:auto}
+.sugg .sg-h{padding:9px 12px 4px;font:700 11.5px/1.2 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.sugg .sg-grid{display:grid;grid-template-columns:1fr 1fr;padding:0 4px 4px}
+.sugg .sg-grid button.sg-c{border-bottom:0;border-radius:10px;padding:5px 6px;gap:7px;min-height:48px}
+.sugg .sg-c .st{width:34px;height:34px}
+.sugg .sn{font-size:14px;line-height:1.2;min-width:0;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sugg .sg-none{margin:0;padding:10px 12px;font-size:13.5px;color:var(--mute)}
+.sugg button.sg-all{justify-content:center;font-weight:700;color:var(--acc);padding:11px 10px;border-top:1px solid var(--line);border-bottom:0}
+.exp-sheet{display:flex;flex-direction:column;max-height:92vh;overflow:hidden;padding-bottom:12px}
+.exp-q{margin:0 0 10px}
+.exp-tabs{margin:0 0 6px}
+.exp-tabs button{font-size:13.5px;padding-left:4px;padding-right:4px}
+.exp-sheet>*{flex-shrink:0}
+.exp-sheet>.exp-list{flex:1 1 auto;min-height:180px;overflow:auto;margin:0 -6px;padding:0 6px}
+.exp-sh{margin:12px 0 4px}
+.exp-r{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--ink);text-align:left;cursor:pointer}
+.exp-r+.exp-r{margin-top:2px}
+.exp-r .st{width:42px;height:42px;flex:none;border-radius:8px;background:var(--soft)}
+.exp-r .st svg{width:100%;height:100%}
+.exp-n{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.exp-n b{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exp-n span{font-size:12.5px;color:var(--mute)}
+.exp-k{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font:800 13px/1 var(--body);color:var(--accink)}
+.exp-r[aria-pressed="true"]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.exp-r[aria-pressed="true"] .exp-k{background:var(--acc);border-color:var(--acc)}
+.exp-foot{padding-top:10px;border-top:1px solid var(--line);margin-top:6px}
+.exh{position:relative}
+.exh .nw{position:static}

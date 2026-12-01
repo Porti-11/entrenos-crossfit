@@ -374,17 +374,46 @@
     var k = norm(name); if (!k) return null;
     var L = lib(); return L.idx[k] || L.idx[k.replace(/s$/, '')] || null;
   }
-  function suggest(q) {
+  function suggest(q, max) {
     var n = norm(q); if (!n) return [];
-    var res = [];
+    var words = n.split(' '), res = [];
     lib().list.forEach(function (e) {
-      var names = [e.n].concat(e.alias || []).map(norm), best = 9;
-      names.forEach(function (nm) { var p = nm.indexOf(n); if (p === 0) best = Math.min(best, 0); else if (p > 0) best = Math.min(best, 1); });
+      var best = 9;
+      [e.n].concat(e.alias || []).forEach(function (nm, k) {
+        nm = norm(nm); var p = nm.indexOf(n), sc = 9;
+        if (nm === n) sc = -1;  // se llama exactamente así (nombre u otro nombre): el primero
+        else if (p === 0) sc = k === 0 ? 0 : 1;
+        else if (p > 0) sc = nm.charAt(p - 1) === ' ' ? 2 : 3;
+        else if (words.length > 1 && words.every(function (w) { return nm.indexOf(w) >= 0; })) sc = 4;
+        if (sc < best) best = sc;
+      });
       if (best < 9) res.push([best, e]);
     });
-    res.sort(function (a, b) { return a[0] - b[0]; });
-    return res.slice(0, 6).map(function (r) { return r[1]; });
+    res.sort(function (a, b) { return a[0] - b[0]; });  // a igualdad, el orden de la biblioteca (los más habituales primero)
+    return res.slice(0, max || 8).map(function (r) { return r[1]; });
   }
+  // Recomendados según el bloque: calentamiento, fuerza o WOD (por el nombre del bloque; si no, por su tipo)
+  var KIND = {
+    cal: { n: 'calentamiento', de: 'de calentamiento', tab: 'Calentamiento', cats: ['mov', 'car'],
+      ids: ['remo', 'air-bike', 'comba', 'correr', 'skierg', 'pvc-pass-through', 'worlds-greatest-stretch', 'leg-swings', 'arm-circles', 'inchworm', 'glute-bridge', 'sentadilla-al-aire',
+        'jump-squats', 'escaladores', 'plancha', 'dead-bug', 'bird-dog', 'samson-stretch', 'quadruped-rockback', 'scap-pull-up', 'knee-to-wall', 'good-morning'] },
+    fue: { n: 'fuerza', de: 'de fuerza', tab: 'Fuerza', cats: ['bar', 'wl', 'kb', 'pes'],
+      ids: ['sentadilla-trasera', 'sentadilla-frontal', 'peso-muerto', 'press-estricto', 'push-press', 'press-de-banca', 'power-clean', 'clean', 'power-snatch', 'snatch', 'clean-and-jerk',
+        'split-jerk', 'push-jerk', 'romanian-deadlift', 'remo-con-barra', 'sentadilla-overhead', 'hang-clean', 'hang-snatch', 'goblet-squat', 'kb-deadlift'] },
+    wod: { n: 'el WOD', de: 'del WOD', tab: 'WOD', cats: ['gim', 'gym', 'cal', 'kb', 'pes', 'hyx', 'car', 'bar'],
+      ids: ['thruster', 'wall-ball', 'burpee', 'kettlebell-swing', 'comba', 'remo', 'dominada', 'toes-to-bar', 'salto-al-cajon', 'flexion', 'air-bike', 'dumbbell-snatch', 'power-clean',
+        'chest-to-bar', 'handstand-push-up', 'box-step-up', 'devil-press', 'sentadilla-al-aire', 'abdominal', 'bar-muscle-up'] }
+  };
+  function blkKind(b) {
+    var n = norm(b && b.nombre);
+    if (/calent|movilid|activac|vuelta a la calma|estiram|warm|mobility/.test(n)) return 'cal';
+    if (/fuerza|tecnic|accesor|strength|halterof|levantam|olimpic/.test(n)) return 'fue';
+    if (/wod|metcon|amrap|emom|for ?time|chipper|tabata|finisher|conditioning|acondicionam/.test(n)) return 'wod';
+    if (b && (b.tipo === 'series' || b.tipo === 'rm' || b.tipo === 'emomf')) return 'fue';
+    return 'wod';
+  }
+  function exById(id) { var L = lib(); return L.list.filter(function (e) { return e.id === id; })[0] || null; }
+  function kindRecs(kind) { return KIND[kind].ids.map(exById).filter(Boolean); }
   function catName(id) { var c = Fig.CATS.filter(function (x) { return x[0] === id; })[0]; return c ? c[1] : 'Mis ejercicios'; }
   function tIdx(ex) { var n = ex.f ? ex.f.length : 0, i = ex.ti != null ? ex.ti : (n > 1 ? 1 : 0); return Math.max(0, Math.min(n - 1, i | 0)); }
   function thumbHTML(ex) { return figHTML(ex, tIdx(ex)); }
@@ -1188,16 +1217,33 @@
       thumb._ex = ex;
     }
     function hide() { sugg.hidden = true; }
+    function pick(ex) { e.nombre = ex.n; input.value = ex.n; paintThumb(); hide(); touch(); if (updUnit) updUnit(); }
+    function pickBtn(ex, cls) {
+      return h('button', { type: 'button', class: cls || '', onclick: function () { pick(ex); } }, [h('span', { class: 'st', html: hasPic(ex) ? thumbHTML(ex) : '' }), h('span', { class: 'sn', text: ex.n })]);
+    }
     function show() {
-      var items = suggest(input.value), cur = findEx(input.value);
+      var q = input.value.trim(), cur = findEx(q);
       sugg.textContent = '';
-      if (!items.length || (cur && norm(cur.n) === norm(input.value))) { hide(); return; }
-      items.forEach(function (ex) {
-        sugg.appendChild(h('button', { type: 'button', onclick: function () { e.nombre = ex.n; input.value = ex.n; paintThumb(); hide(); touch(); if (updUnit) updUnit(); } }, [
-          h('span', { class: 'st', html: hasPic(ex) ? thumbHTML(ex) : '' }), h('span', { text: ex.n })
-        ]));
-      });
+      if (q && cur && norm(cur.n) === norm(q)) { hide(); return; }
+      if (!q) {
+        var kind = blkKind(b), have = {};
+        b.ejercicios.forEach(function (x) { if (x.nombre) have[norm(x.nombre)] = 1; });
+        var recs = kindRecs(kind).filter(function (ex) { return !have[norm(ex.n)]; }).slice(0, 8);
+        sugg.appendChild(h('div', { class: 'sg-h', text: 'Recomendados para ' + KIND[kind].n }));
+        sugg.appendChild(h('div', { class: 'sg-grid' }, recs.map(function (ex) { return pickBtn(ex, 'sg-c'); })));
+      } else {
+        var items = suggest(q);
+        if (items.length) items.forEach(function (ex) { sugg.appendChild(pickBtn(ex)); });
+        else sugg.appendChild(h('p', { class: 'sg-none', text: 'Ninguno se llama así. Si es un ejercicio nuevo, se queda con ese nombre.' }));
+      }
+      sugg.appendChild(h('button', { type: 'button', class: 'sg-all', text: 'Ver todos ›', onclick: function () { hide(); exPicker(bi, ei, q); } }));
       sugg.hidden = false;
+      // que se vea entero: si queda tapado por abajo (barra de guardar o teclado), se baja la pantalla
+      setTimeout(function () {
+        if (sugg.hidden) return;
+        var r = sugg.getBoundingClientRect(), vh = window.visualViewport ? window.visualViewport.height : window.innerHeight, sb = $('.savebar'), lim = vh - (sb ? sb.offsetHeight + 8 : 8);
+        if (r.bottom > lim) window.scrollBy(0, Math.min(r.bottom - lim, r.top - 70));
+      }, 30);
     }
     input.addEventListener('input', function () { e.nombre = input.value; paintThumb(); show(); touch(); if (updUnit) updUnit(); });
     input.addEventListener('focus', show);
@@ -1217,6 +1263,60 @@
       exGrid(b, e, miniU),
       note
     ]);
+  }
+  function exPicker(bi, ei, q0) {
+    var b = S.editing.bloques[bi], kind = blkKind(b), tab = q0 ? 'todos' : kind, sel = [], have = {};
+    b.ejercicios.forEach(function (x) { if (x.nombre) have[norm(x.nombre)] = 1; });
+    var q = h('input', { class: 'i exp-q', type: 'search', placeholder: 'Buscar por nombre (en español o inglés)', 'aria-label': 'Buscar ejercicio', autocomplete: 'off', value: q0 || '' });
+    var list = h('div', { class: 'exp-list' }), add = h('button', { class: 'btn pri wide', type: 'button', text: 'Elige uno o varios' }); add.disabled = true;
+    var tabs = h('div', { class: 'seg seg-w exp-tabs', role: 'group', 'aria-label': 'Tipo de ejercicio' });
+    function upd() { add.disabled = !sel.length; add.textContent = sel.length ? 'Añadir ' + (sel.length === 1 ? '1 ejercicio' : sel.length + ' ejercicios') : 'Elige uno o varios'; }
+    function row(ex) {
+      var on = sel.indexOf(ex) >= 0;
+      var r = h('button', { class: 'exp-r', type: 'button', 'aria-pressed': on ? 'true' : 'false' }, [
+        h('span', { class: 'st', html: hasPic(ex) ? thumbHTML(ex) : '' }),
+        h('span', { class: 'exp-n' }, [h('b', { text: ex.n }), h('span', { text: have[norm(ex.n)] ? 'Ya está en el bloque' : catName(ex.cat) })]),
+        h('span', { class: 'exp-k', 'aria-hidden': 'true', text: on ? String(sel.indexOf(ex) + 1) : '' })]);
+      r.onclick = function () { var k = sel.indexOf(ex); if (k >= 0) sel.splice(k, 1); else sel.push(ex); paint(); upd(); };
+      return r;
+    }
+    function sec(title, arr) { if (!arr.length) return; list.appendChild(h('div', { class: 'rk-h exp-sh', text: title })); arr.forEach(function (ex) { list.appendChild(row(ex)); }); }
+    function paint() {
+      var top = list.scrollTop; list.textContent = '';
+      Array.prototype.forEach.call(tabs.children, function (t) { t.setAttribute('aria-pressed', t.dataset.k === tab && !q.value.trim() ? 'true' : 'false'); });
+      var txt = q.value.trim(), all = lib().list, shown = {};
+      if (txt) {
+        var r = suggest(txt, 60);
+        if (r.length) sec('Resultados', r); else list.appendChild(h('p', { class: 'muted', style: 'padding:14px 4px', text: 'No hay ninguno con «' + txt + '». Prueba con otra palabra o en inglés.' }));
+      } else if (tab === 'todos') {
+        Fig.CATS.concat([['otr', 'Mis ejercicios']]).forEach(function (c) { sec(c[1], all.filter(function (ex) { return (ex.cat || 'otr') === c[0] || (c[0] === 'otr' && !Fig.CATS.some(function (x) { return x[0] === ex.cat; })); })); });
+      } else {
+        var K = KIND[tab], recs = kindRecs(tab);
+        recs.forEach(function (ex) { shown[ex.id] = 1; });
+        sec('Típicos ' + K.de, recs);
+        K.cats.forEach(function (c) { sec('Más de ' + catName(c).toLowerCase(), all.filter(function (ex) { return !shown[ex.id] && (ex.cat === c || (ex.also || []).indexOf(c) >= 0) && (shown[ex.id] = 1); })); });
+      }
+      list.scrollTop = top;
+    }
+    [['cal', 'Calentamiento'], ['fue', 'Fuerza'], ['wod', 'WOD'], ['todos', 'Todos']].forEach(function (o) {
+      var t = h('button', { type: 'button', text: o[1], onclick: function () { tab = o[0]; q.value = ''; list.scrollTop = 0; paint(); } }); t.dataset.k = o[0]; tabs.appendChild(t);
+    });
+    q.addEventListener('input', function () { list.scrollTop = 0; paint(); });
+    add.onclick = function () {
+      if (!sel.length) return;
+      var names = sel.map(function (ex) { return ex.n; }), cur = b.ejercicios[ei], at = ei + 1;
+      if (cur && !cur.nombre.trim()) { cur.nombre = names.shift(); }
+      names.forEach(function (n) { b.ejercicios.splice(at++, 0, { nombre: n, tiempo: '', series: '', reps: '', peso: '', descanso: '', minuto: '', notas: '' }); });
+      recalc(b); touch(); closeModal(); drawEditor();
+      toast(sel.length === 1 ? 'Añadido: ' + sel[0].n : 'Añadidos ' + sel.length + ' ejercicios ✓');
+    };
+    paint(); upd();
+    openModal(h('div', { class: 'sheet exp-sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Elegir ejercicios' }),
+      h('p', { class: 'muted', style: 'margin:0 0 10px', text: 'Bloque «' + (b.nombre || 'sin nombre') + '». Marca uno o varios: se añaden en el orden en que los marcas.' }),
+      q, tabs, list, h('div', { class: 'exp-foot' }, add)
+    ]));
   }
   function blockEl(bi) {
     var s = S.editing, b = s.bloques[bi];
