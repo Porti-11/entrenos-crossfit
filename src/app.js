@@ -3007,6 +3007,21 @@
     kids.push(h('button', { class: 'btn ghost sm as-go', type: 'button', text: 'Ver en el box ›', onclick: function () { goDay(today); } }));
     return h('div', { class: 'card as-card' }, kids);
   }
+  function goClassWod(d, c) {
+    BX.wodGo = { d: d, cid: c.id };
+    if (BX.date === d && BX.wods[d]) { rerender(true); stuWodGo(); return; }
+    BX.date = d; render();
+    boxLoadDay(d).then(function () { rerender(true); stuWodGo(); }, function (e) { toast(nbMsg(e)); });
+  }
+  function stuWodGo() {
+    var g = BX.wodGo; if (!g || BX.date !== g.d || !BX.wods[g.d]) return;
+    BX.wodGo = null;
+    var c = classesOf(g.d).filter(function (x) { return x.id === g.cid; })[0], w = c && wodForClass(BX.wods[g.d], c);
+    if (w) { wodShow(g.d, w); return; }
+    window.scrollTo(0, 0);
+    var sw = c && g.d >= todayStr() ? seeWhen(g.d, c) : '';
+    toast(sw ? 'El entreno de esa clase se verá ' + sw : 'Tu coach todavía no ha publicado el entreno de esa clase');
+  }
   function wodShow(d, w, pre) {
     var key = (pre || 'd:') + d + ':' + w.id; BX.fold = BX.fold || {}; BX.fold[key] = true; rerender(true);
     setTimeout(function () { var el = document.getElementById('wod-' + key.replace(/[^a-zA-Z0-9-]/g, '_')); if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); }, 60);
@@ -3018,7 +3033,7 @@
     var w = list ? wodForClass(list, nx.c) : null;
     if (w) return wodFold(w, 'nx:' + nx.d + ':' + w.id, false, lab);
     var sw = seeWhen(nx.d, nx.c);
-    return h('button', { class: 'stu-next', type: 'button', style: dvar(nx.c.disc), onclick: function () { boxGo(nx.d); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.box }),
+    return h('button', { class: 'stu-next', type: 'button', style: dvar(nx.c.disc), onclick: function () { goClassWod(nx.d, nx.c); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.box }),
       h('span', { class: 'stu-nx' }, [h('span', { text: 'Tu próximo entreno' }), h('b', { text: dayLabel(nx.d) + ' · ' + hhmm(nx.c.inicio) + ' · ' + clsName(nx.c) }), h('span', { class: 'stu-nx-s', text: !list ? 'Cargando…' : sw ? 'El entreno se verá ' + sw : 'Tu coach todavía no lo ha publicado' })]), h('span', { class: 'bx-ban-go', text: '›' })]);
   }
   function stuNext() {
@@ -3088,9 +3103,22 @@
     if (r3 && r4 && noHoy && stuNext()) wrap.appendChild(nextWodEl(stuNext()));
     else if (r3 && r4) {
       var nx = stuNext();
-      wrap.appendChild(nx ? h('button', { class: 'stu-next', type: 'button', style: dvar(nx.c.disc), onclick: function () { boxGo(nx.d); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.box }),
-        h('span', { class: 'stu-nx' }, [h('span', { text: 'Tu próxima clase' }), h('b', { text: dayLabel(nx.d) + ' · ' + hhmm(nx.c.inicio) + ' · ' + clsName(nx.c) })]), h('span', { class: 'bx-ban-go', text: '›' })])
+      wrap.appendChild(nx ? h('button', { class: 'stu-next', type: 'button', style: dvar(nx.c.disc), onclick: function () { goClassWod(nx.d, nx.c); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.box }),
+        h('span', { class: 'stu-nx' }, [h('span', { text: 'Tu próxima clase' }), h('b', { text: dayLabel(nx.d) + ' · ' + hhmm(nx.c.inicio) + ' · ' + clsName(nx.c) }), h('span', { class: 'stu-nx-s', text: 'Ver el entreno' })]), h('span', { class: 'bx-ban-go', text: '›' })])
         : h('div', { class: 'stu-next none' }, [h('span', { class: 'stu-nx' }, [h('span', { text: 'Tu próxima clase' }), h('b', { text: 'Aún no has reservado ninguna' })])]));
+    }
+    // tus clases reservadas del día que estás mirando (si no son la de arriba)
+    if (ready) {
+      var nx2 = r3 && r4 ? stuNext() : null;
+      classesOf(d).forEach(function (c) {
+        var r = rsMine(c, d); if (!r || (nx2 && nx2.d === d && nx2.c.id === c.id)) return;
+        var esp = r.estado === 'espera', pos = 0;
+        if (esp) rsList(c, d).filter(function (x) { return x.estado === 'espera'; }).forEach(function (x, i) { if (x.user_id === r.user_id) pos = i + 1; });
+        var dia = d === today ? 'Tu clase de hoy' : d === addDays(today, 1) ? 'Tu clase de mañana' : 'Tu clase del ' + DLF[wd(d)].toLowerCase() + ' ' + dayNum(d);
+        wrap.appendChild(h('button', { class: 'stu-next mine' + (esp ? ' wait' : ''), type: 'button', style: dvar(c.disc), onclick: function () { goClassWod(d, c); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.cal }),
+          h('span', { class: 'stu-nx' }, [h('span', { text: esp ? dia + ' · en lista de espera (n.º ' + pos + ')' : dia }), h('b', { text: clsTime(c) + ' · ' + clsName(c) }), h('span', { class: 'stu-nx-s', text: Date.now() >= rsTime(d, c.fin) ? 'Ya terminó · ver el entreno' : 'Ver el entreno' })]),
+          h('span', { class: 'stu-ok', text: esp ? 'Espera' : '✓ Dentro' })]));
+      });
     }
     // clases del día
     var list = BX.wods[d], cls = classesOf(d);
