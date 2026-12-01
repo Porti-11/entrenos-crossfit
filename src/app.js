@@ -2902,7 +2902,7 @@
       [boxCoach() ? null : h('p', { class: 'rs-rules', text: 'Las reservas de cada semana se abren el domingo anterior a las 20:00. ' + (rsCancelH() ? 'Puedes borrarte hasta ' + plural(rsCancelH(), 'hora', 'horas') + ' antes de la clase.' : 'Puedes borrarte hasta que empiece la clase.') })])));
     if (!list) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); boxLoadDay(d).then(function () { rerender(true); }, function (e) { toast(nbMsg(e)); }); }
     else if (!list.length && !dcls.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: boxCoach() ? 'Todavía no has publicado el entreno de este día.' : 'Tu coach todavía no ha publicado el entreno de este día.' })]));
-    else list.forEach(function (w) { wrap.appendChild(boxWodCard(w)); });
+    else { var op = wodNow(d, list); list.forEach(function (w) { wrap.appendChild(wodFold(w, 'c:' + d + ':' + w.id, op.indexOf(w) >= 0)); }); }
     // coach: publicar sesiones de su diario de ese día
     if (boxCoach() && list) {
       var mine = (byDay()[d] || []).filter(function (s) { return !BX.pub[s.id] && s.id.indexOf('bx-') !== 0; });
@@ -2955,8 +2955,22 @@
     card.appendChild(hd); card.appendChild(body);
     return card;
   }
-  function wodShow(d, w) {
-    var key = 'd:' + d + ':' + w.id; BX.fold = BX.fold || {}; BX.fold[key] = true; rerender(true);
+  // Coach: el entreno que «toca» hoy: el de la clase en marcha; si no, el siguiente; si ya terminaron todas, el último. Otros días, ninguno.
+  function wodNow(d, list) {
+    if (d !== todayStr() || !list.length) return [];
+    var now = Date.now(), win = list.map(function (w) {
+      var hs = (w.s.horas || []).map(function (x) { var p = String(x).split('-'); return [rsTime(d, p[0]), rsTime(d, p[1] || p[0])]; }).filter(function (p) { return !isNaN(p[0]); });
+      return { w: w, hs: hs };
+    }).filter(function (x) { return x.hs.length; });
+    if (!win.length) return [list[0]];
+    var on = win.filter(function (x) { return x.hs.some(function (p) { return now >= p[0] && now < p[1]; }); });
+    if (on.length) return on.map(function (x) { return x.w; });
+    var nx = null, nxT = Infinity, ls = null, lsT = -Infinity;
+    win.forEach(function (x) { x.hs.forEach(function (p) { if (p[0] > now && p[0] < nxT) { nxT = p[0]; nx = x.w; } if (p[1] <= now && p[1] > lsT) { lsT = p[1]; ls = x.w; } }); });
+    return nx ? [nx] : ls ? [ls] : [];
+  }
+  function wodShow(d, w, pre) {
+    var key = (pre || 'd:') + d + ':' + w.id; BX.fold = BX.fold || {}; BX.fold[key] = true; rerender(true);
     setTimeout(function () { var el = document.getElementById('wod-' + key.replace(/[^a-zA-Z0-9-]/g, '_')); if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); }, 60);
   }
   // Si hoy no tiene clase: «Tu próximo entreno» arriba (desplegable con su entreno, o cuándo se podrá ver)
@@ -3250,7 +3264,7 @@
   }
   function clsRow(d, c, list, compact) {
     var w = wodForClass(list, c), today = todayStr(), st;
-    if (w) st = h('button', { class: 'cls-st ok', type: 'button', text: '✓ ' + (w.s.titulo || tagOf(w.s) || 'Entreno'), onclick: function () { boxOpenDay(d); } });
+    if (w) st = h('button', { class: 'cls-st ok', type: 'button', text: '✓ ' + (w.s.titulo || tagOf(w.s) || 'Entreno'), onclick: function () { if (S.view === 'box' && (BX.tab || 'dia') === 'dia' && BX.date === d) wodShow(d, w, 'c:'); else boxOpenDay(d); } });
     else if (boxCoach()) st = h('button', { class: 'btn sm pri', type: 'button', text: '+ Añadir entreno', onclick: function () { addForClass(d, c, list); } });
     else { var sw = d >= today ? seeWhen(d, c) : ''; st = h('span', { class: 'cls-st', text: sw ? 'Se verá ' + sw : d >= today ? 'Aún sin publicar' : 'Sin entreno' }); }
     var top = h('div', { class: 'cls-r', style: dvar(c.disc) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c) }), h('span', { text: clsTime(c) })]), compact ? null : st]);
