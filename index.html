@@ -4512,7 +4512,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
         ]);
       })));
     }
-    if (!rows.length) return h('p', { class: 'rk-empty', text: 'Todavía no hay resultados. ¡Sé el primero!' });
+    if (!rows.length) return h('p', { class: 'rk-empty', text: boxCoach() ? 'Tus alumnos todavía no han apuntado resultados.' : 'Todavía no hay resultados. ¡Sé el primero!' });
     var filt = hasSex ? h('div', { class: 'seg rk-sx', role: 'group', 'aria-label': 'Filtrar ranking' }, [['all', 'Todos'], ['f', 'Mujeres'], ['m', 'Hombres']].map(function (o) {
       return h('button', { type: 'button', 'aria-pressed': sx === o[0] ? 'true' : 'false', text: o[1], onclick: function () { BX.sexo = o[0]; render(); } });
     })) : null;
@@ -4521,6 +4521,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
   }
   function boxResEl(w, b, bi) {
     var key = w.id + '/' + bi, rows = (BX.res[w.id] || []).filter(function (r) { return r.bloque === bi; }), mine = myRes(w)[bi];
+    if (boxCoach()) return h('div', { class: 'bx-res' }, [rankEl(b, rows)]);  // el coach solo ve el ranking de sus alumnos
     var val = BX.draft[key] != null ? BX.draft[key] : (mine ? mine.valor : '');
     var rx = BX.rx[key] != null ? BX.rx[key] : (mine ? mine.rx : true);
     var inp = h('input', { class: 'i', value: val, placeholder: RES_PH[b.tipo] || 'Resultado', maxlength: '40', autocomplete: 'off', 'aria-label': 'Tu resultado', 'data-bx': key, oninput: function () { BX.draft[key] = inp.value; } });
