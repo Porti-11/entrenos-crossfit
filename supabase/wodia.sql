@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 11)
+--  WODIA · Box conectado — instalación en Supabase (versión 12)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -491,6 +491,68 @@ create or replace function public.push_quitar(p_endpoint text) returns void
 language sql security definer set search_path = public as $$
   delete from public.push_subs where endpoint = p_endpoint and user_id = auth.uid();
 $$;
+-- ---------- 10. Coach de cada clase: fijo en el horario y cambio puntual por día ----------
+alter table public.horario add column if not exists coach_id uuid references auth.users(id) on delete set null;
+create table if not exists public.clase_coach (
+  clase_id uuid not null references public.horario(id) on delete cascade,
+  fecha    date not null,
+  box_id   uuid not null references public.boxes(id) on delete cascade,
+  coach_id uuid not null references auth.users(id) on delete cascade,
+  primary key (clase_id, fecha)
+);
+create index if not exists clase_coach_box on public.clase_coach (box_id, fecha);
+alter table public.clase_coach enable row level security;
+revoke all on public.clase_coach from anon, authenticated;
+grant select on public.clase_coach to authenticated;
+drop policy if exists clase_coach_ver on public.clase_coach;
+create policy clase_coach_ver on public.clase_coach for select to authenticated using (public.es_miembro(box_id));
+-- El coach fijo de una clase tiene que ser coach de ese box
+create or replace function public.horario_coach_ok() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.coach_id is not null and not exists (select 1 from public.miembros m where m.box_id = new.box_id and m.user_id = new.coach_id and m.rol = 'coach') then
+    raise exception 'coach_no_valido';
+  end if;
+  return new;
+end $$;
+drop trigger if exists horario_coach on public.horario;
+create trigger horario_coach before insert or update of coach_id, box_id on public.horario for each row execute function public.horario_coach_ok();
+-- Coach de una clase un día concreto (sustitución). Sin coach o el mismo del horario = vuelve al del horario.
+create or replace function public.clase_coach_poner(p_clase uuid, p_fecha date, p_coach uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare hc public.horario;
+begin
+  select * into hc from public.horario where id = p_clase;
+  if not found then raise exception 'clase_no_existe'; end if;
+  if not public.es_coach(hc.box_id) then raise exception 'solo_coach'; end if;
+  if p_fecha is null or p_fecha < current_date - 1 or p_fecha > current_date + 120 or extract(isodow from p_fecha) <> hc.dia then raise exception 'fecha_no_valida'; end if;
+  if p_coach is null or p_coach is not distinct from hc.coach_id then
+    delete from public.clase_coach where clase_id = p_clase and fecha = p_fecha;
+    return;
+  end if;
+  if not exists (select 1 from public.miembros m where m.box_id = hc.box_id and m.user_id = p_coach and m.rol = 'coach') then raise exception 'coach_no_valido'; end if;
+  insert into public.clase_coach (clase_id, fecha, box_id, coach_id) values (p_clase, p_fecha, hc.box_id, p_coach)
+  on conflict (clase_id, fecha) do update set coach_id = excluded.coach_id;
+end $$;
+-- Si alguien deja de ser coach del box (se va o cambia de rol), sus clases se quedan sin coach
+create or replace function public.coach_sale() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare b uuid; u uuid;
+begin
+  if tg_op = 'DELETE' then b := old.box_id; u := old.user_id;
+  elsif old.rol = 'coach' and new.rol <> 'coach' then b := old.box_id; u := old.user_id;
+  else return null; end if;
+  if old.rol = 'coach' then
+    update public.horario set coach_id = null where box_id = b and coach_id = u;
+    delete from public.clase_coach where box_id = b and coach_id = u;
+  end if;
+  return null;
+end $$;
+drop trigger if exists miembros_coach_sale on public.miembros;
+create trigger miembros_coach_sale after delete or update of rol on public.miembros for each row execute function public.coach_sale();
+revoke execute on function public.horario_coach_ok() from public, anon, authenticated;
+revoke execute on function public.coach_sale() from public, anon, authenticated;
+
 -- ---------- 9. Tablón de anuncios del box ----------
 create table if not exists public.anuncios (
   id      uuid primary key default gen_random_uuid(),
@@ -955,7 +1017,7 @@ begin
     'public.mi_email()', 'public.es_admin()', 'public.es_miembro(uuid)', 'public.en_box(uuid)', 'public.es_coach(uuid)',
     'public.soy_admin()', 'public.reclamar()', 'public.crear_box(text, text, text)', 'public.admin_invitar_coach(uuid, text)',
     'public.admin_quitar_invitacion(uuid, text)', 'public.admin_boxes()', 'public.unirse_box(text, text)',
-    'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)', 'public.box_info(uuid, text, text, text, text, text, text)',
+    'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)', 'public.box_info(uuid, text, text, text, text, text, text)', 'public.clase_coach_poner(uuid, date, uuid)',
     'public.reservar(uuid, date)', 'public.cancelar_reserva(uuid, date)', 'public.coach_quitar_reserva(uuid, date, uuid)',
     'public.box_ajustes(uuid, integer)', 'public.reserva_apertura(date)', 'public.clase_inicio(date, time without time zone)',
     'public.push_guardar(text, text, text)', 'public.push_quitar(text)', 'public.notif_leidas()', 'public.anuncio_visto(uuid)',

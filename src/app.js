@@ -1662,6 +1662,7 @@
     sin_sesion: 'Tienes que entrar con tu correo.', solo_admin: 'Eso solo lo puede hacer el administrador de Wodia.',
     correo_no_valido: 'Ese correo no es válido.',
     hora_no_valida: 'Elige una hora que no haya pasado y como mucho a 3 meses vista.', fecha_no_valida: 'Revisa «Se muestra hasta»: tiene que ser el día que sale o después, y como mucho 3 meses.',
+    coach_no_valido: 'Esa persona no es coach de este box.',
     info_larga: 'Algún dato es demasiado largo. Acórtalo un poco.', telefono_no_valido: 'El teléfono y el WhatsApp solo pueden llevar números, espacios y el +.', web_no_valida: 'Esa web o Instagram no es válida.',
     ya_publicado: 'Ese anuncio ya se ha publicado: ya no se puede cambiar.', anuncio_no_existe: 'Ese anuncio ya no existe: lo han borrado.', estado_no_valido: 'No se ha podido guardar el anuncio.'
   };
@@ -3044,6 +3045,55 @@
     }
     return null;
   }
+  // Coach de una clase un día: la sustitución de ese día o el fijo del horario (solo si sigue siendo coach del box)
+  function clsCoach(c, d) {
+    var k = c.id + '|' + d, u = BX.cc && k in BX.cc ? BX.cc[k] : c.coach_id, m = u ? memOf(u) : null;
+    return m && m.rol === 'coach' ? u : null;
+  }
+  function pickCoach(c, d) {
+    var coaches = boxMembers().filter(function (m) { return m.rol === 'coach'; }), cur = d ? clsCoach(c, d) : (c.coach_id || null), fijo = c.coach_id && memOf(c.coach_id) ? c.coach_id : null;
+    function done(msg) { closeModal(); toast(msg); }
+    function choose(u) {
+      if (d) {
+        nbRpc('clase_coach_poner', { p_clase: c.id, p_fecha: d, p_coach: u }).then(function () { return boxWeekResv(d, true); }).then(function () { done(u && u !== fijo ? 'Coach cambiado solo para este día ✓' : 'Coach como en el horario ✓'); render(); }, function (e) { toast(nbMsg(e)); });
+      } else {
+        nbApi('/rest/v1/horario?id=eq.' + qv(c.id), { method: 'PATCH', body: { coach_id: u }, headers: { Prefer: 'return=minimal' } }).then(function () { c.coach_id = u; done(u ? 'Coach de la clase: ' + memName(u) + ' ✓' : 'Clase sin coach'); render(); }, function (e) { toast(nbMsg(e)); });
+      }
+    }
+    var opts = coaches.map(function (m) { return h('button', { class: 'cc-opt' + (m.user_id === cur ? ' sel' : ''), type: 'button', onclick: function () { choose(m.user_id); } }, [memAvatar(m.user_id, 'sm'), h('span', { text: memFull(m) + (m.user_id === nbUser().id ? ' (tú)' : '') }), m.user_id === cur ? h('b', { text: '✓' }) : null]); });
+    if (d) opts.push(h('button', { class: 'cc-opt' + (cur === fijo ? ' sel' : ''), type: 'button', onclick: function () { choose(null); } }, [h('span', { class: 'cc-ic', text: '↺' }), h('span', { text: fijo ? 'Como en el horario (' + memName(fijo) + ')' : 'Como en el horario (sin coach)' })]));
+    else opts.push(h('button', { class: 'cc-opt' + (!cur ? ' sel' : ''), type: 'button', onclick: function () { choose(null); } }, [h('span', { class: 'cc-ic', text: '–' }), h('span', { text: 'Sin asignar' })]));
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: d ? 'Coach de esta clase' : 'Coach fijo de la clase' }),
+      h('p', { class: 'muted', style: 'margin:0 0 12px', text: clsName(c) + ' · ' + (d ? dayLabel(d) + ' · ' : 'cada ' + DLF[c.dia - 1].toLowerCase() + ' · ') + clsTime(c) + (d ? '. Solo cambia este día; el horario sigue igual.' : '. Será el coach de esta clase todas las semanas.') }),
+      h('div', { class: 'cc-opts' }, opts)
+    ]));
+  }
+  function coachChip(u) { return h('span', { class: 'cc-chip' }, [memAvatar(u, 'xs'), h('span', { text: 'Coach: ' + memName(u) })]); }
+  // Alumno: coach y «Ver quién va (n)» debajo de la clase
+  function clsPeopleEl(d, c, pl, es) {
+    var u = clsCoach(c, d);
+    return h('div', { class: 'cc-line' }, [u ? coachChip(u) : null,
+      h('button', { class: 'stu-lnk cc-who', type: 'button', text: pl.length ? 'Ver quién va (' + pl.length + ') ›' : 'Nadie apuntado aún', disabled: pl.length ? null : true, onclick: function () { whoSheet(d, c); } })]);
+  }
+  function whoList(d, c) {
+    var me = nbUser().id, all = rsList(c, d), pl = all.filter(function (r) { return r.estado === 'plaza'; }), es = all.filter(function (r) { return r.estado === 'espera'; });
+    var u = clsCoach(c, d), kids = [];
+    kids.push(h('div', { class: 'rk-h', text: 'Coach' }), u ? h('div', { class: 'as-p cc-coach' }, [memAvatar(u, 'sm'), h('span', { text: memName(u) + (u === me ? ' (tú)' : '') })]) : h('p', { class: 'muted', style: 'margin:4px 0 0', text: 'Sin asignar todavía.' }));
+    kids.push(h('div', { class: 'rk-h', style: 'margin-top:14px', text: 'Quién va · ' + pl.length + (rsCap(c) ? ' de ' + rsCap(c) : '') }));
+    kids.push(pl.length ? h('div', { class: 'as-list' }, pl.map(function (r) { return h('div', { class: 'as-p' + (r.user_id === me ? ' me' : '') }, [memAvatar(r.user_id, 'sm'), h('span', { text: memName(r.user_id) + (r.user_id === me ? ' (tú)' : '') })]); }))
+      : h('p', { class: 'muted', style: 'margin:4px 0 0', text: 'Todavía no se ha apuntado nadie.' }));
+    if (es.length) kids.push(h('p', { class: 'muted small', style: 'margin:10px 0 0', text: '+ ' + plural(es.length, 'persona', 'personas') + ' en lista de espera' }));
+    return h('div', { class: 'who' }, kids);
+  }
+  function whoSheet(d, c) {
+    openModal(h('div', { class: 'sheet cs', style: dvar(c.disc) }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('div', { class: 'cs-h' }, [h('i', { class: 'cs-dot', 'aria-hidden': 'true' }), h('div', null, [h('h3', { text: clsName(c) }), h('p', { class: 'muted', text: dayLabel(d) + ' · ' + clsTime(c) })])]),
+      h('div', { style: 'margin-top:14px' }, whoList(d, c))
+    ]));
+  }
   function stuRow(d, c, list, ready) {
     var today = todayStr(), now = Date.now(), start = rsTime(d, c.inicio), past = now >= start;
     var all = ready ? rsList(c, d) : [], pl = all.filter(function (r) { return r.estado === 'plaza'; }), es = all.filter(function (r) { return r.estado === 'espera'; });
@@ -3073,7 +3123,8 @@
       h('div', { class: 'stu-m' }, [h('b', { text: clsName(c) }),
         cap != null && ready ? h('span', { class: 'stu-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + pct + '%' })) : null,
         h('span', { class: 'stu-i' + (full ? ' full' : ''), text: info }),
-        w ? h('button', { class: 'stu-w stu-wl', type: 'button', text: wodTxt + ' ›', onclick: function () { wodShow(d, w); } }) : wodTxt ? h('span', { class: 'stu-w', text: wodTxt }) : null]),
+        w ? h('button', { class: 'stu-w stu-wl', type: 'button', text: wodTxt + ' ›', onclick: function () { wodShow(d, w); } }) : wodTxt ? h('span', { class: 'stu-w', text: wodTxt }) : null,
+        ready ? clsPeopleEl(d, c, pl, es) : null]),
       h('div', { class: 'stu-a' }, act)
     ]);
   }
@@ -3253,9 +3304,14 @@
     var k = from + '|' + to;
     if (!BX.cur || (!force && BX.resvLd[k])) return Promise.resolve();
     BX.resvLd[k] = BX.resvLd[k] || 'p';
-    return nbSelect('reservas', 'select=clase_id,fecha,user_id,estado,creado&box_id=eq.' + BX.cur.id + '&fecha=gte.' + from + '&fecha=lte.' + to + '&order=creado').then(function (rs) {
+    return Promise.all([
+      nbSelect('reservas', 'select=clase_id,fecha,user_id,estado,creado&box_id=eq.' + BX.cur.id + '&fecha=gte.' + from + '&fecha=lte.' + to + '&order=creado'),
+      nbSelect('clase_coach', 'select=clase_id,fecha,coach_id&box_id=eq.' + BX.cur.id + '&fecha=gte.' + from + '&fecha=lte.' + to).catch(function () { return null; })
+    ]).then(function (res) {
+      var rs = res[0], cc = res[1];
       Object.keys(BX.resv).forEach(function (key) { var f = key.slice(key.indexOf('|') + 1); if (f >= from && f <= to) delete BX.resv[key]; });
       rs.forEach(function (r) { var key = r.clase_id + '|' + r.fecha; (BX.resv[key] = BX.resv[key] || []).push(r); });
+      if (cc) { BX.cc = BX.cc || {}; Object.keys(BX.cc).forEach(function (key) { var f = key.slice(key.indexOf('|') + 1); if (f >= from && f <= to) delete BX.cc[key]; }); cc.forEach(function (x) { BX.cc[x.clase_id + '|' + x.fecha] = x.coach_id; }); }
       BX.resvLd[k] = 'ok';
     }, function (e) { delete BX.resvLd[k]; throw e; });
   }
@@ -3334,7 +3390,9 @@
     else if (boxCoach()) st = h('button', { class: 'btn sm pri', type: 'button', text: '+ Añadir entreno', onclick: function () { addForClass(d, c, list); } });
     else { var sw = d >= today ? seeWhen(d, c) : ''; st = h('span', { class: 'cls-st', text: sw ? 'Se verá ' + sw : d >= today ? 'Aún sin publicar' : 'Sin entreno' }); }
     var top = h('div', { class: 'cls-r', style: dvar(c.disc) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c) }), h('span', { text: clsTime(c) })]), compact ? null : st]);
-    return h('div', { class: 'cls-w' }, [top, compact ? null : rsLine(d, c)]);
+    var cu = !compact && boxCoach() ? clsCoach(c, d) : null, sub = cu && BX.cc && (c.id + '|' + d) in BX.cc;
+    var cline = !compact && boxCoach() && rsReady(d) ? h('button', { class: 'cc-line cc-set', type: 'button', onclick: function () { pickCoach(c, d); } }, [cu ? coachChip(cu) : h('span', { class: 'cc-chip none', text: 'Sin coach' }), sub ? h('span', { class: 'cc-sub', text: 'Solo este día' }) : null, h('span', { class: 'cc-chg', text: 'Cambiar' })]) : null;
+    return h('div', { class: 'cls-w' }, [top, cline, compact ? null : rsLine(d, c)]);
   }
   function boxTabs() {
     var opts = [['dia', 'Día'], ['cal', 'Calendario']];
@@ -3519,6 +3577,7 @@
         box.appendChild(act);
       }
       body.appendChild(box);
+      if (ready) body.appendChild(h('div', { class: 'cs-who' }, whoList(d, c)));
       // entreno
       body.appendChild(h('div', { class: 'rk-h cs-wh', text: 'Entreno' }));
       if (!list) { body.appendChild(h('p', { class: 'muted', text: 'Cargando…' })); boxLoadDay(d, true).then(function () { if (modalEl && modalEl.contains(sheet)) fill(); }, function () {}); }
@@ -3558,6 +3617,7 @@
       if (!cls.length) return;
       wrap.appendChild(h('div', { class: 'card wk-d' }, [h('div', { class: 'wk-h' }, [h('b', { text: DLF[dw - 1] })])].concat(cls.map(function (c) {
         return h('div', { class: 'cls-r', style: dvar(c.disc) }, [h('i', { class: 'dd' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c) }), h('span', { text: clsTime(c) + (c.nombre ? ' · ' + discName(c.disc) : '') + ' · ' + (c.plazas == null ? 'sin límite' : c.plazas + ' plazas') })]),
+          h('button', { class: 'btn sm cc-btn', type: 'button', text: c.coach_id && clsCoach(c, '') ? 'Coach: ' + memName(c.coach_id) : 'Poner coach', onclick: function () { pickCoach(c, null); } }),
           h('button', { class: 'btn sm', type: 'button', text: 'Plazas', onclick: function () { editPlazas(c); } }),
           h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () {
             ask({ title: 'Quitar clase', text: 'Se quitará ' + clsName(c) + ' ' + clsTime(c) + ' de los ' + DL[dw - 1] + '. Los entrenos ya publicados no se tocan.', ok: 'Quitar', danger: true }).then(function (ok) {
@@ -3574,6 +3634,7 @@
     var ini = h('input', { class: 'i', type: 'time', value: '19:00', 'aria-label': 'Empieza' }), fin = h('input', { class: 'i', type: 'time', value: '20:00', 'aria-label': 'Acaba' });
     ini.addEventListener('change', function () { if (fixT(ini.value)) fin.value = addMin(fixT(ini.value), 60); });
     var nom = h('input', { class: 'i', maxlength: '40', placeholder: 'Opcional: Open Box, Iniciación…', 'aria-label': 'Nombre de la clase' });
+    var csel = h('select', { class: 'i', 'aria-label': 'Coach de la clase' }, [h('option', { value: '', text: 'Sin asignar' })].concat(boxMembers().filter(function (m) { return m.rol === 'coach'; }).map(function (m) { return h('option', { value: m.user_id, text: memFull(m) + (m.user_id === nbUser().id ? ' (tú)' : '') }); })));
     var plz = h('input', { class: 'i', type: 'number', inputmode: 'numeric', min: '1', max: '200', value: '12', placeholder: 'Sin límite', 'aria-label': 'Plazas' });
     var add = h('button', { class: 'btn pri wide', type: 'button', text: 'Añadir clase' });
     add.onclick = function () {
@@ -3584,7 +3645,7 @@
       var pz = plz.value.trim() === '' ? null : Math.round(+plz.value);
       if (pz != null && !(pz >= 1 && pz <= 200)) { toast('Las plazas van de 1 a 200 (o déjalo vacío para que no haya límite)'); return; }
       busy(add, 'Añadiendo…');
-      nbUpsert('horario', ds.map(function (dw) { return { box_id: BX.cur.id, dia: dw, disc: tipo.value, nombre: nom.value.trim(), inicio: a1, fin: b1, plazas: pz }; })).then(function () {
+      nbUpsert('horario', ds.map(function (dw) { return { box_id: BX.cur.id, dia: dw, disc: tipo.value, nombre: nom.value.trim(), inicio: a1, fin: b1, plazas: pz, coach_id: csel.value || null }; })).then(function () {
         return nbSelect('horario', 'select=*&box_id=eq.' + BX.cur.id + '&order=dia,inicio');
       }).then(function (r) { BX.hor = r; toast(plural(ds.length, 'clase añadida', 'clases añadidas') + ' ✓'); render(); }, function (e) { unbusy(add); toast(nbMsg(e)); });
     };
@@ -3594,6 +3655,7 @@
       h('div', { class: 'row2', style: 'margin-top:10px' }, [h('label', { class: 'f' }, ['Empieza', ini]), h('label', { class: 'f' }, ['Acaba', fin])]),
       h('label', { class: 'f', style: 'margin-top:10px' }, ['Nombre (opcional)', nom]),
       h('label', { class: 'f', style: 'margin-top:10px' }, ['Plazas (vacío = sin límite)', plz]),
+      h('label', { class: 'f', style: 'margin-top:10px' }, ['Coach', csel]),
       h('div', { style: 'margin-top:12px' }, add)
     ]));
   }

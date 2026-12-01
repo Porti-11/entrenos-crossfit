@@ -959,3 +959,22 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .stu-next.mine .ico{color:var(--dc)}
 .stu-ok{flex:none;font:700 13px/1 var(--body);color:var(--acc);padding:6px 10px;border-radius:99px;background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .stu-next.mine.wait .stu-ok{color:var(--mute);background:var(--soft)}
+
+/* ---------- Coach de la clase y quién va ---------- */
+.cc-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:6px}
+.cc-chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);min-width:0}
+.cc-chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc-chip.none{color:var(--mute)}
+.cc-who{font-size:13px}
+.cc-who[disabled]{color:var(--mute);text-decoration:none;cursor:default}
+.cc-set{width:100%;border:0;background:transparent;padding:4px 0 2px 14px;cursor:pointer;text-align:left;color:var(--ink)}
+.cc-sub{font-size:11.5px;font-weight:700;color:var(--acc);padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.cc-chg{margin-left:auto;font-size:13px;color:var(--acc);font-weight:600}
+.cc-opts{display:flex;flex-direction:column;gap:8px}
+.cc-opt{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font:600 15px/1.2 var(--body);cursor:pointer;text-align:left}
+.cc-opt.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.cc-opt b{margin-left:auto;color:var(--acc)}
+.cc-ic{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--card);color:var(--mute);font-weight:700;flex:none}
+.cs-who{margin-top:14px}
+.as-p.me span:last-child{font-weight:700}
+.cc-coach{margin-top:4px}
