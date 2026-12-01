@@ -412,6 +412,17 @@
     lab: ['De pie', 'Abajo'], tip: 'Sobre una pierna, con la otra estirada al frente, baja hasta el fondo de la sentadilla y vuelve a subir sin apoyar la otra pierna.',
     f: [PIS0, PIS1], m: [S2(PIS0, 0.3), S2(PIS0, 0.95), S2(PIS1, 0.15), S2(PIS1, 0.85)] });
 
+  // Jump squat: sentadilla con los brazos atrás, salto con todo el cuerpo estirado y los brazos arriba, aterrizaje suave
+  var JS0 = F({ A: DOWN });
+  var JS1 = { hip: [-26, -50], b: 142, L: { t: [0, -4], s: 1 }, A: { r: [-30, 32], s: -1 } };
+  var JS2 = { hip: [0, -95], b: 178, L: { t: [2, -9], s: 1 }, ft: 50, A: { r: [40, 30], s: -1 } };
+  var JS3 = { hip: [0, -120], b: 180, L: { t: [1, -35], s: 1 }, ft: 68, A: { r: [3, -53], s: -1 } };
+  var JS4 = { hip: [-10, -74], b: 160, L: { t: [0, -4], s: 1 }, A: { r: [40, 14], s: -1 } };
+  addEx({ id: 'jump-squats', n: 'Jump Squats', cat: 'gim', also: ['cal'], alias: ['jump squat', 'squat jump', 'squat jumps', 'jumping squat', 'jumping squats', 'sentadilla con salto', 'sentadillas con salto', 'sentadilla saltando', 'sentadilla salto', 'salto de sentadilla'],
+    lab: ['De pie', 'Abajo', 'Salto'], ti: 2, ik: ['L', 'L2'],
+    tip: 'Baja a sentadilla llevando los brazos atrás y salta lo más alto que puedas, estirando todo el cuerpo y subiendo los brazos. Aterriza suave, con las rodillas flexionadas, y enlaza la siguiente.',
+    f: [JS0, JS1, JS3], m: [S2(JS0, 0.25), S2(JS0, 0.45), S2(JS1, 0.1), S2(JS1, 0.2), S2(JS2, 0.17), S2(JS3, 0.08), S2(JS3, 0.2), S2(JS4, 0.35)] });
+
   var LOWBAR = { k: 'pbar', x: 8, y: -80 };
   var IR0 = { fl: 1, hip: [-25.4, -16.5], b: 98.3, L: { t: [-110, -4], s: -1 }, ft: 80, A: { t: [8, -80], s: 1 } };
   var IR1 = { fl: 1, hip: [-33.2, -42.6], b: 116.7, L: { t: [-110, -4], s: -1 }, ft: 80, A: { t: [8, -80], s: 1 } };
