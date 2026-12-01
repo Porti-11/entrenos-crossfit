@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 14)
+--  WODIA · Box conectado — instalación en Supabase (versión 15)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -929,6 +929,11 @@ begin
     perform public.anuncios_publicar_programados();
   exception when others then null;
   end;
+  -- entrenos de mañana que siguen en borrador: aviso a los coaches la víspera a las 21:00
+  begin
+    perform public.borradores_avisar();
+  exception when others then null;
+  end;
   select decrypted_secret into k from vault.decrypted_secrets where name = 'brevo_api_key' limit 1;
   select decrypted_secret into snd from vault.decrypted_secrets where name = 'brevo_remitente' limit 1;
   select decrypted_secret into purl from vault.decrypted_secrets where name = 'push_url' limit 1;
@@ -1150,6 +1155,114 @@ drop trigger if exists miembros_individuales_sale on public.miembros;
 create trigger miembros_individuales_sale after delete on public.miembros for each row execute function public.individuales_sale();
 revoke execute on function public.individuales_sale() from public, anon, authenticated;
 
+-- ---------- 12. Borradores de entrenos (los ven y siguen todos los coaches del box; los alumnos nunca) ----------
+-- tipo 'box': entreno del box sin publicar, o cambios a uno publicado (mismo id que en wods)
+-- tipo 'individual': entreno individual que aún no se ha enviado · tipo 'ajuste': cambios a la copia de un alumno
+create table if not exists public.borradores (
+  box_id        uuid not null references public.boxes(id) on delete cascade,
+  id            text not null check (char_length(id) between 1 and 120),
+  tipo          text not null check (tipo in ('box', 'individual', 'ajuste')),
+  fecha         date,
+  sesion        jsonb not null check (pg_column_size(sesion) < 200000),
+  individual_id uuid references public.individuales(id) on delete cascade,
+  autor         uuid default auth.uid() references auth.users(id) on delete set null,
+  editor        uuid default auth.uid() references auth.users(id) on delete set null,
+  creado        timestamptz not null default now(),
+  actualizado   timestamptz not null default now(),
+  avisado       timestamptz,
+  primary key (box_id, id)
+);
+create index if not exists borradores_fecha on public.borradores (fecha) where tipo = 'box';
+alter table public.borradores enable row level security;
+revoke all on public.borradores from anon, authenticated;
+grant select on public.borradores to authenticated;
+drop policy if exists borradores_ver on public.borradores;
+create policy borradores_ver on public.borradores for select to authenticated using (public.es_coach(box_id));
+-- Quién publicó o cambió por última vez cada entreno del box (solo lo enseña la app a los coaches)
+alter table public.wods add column if not exists editor uuid references auth.users(id) on delete set null;
+create or replace function public.wods_editor() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.editor := coalesce(auth.uid(), new.editor);
+  return new;
+end $$;
+drop trigger if exists wods_editor on public.wods;
+create trigger wods_editor before insert or update on public.wods for each row execute function public.wods_editor();
+revoke execute on function public.wods_editor() from public, anon, authenticated;
+-- Guardar (se llama mientras se escribe): crea o cambia el borrador
+create or replace function public.borrador_guardar(p_box uuid, p_id text, p_tipo text, p_fecha date, p_sesion jsonb, p_individual uuid) returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare t timestamptz := now(); old public.borradores;
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if p_id is null or char_length(p_id) not between 1 and 120 then raise exception 'borrador_no_valido'; end if;
+  if p_tipo is null or p_tipo not in ('box', 'individual', 'ajuste') then raise exception 'borrador_no_valido'; end if;
+  if p_sesion is null or jsonb_typeof(p_sesion) <> 'object' or pg_column_size(p_sesion) >= 200000 then raise exception 'entreno_no_valido'; end if;
+  if p_tipo = 'box' and p_fecha is null then raise exception 'fecha_no_valida'; end if;
+  if p_tipo = 'ajuste' and not exists (select 1 from public.individuales i where i.id = p_individual and i.box_id = p_box) then raise exception 'individual_no_existe'; end if;
+  select * into old from public.borradores where box_id = p_box and id = p_id;
+  if found and old.tipo <> p_tipo then raise exception 'borrador_no_valido'; end if;
+  insert into public.borradores (box_id, id, tipo, fecha, sesion, individual_id, editor, actualizado)
+  values (p_box, p_id, p_tipo, case when p_tipo = 'box' then p_fecha end, p_sesion, case when p_tipo = 'ajuste' then p_individual end, auth.uid(), t)
+  on conflict (box_id, id) do update set fecha = excluded.fecha, sesion = excluded.sesion, editor = auth.uid(), actualizado = t,
+    avisado = case when public.borradores.fecha is distinct from excluded.fecha then null else public.borradores.avisado end;
+  return t;
+end $$;
+-- Descartar un borrador (el entreno publicado, si lo hay, no se toca)
+create or replace function public.borrador_borrar(p_box uuid, p_id text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  delete from public.borradores where box_id = p_box and id = p_id;
+end $$;
+-- Publicar: el entreno del box pasa a verse (o los cambios a la copia del alumno) y el borrador desaparece
+create or replace function public.borrador_publicar(p_box uuid, p_id text) returns void
+language plpgsql security definer set search_path = public as $$
+declare d public.borradores;
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  select * into d from public.borradores where box_id = p_box and id = p_id;
+  if not found then raise exception 'borrador_no_existe'; end if;
+  if d.tipo = 'box' then
+    insert into public.wods (box_id, id, fecha, sesion) values (p_box, p_id, d.fecha, d.sesion)
+    on conflict (box_id, id) do update set fecha = excluded.fecha, sesion = excluded.sesion;
+  elsif d.tipo = 'ajuste' then
+    update public.individuales set sesion = d.sesion, actualizado = now() where id = d.individual_id and box_id = p_box;
+    if not found then raise exception 'individual_no_existe'; end if;
+  else
+    raise exception 'borrador_no_valido';
+  end if;
+  delete from public.borradores where box_id = p_box and id = p_id;
+end $$;
+-- La víspera a las 21:00 (hora de España): a los coaches, si el entreno de mañana sigue en borrador o con cambios sin publicar.
+-- Espera a que nadie lo toque en 30 minutos, para no avisar mientras alguien lo está escribiendo. Los borradores muy viejos se borran.
+create or replace function public.borradores_avisar(p_ahora timestamptz default now()) returns integer
+language plpgsql security definer set search_path = public as $$
+declare v record; n int := 0; ahora timestamp := p_ahora at time zone 'Europe/Madrid'; manana date := (p_ahora at time zone 'Europe/Madrid')::date + 1; v_que text; v_txt text;
+begin
+  delete from public.borradores where tipo = 'box' and fecha < (p_ahora at time zone 'Europe/Madrid')::date - 30;
+  delete from public.borradores where tipo <> 'box' and actualizado < p_ahora - interval '60 days';
+  if ahora::time < time '21:00' then return 0; end if;
+  for v in
+    select d.box_id, d.id, d.fecha, d.sesion,
+           exists (select 1 from public.wods w where w.box_id = d.box_id and w.id = d.id) as pub,
+           (select min(left(x, 5)) from jsonb_array_elements_text(case when jsonb_typeof(d.sesion -> 'horas') = 'array' then d.sesion -> 'horas' else '[]'::jsonb end) x where x ~ '^\d\d:\d\d') as hora
+    from public.borradores d
+    where d.tipo = 'box' and d.fecha = manana and d.avisado is null and d.actualizado < p_ahora - interval '30 minutes'
+    order by d.box_id, d.id limit 200
+  loop
+    v_que := 'El entreno de mañana' || coalesce(' a las ' || v.hora, '') || coalesce(' («' || left(nullif(btrim(v.sesion ->> 'titulo'), ''), 80) || '»)', '');
+    v_txt := v_que || case when v.pub then ' tiene cambios sin publicar: los alumnos ven la versión anterior.' else ' sigue en borrador: los alumnos todavía no lo ven.' end;
+    insert into public.notificaciones (user_id, tipo, titulo, texto, fecha)
+    select m.user_id, 'entreno_borrador', 'Entreno sin publicar', v_txt, v.fecha
+    from public.miembros m where m.box_id = v.box_id and m.rol = 'coach';
+    update public.borradores set avisado = now() where box_id = v.box_id and id = v.id;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke execute on function public.borradores_avisar(timestamptz) from public, anon, authenticated;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -1161,6 +1274,7 @@ begin
     'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)', 'public.box_info(uuid, text, text, text, text, text, text)', 'public.clase_coach_poner(uuid, date, uuid)', 'public.clase_coach_quitar(uuid, date)',
     'public.individual_enviar(uuid, uuid[], date, jsonb)', 'public.individual_editar(uuid, jsonb)', 'public.individual_dia(uuid, date)', 'public.individual_borrar(uuid)',
     'public.individual_resultado(uuid, integer, text, boolean)', 'public.individual_hecho(uuid, boolean)',
+    'public.borrador_guardar(uuid, text, text, date, jsonb, uuid)', 'public.borrador_borrar(uuid, text)', 'public.borrador_publicar(uuid, text)',
     'public.reservar(uuid, date)', 'public.cancelar_reserva(uuid, date)', 'public.coach_quitar_reserva(uuid, date, uuid)',
     'public.box_ajustes(uuid, integer)', 'public.reserva_apertura(date)', 'public.clase_inicio(date, time without time zone)',
     'public.push_guardar(text, text, text)', 'public.push_quitar(text)', 'public.notif_leidas()', 'public.anuncio_visto(uuid)',

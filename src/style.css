@@ -1014,3 +1014,31 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .nf-ic.individual{background:color-mix(in srgb,#2f9e5b 18%,transparent);color:#2f9e5b}
 .ind-dw[hidden],.ind-when [hidden]{display:none}
 @media (max-width:350px){.bx-tabs button{font-size:12px;padding-left:2px;padding-right:2px;letter-spacing:-.01em}}
+
+/* ---------- Borradores de entrenos ---------- */
+.savebar.two{display:flex;gap:10px}
+.savebar.two .btn{flex:1;min-width:0;padding-left:8px;padding-right:8px}
+.savebar.two .btn:not(.pri){background:var(--card);box-shadow:none}
+.ind-ban.dr{background:color-mix(in srgb,#e0a100 13%,transparent);border-color:color-mix(in srgb,#e0a100 45%,transparent)}
+.ind-ban.dr .ico{color:#c98f00}
+.ind-ban .ico svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dr-chip{display:inline-block;font:700 11.5px/1 var(--body);padding:5px 8px;border-radius:99px;color:#a87600;background:color-mix(in srgb,#e0a100 18%,transparent);white-space:nowrap}
+:root.dark .dr-chip{color:#e6b422}
+@media (prefers-color-scheme:dark){:root:not(.light) .dr-chip{color:#e6b422}}
+.hs-top .dr-chip{margin-left:6px}
+.btn.dr-go{border-color:color-mix(in srgb,#e0a100 55%,transparent);background:color-mix(in srgb,#e0a100 14%,var(--card))}
+.bx-ed{margin:10px 0 0;font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:3px}
+.dr-card{margin:0 0 14px;border-color:color-mix(in srgb,#e0a100 45%,var(--line))}
+.dr-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.dr-h .ico{display:inline-flex;width:20px;height:20px;color:#c98f00}
+.dr-h .ico svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dr-h b{font-weight:800;font-size:16px}
+.dr-h .muted{margin-left:auto}
+.dr-r{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.dr-r:first-of-type{border-top:0}
+.dr-r .dd{flex:none;width:10px;height:10px;border-radius:50%;background:var(--dc)}
+.dr-n{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dr-n b{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr-n span{font-size:13.5px}
+.dr-n em{font-style:normal;font-size:12px;color:var(--mute)}
+.nf-ic.entreno_borrador{background:color-mix(in srgb,#e0a100 20%,transparent);color:#c98f00}
