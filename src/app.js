@@ -1546,7 +1546,7 @@
       if (!rows.length) return;
       var cfg = TCFG[b.tipo || ''] || TCFG[''], line = b.tipo ? tipoLine(b) : '';
       var res = null;
-      if (cfg.res && b.tipo) {
+      if (cfg.res && b.tipo && !boxCoach()) {  // el coach no apunta resultados (sus alumnos sí, en el box)
         var inp = h('input', { class: 'i', value: b.res || '', placeholder: cfg.res[1], maxlength: '80', 'aria-label': cfg.res[0], autocomplete: 'off' });
         res = h('div', { class: 'hs-res' }, [h('label', { class: 'f' }, [cfg.res[0], inp]), h('button', { class: 'btn sm', type: 'button', text: 'Guardar', onclick: function () { saveResult(s, bi, inp.value); } })]);
       }
@@ -2100,7 +2100,7 @@
 
   /* ---------- el box ---------- */
   var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0, hor: [], weeks: {}, tab: 'dia', wk: '', mes: '', resv: {}, resvLd: {}, rsOpen: {} };
-  BX.reset = function () { BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; };
+  BX.reset = function () { BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; };
   /* ---------- Alumno de un box: solo ve lo que publica su box ---------- */
   function stuCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_alumno') === u.id; } catch (e) { return false; } }
   function stuMode() {
@@ -2358,9 +2358,19 @@
     var body = shown.length ? h('div', { class: 'rk' }, [group('RX', shown.filter(function (r) { return r.rx; })), group('Escalado', shown.filter(function (r) { return !r.rx; }))]) : h('p', { class: 'rk-empty', text: 'Nadie en este grupo todavía.' });
     return h('div', { class: 'rk-w' }, [filt, body]);
   }
+  // Ranking plegado: botón «Ver ranking (n)» que abre y cierra la lista (se recuerda)
+  function rankFold(w, b, bi, rows) {
+    var key = w.id + '/' + bi; BX.rkOpen = BX.rkOpen || {};
+    if (!rows.length) return h('p', { class: 'rk-empty', text: boxCoach() ? 'Tus alumnos todavía no han apuntado resultados.' : 'Todavía no hay resultados. ¡Sé el primero!' });
+    var open = !!BX.rkOpen[key], me = nbUser().id, mine = rows.filter(function (r) { return r.user_id === me; })[0], pos = '';
+    if (mine) { var g = rankList(b.tipo, rows.filter(function (r) { return r.rx === mine.rx; })).filter(function (x) { return x.r.user_id === me; })[0]; if (g && g.pos) pos = ' · vas ' + g.pos + '.º' + (mine.rx ? '' : ' en escalado'); }
+    var bt = h('button', { class: 'rk-tg', type: 'button', 'aria-expanded': open ? 'true' : 'false', onclick: function () { BX.rkOpen[key] = !open; rerender(true); } }, [
+      h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.rm }), h('span', { class: 'rk-tl', text: (open ? 'Ocultar ranking' : 'Ver ranking') + ' (' + rows.length + ')' + pos }), h('span', { class: 'rk-ch', 'aria-hidden': 'true', text: '›' })]);
+    return h('div', { class: 'rk-fold' + (open ? ' open' : '') }, [bt, open ? rankEl(b, rows) : null]);
+  }
   function boxResEl(w, b, bi) {
     var key = w.id + '/' + bi, rows = (BX.res[w.id] || []).filter(function (r) { return r.bloque === bi; }), mine = myRes(w)[bi];
-    if (boxCoach()) return h('div', { class: 'bx-res' }, [rankEl(b, rows)]);  // el coach solo ve el ranking de sus alumnos
+    if (boxCoach()) return h('div', { class: 'bx-res' }, [rankFold(w, b, bi, rows)]);  // el coach solo ve el ranking de sus alumnos
     var val = BX.draft[key] != null ? BX.draft[key] : (mine ? mine.valor : '');
     var rx = BX.rx[key] != null ? BX.rx[key] : (mine ? mine.rx : true);
     var inp = h('input', { class: 'i', value: val, placeholder: RES_PH[b.tipo] || 'Resultado', maxlength: '40', autocomplete: 'off', 'aria-label': 'Tu resultado', 'data-bx': key, oninput: function () { BX.draft[key] = inp.value; } });
@@ -2372,7 +2382,7 @@
     inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') save.click(); });
     return h('div', { class: 'bx-res' }, [
       h('div', { class: 'bx-form' }, [h('label', { class: 'f' }, [mine ? 'Tu resultado ✓' : 'Tu resultado', inp]), h('div', { class: 'seg', role: 'group', 'aria-label': 'Cómo lo hiciste' }, [segRx, segSc]), save]),
-      rankEl(b, rows)
+      rankFold(w, b, bi, rows)
     ]);
   }
   function boxTmBtn(w, bi) {
