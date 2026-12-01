@@ -638,6 +638,8 @@
 
   /* ---------- pantallas ---------- */
   var ICON = {
+    eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    eyeOff: '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
     send: '<svg viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.4l6.8 3.2 3.2 6.9z"/><path d="M20.5 3.5 10.3 13.6"/></svg>',
     bell: '<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
     pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>',
@@ -735,8 +737,8 @@
     var g = [], by = {};
     list.forEach(function (s) {
       var names = exNames(s), sig = s.disc + '#' + (names.length ? names.map(norm).join('|') : 'id:' + s.id);
-      if (by[sig]) by[sig].horas = by[sig].horas.concat(s.horas);
-      else { by[sig] = { horas: s.horas.slice(), ex: names, titulo: s.titulo, tag: tagOf(s), disc: s.disc }; g.push(by[sig]); }
+      if (by[sig]) { by[sig].horas = by[sig].horas.concat(s.horas); by[sig].ss.push(s); }
+      else { by[sig] = { horas: s.horas.slice(), ex: names, titulo: s.titulo, tag: tagOf(s), disc: s.disc, ss: [s] }; g.push(by[sig]); }
     });
     g.forEach(function (x) { x.horas = cleanHoras(x.horas); });
     return g;
@@ -758,31 +760,54 @@
   function plural(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
 
   /* ---------- semanas ---------- */
+  // Entrenos con los ejercicios ocultos en la semana de «Mi diario» (se recuerda en este dispositivo)
+  function dtOff() { if (!S.dtOff) { var a = []; try { a = JSON.parse(localStorage.getItem('cf_dtoff') || '[]'); } catch (e) {} S.dtOff = {}; (Array.isArray(a) ? a : []).forEach(function (id) { S.dtOff[id] = 1; }); } return S.dtOff; }
+  function dtOffSet(ids, on) {
+    var o = dtOff(); ids.forEach(function (id) { if (on) o[id] = 1; else delete o[id]; });
+    try { localStorage.setItem('cf_dtoff', JSON.stringify(Object.keys(o).slice(-500))); } catch (e) {}
+  }
   function dayTile(date, today) {
     var list = byDay()[date] || [], rest = !list.length;
     var cls = 'dt' + (rest ? ' rest' : '') + (date === today ? ' today' : '');
-    var kids = [h('span', { class: 'dn' }, [h('span', { text: date === today ? 'HOY' : DN[wd(date)] }), h('b', { text: String(dayNum(date)) })])];
+    var lab = longD(date) + (rest ? ', sin entreno' : ', ' + plural(countClases(list), 'clase', 'clases'));
+    var kids = [h('button', { class: 'dn', type: 'button', 'aria-label': lab }, [h('span', { text: date === today ? 'HOY' : DN[wd(date)] }), h('b', { text: String(dayNum(date)) })])];
     if (rest) kids.push(h('span', { class: 'rs', 'aria-hidden': 'true', text: '·' }));
     else {
-      var lines = 0, MAX = 5, gs = groups(list), seenD = {}, stripe = [];
+      var lines = 0, MAX = 5, gs = groups(list), seenD = {}, stripe = [], off = dtOff();
       gs.forEach(function (g) { if (!seenD[g.disc]) { seenD[g.disc] = 1; stripe.push(h('i', { style: 'background:var(--d-' + discOk(g.disc) + ')' })); } });
       kids.unshift(h('span', { class: 'dstripe', 'aria-hidden': 'true' }, stripe));
       gs.slice(0, 3).forEach(function (g) {
         var hrs = g.horas.length > 3 ? g.horas.slice(0, 2).concat(['+' + (g.horas.length - 2)]) : g.horas;
+        var ids = g.ss.map(function (x) { return x.id; }), hid = !!g.ex.length && ids.every(function (id) { return off[id]; }), s0 = g.ss[0];
+        var tg = g.ex.length ? h('button', { class: 'grp-tg', type: 'button', 'aria-pressed': hid ? 'true' : 'false', title: hid ? 'Ver ejercicios' : 'Ocultar ejercicios',
+          'aria-label': (hid ? 'Ver los ejercicios de ' : 'Ocultar los ejercicios de ') + (g.titulo || 'este entreno'), html: hid ? ICON.eye : ICON.eyeOff,
+          onclick: function (ev) { ev.stopPropagation(); dtOffSet(ids, !hid); var sc = this.closest('.wk-strip'), x = sc ? sc.scrollLeft : 0, mon = sc ? sc.dataset.w : ''; if (mon) { S.us[mon] = 1; S.pos[mon] = x; } render(); } }) : null;
         var gk = [discChip(g.disc)];
-        if (hrs.length) gk.push(h('span', { class: 'hrs' }, hrs.map(function (x) { return h('span', { text: x.slice(0, 5) }); })));
-        if (g.tag) gk.push(h('span', { class: 'wtag', text: g.tag }));
-        if (!g.ex.length) gk.push(h('span', { class: 'nx', text: g.titulo || 'Sin ejercicios' }));
-        var shown = g.ex.slice(0, Math.max(0, MAX - lines));
-        lines += shown.length;
-        shown.forEach(function (n) { gk.push(h('span', { class: 'xl' }, [h('span', { class: 'mf tiny', html: picOf(n) }), h('span', { class: 'xn', text: n })])); });
-        if (g.ex.length > shown.length) gk.push(h('span', { class: 'more', text: '+' + (g.ex.length - shown.length) + ' más' }));
-        kids.push(h('span', { class: 'grp', style: dvar(g.disc) }, gk));
+        var hrsEl = hrs.length ? h('span', { class: 'hrs' }, hrs.map(function (x) { return h('span', { text: x.slice(0, 5) }); })) : h('span');
+        if (hrs.length || tg) gk.push(tg ? h('span', { class: 'grp-r' }, [hrsEl, tg]) : hrsEl);
+        if (hid) {
+          // sin ejercicios: título, bloques, tipo y minutos
+          if (g.titulo) gk.push(h('span', { class: 'gt', text: g.titulo }));
+          var bn = s0.bloques.filter(function (b) { return b.nombre && (b.ejercicios.length || b.tipo); }).map(function (b) { return b.nombre; });
+          if (bn.length) gk.push(h('span', { class: 'gb', text: bn.join(' · ') }));
+          if (g.tag) gk.push(h('span', { class: 'wtag', text: g.tag }));
+          var tm = totalMin(s0); if (tm) gk.push(h('span', { class: 'gm', text: tm + ' min' }));
+        } else {
+          if (g.tag) gk.push(h('span', { class: 'wtag', text: g.tag }));
+          if (!g.ex.length) gk.push(h('span', { class: 'nx', text: g.titulo || 'Sin ejercicios' }));
+          var shown = g.ex.slice(0, Math.max(0, MAX - lines));
+          lines += shown.length;
+          shown.forEach(function (n) { gk.push(h('span', { class: 'xl' }, [h('span', { class: 'mf tiny', html: picOf(n) }), h('span', { class: 'xn', text: n })])); });
+          if (g.ex.length > shown.length) gk.push(h('span', { class: 'more', text: '+' + (g.ex.length - shown.length) + ' más' }));
+        }
+        kids.push(h('span', { class: 'grp' + (hid ? ' off' : ''), style: dvar(g.disc) }, gk));
       });
       if (gs.length > 3) kids.push(h('span', { class: 'more', text: '+' + (gs.length - 3) + ' entrenos' }));
     }
-    var lab = longD(date) + (rest ? ', sin entreno' : ', ' + plural(countClases(list), 'clase', 'clases'));
-    return h('button', { class: cls, type: 'button', 'data-d': date, title: lab, onclick: function () { openDay(date); } }, kids);
+    // toda la miniatura abre el día (menos el botón de ocultar); con teclado, el botón del día
+    var tile = h('div', { class: cls, 'data-d': date, title: lab }, kids);
+    tile.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('.grp-tg')) return; openDay(date); });
+    return tile;
   }
   function weekTitle(mon, today) {
     var sun = addDays(mon, 6), a = monIdx(mon) !== monIdx(sun) ? shortD(mon) : String(dayNum(mon));
@@ -801,8 +826,8 @@
     strip.addEventListener('keydown', function (ev) {
       if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
       var b = ev.target.closest ? ev.target.closest('.dt') : null; if (!b) return;
-      var n = ev.key === 'ArrowRight' ? b.nextElementSibling : b.previousElementSibling;
-      if (n) { ev.preventDefault(); n.focus(); try { n.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }
+      var n = ev.key === 'ArrowRight' ? b.nextElementSibling : b.previousElementSibling, f = n && n.querySelector('.dn');
+      if (f) { ev.preventDefault(); f.focus(); try { n.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }
     });
     function go(dir) { mark(); try { strip.scrollBy({ left: dir * strip.clientWidth * 0.8, behavior: reduce ? 'auto' : 'smooth' }); } catch (e) { strip.scrollLeft += dir * strip.clientWidth * 0.8; } }
     return h('section', { class: 'wk' + (cur ? ' cur' : ''), 'aria-label': 'Semana del ' + weekTitle(mon, today) }, [

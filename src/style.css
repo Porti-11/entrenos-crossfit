@@ -1080,3 +1080,17 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .set-h span{font:700 11.5px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
 .set-h .ibtn{width:30px;height:30px;font-size:13px}
 .btn.set-add{margin-top:8px}
+
+/* ---------- Mi diario › Semana: ocultar los ejercicios de un entreno ---------- */
+.dt{cursor:pointer}
+.dt .dn{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:6px}
+.dt.rest .dn{display:flex}
+.grp-r{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.grp-r .hrs{min-width:0}
+.grp-tg{flex:none;width:26px;height:26px;margin:-3px -2px -3px 0;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--mute);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.grp-tg svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.grp-tg:hover,.grp-tg[aria-pressed="true"]{color:var(--ink);background:color-mix(in srgb,var(--ink) 13%,transparent)}
+.grp.off{gap:5px}
+.grp .gt{font:700 14px/1.2 var(--body);color:var(--ink);overflow-wrap:anywhere}
+.grp .gb{font:500 12px/1.3 var(--body);color:var(--mute)}
+.grp .gm{font:700 12px/1 var(--body);color:var(--ink)}
