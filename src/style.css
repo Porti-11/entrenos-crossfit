@@ -1094,3 +1094,30 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .grp .gt{font:700 14px/1.2 var(--body);color:var(--ink);overflow-wrap:anywhere}
 .grp .gb{font:500 12px/1.3 var(--body);color:var(--mute)}
 .grp .gm{font:700 12px/1 var(--body);color:var(--ink)}
+
+/* ---------- Administrador: resumen de uso ---------- */
+.adm-res,.adm-lib{margin-top:14px}
+.adm-rh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.adm-ts4{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:620px){.adm-ts4{grid-template-columns:repeat(4,1fr)}}
+.adm-t{display:flex;flex-direction:column;gap:2px;padding:12px 12px 11px;border-radius:12px;background:var(--soft)}
+.adm-t b{font:700 34px/1 var(--disp);color:var(--ink)}
+.adm-tl{font:700 13px/1.2 var(--body);color:var(--ink)}
+.adm-ts{font-size:12.5px;color:var(--mute)}
+.adm-tb{display:flex;flex-direction:column}
+.adm-tr{display:grid;grid-template-columns:minmax(0,1fr) 62px 56px 78px;gap:6px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.adm-th{border-top:0;padding-top:0;font:700 11px/1.2 var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.adm-th span:not(:first-child),.adm-n,.adm-w{text-align:right}
+.adm-tn{display:flex;flex-direction:column;gap:1px;min-width:0}
+.adm-tn b{font-weight:700;overflow-wrap:anywhere}
+.adm-tn em{font-style:normal;font-size:12px;color:var(--mute)}
+.adm-n{font:700 18px/1 var(--disp);color:var(--ink);font-variant-numeric:tabular-nums}
+.adm-w{font-size:12.5px;color:var(--ink)}
+.adm-w.off{color:var(--mute)}
+.adm-u{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.adm-un{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.adm-un b{font-weight:700}
+.adm-un .muted{overflow-wrap:anywhere}
+.adm-pe{font-size:12.5px;font-weight:600;color:var(--acc)}
+.chip.adm-st{flex:none}
+.chip.adm-st.on{background:var(--ink);color:var(--bg)}

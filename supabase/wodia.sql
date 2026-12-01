@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 15)
+--  WODIA · Box conectado — instalación en Supabase (versión 16)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -1263,6 +1263,54 @@ begin
 end $$;
 revoke execute on function public.borradores_avisar(timestamptz) from public, anon, authenticated;
 
+-- ---------- 13. Resumen para el administrador: boxes, gente de cada box, cuentas por libre y quién la usa ----------
+-- «Activo» = en los últimos 30 días ha entrado, apuntado o cambiado un entreno, reservado una clase, apuntado un resultado o publicado algo en un box.
+create or replace function public.admin_resumen() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare j json; corte timestamptz := now() - interval '30 days';
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  with act as (
+    select u.id, lower(u.email) as email, u.created_at as alta,
+      greatest(u.last_sign_in_at,
+        (select max(e.actualizado) from public.entrenos e where e.user_id = u.id),
+        (select max(r.creado) from public.reservas r where r.user_id = u.id),
+        (select max(x.actualizado) from public.resultados x where x.user_id = u.id),
+        (select max(w.actualizado) from public.wods w where w.editor = u.id),
+        (select max(d.actualizado) from public.borradores d where d.editor = u.id)) as ultima
+    from auth.users u
+  ), miem as (
+    select m.box_id, m.user_id, m.rol from public.miembros m where m.rol in ('coach', 'alumno')
+  ), libre as (
+    select a.* from act a where not exists (select 1 from miem m where m.user_id = a.id) and a.id is distinct from auth.uid()
+  )
+  select json_build_object(
+    'cuentas', (select count(*) from act),
+    'cuentas_activas', (select count(*) from act where ultima >= corte),
+    'en_boxes', (select count(distinct user_id) from miem),
+    'en_boxes_activos', (select count(distinct m.user_id) from miem m join act a on a.id = m.user_id where a.ultima >= corte),
+    'boxes', (select coalesce(json_agg(x order by x.nombre), '[]'::json) from (
+        select b.id, b.nombre, b.codigo, b.creado,
+          (select count(*) from miem m where m.box_id = b.id and m.rol = 'coach') as coaches,
+          (select count(*) from miem m where m.box_id = b.id and m.rol = 'alumno') as alumnos,
+          (select count(*) from public.miembros m where m.box_id = b.id and m.rol = 'pendiente') as pendientes,
+          (select count(*) from miem m join act a on a.id = m.user_id where m.box_id = b.id and a.ultima >= corte) as activos,
+          greatest((select max(a.ultima) from miem m join act a on a.id = m.user_id where m.box_id = b.id),
+                   (select max(w.actualizado) from public.wods w where w.box_id = b.id),
+                   (select max(r.creado) from public.reservas r where r.box_id = b.id)) as ultima
+        from public.boxes b) x),
+    'libres_total', (select count(*) from libre),
+    'libres_activos', (select count(*) from libre where ultima >= corte),
+    'libres', (select coalesce(json_agg(y order by y.ultima desc nulls last, y.alta desc), '[]'::json) from (
+        select l.id, l.email, l.alta, l.ultima,
+          nullif(trim(coalesce(p.nombre, '') || ' ' || coalesce(p.apellidos, '')), '') as nombre,
+          (select string_agg(bx.nombre, ', ' order by bx.nombre) from public.miembros m join public.boxes bx on bx.id = m.box_id where m.user_id = l.id and m.rol = 'pendiente') as pendiente_en
+        from libre l left join public.perfiles p on p.user_id = l.id
+        order by l.ultima desc nulls last limit 500) y)
+  ) into j;
+  return j;
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -1270,7 +1318,7 @@ begin
   foreach f in array array[
     'public.mi_email()', 'public.es_admin()', 'public.es_miembro(uuid)', 'public.en_box(uuid)', 'public.es_coach(uuid)',
     'public.soy_admin()', 'public.reclamar()', 'public.crear_box(text, text, text)', 'public.admin_invitar_coach(uuid, text)',
-    'public.admin_quitar_invitacion(uuid, text)', 'public.admin_boxes()', 'public.unirse_box(text, text)',
+    'public.admin_quitar_invitacion(uuid, text)', 'public.admin_boxes()', 'public.admin_resumen()', 'public.unirse_box(text, text)',
     'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)', 'public.box_info(uuid, text, text, text, text, text, text)', 'public.clase_coach_poner(uuid, date, uuid)', 'public.clase_coach_quitar(uuid, date)',
     'public.individual_enviar(uuid, uuid[], date, jsonb)', 'public.individual_editar(uuid, jsonb)', 'public.individual_dia(uuid, date)', 'public.individual_borrar(uuid)',
     'public.individual_resultado(uuid, integer, text, boolean)', 'public.individual_hecho(uuid, boolean)',
