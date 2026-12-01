@@ -921,3 +921,24 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .stu-wl{border:0;background:transparent;padding:0;font:inherit;color:var(--acc);cursor:pointer;text-align:left}
 .stu-nx-s{font-size:12.5px;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){.hs-chev{transition:none}}
+
+/* ---------- Hoy del coach: asistencia ---------- */
+.as-card{margin-top:12px}
+.as-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.as-h .bx-h3{margin:0}
+.as-cls{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--dc) 12%,var(--soft));border-left:4px solid var(--dc)}
+.as-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.as-c b{font-size:15.5px;overflow-wrap:anywhere}
+.as-w{font-size:13px;color:var(--mute)}
+.as-w.live{color:var(--acc);font-weight:700}
+.as-nav{flex:none}
+.as-nav[disabled]{opacity:.35;cursor:default}
+.as-occ{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:12px 0 8px}
+.as-occ b{font-size:15px}
+.as-bar{flex-basis:100%;display:block}
+.as-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.as-p{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px}
+.as-p span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-p.wait{color:var(--mute)}
+.as-n{font-style:normal;font-size:12px;font-weight:700;width:18px;text-align:center;color:var(--mute)}
+.as-go{margin-top:12px}

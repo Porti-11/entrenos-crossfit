@@ -1612,7 +1612,8 @@
     var ban = boxHoyBanner(today); if (ban) main.appendChild(ban);
     // 2) entreno de hoy
     main.appendChild(h('div', { class: 'hoy-sec' }, [h('h3', { text: list.length > 1 ? 'Entrenos de hoy' : 'Entreno de hoy' })]));
-    if (list.length) list.forEach(function (s) { main.appendChild(hoySession(s)); });
+    var asis = asisCard(today); if (asis) main.insertBefore(asis, main.lastChild);
+    if (list.length) { var op = wodNow(today, list.map(function (s) { return { s: s }; })).map(function (x) { return x.s; }); list.forEach(function (s) { main.appendChild(foldCard(hoySession(s), s, 'h:' + today + ':' + s.id, op.indexOf(s) >= 0)); }); }
     else {
       var last = lastSessionBefore(today);
       main.appendChild(h('div', { class: 'hoy-empty' }, [
@@ -2935,9 +2936,10 @@
   /* ---------- Día del alumno (estilo app de box): tira de días, tu próxima clase y clases con plazas ---------- */
   function dayLabel(d) { var t = todayStr(); return d === t ? 'Hoy' : d === addDays(t, 1) ? 'Mañana' : DLF[wd(d)] + ' ' + dayNum(d); }
   // Entreno plegable con el mismo diseño: la cabecera (tipo, horas y título) abre y cierra; se recuerda lo que abre o cierra
-  function wodFold(w, key, def, label) {
+  function wodFold(w, key, def, label) { return foldCard(boxWodCard(w), w.s, key, def, label); }
+  function foldCard(card, s, key, def, label) {
     BX.fold = BX.fold || {};
-    var open = key in BX.fold ? BX.fold[key] : def, card = boxWodCard(w), s = w.s;
+    var open = key in BX.fold ? BX.fold[key] : def;
     var head = [], body = h('div', { class: 'hs-body' });
     Array.prototype.slice.call(card.children).forEach(function (el) { if (el.classList.contains('hs-top') || el.classList.contains('hs-t')) head.push(el); else body.appendChild(el); });
     var nb = s.bloques.filter(function (b) { return hsRows(b).length; }), min = nb.reduce(function (a, b) { return a + (+b.min || 0); }, 0);
@@ -2948,7 +2950,7 @@
       [label ? h('div', { class: 'hs-lab', text: label }) : null].concat(head, [h('div', { class: 'hs-sum', text: sum })]));
     function tog() { BX.fold[key] = !open; rerender(true); }
     hd.addEventListener('click', tog);
-    hd.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tog(); } });
+    hd.addEventListener('keydown', function (ev) { if (ev.target === hd && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); tog(); } });
     card.textContent = '';
     card.classList.add('fold'); if (open) card.classList.add('open');
     card.id = 'wod-' + key.replace(/[^a-zA-Z0-9-]/g, '_');
@@ -2962,12 +2964,37 @@
       var hs = (w.s.horas || []).map(function (x) { var p = String(x).split('-'); return [rsTime(d, p[0]), rsTime(d, p[1] || p[0])]; }).filter(function (p) { return !isNaN(p[0]); });
       return { w: w, hs: hs };
     }).filter(function (x) { return x.hs.length; });
-    if (!win.length) return [list[0]];
+    if (!win.length) return [list[0]];  // sin horas: el primero
     var on = win.filter(function (x) { return x.hs.some(function (p) { return now >= p[0] && now < p[1]; }); });
     if (on.length) return on.map(function (x) { return x.w; });
     var nx = null, nxT = Infinity, ls = null, lsT = -Infinity;
     win.forEach(function (x) { x.hs.forEach(function (p) { if (p[0] > now && p[0] < nxT) { nxT = p[0]; nx = x.w; } if (p[1] <= now && p[1] > lsT) { lsT = p[1]; ls = x.w; } }); });
     return nx ? [nx] : ls ? [ls] : [];
+  }
+  // Hoy del coach: asistencia de la clase en marcha o la siguiente (flechas para las demás de hoy)
+  function asisCard(today) {
+    if (!CLOUD || !nbOn() || !boxIn() || !boxCoach() || !BX.cur) return null;
+    var cls = classesOf(today); if (!cls.length) return null;
+    var now = Date.now(), def = cls.length - 1;
+    for (var i = 0; i < cls.length; i++) { if (now < rsTime(today, cls[i].fin)) { def = i; break; } }
+    if (BX.asis == null || BX.asisD !== today) { BX.asis = def; BX.asisD = today; }
+    var ix = Math.max(0, Math.min(cls.length - 1, BX.asis)), c = cls[ix], ready = rsReady(today);
+    var st = rsTime(today, c.inicio), fin = rsTime(today, c.fin);
+    var when = now >= fin ? 'Terminada' : now >= st ? 'En curso' : 'Empieza en ' + (st - now < 3600e3 ? Math.max(1, Math.round((st - now) / 6e4)) + ' min' : Math.floor((st - now) / 3600e3) + ' h ' + Math.round(((st - now) % 3600e3) / 6e4) + ' min');
+    function nav(dir, lab) { var to = ix + dir, ok = to >= 0 && to < cls.length; return h('button', { class: 'thm as-nav', type: 'button', 'aria-label': lab, disabled: ok ? null : true, text: dir < 0 ? '‹' : '›', onclick: function () { if (ok) { BX.asis = to; rerender(true); } } }); }
+    var kids = [h('div', { class: 'as-h' }, [h('h3', { class: 'bx-h3', text: 'Asistencia' }), h('span', { class: 'muted small', text: (ix + 1) + ' de ' + cls.length + ' clases hoy' })]),
+      h('div', { class: 'as-cls', style: dvar(c.disc) }, [nav(-1, 'Clase anterior'), h('div', { class: 'as-c' }, [h('b', { text: clsName(c) + ' · ' + clsTime(c) }), h('span', { class: 'as-w' + (when === 'En curso' ? ' live' : ''), text: when })]), nav(1, 'Clase siguiente')])];
+    if (!ready) kids.push(h('p', { class: 'muted', text: 'Cargando…' }));
+    else {
+      var all = rsList(c, today), pl = all.filter(function (r) { return r.estado === 'plaza'; }), es = all.filter(function (r) { return r.estado === 'espera'; }), cap = rsCap(c);
+      kids.push(h('div', { class: 'as-occ' }, [h('b', { text: cap ? pl.length + '/' + cap + ' plazas' : plural(pl.length, 'apuntado', 'apuntados') }), es.length ? h('span', { class: 'muted small', text: ' · ' + es.length + ' en espera' }) : null,
+        cap ? h('span', { class: 'stu-bar as-bar', style: dvar(c.disc), 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.min(100, Math.round(pl.length / cap * 100)) + '%' })) : null]));
+      if (!pl.length) kids.push(h('p', { class: 'muted', style: 'margin:6px 0 0', text: 'Todavía no se ha apuntado nadie.' }));
+      else kids.push(h('div', { class: 'as-list' }, pl.map(function (r) { return h('div', { class: 'as-p' }, [memAvatar(r.user_id, 'sm'), h('span', { text: rsName(r.user_id) })]); })));
+      if (es.length) kids.push(h('div', { class: 'rk-h', style: 'margin-top:10px', text: 'Lista de espera' }), h('div', { class: 'as-list' }, es.map(function (r, i) { return h('div', { class: 'as-p wait' }, [h('i', { class: 'as-n', text: String(i + 1) }), memAvatar(r.user_id, 'sm'), h('span', { text: rsName(r.user_id) })]); })));
+    }
+    kids.push(h('button', { class: 'btn ghost sm as-go', type: 'button', text: 'Ver en el box ›', onclick: function () { goDay(today); } }));
+    return h('div', { class: 'card as-card' }, kids);
   }
   function wodShow(d, w, pre) {
     var key = (pre || 'd:') + d + ':' + w.id; BX.fold = BX.fold || {}; BX.fold[key] = true; rerender(true);
