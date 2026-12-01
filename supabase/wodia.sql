@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 13)
+--  WODIA · Box conectado — instalación en Supabase (versión 14)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -933,19 +933,22 @@ begin
   select decrypted_secret into snd from vault.decrypted_secrets where name = 'brevo_remitente' limit 1;
   select decrypted_secret into purl from vault.decrypted_secrets where name = 'push_url' limit 1;
   select decrypted_secret into ptok from vault.decrypted_secrets where name = 'push_token' limit 1;
-  -- anuncios pendientes de notificación al móvil (uno por persona y anuncio)
+  -- anuncios y entrenos individuales pendientes de notificación al móvil (uno por persona)
   for v in
-    select nf.id, nf.titulo, nf.texto, b.nombre as box,
+    select nf.id, nf.titulo, nf.texto, nf.individual_id, b.nombre as box,
            (select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)) from public.push_subs s where s.user_id = nf.user_id) as subs
     from public.notificaciones nf
-    join public.anuncios an on an.id = nf.anuncio_id
-    join public.boxes b on b.id = an.box_id
+    left join public.anuncios an on an.id = nf.anuncio_id
+    left join public.individuales iv on iv.id = nf.individual_id
+    join public.boxes b on b.id = coalesce(an.box_id, iv.box_id)
     where nf.push_pend
     order by nf.id limit 200
   loop
     if purl is not null and ptok is not null and v.subs is not null then
       perform net.http_post(url := purl,
-        body := jsonb_build_object('subs', v.subs, 'title', v.titulo, 'body', left(v.box || ': ' || v.texto, 280), 'url', './', 'tag', 'anuncio-' || v.id),
+        body := jsonb_build_object('subs', v.subs, 'title', v.titulo, 'body', left(v.box || ': ' || v.texto, 280),
+          'url', case when v.individual_id is not null then './#ind=' || v.individual_id::text else './' end,
+          'tag', case when v.individual_id is not null then 'ind-' || v.individual_id::text else 'anuncio-' || v.id end),
         headers := jsonb_build_object('x-wodia', ptok, 'Content-Type', 'application/json'));
     end if;
     update public.notificaciones set push_pend = false where id = v.id;
@@ -1026,6 +1029,127 @@ end $$;
 revoke execute on function public.avisos_programar() from public, anon, authenticated;
 revoke execute on function public.avisos_enviar() from public, anon, authenticated;
 
+-- ---------- 11. Entrenos individuales: el coach envía un entreno a uno o varios alumnos (una copia para cada uno) ----------
+create table if not exists public.individuales (
+  id          uuid primary key default gen_random_uuid(),
+  box_id      uuid not null references public.boxes(id) on delete cascade,
+  alumno      uuid not null references auth.users(id) on delete cascade,
+  fecha       date,                                   -- vacío = cuando quiera
+  sesion      jsonb not null check (pg_column_size(sesion) < 200000),
+  autor       uuid default auth.uid() references auth.users(id) on delete set null,
+  creado      timestamptz not null default now(),
+  actualizado timestamptz not null default now(),
+  hecho       timestamptz,                            -- cuándo lo marcó hecho el alumno
+  resultado   jsonb not null default '{}'::jsonb check (pg_column_size(resultado) < 20000)
+);
+create index if not exists individuales_box on public.individuales (box_id, alumno);
+create index if not exists individuales_alumno on public.individuales (alumno);
+alter table public.individuales enable row level security;
+revoke all on public.individuales from anon, authenticated;
+grant select on public.individuales to authenticated;
+-- Solo lo ven el alumno al que va y los coaches del box. Se cambia solo con las acciones de abajo.
+drop policy if exists individuales_ver on public.individuales;
+create policy individuales_ver on public.individuales for select to authenticated
+  using (public.es_coach(box_id) or (alumno = auth.uid() and public.es_miembro(box_id)));
+alter table public.notificaciones add column if not exists individual_id uuid references public.individuales(id) on delete cascade;
+-- El coach lo envía (una copia por alumno) y a cada uno le llega a la campanita y al móvil
+create or replace function public.individual_enviar(p_box uuid, p_alumnos uuid[], p_fecha date, p_sesion jsonb) returns integer
+language plpgsql security definer set search_path = public as $$
+declare ids uuid[]; quien text; v_que text; v_cuando text;
+  hoy date := (now() at time zone 'Europe/Madrid')::date;
+  dias text[] := array['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  meses text[] := array['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if p_alumnos is null or cardinality(p_alumnos) = 0 then raise exception 'sin_alumnos'; end if;
+  if cardinality(p_alumnos) > 200 then raise exception 'demasiados_alumnos'; end if;
+  if p_sesion is null or jsonb_typeof(p_sesion) <> 'object' or pg_column_size(p_sesion) >= 200000 then raise exception 'entreno_no_valido'; end if;
+  if p_fecha is not null and (p_fecha < hoy - 1 or p_fecha > hoy + 366) then raise exception 'fecha_no_valida'; end if;
+  if exists (select 1 from unnest(p_alumnos) a(u) where u is null or not exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = a.u and m.rol = 'alumno')) then
+    raise exception 'alumno_no_valido';
+  end if;
+  with ins as (
+    insert into public.individuales (box_id, alumno, fecha, sesion)
+    select p_box, u, p_fecha, p_sesion from (select distinct unnest(p_alumnos) as u) a
+    returning id
+  ) select array_agg(id) into ids from ins;
+  select nullif(btrim(m.nombre), '') into quien from public.miembros m where m.box_id = p_box and m.user_id = auth.uid();
+  v_que := case when nullif(btrim(p_sesion ->> 'titulo'), '') is not null then '«' || left(btrim(p_sesion ->> 'titulo'), 80) || '»' else 'un entreno' end;
+  v_cuando := case when p_fecha is null then 'para hacerlo cuando quieras'
+    when p_fecha = hoy then 'para hoy' when p_fecha = hoy + 1 then 'para mañana'
+    else 'para el ' || dias[extract(isodow from p_fecha)::int] || ' ' || extract(day from p_fecha)::int || ' de ' || meses[extract(month from p_fecha)::int] end;
+  insert into public.notificaciones (user_id, tipo, titulo, texto, fecha, individual_id, push_pend)
+  select i.alumno, 'individual', 'Nuevo entreno para ti', coalesce(quien, 'Tu coach') || ' te ha enviado ' || v_que || ' ' || v_cuando || '.', p_fecha, i.id, true
+  from public.individuales i where i.id = any(ids);
+  return coalesce(cardinality(ids), 0);
+end $$;
+-- El coach ajusta la copia de un alumno
+create or replace function public.individual_editar(p_id uuid, p_sesion jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare iv public.individuales;
+begin
+  select * into iv from public.individuales where id = p_id;
+  if not found then raise exception 'individual_no_existe'; end if;
+  if not public.es_coach(iv.box_id) then raise exception 'solo_coach'; end if;
+  if p_sesion is null or jsonb_typeof(p_sesion) <> 'object' or pg_column_size(p_sesion) >= 200000 then raise exception 'entreno_no_valido'; end if;
+  update public.individuales set sesion = p_sesion, actualizado = now() where id = p_id;
+end $$;
+-- El coach le cambia el día (vacío = cuando quiera)
+create or replace function public.individual_dia(p_id uuid, p_fecha date) returns void
+language plpgsql security definer set search_path = public as $$
+declare iv public.individuales; hoy date := (now() at time zone 'Europe/Madrid')::date;
+begin
+  select * into iv from public.individuales where id = p_id;
+  if not found then raise exception 'individual_no_existe'; end if;
+  if not public.es_coach(iv.box_id) then raise exception 'solo_coach'; end if;
+  if p_fecha is not null and (p_fecha < hoy - 1 or p_fecha > hoy + 366) then raise exception 'fecha_no_valida'; end if;
+  update public.individuales set fecha = p_fecha, actualizado = now() where id = p_id;
+end $$;
+create or replace function public.individual_borrar(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare iv public.individuales;
+begin
+  select * into iv from public.individuales where id = p_id;
+  if not found then raise exception 'individual_no_existe'; end if;
+  if not public.es_coach(iv.box_id) then raise exception 'solo_coach'; end if;
+  delete from public.individuales where id = p_id;
+end $$;
+-- El alumno apunta el resultado de un bloque (vacío = lo quita). Apuntar un resultado lo marca hecho.
+create or replace function public.individual_resultado(p_id uuid, p_bloque integer, p_valor text, p_rx boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare iv public.individuales; v text := btrim(regexp_replace(coalesce(p_valor, ''), '\s+', ' ', 'g'));
+begin
+  select * into iv from public.individuales where id = p_id;
+  if not found or iv.alumno is distinct from auth.uid() or not public.es_miembro(iv.box_id) then raise exception 'individual_no_existe'; end if;
+  if p_bloque is null or p_bloque < 0 or p_bloque > 19 then raise exception 'bloque_no_valido'; end if;
+  if char_length(v) > 40 then raise exception 'resultado_largo'; end if;
+  if v = '' then
+    update public.individuales set resultado = resultado - p_bloque::text where id = p_id;
+  else
+    update public.individuales set resultado = resultado || jsonb_build_object(p_bloque::text, jsonb_build_object('valor', v, 'rx', coalesce(p_rx, true))),
+      hecho = coalesce(hecho, now()) where id = p_id;
+  end if;
+end $$;
+-- El alumno lo marca hecho (o lo vuelve a dejar pendiente)
+create or replace function public.individual_hecho(p_id uuid, p_hecho boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare iv public.individuales;
+begin
+  select * into iv from public.individuales where id = p_id;
+  if not found or iv.alumno is distinct from auth.uid() or not public.es_miembro(iv.box_id) then raise exception 'individual_no_existe'; end if;
+  update public.individuales set hecho = case when coalesce(p_hecho, false) then coalesce(hecho, now()) else null end where id = p_id;
+end $$;
+-- Si un alumno se va del box, se borran sus entrenos individuales de ese box
+create or replace function public.individuales_sale() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.individuales where box_id = old.box_id and alumno = old.user_id;
+  return null;
+end $$;
+drop trigger if exists miembros_individuales_sale on public.miembros;
+create trigger miembros_individuales_sale after delete on public.miembros for each row execute function public.individuales_sale();
+revoke execute on function public.individuales_sale() from public, anon, authenticated;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -1035,6 +1159,8 @@ begin
     'public.soy_admin()', 'public.reclamar()', 'public.crear_box(text, text, text)', 'public.admin_invitar_coach(uuid, text)',
     'public.admin_quitar_invitacion(uuid, text)', 'public.admin_boxes()', 'public.unirse_box(text, text)',
     'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)', 'public.box_info(uuid, text, text, text, text, text, text)', 'public.clase_coach_poner(uuid, date, uuid)', 'public.clase_coach_quitar(uuid, date)',
+    'public.individual_enviar(uuid, uuid[], date, jsonb)', 'public.individual_editar(uuid, jsonb)', 'public.individual_dia(uuid, date)', 'public.individual_borrar(uuid)',
+    'public.individual_resultado(uuid, integer, text, boolean)', 'public.individual_hecho(uuid, boolean)',
     'public.reservar(uuid, date)', 'public.cancelar_reserva(uuid, date)', 'public.coach_quitar_reserva(uuid, date, uuid)',
     'public.box_ajustes(uuid, integer)', 'public.reserva_apertura(date)', 'public.clase_inicio(date, time without time zone)',
     'public.push_guardar(text, text, text)', 'public.push_quitar(text)', 'public.notif_leidas()', 'public.anuncio_visto(uuid)',
