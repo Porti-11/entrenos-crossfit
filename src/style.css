@@ -1257,3 +1257,64 @@ textarea.i.cm-ta{flex:1;resize:none;min-height:44px;max-height:150px;line-height
 /* cabecera en móviles estrechos: cabe el icono de mensajes */
 @media (max-width:400px){.tops{gap:5px}.tops .thm{width:34px;height:34px}.tops .av-btn{width:36px;height:36px}.tops .av-btn .av.sm{width:30px;height:30px}.brand{font-size:23px}}
 @media (max-width:340px){.brand .wm{display:none}}
+/* ---------- Compes: calendario de competiciones ---------- */
+nav.tabs button{position:relative}
+.tab-n{position:absolute;top:4px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--acc);color:var(--accink);font:800 10.5px/17px var(--body);text-align:center}
+nav.tabs.t7 button{font-size:10.5px;padding-left:1px;padding-right:1px;letter-spacing:-.01em}
+nav.tabs.t7 button svg{width:22px;height:22px}
+@media (max-width:360px){nav.tabs.t7 button{font-size:9.5px}}
+.bx.cp{max-width:760px;margin-left:auto;margin-right:auto}
+.cp-intro{margin:0 0 12px}
+.cp-q{margin:0 0 8px}
+.cp-fl{display:flex;flex-wrap:wrap;gap:6px}
+.bx.cp>.cp-fl{margin-bottom:6px}
+.chip.cp-f{border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;padding:7px 11px;cursor:pointer}
+.chip.cp-f[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cp-list{display:flex;flex-direction:column;gap:8px}
+.cp-mes{font:700 13px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:16px 2px 2px}
+.cp-c{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.cp-c:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.cp-c.past{opacity:.7}
+.cp-th{flex:none;width:58px;height:78px;border-radius:8px;object-fit:cover;background:var(--soft)}
+.cp-dt{flex:none;width:58px;height:66px;border-radius:10px;background:color-mix(in srgb,var(--acc) 14%,var(--card));color:var(--acc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.cp-dt b{font:800 24px/1 var(--disp)}
+.cp-dt i{font-style:normal;font:700 11px/1 var(--body);text-transform:uppercase;letter-spacing:.06em}
+.cp-m{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.cp-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cp-t b{font-weight:800;font-size:16px;overflow-wrap:anywhere}
+.chip.cp-new{background:var(--acc);color:var(--accink);padding:4px 7px;font-size:11px}
+.cp-w{font-size:14px;font-weight:600;color:var(--ink)}
+.cp-l{font-size:13.5px;color:var(--mute)}
+.cp-mods{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.cp-mods .chip{font-size:11.5px;padding:4px 8px}
+.cp-st{font-size:12.5px;color:var(--acc);font-weight:700}
+.cp-go{flex:none;font-size:22px;color:var(--mute)}
+.cp-pas{align-self:center;margin-top:10px}
+/* detalle */
+.cp-sheet h3{margin:4px 0 10px}
+.cp-pic{display:block;width:100%;padding:0;border:0;background:var(--soft);border-radius:12px;overflow:hidden;margin:0 0 12px;cursor:zoom-in}
+.cp-pic img{display:block;width:100%;max-height:46vh;object-fit:contain;background:var(--soft)}
+.cp-pic.big{cursor:zoom-out}
+.cp-pic.big img{max-height:none}
+.cp-inf{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
+.cp-inf>div{display:grid;grid-template-columns:112px 1fr;gap:8px;align-items:baseline}
+.cp-k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.cp-notas{white-space:pre-wrap;margin:0 0 12px;line-height:1.45}
+.cp-link{text-decoration:none;display:flex;justify-content:center;align-items:center;gap:6px}
+.cp-host{text-align:center;margin:6px 0 0}
+.cp-adm{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.cp-adm .cp-st{margin:0 0 8px}
+/* formulario */
+.cp-form h3{margin:4px 0 12px}
+.cp-fd{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
+.cp-fk{font-size:13px;font-weight:700;color:var(--ink)}
+.cp-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cp-fpic{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cp-fpic img{width:72px;height:96px;object-fit:cover;border-radius:8px;background:var(--soft)}
+.cp-err{margin:0 0 10px;color:var(--danger);font-weight:600;font-size:14px}
+.cp-err[hidden]{display:none}
+/* acceso desde el administrador */
+.card.cp-admc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--ink);cursor:pointer}
+.cp-admc .ico{flex:none;width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,var(--acc) 14%,var(--card));color:var(--acc);display:inline-flex;align-items:center;justify-content:center}
+.cp-admc .ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.cp-admt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}

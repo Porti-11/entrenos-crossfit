@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 18)
+--  WODIA · Box conectado — instalación en Supabase (versión 19)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -1583,6 +1583,111 @@ revoke execute on function public.chats_sale() from public, anon, authenticated;
 revoke execute on function public.chat_push(bigint[]) from public, anon, authenticated;
 revoke execute on function public.chat_mio(uuid) from public, anon, authenticated;
 
+-- ---------- 15. Calendario de competiciones (las publica el administrador y las ve todo el mundo) ----------
+create table if not exists public.competiciones (
+  id          uuid primary key default gen_random_uuid(),
+  nombre      text not null check (char_length(nombre) between 1 and 120),
+  inicio      date not null,
+  fin         date,                                   -- vacío = un solo día
+  online      boolean not null default false,
+  lugar       text not null default '' check (char_length(lugar) <= 120),
+  modalidades text[] not null default '{}' check (modalidades <@ array['individual', 'parejas', 'trios', 'equipos']::text[]),
+  enlace      text not null check (char_length(enlace) <= 500 and enlace ~* '^https?://[^[:space:]]+$'),
+  notas       text not null default '' check (char_length(notas) <= 1000),
+  miniatura   text check (miniatura is null or (char_length(miniatura) < 40000 and miniatura like 'data:image/%')),
+  creado      timestamptz not null default now(),
+  actualizado timestamptz not null default now(),
+  check (fin is null or fin >= inicio)
+);
+create index if not exists competiciones_inicio on public.competiciones (inicio);
+-- el cartel entero (se carga solo al abrir la competición)
+create table if not exists public.competiciones_cartel (
+  id  uuid primary key references public.competiciones(id) on delete cascade,
+  img text not null check (char_length(img) < 700000 and img like 'data:image/%')
+);
+-- cuánta gente entra en el enlace de cada competición (solo lo ve el administrador, y solo los números)
+create table if not exists public.competiciones_clics (
+  comp_id uuid not null references public.competiciones(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  veces   integer not null default 1,
+  primero timestamptz not null default now(),
+  ultimo  timestamptz not null default now(),
+  primary key (comp_id, user_id)
+);
+alter table public.competiciones enable row level security;
+alter table public.competiciones_cartel enable row level security;
+alter table public.competiciones_clics enable row level security;
+revoke all on public.competiciones from anon, authenticated;
+revoke all on public.competiciones_cartel from anon, authenticated;
+revoke all on public.competiciones_clics from anon, authenticated;
+grant select on public.competiciones to authenticated;
+grant select on public.competiciones_cartel to authenticated;
+drop policy if exists competiciones_ver on public.competiciones;
+create policy competiciones_ver on public.competiciones for select to authenticated using (true);
+drop policy if exists competiciones_cartel_ver on public.competiciones_cartel;
+create policy competiciones_cartel_ver on public.competiciones_cartel for select to authenticated using (true);
+-- Publicar o cambiar una competición (p_id vacío = nueva). El cartel solo se toca si p_cartel_cambia.
+create or replace function public.comp_guardar(p_id uuid, p_nombre text, p_inicio date, p_fin date, p_online boolean, p_lugar text,
+  p_modalidades text[], p_enlace text, p_notas text, p_miniatura text, p_cartel text, p_cartel_cambia boolean) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid; v_nombre text := btrim(coalesce(p_nombre, '')); v_lugar text := btrim(coalesce(p_lugar, ''));
+  v_enlace text := btrim(coalesce(p_enlace, '')); v_notas text := btrim(coalesce(p_notas, '')); v_mod text[];
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  if v_nombre = '' or char_length(v_nombre) > 120 then raise exception 'comp_sin_nombre'; end if;
+  if p_inicio is null or p_inicio < date '2020-01-01' or p_inicio > current_date + 1100 or (p_fin is not null and (p_fin < p_inicio or p_fin > p_inicio + 60)) then raise exception 'comp_fechas'; end if;
+  if not coalesce(p_online, false) and v_lugar = '' then raise exception 'comp_lugar'; end if;
+  if char_length(v_lugar) > 120 or char_length(v_notas) > 1000 then raise exception 'info_larga'; end if;
+  select array_agg(distinct m order by m) into v_mod from unnest(coalesce(p_modalidades, '{}'::text[])) m where m in ('individual', 'parejas', 'trios', 'equipos');
+  if v_mod is null or cardinality(v_mod) = 0 then raise exception 'comp_modalidad'; end if;
+  if char_length(v_enlace) > 500 or v_enlace !~* '^https?://[^[:space:]]+$' then raise exception 'comp_enlace'; end if;
+  if coalesce(p_cartel_cambia, false) and p_cartel is not null and (char_length(p_cartel) >= 700000 or p_cartel not like 'data:image/%'
+     or p_miniatura is null or char_length(p_miniatura) >= 40000 or p_miniatura not like 'data:image/%') then raise exception 'comp_cartel'; end if;
+  if p_id is null then
+    insert into public.competiciones (nombre, inicio, fin, online, lugar, modalidades, enlace, notas)
+    values (v_nombre, p_inicio, p_fin, coalesce(p_online, false), v_lugar, v_mod, v_enlace, v_notas) returning id into v_id;
+  else
+    update public.competiciones set nombre = v_nombre, inicio = p_inicio, fin = p_fin, online = coalesce(p_online, false), lugar = v_lugar,
+      modalidades = v_mod, enlace = v_enlace, notas = v_notas, actualizado = now()
+    where id = p_id returning id into v_id;
+    if v_id is null then raise exception 'comp_no_existe'; end if;
+  end if;
+  if coalesce(p_cartel_cambia, false) then
+    if p_cartel is null then
+      delete from public.competiciones_cartel where id = v_id;
+      update public.competiciones set miniatura = null where id = v_id;
+    else
+      insert into public.competiciones_cartel (id, img) values (v_id, p_cartel) on conflict (id) do update set img = excluded.img;
+      update public.competiciones set miniatura = p_miniatura where id = v_id;
+    end if;
+  end if;
+  return v_id;
+end $$;
+create or replace function public.comp_borrar(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  delete from public.competiciones where id = p_id;
+  if not found then raise exception 'comp_no_existe'; end if;
+end $$;
+-- Alguien abre el enlace de una competición (las del administrador no cuentan)
+create or replace function public.comp_clic(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or public.es_admin() then return; end if;
+  if not exists (select 1 from public.competiciones where id = p_id) then return; end if;
+  insert into public.competiciones_clics (comp_id, user_id) values (p_id, auth.uid())
+    on conflict (comp_id, user_id) do update set veces = public.competiciones_clics.veces + 1, ultimo = now();
+end $$;
+-- Para el administrador: cuántas personas han entrado en cada enlace y cuántas veces
+create or replace function public.comp_stats() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  return (select coalesce(json_object_agg(x.comp_id, json_build_object('personas', x.personas, 'veces', x.veces, 'ultimo', x.ultimo)), '{}'::json) from (
+    select c.comp_id, count(*) as personas, sum(c.veces) as veces, max(c.ultimo) as ultimo from public.competiciones_clics c group by c.comp_id) x);
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -1600,7 +1705,8 @@ begin
     'public.push_guardar(text, text, text)', 'public.push_quitar(text)', 'public.notif_leidas()', 'public.anuncio_visto(uuid)',
     'public.anuncios_box(uuid)', 'public.anuncio_guardar(uuid, uuid, text, text, date, text, timestamp with time zone)', 'public.anuncio_borrar(uuid)',
     'public.chat_enviar(uuid, uuid, text)', 'public.chat_borrar(bigint)', 'public.chat_leer(uuid)', 'public.chat_atendido(uuid)',
-    'public.chat_ver(uuid, bigint, timestamp with time zone, bigint)', 'public.chat_lista(uuid)', 'public.chat_resumen(uuid)'
+    'public.chat_ver(uuid, bigint, timestamp with time zone, bigint)', 'public.chat_lista(uuid)', 'public.chat_resumen(uuid)',
+    'public.comp_guardar(uuid, text, date, date, boolean, text, text[], text, text, text, text, boolean)', 'public.comp_borrar(uuid)', 'public.comp_clic(uuid)', 'public.comp_stats()'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';

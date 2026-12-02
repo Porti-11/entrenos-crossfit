@@ -641,8 +641,8 @@
     eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     eyeOff: '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
     send: '<svg viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.4l6.8 3.2 3.2 6.9z"/><path d="M20.5 3.5 10.3 13.6"/></svg>',
+    compes: '<svg viewBox="0 0 24 24"><path d="M8 3h8l-2.2 6h-3.6z"/><path d="M9.3 3 7.5 9M14.7 3l1.8 6"/><circle cx="12" cy="15" r="5.5"/><path d="m12 12.4.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z"/></svg>',
     bell: '<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
-    chat: '<svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8 8.5h8M8 12h5"/></svg>',
     pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>',
     phone: '<svg viewBox="0 0 24 24"><path d="M5 4h3.5l1.6 4.2-2.2 1.4a11 11 0 0 0 6.5 6.5l1.4-2.2L20 15.5V19a1.8 1.8 0 0 1-2 1.8A16 16 0 0 1 3.2 6 1.8 1.8 0 0 1 5 4z"/></svg>',
     chat: '<svg viewBox="0 0 24 24"><path d="M4 19.5l1.3-3.9A8 8 0 1 1 8.6 19z"/><path d="M9 10.5h6M9 13.5h4"/></svg>',
@@ -707,12 +707,13 @@
     var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' ? 'box' : S.view === 'chat' ? S.chatRet : S.view;
     if (cur === 'ses' || cur === 'mes') cur = 'diario';
     function tb(id, label) {
-      return h('button', { type: 'button', 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); window.scrollTo(0, 0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: ICON[id] + '<span>' + label + '</span>' });
+      return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (id === 'compes' && S.view !== 'compes') cpEnter(); if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); window.scrollTo(0, 0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: ICON[id] + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') });
     }
     var stu = CLOUD && stuMode();
-    var items = stu ? [tb('hoy', 'Hoy'), tb('cal', 'Calendario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), tb('box', 'Mi box'), tb('cp', 'Copia')]
-      : [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null, tb('diario', 'Mi diario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), tb('cp', 'Copia')];
-    return h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, h('div', { class: 'in' }, items));
+    var cps = CLOUD && nbOn() ? tb('compes', 'Compes') : null;
+    var items = stu ? [tb('hoy', 'Hoy'), tb('cal', 'Calendario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('box', 'Mi box'), tb('cp', 'Copia')]
+      : [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null, tb('diario', 'Mi diario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('cp', 'Copia')];
+    return h('nav', { class: 'tabs' + (cps ? ' t7' : ''), 'aria-label': 'Secciones' }, h('div', { class: 'in' }, items));
   }
   function newSession(fecha) {
     return { id: uid(), fecha: fecha || todayStr(), disc: S.lastDisc || 'crossfit', horas: [], titulo: '', notas: '', creado: Date.now(), mod: Date.now(), bloques: ['Calentamiento', 'Fuerza', 'WOD'].map(function (n) { return newBlock(n); }) };
@@ -1506,7 +1507,7 @@
     if (stu && (S.view === 'ses' || S.view === 'mes')) { calSet(S.view === 'ses' ? 'semana' : 'mes'); S.view = 'cal'; }
     if (!stu && S.view === 'cal') S.view = diarioVista() === 'mes' ? 'mes' : 'ses';
     if (!stu && (S.view === 'ses' || S.view === 'mes')) diarioSet(S.view === 'mes' ? 'mes' : 'semana');
-    var v = S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    var v = S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     app.appendChild(h('main', null, v));
     var conv = chInConv(); app.classList.toggle('in-chat', conv);
     if (!conv) app.appendChild(tabs());
@@ -1856,6 +1857,8 @@
     sin_alumnos: 'Elige al menos un alumno.', demasiados_alumnos: 'Como mucho 200 alumnos a la vez.', entreno_no_valido: 'Ese entreno no se puede enviar. Revísalo y vuelve a probar.',
     alumno_no_valido: 'Alguno de los elegidos ya no es alumno del box.', individual_no_existe: 'Ese entreno ya no está.', resultado_largo: 'El resultado es demasiado largo (como mucho 40 letras).', bloque_no_valido: 'Ese bloque ya no existe.', borrador_no_valido: 'Ese borrador no es válido.', borrador_no_existe: 'Ese borrador ya no está: puede que otro coach lo haya publicado o descartado.',
     info_larga: 'Algún dato es demasiado largo. Acórtalo un poco.', telefono_no_valido: 'El teléfono y el WhatsApp solo pueden llevar números, espacios y el +.', web_no_valida: 'Esa web o Instagram no es válida.',
+    comp_sin_nombre: 'Pon el nombre de la competición.', comp_fechas: 'Revisa las fechas: el último día no puede ser antes del primero (y como mucho 2 meses después).', comp_lugar: 'Pon dónde es, o márcala como online.',
+    comp_modalidad: 'Marca al menos una modalidad.', comp_enlace: 'El enlace tiene que empezar por https:// (pega el enlace completo).', comp_cartel: 'El cartel es demasiado grande. Prueba con otra imagen.', comp_no_existe: 'Esa competición ya no está: puede que la hayan borrado.',
     mensaje_vacio: 'Escribe algo antes de enviar.', mensaje_largo: 'El mensaje es demasiado largo (como mucho 2000 letras).', demasiados_mensajes: 'Estás enviando muchos mensajes seguidos. Espera un minuto.',
     chat_no_existe: 'Esa conversación ya no está.', mensaje_no_existe: 'Ese mensaje ya no está.', solo_miembros: 'Solo los del box pueden escribir.',
     ya_publicado: 'Ese anuncio ya se ha publicado: ya no se puede cambiar.', anuncio_no_existe: 'Ese anuncio ya no existe: lo han borrado.', estado_no_valido: 'No se ha podido guardar el anuncio.'
@@ -1891,6 +1894,7 @@
     NB.pend = {}; nbSavePend(); NB.err = ''; NB.lastPull = 0;
     try { localStorage.removeItem('cf_nube_linked'); localStorage.removeItem('cf_box'); localStorage.removeItem('cf_perfil'); localStorage.removeItem('cf_alumno'); } catch (e) {}
     NB.perfil = null; NB.ajustes = null; NB.notif = null; NB.push = undefined; NB.anUid = null; NB.anSkip = null; BX.reset();
+    CP.list = null; CP.stats = null; CP.nuevas = 0; CP.cart = {}; CP.q = ''; CP.f = 'todas';
   }
   function leaveMsg(e) { return e && e.message === 'pendiente' ? 'Aún hay cambios sin subir. Conéctate a internet y vuelve a probar.' : nbMsg(e); }
   function switchAccount(id) {
@@ -2339,7 +2343,7 @@
       try { localStorage.setItem('cf_box', BX.cur.id); } catch (e) {}
       if (BX.mine[BX.cur.id] === 'pendiente') { BX.mem = []; BX.me = { rol: 'pendiente' }; return; }
       return boxLoadCur();
-    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); chSum(); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); });
+    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); chSum(); cpCheck(); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); });
   }
   function boxLoadCur() {
     var id = BX.cur.id, u = nbUser();
@@ -4360,6 +4364,258 @@
     }
     indLoad(true).then(go, go);
   }
+  /* ---------- Compes: calendario de competiciones (las publica el administrador, las ve todo el mundo) ---------- */
+  var CP = { list: null, loading: false, f: 'todas', q: '', pasadas: false, stats: null, nuevas: 0, vistoAntes: null, cart: {} };
+  var CP_MOD = [['individual', 'Individual'], ['parejas', 'Parejas'], ['trios', 'Tríos'], ['equipos', 'Equipos']];
+  function cpOn() { return !!(CLOUD && nbOn()); }
+  function cpKey() { return 'cf_compes_visto_' + nbUser().id; }
+  function cpVisto() { try { return localStorage.getItem(cpKey()) || ''; } catch (e) { return ''; } }
+  function cpFin(c) { return c.fin || c.inicio; }
+  function cpProxima(c) { return cpFin(c) >= todayStr(); }
+  function cpEsNueva(c, desde) { return cpProxima(c) && (!desde || Date.parse(c.creado) > Date.parse(desde)); }
+  // el número de la pestaña: próximas publicadas desde la última vez que abriste Compes
+  function cpCheck() {
+    if (!cpOn()) return Promise.resolve();
+    return nbSelect('competiciones', 'select=id,inicio,fin,creado&order=inicio.asc&limit=500').then(function (r) {
+      var v = cpVisto(), n = S.view === 'compes' ? 0 : (r || []).filter(function (c) { return cpEsNueva(c, v); }).length;
+      if (n !== CP.nuevas) { CP.nuevas = n; cpBadge(); }
+    }, function () {});
+  }
+  function cpBadge() {
+    var b = document.querySelector('nav.tabs button[data-tab="compes"]'); if (!b) return;
+    var el = b.querySelector('.tab-n'), n = CP.nuevas;
+    if (!n) { if (el) el.remove(); b.setAttribute('aria-label', 'Compes'); return; }
+    if (!el) { el = h('b', { class: 'tab-n', 'aria-hidden': 'true' }); b.appendChild(el); }
+    el.textContent = n > 9 ? '9+' : String(n); b.setAttribute('aria-label', 'Compes: ' + plural(n, 'competición nueva', 'competiciones nuevas'));
+  }
+  function cpEnter() {
+    CP.vistoAntes = cpVisto();
+    try { localStorage.setItem(cpKey(), new Date().toISOString()); } catch (e) {}
+    CP.nuevas = 0; cpLoad();
+  }
+  function cpLoad() {
+    if (!cpOn() || CP.loading) return Promise.resolve();
+    CP.loading = true;
+    return Promise.all([
+      nbSelect('competiciones', 'select=id,nombre,inicio,fin,online,lugar,modalidades,enlace,notas,miniatura,creado,actualizado&order=inicio.asc&limit=500'),
+      BX.admin ? nbRpc('comp_stats').catch(function () { return null; }) : Promise.resolve(null)
+    ]).then(function (r) {
+      CP.loading = false; CP.list = r[0] || []; CP.stats = r[1] || (BX.admin ? {} : null);
+      if (S.view === 'compes') rerender(false);
+    }, function (e) { CP.loading = false; if (!CP.list) CP.list = []; CP.err = nbMsg(e); if (S.view === 'compes') rerender(false); });
+  }
+  function cpMods(c) { return CP_MOD.filter(function (m) { return (c.modalidades || []).indexOf(m[0]) >= 0; }).map(function (m) { return m[1]; }); }
+  function cpCorto(d) { return DL[wd(d)].slice(0, 3) + ' ' + dayNum(d); }
+  function cpFechas(c) {
+    var a = c.inicio, b = c.fin && c.fin !== c.inicio ? c.fin : null, y = a.slice(0, 4) !== todayStr().slice(0, 4) ? ' ' + a.slice(0, 4) : '';
+    if (!b) return cpCorto(a) + ' ' + MN[monIdx(a)].slice(0, 3) + y;
+    if (a.slice(0, 7) === b.slice(0, 7)) return cpCorto(a) + ' – ' + cpCorto(b) + ' ' + MN[monIdx(a)].slice(0, 3) + y;
+    return cpCorto(a) + ' ' + MN[monIdx(a)].slice(0, 3) + ' – ' + cpCorto(b) + ' ' + MN[monIdx(b)].slice(0, 3) + y;
+  }
+  function cpFechasLargo(c) {
+    var a = c.inicio, b = c.fin && c.fin !== c.inicio ? c.fin : null;
+    function dia(d) { return DL[wd(d)] + ' ' + dayNum(d); }
+    if (!b) return cap(dia(a) + ' de ' + MN[monIdx(a)] + ' de ' + a.slice(0, 4));
+    var sm = a.slice(0, 7) === b.slice(0, 7), dos = addDays(a, 1) === b;
+    if (sm) return cap((dos ? dia(a) + ' y ' : 'del ' + dia(a) + ' al ') + dia(b) + ' de ' + MN[monIdx(b)] + ' de ' + b.slice(0, 4));
+    return cap((dos ? '' : 'del ') + dia(a) + ' de ' + MN[monIdx(a)] + (a.slice(0, 4) !== b.slice(0, 4) ? ' de ' + a.slice(0, 4) : '') + (dos ? ' y ' : ' al ') + dia(b) + ' de ' + MN[monIdx(b)] + ' de ' + b.slice(0, 4));
+  }
+  function cpLugar(c) { return c.online ? (c.lugar ? 'Online · ' + c.lugar : 'Online') : c.lugar; }
+  function cpStat(st) { return st && +st.personas ? plural(+st.personas, 'persona ha entrado', 'personas han entrado') + ' en el enlace · ' + plural(+st.veces, 'vez', 'veces') : 'Nadie ha entrado aún en el enlace'; }
+  function cpHost(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
+  function cpCard(c, admin) {
+    var nueva = cpEsNueva(c, CP.vistoAntes);
+    var thumb = c.miniatura ? h('img', { class: 'cp-th', src: c.miniatura, alt: '' })
+      : h('span', { class: 'cp-dt', 'aria-hidden': 'true' }, [h('b', { text: String(dayNum(c.inicio)) }), h('i', { text: MN[monIdx(c.inicio)].slice(0, 3) })]);
+    return h('button', { class: 'cp-c' + (cpProxima(c) ? '' : ' past'), type: 'button', onclick: function () { cpOpen(c); } }, [
+      thumb,
+      h('span', { class: 'cp-m' }, [
+        h('span', { class: 'cp-t' }, [h('b', { text: c.nombre }), nueva ? h('span', { class: 'chip cp-new', text: 'Nueva' }) : null]),
+        h('span', { class: 'cp-w', text: cpFechas(c) }),
+        h('span', { class: 'cp-l', text: cpLugar(c) }),
+        h('span', { class: 'cp-mods' }, cpMods(c).map(function (m) { return h('span', { class: 'chip', text: m }); })),
+        admin ? h('span', { class: 'cp-st', text: cpStat(CP.stats && CP.stats[c.id]) }) : null
+      ]),
+      h('span', { class: 'cp-go', 'aria-hidden': 'true', text: '›' })
+    ]);
+  }
+  function viewCompes() {
+    var wrap = h('div', { class: 'bx cp' }), admin = !!BX.admin;
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Competiciones' }),
+      admin ? h('button', { class: 'btn sm pri', type: 'button', text: '+ Añadir', onclick: function () { cpForm(null); } }) : null]));
+    wrap.appendChild(h('p', { class: 'muted small cp-intro', text: admin ? 'Las que publiques aquí las ve todo el mundo. Debajo de cada una ves cuánta gente ha entrado en su enlace.' : 'Competiciones abiertas para apuntarse. Pulsa una para ver el cartel y el enlace de inscripción.' }));
+    if (!CP.list) { if (!CP.loading) cpLoad(); wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
+    if (!CP.list.length) { wrap.appendChild(h('div', { class: 'empty', text: admin ? 'Todavía no hay ninguna. Pulsa «+ Añadir» para publicar la primera.' : 'Todavía no hay competiciones publicadas. Cuando haya, te saldrán aquí.' })); return wrap; }
+    // filtros
+    var fl = [['todas', 'Todas']].concat(CP_MOD).concat([['online', 'Online']]);
+    var q = h('input', { class: 'i cp-q', type: 'search', placeholder: 'Buscar por nombre o lugar', 'aria-label': 'Buscar competición', autocomplete: 'off', value: CP.q || '' });
+    wrap.appendChild(q);
+    wrap.appendChild(h('div', { class: 'cp-fl', role: 'group', 'aria-label': 'Filtrar por modalidad' }, fl.map(function (f) {
+      return h('button', { class: 'chip cp-f', type: 'button', 'aria-pressed': CP.f === f[0] ? 'true' : 'false', text: f[1], onclick: function () { CP.f = f[0]; render(); } });
+    })));
+    var box = h('div', { class: 'cp-list' });
+    wrap.appendChild(box);
+    function pinta() {
+      var t = norm(CP.q || ''), f = CP.f;
+      var L = CP.list.filter(function (c) {
+        if (f === 'online' && !c.online) return false;
+        if (f !== 'todas' && f !== 'online' && (c.modalidades || []).indexOf(f) < 0) return false;
+        return !t || norm(c.nombre + ' ' + c.lugar + (c.online ? ' online' : '')).indexOf(t) >= 0;
+      });
+      var prox = L.filter(cpProxima), pas = L.filter(function (c) { return !cpProxima(c); }).reverse();
+      box.textContent = '';
+      if (!prox.length) box.appendChild(h('div', { class: 'empty', text: L.length || t || f !== 'todas' ? 'Ninguna próxima competición coincide.' : 'No hay próximas competiciones.' }));
+      var mes = '';
+      prox.forEach(function (c) {
+        var m = c.inicio.slice(0, 7);
+        if (m !== mes) { mes = m; box.appendChild(h('h3', { class: 'cp-mes', text: cap(MN[monIdx(c.inicio)]) + ' ' + c.inicio.slice(0, 4) })); }
+        box.appendChild(cpCard(c, admin));
+      });
+      if (pas.length) {
+        box.appendChild(h('button', { class: 'btn sm ghost cp-pas', type: 'button', 'aria-expanded': CP.pasadas ? 'true' : 'false', text: (CP.pasadas ? 'Ocultar' : 'Ver') + ' competiciones pasadas (' + pas.length + ')', onclick: function () { CP.pasadas = !CP.pasadas; pinta(); } }));
+        if (CP.pasadas) pas.forEach(function (c) { box.appendChild(cpCard(c, admin)); });
+      }
+    }
+    q.addEventListener('input', function () { CP.q = q.value; pinta(); });
+    pinta();
+    return wrap;
+  }
+  function cpOpen(c) {
+    var admin = !!BX.admin;
+    var pic = null;
+    if (c.miniatura) {
+      var im = h('img', { src: CP.cart[c.id] || c.miniatura, alt: 'Cartel de ' + c.nombre });
+      pic = h('button', { class: 'cp-pic', type: 'button', 'aria-label': 'Ver el cartel más grande', onclick: function () { pic.classList.toggle('big'); } }, im);
+      if (!CP.cart[c.id]) nbSelect('competiciones_cartel', 'select=img&id=eq.' + c.id).then(function (r) { if (r && r[0] && r[0].img) { CP.cart[c.id] = r[0].img; im.src = r[0].img; } }, function () {});
+    }
+    var go = h('a', { class: 'btn pri wide cp-link', href: c.enlace, target: '_blank', rel: 'noopener noreferrer' }, ['Ir a la inscripción ', h('span', { 'aria-hidden': 'true', text: '↗' })]);
+    go.addEventListener('click', function () { nbRpc('comp_clic', { p_id: c.id }).catch(function () {}); });
+    var mods = cpMods(c);
+    openModal(h('div', { class: 'sheet cp-sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      pic,
+      h('h3', { text: c.nombre }),
+      h('div', { class: 'cp-inf' }, [
+        h('div', null, [h('span', { class: 'cp-k', text: 'Cuándo' }), h('span', { text: cpFechasLargo(c) })]),
+        h('div', null, [h('span', { class: 'cp-k', text: 'Dónde' }), h('span', { text: cpLugar(c) })]),
+        h('div', null, [h('span', { class: 'cp-k', text: mods.length === 1 ? 'Modalidad' : 'Modalidades' }), h('span', { class: 'cp-mods' }, mods.map(function (m) { return h('span', { class: 'chip', text: m }); }))])
+      ]),
+      c.notas ? h('p', { class: 'cp-notas', text: c.notas }) : null,
+      cpProxima(c) ? null : h('p', { class: 'muted small', text: 'Esta competición ya ha pasado.' }),
+      go,
+      h('p', { class: 'muted small cp-host', text: 'Se abre ' + (cpHost(c.enlace) || 'la web de la competición') + ', fuera de Wodia.' }),
+      admin ? h('div', { class: 'cp-adm' }, [h('p', { class: 'cp-st', text: cpStat(CP.stats && CP.stats[c.id]) }),
+        h('div', { class: 'bar' }, [h('button', { class: 'btn sm', type: 'button', text: 'Editar', onclick: function () { closeModal(); setTimeout(function () { cpForm(c); }, 60); } }),
+          h('button', { class: 'btn sm danger', type: 'button', text: 'Borrar', onclick: function () { closeModal(); setTimeout(function () { cpDel(c); }, 60); } })])]) : null
+    ]));
+  }
+  function cpDel(c) {
+    ask({ title: 'Borrar competición', text: 'Se borrará «' + c.nombre + '» del calendario para todos, con su cartel y sus números de entradas. No se puede deshacer.', ok: 'Borrar', danger: true }).then(function (ok) {
+      if (!ok) return;
+      nbRpc('comp_borrar', { p_id: c.id }).then(function () { CP.list = (CP.list || []).filter(function (x) { return x.id !== c.id; }); toast('Competición borrada'); render(); }, function (e) { toast(nbMsg(e)); });
+    });
+  }
+  // Cartel: uno grande (para verlo) y una miniatura para la lista
+  function fileToCartel(file) {
+    return new Promise(function (res, rej) {
+      if (!file || !/^image\//.test(file.type || 'image/')) { rej(new Error('no_imagen')); return; }
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        try {
+          var draw = function (max, lim, q0) {
+            for (var m = max; m >= 160; m = Math.round(m * 0.8)) {
+              var w = img.naturalWidth, hh = img.naturalHeight, k = Math.min(1, m / Math.max(w, hh));
+              var cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(hh * k));
+              var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+              for (var q = q0; q > 0.35; q -= 0.1) { var d = cv.toDataURL('image/jpeg', q); if (d.length <= lim) return d; }
+            }
+            throw new Error('comp_cartel');
+          };
+          var r = { cartel: draw(1400, 640000, 0.85), mini: draw(300, 36000, 0.78) };
+          URL.revokeObjectURL(url); res(r);
+        } catch (e) { URL.revokeObjectURL(url); rej(e); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('no_imagen')); };
+      img.src = url;
+    });
+  }
+  // Administrador: publicar o cambiar una competición
+  function cpForm(c) {
+    var nueva = !c; c = c || { nombre: '', inicio: '', fin: '', online: false, lugar: '', modalidades: [], enlace: '', notas: '', miniatura: null };
+    var st = { mods: (c.modalidades || []).slice(), online: !!c.online, cart: null, mini: c.miniatura || null, cambia: false };
+    var nom = h('input', { class: 'i', type: 'text', maxlength: '120', placeholder: 'Ej.: Madrid Throwdown 2027', 'aria-label': 'Nombre de la competición', value: c.nombre });
+    var ini = h('input', { class: 'i', type: 'date', 'aria-label': 'Primer día', value: c.inicio || '' });
+    var fin = h('input', { class: 'i', type: 'date', 'aria-label': 'Último día (si dura más de un día)', value: c.fin || '' });
+    var onl = h('button', { class: 'chip cp-f', type: 'button', 'aria-pressed': st.online ? 'true' : 'false', text: 'Es online' });
+    var lug = h('input', { class: 'i', type: 'text', maxlength: '120', placeholder: 'Ciudad, provincia', 'aria-label': 'Lugar', value: c.lugar || '' });
+    var lugLab = h('span', { class: 'cp-fk', text: st.online ? 'Lugar (opcional)' : 'Lugar' });
+    onl.onclick = function () { st.online = !st.online; onl.setAttribute('aria-pressed', st.online ? 'true' : 'false'); lugLab.textContent = st.online ? 'Lugar (opcional)' : 'Lugar'; };
+    var mods = h('div', { class: 'cp-fl', role: 'group', 'aria-label': 'Modalidades' }, CP_MOD.map(function (m) {
+      var b = h('button', { class: 'chip cp-f', type: 'button', 'aria-pressed': st.mods.indexOf(m[0]) >= 0 ? 'true' : 'false', text: m[1] });
+      b.onclick = function () { var i = st.mods.indexOf(m[0]); if (i >= 0) st.mods.splice(i, 1); else st.mods.push(m[0]); b.setAttribute('aria-pressed', i >= 0 ? 'false' : 'true'); };
+      return b;
+    }));
+    var enl = h('input', { class: 'i', type: 'url', inputmode: 'url', maxlength: '500', placeholder: 'https://…', 'aria-label': 'Enlace para apuntarse', value: c.enlace || '' });
+    var not = h('textarea', { class: 'i', maxlength: '1000', rows: '3', placeholder: 'Categorías, precio, lo que quieras añadir (opcional)', 'aria-label': 'Notas' });
+    not.value = c.notas || '';
+    var file = h('input', { type: 'file', accept: 'image/*', hidden: true });
+    var prev = h('div', { class: 'cp-fpic' });
+    function pintaCartel() {
+      prev.textContent = '';
+      if (st.mini) prev.appendChild(h('img', { src: st.mini, alt: 'Cartel' }));
+      prev.appendChild(h('div', { class: 'bar' }, [
+        h('button', { class: 'btn sm', type: 'button', text: st.mini ? 'Cambiar cartel' : 'Subir cartel', onclick: function () { file.click(); } }),
+        st.mini ? h('button', { class: 'btn sm ghost', type: 'button', text: 'Quitar', onclick: function () { st.mini = null; st.cart = null; st.cambia = true; pintaCartel(); } }) : null
+      ]));
+    }
+    file.onchange = function () {
+      var f = file.files && file.files[0]; if (!f) return;
+      toast('Preparando el cartel…');
+      fileToCartel(f).then(function (r) { st.cart = r.cartel; st.mini = r.mini; st.cambia = true; pintaCartel(); }, function (e) { toast(e && e.message === 'comp_cartel' ? NB_MSG.comp_cartel : 'No se ha podido leer esa imagen.'); });
+      file.value = '';
+    };
+    pintaCartel();
+    var save = h('button', { class: 'btn pri wide', type: 'button', text: nueva ? 'Publicar competición' : 'Guardar cambios' });
+    var err = h('p', { class: 'cp-err', role: 'alert', hidden: true });
+    function fallo(t, el) { err.textContent = t; err.hidden = false; if (el && el.focus) el.focus(); }
+    function limpia() { err.hidden = true; }
+    save.onclick = function () {
+      err.hidden = true;
+      var n = nom.value.trim(), a = ini.value, b = fin.value || null, e = enl.value.trim();
+      if (!n) return fallo(NB_MSG.comp_sin_nombre, nom);
+      if (!a) return fallo('Pon el primer día de la competición.', ini);
+      if (b && b < a) return fallo(NB_MSG.comp_fechas, fin);
+      if (b === a) b = null;
+      if (!st.online && !lug.value.trim()) return fallo(NB_MSG.comp_lugar, lug);
+      if (!st.mods.length) return fallo(NB_MSG.comp_modalidad);
+      if (!/^https?:\/\/\S+$/i.test(e)) { if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(e)) { e = 'https://' + e; enl.value = e; } else return fallo(NB_MSG.comp_enlace, enl); }
+      busy(save, 'Guardando…');
+      nbRpc('comp_guardar', { p_id: nueva ? null : c.id, p_nombre: n, p_inicio: a, p_fin: b, p_online: st.online, p_lugar: lug.value.trim(), p_modalidades: st.mods,
+        p_enlace: e, p_notas: not.value.trim(), p_miniatura: st.cambia ? st.mini : null, p_cartel: st.cambia ? st.cart : null, p_cartel_cambia: st.cambia }).then(function (id) {
+        if (st.cambia) { if (st.cart) CP.cart[id] = st.cart; else delete CP.cart[id]; }
+        closeModal(); toast(nueva ? 'Competición publicada ✓ Ya la ve todo el mundo' : 'Cambios guardados ✓');
+        CP.list = CP.list || []; return cpLoad();
+      }).then(function () { render(); }, function (x) { unbusy(save); fallo(nbMsg(x)); });
+    };
+    function campo(lab, el, nota) { return h('label', { class: 'cp-fd' }, [typeof lab === 'string' ? h('span', { class: 'cp-fk', text: lab }) : lab, el, nota ? h('span', { class: 'muted small', text: nota }) : null]); }
+    var formEl = h('div', { class: 'sheet cp-form' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: nueva ? 'Añadir competición' : 'Editar competición' }),
+      campo('Nombre', nom),
+      h('div', { class: 'cp-2' }, [campo('Primer día', ini), campo('Último día', fin, 'Vacío si es un solo día')]),
+      h('div', { class: 'cp-fd' }, [h('span', { class: 'cp-fk', text: '¿Dónde?' }), h('div', { class: 'cp-fl' }, [onl])]),
+      campo(lugLab, lug),
+      h('div', { class: 'cp-fd' }, [h('span', { class: 'cp-fk', text: 'Modalidades' }), mods, h('span', { class: 'muted small', text: 'Marca todas las que tenga.' })]),
+      campo('Enlace para apuntarse', enl, 'Pega aquí el enlace que te hayan pasado.'),
+      campo('Notas', not),
+      h('div', { class: 'cp-fd' }, [h('span', { class: 'cp-fk', text: 'Cartel' }), prev, file]),
+      err, save,
+      nueva ? null : h('button', { class: 'btn ghost danger wide', type: 'button', style: 'margin-top:8px', text: 'Borrar competición', onclick: function () { closeModal(); setTimeout(function () { cpDel(c); }, 60); } })
+    ]);
+    // el aviso de error se quita en cuanto tocas algo
+    formEl.addEventListener('input', limpia); formEl.addEventListener('click', function (ev) { if (ev.target !== save && ev.target.closest && ev.target.closest('.cp-fl')) limpia(); });
+    openModal(formEl);
+  }
   /* ---------- Chat del alumno con su box (responde cualquier coach en nombre del box) ---------- */
   var CH = { box: null, sum: null, sumAsk: false, list: null, cur: null, alumno: null, msgs: [], last: 0, ts: null, more: false, loaded: false, esperando: false, sel: null, draft: {}, t: 0, tmp: 0, q: '' };
   function chOn() { return !!(CLOUD && boxIn()); }
@@ -4952,6 +5208,9 @@
     if (!BX.adm) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando boxes…' })); adminLoad().then(function () { if (S.view === 'admin') rerender(true); }); return wrap; }
     if (BX.admErr) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: BX.admErr })]));
     var resEl = adminResumenEl(); if (resEl) { wrap.insertBefore(resEl, wrap.children[1] || null); setTimeout(drawAdminCharts, 0); }
+    // acceso al calendario de competiciones (se publican desde la pestaña Compes)
+    wrap.insertBefore(h('button', { class: 'card cp-admc', type: 'button', onclick: function () { cpEnter(); S.view = 'compes'; render(); window.scrollTo(0, 0); } }, [
+      h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.compes }), h('span', { class: 'cp-admt' }, [h('b', { text: 'Calendario de competiciones' }), h('span', { class: 'muted small', text: 'Publica competiciones con su enlace y su cartel, y mira cuánta gente entra.' })]), h('span', { class: 'cp-go', 'aria-hidden': 'true', text: '›' })]), resEl ? resEl.nextSibling : wrap.children[1] || null);
     wrap.appendChild(h('h3', { class: 'bx-h3', style: 'margin-top:18px', text: plural(BX.adm.length, 'box', 'boxes') }));
     if (!BX.adm.length) wrap.appendChild(h('p', { class: 'muted', text: 'Todavía no hay ningún box dado de alta.' }));
     if (!BX.admOpen) BX.admOpen = {};
@@ -5510,7 +5769,7 @@
           else if (d.wodia === 'push') { nfLoad(); if (S.view === 'chat') chTick(true); else chSum(); }
         });
         setInterval(function () { if (document.visibilityState === 'visible' && nbOn()) { nfLoad(); if (S.view !== 'chat') chSum(); } }, 60000);
-        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { nfLoad(); actHoy(); if (S.view === 'chat') chTick(true); else chSum(); } });
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { nfLoad(); actHoy(); cpCheck(); if (S.view === 'chat') chTick(true); else chSum(); } });
       }
       window.addEventListener('hashchange', function () { try { if (hashDay()) return; if (location.hash === '#pantalla' && !PJ.el) openProj(null, true); else if (CLOUD && /access_token=/.test(location.hash)) nbFromHash(); } catch (e) {} });
       var timer = setTimeout(function () { if (!S.fresh) { S.slow = true; if (S.view !== 'edit') render(); } }, 10000);
