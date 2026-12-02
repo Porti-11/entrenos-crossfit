@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 21)
+--  WODIA · Box conectado — instalación en Supabase (versión 22)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -936,6 +936,11 @@ begin
     perform public.borradores_avisar();
   exception when others then null;
   end;
+  -- los lunes: alumnos que llevan 2 semanas sin venir (aviso a los coaches)
+  begin
+    perform public.inactivos_avisar();
+  exception when others then null;
+  end;
   select decrypted_secret into k from vault.decrypted_secrets where name = 'brevo_api_key' limit 1;
   select decrypted_secret into snd from vault.decrypted_secrets where name = 'brevo_remitente' limit 1;
   select decrypted_secret into purl from vault.decrypted_secrets where name = 'push_url' limit 1;
@@ -1774,6 +1779,175 @@ begin
     select c.tienda_id, count(*) as personas, sum(c.veces) as veces, max(c.ultimo) as ultimo from public.tiendas_clics c group by c.tienda_id) x);
 end $$;
 
+-- ---------- 17. Asistencia: pasar lista, alumnos que dejan de venir y progreso ----------
+-- Lo que marca el coach al pasar lista. Si no marca a alguien que reservó, cuenta la reserva (vino).
+create table if not exists public.asistencia (
+  box_id   uuid not null references public.boxes(id) on delete cascade,
+  clase_id uuid not null references public.horario(id) on delete cascade,
+  fecha    date not null,
+  user_id  uuid not null references auth.users(id) on delete cascade,
+  vino     boolean not null,
+  extra    boolean not null default false,          -- vino sin reserva
+  por      uuid references auth.users(id) on delete set null,
+  marcado  timestamptz not null default now(),
+  primary key (clase_id, fecha, user_id)
+);
+create index if not exists asistencia_box_user on public.asistencia (box_id, user_id, fecha);
+alter table public.asistencia enable row level security;
+revoke all on public.asistencia from anon, authenticated;
+-- La clase de ese día (comprueba que es del box y que ese día de la semana hay esa clase)
+create or replace function public.lista_clase(p_box uuid, p_clase uuid, p_fecha date) returns public.horario
+language plpgsql stable security definer set search_path = public as $$
+declare h public.horario;
+begin
+  select * into h from public.horario where id = p_clase and box_id = p_box;
+  if not found or p_fecha is null or extract(isodow from p_fecha)::int <> h.dia then raise exception 'clase_no_existe'; end if;
+  return h;
+end $$;
+-- Quién vino de verdad: los marcados como que vinieron + los que reservaron (y no se marcaron como falta) de clases ya terminadas
+create or replace function public.asist_efectiva(p_box uuid, p_desde date, p_user uuid default null)
+returns table (user_id uuid, clase_id uuid, fecha date)
+language sql stable security definer set search_path = public as $$
+  select a.user_id, a.clase_id, a.fecha from public.asistencia a
+   where a.box_id = p_box and a.vino and a.fecha >= p_desde and (p_user is null or a.user_id = p_user)
+  union
+  select r.user_id, r.clase_id, r.fecha from public.reservas r join public.horario h on h.id = r.clase_id
+   where r.box_id = p_box and r.estado = 'plaza' and r.fecha >= p_desde and (p_user is null or r.user_id = p_user)
+     and public.clase_inicio(r.fecha, h.fin) < now()
+     and not exists (select 1 from public.asistencia a where a.clase_id = r.clase_id and a.fecha = r.fecha and a.user_id = r.user_id and not a.vino)
+$$;
+-- Pasar lista: ver la lista de una clase (coach)
+create or replace function public.lista_ver(p_box uuid, p_clase uuid, p_fecha date) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare h public.horario; abre timestamptz; cierra timestamptz;
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  h := public.lista_clase(p_box, p_clase, p_fecha);
+  abre := public.clase_inicio(p_fecha, h.inicio) - interval '1 hour';
+  cierra := public.clase_inicio(p_fecha, h.fin) + interval '24 hours';
+  return json_build_object('abre', abre, 'cierra', cierra, 'abierta', now() between abre and cierra, 'terminada', public.clase_inicio(p_fecha, h.fin) < now(),
+    'gente', (select coalesce(json_agg(x order by x.orden, x.nombre), '[]'::json) from (
+      select r.user_id, m.nombre, r.estado, a.vino, false as extra, case r.estado when 'plaza' then 0 else 1 end as orden
+        from public.reservas r join public.miembros m on m.box_id = r.box_id and m.user_id = r.user_id
+        left join public.asistencia a on a.clase_id = r.clase_id and a.fecha = r.fecha and a.user_id = r.user_id
+       where r.clase_id = p_clase and r.fecha = p_fecha
+      union all
+      select a.user_id, m.nombre, null, a.vino, true, 2
+        from public.asistencia a join public.miembros m on m.box_id = a.box_id and m.user_id = a.user_id
+       where a.clase_id = p_clase and a.fecha = p_fecha
+         and not exists (select 1 from public.reservas r where r.clase_id = a.clase_id and r.fecha = a.fecha and r.user_id = a.user_id)) x));
+end $$;
+-- Pasar lista: marcar si vino (true), si no vino (false) o quitar la marca (null)
+create or replace function public.lista_marcar(p_box uuid, p_clase uuid, p_fecha date, p_user uuid, p_vino boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare h public.horario;
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  h := public.lista_clase(p_box, p_clase, p_fecha);
+  if now() < public.clase_inicio(p_fecha, h.inicio) - interval '1 hour' then raise exception 'lista_no_abierta'; end if;
+  if now() > public.clase_inicio(p_fecha, h.fin) + interval '24 hours' then raise exception 'lista_cerrada'; end if;
+  if not exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = p_user and m.rol = 'alumno') then raise exception 'alumno_no_valido'; end if;
+  if p_vino is null then
+    delete from public.asistencia where clase_id = p_clase and fecha = p_fecha and user_id = p_user;
+    return;
+  end if;
+  insert into public.asistencia (box_id, clase_id, fecha, user_id, vino, extra, por)
+  values (p_box, p_clase, p_fecha, p_user, p_vino,
+          not exists (select 1 from public.reservas r where r.clase_id = p_clase and r.fecha = p_fecha and r.user_id = p_user and r.estado = 'plaza'), auth.uid())
+  on conflict (clase_id, fecha, user_id) do update set vino = excluded.vino, extra = excluded.extra, por = excluded.por, marcado = now();
+end $$;
+-- Pasar lista: «Han venido todos» (los que tenían plaza y aún no están marcados)
+create or replace function public.lista_todos(p_box uuid, p_clase uuid, p_fecha date) returns integer
+language plpgsql security definer set search_path = public as $$
+declare h public.horario; n integer;
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  h := public.lista_clase(p_box, p_clase, p_fecha);
+  if now() < public.clase_inicio(p_fecha, h.inicio) - interval '1 hour' then raise exception 'lista_no_abierta'; end if;
+  if now() > public.clase_inicio(p_fecha, h.fin) + interval '24 hours' then raise exception 'lista_cerrada'; end if;
+  insert into public.asistencia (box_id, clase_id, fecha, user_id, vino, extra, por)
+  select p_box, p_clase, p_fecha, r.user_id, true, false, auth.uid() from public.reservas r
+   where r.clase_id = p_clase and r.fecha = p_fecha and r.estado = 'plaza'
+     and not exists (select 1 from public.asistencia a where a.clase_id = r.clase_id and a.fecha = r.fecha and a.user_id = r.user_id)
+  on conflict do nothing;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+-- Alumnos que llevan 2 semanas o más sin venir (o que no han venido nunca desde que entraron hace más de 2 semanas)
+create or replace function public.inactivos_box(p_box uuid)
+returns table (user_id uuid, nombre text, ultima date, desde date, proxima date)
+language sql stable security definer set search_path = public as $$
+  with hoy as (select (now() at time zone 'Europe/Madrid')::date as d),
+  ult as (select e.user_id, max(e.fecha) as ultima from public.asist_efectiva(p_box, (select d from hoy) - 400) e group by e.user_id),
+  prox as (select r.user_id, min(r.fecha) as proxima from public.reservas r join public.horario h on h.id = r.clase_id
+            where r.box_id = p_box and r.estado = 'plaza' and public.clase_inicio(r.fecha, h.inicio) > now() group by r.user_id)
+  select m.user_id, m.nombre, u.ultima, (m.creado at time zone 'Europe/Madrid')::date, p.proxima
+    from public.miembros m left join ult u on u.user_id = m.user_id left join prox p on p.user_id = m.user_id
+   where m.box_id = p_box and m.rol = 'alumno'
+     and coalesce(u.ultima, (m.creado at time zone 'Europe/Madrid')::date) <= (select d from hoy) - 14
+   order by coalesce(u.ultima, (m.creado at time zone 'Europe/Madrid')::date), m.nombre
+$$;
+create or replace function public.inactivos(p_box uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  return (select coalesce(json_agg(json_build_object('user_id', i.user_id, 'nombre', i.nombre, 'ultima', i.ultima, 'desde', i.desde, 'proxima', i.proxima)), '[]'::json) from public.inactivos_box(p_box) i);
+end $$;
+-- Una vez por semana (lunes desde las 9:00) aviso en la campanita a los coaches: quién lleva 2 semanas sin venir
+create or replace function public.inactivos_avisar(p_ahora timestamptz default now()) returns integer
+language plpgsql security definer set search_path = public as $$
+declare loc timestamp := p_ahora at time zone 'Europe/Madrid'; b record; nombres text; total integer; n integer := 0; k integer;
+begin
+  if extract(isodow from loc)::int <> 1 or loc::time < time '09:00' then return 0; end if;
+  for b in select x.id from public.boxes x loop
+    select count(*), string_agg(i.nombre, ', ' order by i.ultima nulls first) filter (where i.rn <= 3)
+      into total, nombres
+      from (select ib.*, row_number() over (order by ib.ultima nulls first) as rn from public.inactivos_box(b.id) ib where ib.proxima is null) i;
+    if total = 0 then continue; end if;
+    insert into public.notificaciones (user_id, tipo, titulo, texto)
+    select m.user_id, 'inactivos', 'Alumnos que no vienen',
+           nombres || case when total > 3 then ' y ' || (total - 3) || ' más' else '' end || case when total = 1 then ' lleva' else ' llevan' end || ' más de 2 semanas sin venir.'
+      from public.miembros m
+     where m.box_id = b.id and m.rol = 'coach'
+       and not exists (select 1 from public.notificaciones nf where nf.user_id = m.user_id and nf.tipo = 'inactivos' and nf.creado > p_ahora - interval '6 days');
+    get diagnostics k = row_count; n := n + k;
+  end loop;
+  return n;
+end $$;
+-- Progreso de un alumno: lo ve él y los coaches de su box
+create or replace function public.progreso(p_box uuid, p_user uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare hoy date := (now() at time zone 'Europe/Madrid')::date;
+begin
+  if not exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = p_user and m.rol = 'alumno') then raise exception 'alumno_no_valido'; end if;
+  if not (p_user = auth.uid() or public.es_coach(p_box)) then raise exception 'solo_coach'; end if;
+  return json_build_object(
+    'asist', (select coalesce(json_agg(json_build_object('fecha', e.fecha) order by e.fecha), '[]'::json) from public.asist_efectiva(p_box, hoy - 7 * 26, p_user) e),
+    'desde', (select (m.creado at time zone 'Europe/Madrid')::date from public.miembros m where m.box_id = p_box and m.user_id = p_user),
+    'marcas', (select coalesce(json_agg(json_build_object('id', e.id, 'data', e.data)), '[]'::json) from public.entrenos e where e.user_id = p_user and e.col = 'marcas'),
+    'res', (select coalesce(json_agg(x order by x.fecha desc, x.bloque), '[]'::json) from (
+      select r.wod_id, r.bloque, w.fecha, r.valor, r.rx, r.det, w.sesion->>'titulo' as titulo, w.sesion->'bloques'->r.bloque as b,
+        (select json_agg(json_build_object('valor', o.valor, 'rx', o.rx, 'det', o.det, 'yo', o.user_id = p_user)) from public.resultados o
+          where o.box_id = r.box_id and o.wod_id = r.wod_id and o.bloque = r.bloque) as todos
+        from public.resultados r join public.wods w on w.box_id = r.box_id and w.id = r.wod_id
+       where r.box_id = p_box and r.user_id = p_user and w.fecha >= hoy - 400
+       order by w.fecha desc limit 200) x));
+end $$;
+revoke execute on function public.lista_clase(uuid, uuid, date) from public, anon, authenticated;
+revoke execute on function public.asist_efectiva(uuid, date, uuid) from public, anon, authenticated;
+revoke execute on function public.inactivos_box(uuid) from public, anon, authenticated;
+revoke execute on function public.inactivos_avisar(timestamptz) from public, anon, authenticated;
+-- Si un alumno se va del box, se borra su asistencia de ese box
+create or replace function public.asistencia_sale() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.asistencia where box_id = old.box_id and user_id = old.user_id;
+  return null;
+end $$;
+drop trigger if exists miembros_asistencia_sale on public.miembros;
+create trigger miembros_asistencia_sale after delete on public.miembros for each row execute function public.asistencia_sale();
+revoke execute on function public.asistencia_sale() from public, anon, authenticated;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -1793,7 +1967,8 @@ begin
     'public.chat_enviar(uuid, uuid, text)', 'public.chat_borrar(bigint)', 'public.chat_leer(uuid)', 'public.chat_atendido(uuid)',
     'public.chat_ver(uuid, bigint, timestamp with time zone, bigint)', 'public.chat_lista(uuid)', 'public.chat_resumen(uuid)',
     'public.comp_guardar(uuid, text, date, date, boolean, text, text[], text, text, text, text, boolean)', 'public.comp_borrar(uuid)', 'public.comp_clic(uuid)', 'public.comp_stats()',
-    'public.tienda_guardar(uuid, text, text, text, boolean, text, text, boolean)', 'public.tienda_destacar(uuid, boolean)', 'public.tienda_borrar(uuid)', 'public.tienda_clic(uuid)', 'public.tienda_stats()'
+    'public.tienda_guardar(uuid, text, text, text, boolean, text, text, boolean)', 'public.tienda_destacar(uuid, boolean)', 'public.tienda_borrar(uuid)', 'public.tienda_clic(uuid)', 'public.tienda_stats()',
+    'public.lista_ver(uuid, uuid, date)', 'public.lista_marcar(uuid, uuid, date, uuid, boolean)', 'public.lista_todos(uuid, uuid, date)', 'public.inactivos(uuid)', 'public.progreso(uuid, uuid)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';
