@@ -2857,7 +2857,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
       return h('label', { class: 'f' }, [p[1], inp]);
     });
     var punt = null;
-    if (PUNT_DEF[b.tipo] && CLOUD && boxCoach()) {
+    if (conRanking(b) && CLOUD && boxCoach()) {
       var def = PUNT_DEF[b.tipo], ps = h('select', { class: 'i', 'aria-label': 'Cómo se puntúa en el ranking' });
       ps.appendChild(h('option', { value: '', text: 'Lo normal: ' + PUNT[def][0].toLowerCase() }));
       PUNT_ALT.filter(function (k) { return k !== def; }).forEach(function (k) { var o = h('option', { value: k, text: PUNT[k][0] }); if (b.wod.punt === k) o.selected = true; ps.appendChild(o); });
@@ -5176,6 +5176,12 @@ nav.tabs.t7 button svg{width:22px;height:22px}
   };
   var PUNT_DEF = { fortime: 'tiempo', rft: 'tiempo', chipper: 'tiempo', escalera: 'tiempo', amrap: 'rondas', emom: 'minutos', deathby: 'deathby', tabata: 'tabata', rm: 'kilos', series: 'kilos', emomf: 'kilos', intervalos: 'reps' };
   var PUNT_ALT = ['tiempo', 'rondas', 'reps', 'kilos', 'minutos', 'metros', 'calorias'];  // lo que el coach puede elegir a mano
+  // En fuerza solo hay resultado y ranking si es 1RM (series, EMOM de fuerza, 3RM, 5RM… no)
+  function conRanking(b) {
+    if (!b || !PUNT_DEF[b.tipo] || b.tipo === 'series' || b.tipo === 'emomf') return false;
+    if (b.tipo === 'rm') { var rr = pnum((b.wod || {}).rmReps); return !(rr > 1); }
+    return true;
+  }
   function puntOf(b) { var d = PUNT_DEF[b && b.tipo]; if (!d) return null; var p = b.wod && b.wod.punt; return p && (p === d || PUNT_ALT.indexOf(p) >= 0) ? p : d; }
   function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) && n >= 0 ? n : null; }
   // cuántos minutos o intervalos tiene un EMOM (minutos ÷ cada cuánto)
@@ -5412,7 +5418,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
       var cfg = TCFG[b.tipo || ''] || TCFG[''], line = b.tipo ? tipoLine(b) : '';
       kids.push(h('div', { class: 'hs-b' }, [
         h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre || 'Bloque' }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null, b.tipo && !lite ? boxTmBtn(w, bi) : null])
-      ].concat(rows, [cfg.res && b.tipo && !lite ? (opt && opt.res ? opt.res(b, bi) : boxResEl(w, b, bi)) : null])));
+      ].concat(rows, [cfg.res && b.tipo && !lite ? (opt && opt.res ? opt.res(b, bi) : conRanking(b) ? boxResEl(w, b, bi) : null) : null])));
     });
     if (s.notas) kids.push(h('p', { class: 'bx-notes', text: s.notas }));
     if (lite) return h('article', { class: 'hs lite', style: dvar(s.disc) }, kids);
