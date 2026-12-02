@@ -4386,6 +4386,10 @@
     t.style.left = Math.max(0, Math.min(bw - tw, x - tw / 2)) + 'px';
     t.style.top = Math.max(0, y - th - 10) + 'px';
   }
+  // Con el dedo (iPad, móvil) el detalle se queda puesto hasta que tocas fuera
+  var chOffFn = null;
+  function chLeave(off) { return function (ev) { if (ev && ev.pointerType === 'touch') return; off(); }; }
+  document.addEventListener('pointerdown', function (ev) { if (chOffFn && !(ev.target.closest && ev.target.closest('.ch-hit,.adm-rpb i'))) { var f = chOffFn; chOffFn = null; f(); } }, true);
   function chTipHide(box) { var t = box.querySelector('.ch-tip'); if (t) t.hidden = true; }
   function chTable(head, rows) {
     return h('details', { class: 'ch-tb' }, [h('summary', { text: 'Ver los números' }), h('table', null, [
@@ -4418,9 +4422,9 @@
       if (band >= 22 || (n - 1 - i) % 2 === 0) svg.appendChild(sv('text', { x: x + bw / 2, y: H - 6, class: 'ch-ax', 'text-anchor': 'middle' }, [d.lab]));
       svg.appendChild(g); cols.push(g);
       var hit = sv('rect', { x: m.l + band * i, y: m.t, width: band, height: ph, fill: 'transparent', tabindex: '0', class: 'ch-hit', 'aria-label': d.full + ': ' + b + ' en un box, ' + l + ' por su cuenta' });
-      function on() { cols.forEach(function (c, j) { c.classList.toggle('dim', j !== i); }); chTipShow(box, x + bw / 2, y(Math.max(tot[i], 0)), d.full + ' · ' + plural(tot[i], 'cuenta nueva', 'cuentas nuevas'), d); }
+      function on() { chOffFn = off; cols.forEach(function (c, j) { c.classList.toggle('dim', j !== i); }); chTipShow(box, x + bw / 2, y(Math.max(tot[i], 0)), d.full + ' · ' + plural(tot[i], 'cuenta nueva', 'cuentas nuevas'), d); }
       function off() { cols.forEach(function (c) { c.classList.remove('dim'); }); chTipHide(box); }
-      hit.addEventListener('pointerenter', on); hit.addEventListener('focus', on); hit.addEventListener('pointerleave', off); hit.addEventListener('blur', off);
+      hit.addEventListener('pointerenter', on); hit.addEventListener('focus', on); hit.addEventListener('pointerleave', chLeave(off)); hit.addEventListener('blur', off);
       svg.appendChild(hit);
     });
     svg.appendChild(sv('line', { x1: m.l, x2: W - m.r, y1: m.t + ph, y2: m.t + ph, class: 'ch-base' }));
@@ -4452,7 +4456,7 @@
     if (Math.abs(ends[0] - ends[1]) >= 13) CH_SER.forEach(function (s, k) { svg.appendChild(sv('text', { x: x(n - 1) + 8, y: ends[k] + 4, class: 'ch-val' }, [String(+data[n - 1][s[0]] || 0)])); });
     var hit = sv('rect', { x: m.l - 10, y: m.t, width: pw + 20, height: ph, fill: 'transparent', tabindex: '0', class: 'ch-hit', 'aria-label': 'Gente activa por semana. Usa las flechas para ir semana a semana.' }), cur = n - 1;
     function show(i) {
-      cur = Math.max(0, Math.min(n - 1, i));
+      cur = Math.max(0, Math.min(n - 1, i)); chOffFn = off;
       cross.setAttribute('x1', x(cur)); cross.setAttribute('x2', x(cur)); cross.setAttribute('visibility', 'visible');
       var d = data[cur]; chTipShow(box, x(cur), y(Math.max(+d.box || 0, +d.libre || 0)), 'Semana del ' + d.lab, d);
     }
@@ -4461,7 +4465,8 @@
       var r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width);
       show(n === 1 ? 0 : Math.round((px - m.l) / (pw / (n - 1))));
     });
-    hit.addEventListener('pointerleave', off); hit.addEventListener('blur', off); hit.addEventListener('focus', function () { show(cur); });
+    hit.addEventListener('pointerdown', function (ev) { var r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width); show(n === 1 ? 0 : Math.round((px - m.l) / (pw / (n - 1)))); });
+    hit.addEventListener('pointerleave', chLeave(off)); hit.addEventListener('blur', off); hit.addEventListener('focus', function () { show(cur); });
     hit.addEventListener('keydown', function (ev) { if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); show(cur + (ev.key === 'ArrowRight' ? 1 : -1)); } });
     svg.appendChild(hit);
     box.insertBefore(svg, box.firstChild);
@@ -4500,7 +4505,7 @@
   /* ---------- Administración de Wodia (solo el administrador) ---------- */
   function adminCard() {
     return h('div', { class: 'card bx-admc' }, [h('div', { class: 'bx-admt' }, [h('b', { text: 'Administrador de Wodia' }), h('span', { class: 'muted small', text: 'Da de alta boxes y sus coaches.' })]),
-      h('button', { class: 'btn', type: 'button', text: 'Abrir', onclick: function () { S.view = 'admin'; BX.adm = null; BX.admOpen = {}; BX.admQ = ''; render(); window.scrollTo(0, 0); } })]);
+      h('button', { class: 'btn', type: 'button', text: 'Abrir', onclick: function () { S.view = 'admin'; BX.adm = null; BX.admOpen = {}; BX.admQ = ''; BX.admBxMore = false; render(); window.scrollTo(0, 0); } })]);
   }
   function adminLoad() {
     var res = nbRpc('admin_resumen').then(function (j) { BX.admRes = j && typeof j === 'object' ? j : null; }, function () { BX.admRes = null; });
@@ -4514,28 +4519,77 @@
     var R = BX.admRes;
     if (!R) return null;
     var bx = (R.boxes || []).slice().sort(function (a, b) { return ((+b.coaches || 0) + (+b.alumnos || 0)) - ((+a.coaches || 0) + (+a.alumnos || 0)) || String(a.nombre).localeCompare(String(b.nombre), 'es'); });
-    function tile(n, lab, sub) { return h('div', { class: 'adm-t' }, [h('b', { text: String(n) }), h('span', { class: 'adm-tl', text: lab }), sub ? h('span', { class: 'adm-ts', text: sub }) : null]); }
+    // cifra con su barrita: cuánto de ese total ha estado activo en 30 días
+    function tile(n, lab, act, word) {
+      n = +n || 0; act = Math.min(+act || 0, n);
+      return h('div', { class: 'adm-t' }, [h('b', { text: String(n) }), h('span', { class: 'adm-tl', text: lab }),
+        h('span', { class: 'adm-mt', 'aria-hidden': 'true' }, h('i', { style: 'width:' + (n ? Math.round(act / n * 100) : 0) + '%' })),
+        h('span', { class: 'adm-ts', text: n ? act + ' de ' + n + ' ' + word : 'nadie aún' })]);
+    }
+    var nBox = +R.en_boxes || 0, nLib = +R.libres_total || 0, nTot = +R.cuentas || 0, nYo = Math.max(0, nTot - nBox - nLib);
     var card = h('div', { class: 'card adm-res' }, [
       h('div', { class: 'adm-rh' }, [h('h3', { class: 'bx-h3', style: 'margin:0', text: 'Resumen' }), h('span', { class: 'muted small', text: 'Activos: los que la han usado en los últimos 30 días' })]),
       h('div', { class: 'adm-ts4' }, [
-        tile(bx.length, bx.length === 1 ? 'Box' : 'Boxes', bx.filter(function (b) { return admActivo(b.ultima); }).length + ' con uso'),
-        tile(+R.en_boxes || 0, 'En boxes', (+R.en_boxes_activos || 0) + ' activos'),
-        tile(+R.libres_total || 0, 'Por su cuenta', (+R.libres_activos || 0) + ' activos'),
-        tile(+R.cuentas || 0, 'Cuentas en total', (+R.cuentas_activas || 0) + ' activas')
+        tile(bx.length, bx.length === 1 ? 'Box' : 'Boxes', bx.filter(function (b) { return admActivo(b.ultima); }).length, 'con uso'),
+        tile(nBox, 'En boxes', R.en_boxes_activos, 'activos'),
+        tile(nLib, 'Por su cuenta', R.libres_activos, 'activos'),
+        tile(nTot, 'Cuentas en total', R.cuentas_activas, 'activas')
       ])
     ]);
+    // reparto de las cuentas: en un box / por su cuenta / tú
+    if (nTot) {
+      var yoAct = Math.max(0, (+R.cuentas_activas || 0) - (+R.en_boxes_activos || 0) - (+R.libres_activos || 0));
+      var parts = [
+        { n: nBox, a: +R.en_boxes_activos || 0, lab: 'En un box', c: 'var(--sv1)' },
+        { n: nLib, a: +R.libres_activos || 0, lab: 'Por su cuenta', c: 'var(--sv2)' },
+        { n: nYo, a: yoAct, lab: nYo === 1 ? 'Tú (administrador)' : 'Administración', c: 'var(--sv0)' }
+      ];
+      var rp = h('div', { class: 'adm-rp' });
+      var bar = h('div', { class: 'adm-rpb' }), segs = [];
+      function pct(n) { return Math.round(n / nTot * 100) + ' %'; }
+      function tipOn(k, seg) {
+        var p = parts[k], t = chTip(rp); t.textContent = '';
+        t.appendChild(h('b', { class: 'ch-tt', text: p.lab }));
+        t.appendChild(h('span', { class: 'ch-tr' }, [h('strong', { text: String(p.n) }), plural(p.n, 'cuenta', 'cuentas').replace(/^\d+ /, '') + ' · ' + pct(p.n)]));
+        t.appendChild(h('span', { class: 'ch-tr' }, [h('strong', { text: String(p.a) }), (p.a === 1 ? 'activa' : 'activas') + ' en 30 días']));
+        t.hidden = false;
+        var x = seg.offsetLeft + seg.offsetWidth / 2, bw = rp.clientWidth, tw = t.offsetWidth;
+        t.style.left = Math.max(0, Math.min(bw - tw, x - tw / 2)) + 'px'; t.style.top = (bar.offsetTop - t.offsetHeight - 8) + 'px';
+        segs.forEach(function (o) { o.classList.toggle('dim', o !== seg); }); chOffFn = tipOff;
+      }
+      function tipOff() { chTipHide(rp); segs.forEach(function (o) { o.classList.remove('dim'); }); }
+      parts.forEach(function (p, k) {
+        if (!p.n) return;
+        var seg = h('i', { tabindex: '0', role: 'img', 'aria-label': p.lab + ': ' + plural(p.n, 'cuenta', 'cuentas') + ', ' + pct(p.n), style: 'flex:' + p.n + ' 1 0;background:' + p.c });
+        seg.addEventListener('pointerenter', function () { tipOn(k, seg); });
+        seg.addEventListener('focus', function () { tipOn(k, seg); });
+        seg.addEventListener('pointerleave', chLeave(tipOff)); seg.addEventListener('blur', tipOff);
+        segs.push(seg); bar.appendChild(seg);
+      });
+      rp.appendChild(h('div', { class: 'rk-h', text: 'Reparto de las ' + plural(nTot, 'cuenta', 'cuentas') }));
+      rp.appendChild(bar);
+      rp.appendChild(h('div', { class: 'ch-lg adm-rpl' }, parts.filter(function (p, k) { return p.n || k < 2; }).map(function (p) {
+        return h('span', null, [h('i', { class: 'ch-k rect', style: 'background:' + p.c, 'aria-hidden': 'true' }), h('b', { text: String(p.n) }), ' ' + p.lab.charAt(0).toLowerCase() + p.lab.slice(1)]);
+      })));
+      card.appendChild(rp);
+    }
     var charts = adminChartsEl(R);
+    // boxes: una barra por box (largo = personas, parte rellena = activos)
     if (bx.length) {
-      card.appendChild(h('div', { class: 'rk-h', style: 'margin-top:14px', text: 'Boxes' }));
-      card.appendChild(h('div', { class: 'adm-tb', role: 'table', 'aria-label': 'Boxes' }, [h('div', { class: 'adm-tr adm-th', role: 'row' }, ['Box', 'Personas', 'Activos', 'Último uso'].map(function (t) { return h('span', { role: 'columnheader', text: t }); }))].concat(bx.map(function (b) {
-        var n = (+b.coaches || 0) + (+b.alumnos || 0);
-        return h('div', { class: 'adm-tr', role: 'row' }, [
-          h('span', { role: 'cell', class: 'adm-tn' }, [h('b', { text: b.nombre }), h('em', { text: plural(+b.coaches || 0, 'coach', 'coaches') + ' · ' + plural(+b.alumnos || 0, 'alumno', 'alumnos') + (+b.pendientes ? ' · ' + (+b.pendientes) + ' por aceptar' : '') })]),
-          h('span', { role: 'cell', class: 'adm-n', text: String(n) }),
-          h('span', { role: 'cell', class: 'adm-n', text: String(+b.activos || 0) }),
-          h('span', { role: 'cell', class: 'adm-w' + (admActivo(b.ultima) ? '' : ' off'), text: b.ultima ? admWhen(b.ultima) : 'sin uso' })
+      var mx = Math.max.apply(null, bx.map(function (b) { return (+b.coaches || 0) + (+b.alumnos || 0); }).concat([1]));
+      var lim = BX.admBxMore ? bx.length : Math.min(bx.length, 8);
+      card.appendChild(h('div', { class: 'adm-bxh' }, [h('div', { class: 'rk-h', text: 'Boxes' }),
+        h('div', { class: 'ch-lg adm-bxl' }, [h('span', null, [h('i', { class: 'ch-k rect adm-on', 'aria-hidden': 'true' }), 'Activos']), h('span', null, [h('i', { class: 'ch-k rect adm-off', 'aria-hidden': 'true' }), 'Sin actividad'])])]));
+      card.appendChild(h('div', { class: 'adm-bxs', role: 'list', 'aria-label': 'Boxes' }, bx.slice(0, lim).map(function (b) {
+        var n = (+b.coaches || 0) + (+b.alumnos || 0), a = Math.min(+b.activos || 0, n);
+        return h('div', { class: 'adm-bx', role: 'listitem' }, [
+          h('div', { class: 'adm-bxt' }, [h('b', { text: b.nombre }), h('span', { class: 'adm-bxn' }, [h('strong', { text: String(n) }), n === 1 ? ' persona · ' : ' personas · ', h('strong', { text: String(a) }), a === 1 ? ' activa' : ' activas'])]),
+          h('div', { class: 'adm-bxb', 'aria-hidden': 'true' }, n ? h('div', { class: 'adm-bxf', style: 'width:' + Math.max(2, n / mx * 100) + '%' }, [
+            a ? h('i', { class: 'adm-on', style: 'flex:' + a + ' 1 0' }) : null, n - a ? h('i', { class: 'adm-off', style: 'flex:' + (n - a) + ' 1 0' }) : null]) : null),
+          h('div', { class: 'adm-bxm' + (admActivo(b.ultima) ? '' : ' off'), text: plural(+b.coaches || 0, 'coach', 'coaches') + ' · ' + plural(+b.alumnos || 0, 'alumno', 'alumnos') + (+b.pendientes ? ' · ' + (+b.pendientes) + ' por aceptar' : '') + ' · último uso: ' + (b.ultima ? admWhen(b.ultima) : 'sin uso') })
         ]);
-      }))));
+      })));
+      if (bx.length > lim) card.appendChild(h('button', { class: 'btn sm ghost', type: 'button', style: 'margin-top:8px', text: 'Ver todos (' + bx.length + ')', onclick: function () { BX.admBxMore = true; render(); } }));
     }
     // gente que usa Wodia por su cuenta (sin box)
     var L = R.libres || [], more = BX.admMore ? L.length : Math.min(L.length, 10);

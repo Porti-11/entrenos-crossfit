@@ -1115,16 +1115,32 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .adm-t b{font:700 34px/1 var(--disp);color:var(--ink)}
 .adm-tl{font:700 13px/1.2 var(--body);color:var(--ink)}
 .adm-ts{font-size:12.5px;color:var(--mute)}
-.adm-tb{display:flex;flex-direction:column}
-.adm-tr{display:grid;grid-template-columns:minmax(0,1fr) 62px 56px 78px;gap:6px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
-.adm-th{border-top:0;padding-top:0;font:700 11px/1.2 var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
-.adm-th span:not(:first-child),.adm-n,.adm-w{text-align:right}
-.adm-tn{display:flex;flex-direction:column;gap:1px;min-width:0}
-.adm-tn b{font-weight:700;overflow-wrap:anywhere}
-.adm-tn em{font-style:normal;font-size:12px;color:var(--mute)}
-.adm-n{font:700 18px/1 var(--disp);color:var(--ink);font-variant-numeric:tabular-nums}
-.adm-w{font-size:12.5px;color:var(--ink)}
-.adm-w.off{color:var(--mute)}
+/* barrita de activos, reparto de cuentas y barras de boxes */
+.adm-res{--mt-on:color-mix(in srgb,var(--ink) 82%,transparent);--mt-off:color-mix(in srgb,var(--ink) 30%,transparent);--mt-tr:color-mix(in srgb,var(--ink) 9%,transparent);--sv0:color-mix(in srgb,var(--ink) 34%,var(--card))}
+.adm-mt{display:block;height:6px;margin:8px 0 3px;border-radius:3px;background:var(--mt-tr);overflow:hidden}
+.adm-mt i{display:block;height:100%;border-radius:3px;background:var(--mt-on)}
+.adm-rp{position:relative;margin-top:16px}
+.adm-rpb{display:flex;gap:2px;height:14px;border-radius:4px;overflow:hidden}
+.adm-rpb i{display:block;min-width:4px;cursor:default;transition:opacity .12s}
+.adm-rpb i:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.adm-rpb i.dim{opacity:.35}
+.adm-rpl{margin-top:9px}
+.adm-rpl b{font-weight:800;font-variant-numeric:tabular-nums}
+.adm-bxh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:16px}
+.adm-bxh .ch-lg{margin:0 0 4px;color:var(--mute);font-size:12px}
+.ch-k.adm-on,.adm-bxf .adm-on{background:var(--mt-on)}
+.ch-k.adm-off,.adm-bxf .adm-off{background:var(--mt-off)}
+.adm-bxs{display:flex;flex-direction:column}
+.adm-bx{padding:10px 0 11px;border-top:1px solid var(--line)}
+.adm-bxs .adm-bx:first-child{border-top:0;padding-top:4px}
+.adm-bxt{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+.adm-bxt b{font-weight:700;overflow-wrap:anywhere}
+.adm-bxn{font-size:12.5px;color:var(--mute);white-space:nowrap}
+.adm-bxn strong{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
+.adm-bxb{height:10px;margin:7px 0 6px;border-radius:4px;background:var(--mt-tr)}
+.adm-bxf{display:flex;gap:2px;height:100%;border-radius:4px;overflow:hidden}
+.adm-bxf i{display:block;min-width:2px}
+.adm-bxm{font-size:12px;color:var(--mute)}
 .adm-u{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .adm-un{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .adm-un b{font-weight:700}
