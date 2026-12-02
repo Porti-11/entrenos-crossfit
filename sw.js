@@ -1,5 +1,5 @@
 /* Funciona sin internet: guarda la app en el dispositivo. Con internet siempre carga la última versión. */
-const CACHE = 'wodia-20261202-085452';
+const CACHE = 'wodia-20261202-130837';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -31,10 +31,14 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Wodia', {
-    body: d.body || '', icon: './icons/icon-192.png', badge: './icons/badge-96.png', tag: d.tag || 'wodia', renotify: true,
-    data: { url: d.url || './' }
-  }));
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(d.title || 'Wodia', {
+      body: d.body || '', icon: './icons/icon-192.png', badge: './icons/badge-96.png', tag: d.tag || 'wodia', renotify: true,
+      data: { url: d.url || './' }
+    }),
+    // si la app está abierta, que se actualice ya (mensajes del chat, campanita)
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => { cs.forEach((c) => { try { c.postMessage({ wodia: 'push', url: d.url || './' }); } catch (x) {} }); }).catch(() => {})
+  ]));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

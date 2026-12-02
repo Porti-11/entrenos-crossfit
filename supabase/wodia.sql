@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 17)
+--  WODIA · Box conectado — instalación en Supabase (versión 18)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -940,20 +940,21 @@ begin
   select decrypted_secret into ptok from vault.decrypted_secrets where name = 'push_token' limit 1;
   -- anuncios y entrenos individuales pendientes de notificación al móvil (uno por persona)
   for v in
-    select nf.id, nf.titulo, nf.texto, nf.individual_id, b.nombre as box,
+    select nf.id, nf.titulo, nf.texto, nf.individual_id, nf.chat_id, b.nombre as box,
            (select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)) from public.push_subs s where s.user_id = nf.user_id) as subs
     from public.notificaciones nf
     left join public.anuncios an on an.id = nf.anuncio_id
     left join public.individuales iv on iv.id = nf.individual_id
-    join public.boxes b on b.id = coalesce(an.box_id, iv.box_id)
+    left join public.chats ch on ch.id = nf.chat_id
+    join public.boxes b on b.id = coalesce(an.box_id, iv.box_id, ch.box_id)
     where nf.push_pend
     order by nf.id limit 200
   loop
     if purl is not null and ptok is not null and v.subs is not null then
       perform net.http_post(url := purl,
-        body := jsonb_build_object('subs', v.subs, 'title', v.titulo, 'body', left(v.box || ': ' || v.texto, 280),
-          'url', case when v.individual_id is not null then './#ind=' || v.individual_id::text else './' end,
-          'tag', case when v.individual_id is not null then 'ind-' || v.individual_id::text else 'anuncio-' || v.id end),
+        body := jsonb_build_object('subs', v.subs, 'title', v.titulo, 'body', left(case when v.chat_id is not null then v.texto else v.box || ': ' || v.texto end, 280),
+          'url', case when v.individual_id is not null then './#ind=' || v.individual_id::text when v.chat_id is not null then './#chat=' || v.chat_id::text else './' end,
+          'tag', case when v.individual_id is not null then 'ind-' || v.individual_id::text when v.chat_id is not null then 'chat-' || v.chat_id::text else 'anuncio-' || v.id end),
         headers := jsonb_build_object('x-wodia', ptok, 'Content-Type', 'application/json'));
     end if;
     update public.notificaciones set push_pend = false where id = v.id;
@@ -1294,7 +1295,8 @@ begin
         (select max(r.creado) from public.reservas r where r.user_id = u.id),
         (select max(x.actualizado) from public.resultados x where x.user_id = u.id),
         (select max(w.actualizado) from public.wods w where w.editor = u.id),
-        (select max(d.actualizado) from public.borradores d where d.editor = u.id)) as ultima
+        (select max(d.actualizado) from public.borradores d where d.editor = u.id),
+        (select max(c.creado) from public.chat_mensajes c where c.autor = u.id)) as ultima
     from auth.users u
   ), miem as (
     select m.box_id, m.user_id, m.rol from public.miembros m where m.rol in ('coach', 'alumno')
@@ -1314,7 +1316,8 @@ begin
           (select count(*) from miem m join act a on a.id = m.user_id where m.box_id = b.id and a.ultima >= corte) as activos,
           greatest((select max(a.ultima) from miem m join act a on a.id = m.user_id where m.box_id = b.id),
                    (select max(w.actualizado) from public.wods w where w.box_id = b.id),
-                   (select max(r.creado) from public.reservas r where r.box_id = b.id)) as ultima
+                   (select max(r.creado) from public.reservas r where r.box_id = b.id),
+                   (select max(c.ultimo) from public.chats c where c.box_id = b.id)) as ultima
         from public.boxes b) x),
     'altas', (select coalesce(json_agg(z order by z.mes), '[]'::json) from (
         select to_char(a.alta at time zone 'Europe/Madrid', 'YYYY-MM') as mes,
@@ -1344,6 +1347,242 @@ begin
   return j;
 end $$;
 
+-- ---------- 14. Chat del alumno con su box (responde cualquier coach en nombre del box) ----------
+-- Una conversación por alumno y box. Solo se lee y se escribe con las acciones de abajo.
+create table if not exists public.chats (
+  id        uuid primary key default gen_random_uuid(),
+  box_id    uuid not null references public.boxes(id) on delete cascade,
+  alumno    uuid not null references auth.users(id) on delete cascade,
+  creado    timestamptz not null default now(),
+  ultimo    timestamptz not null default now(),   -- último mensaje
+  esperando boolean not null default false,       -- sin responder: el último mensaje es del alumno
+  unique (box_id, alumno)
+);
+create index if not exists chats_box on public.chats (box_id, ultimo desc);
+create index if not exists chats_alumno on public.chats (alumno);
+create table if not exists public.chat_mensajes (
+  id      bigserial primary key,
+  chat_id uuid not null references public.chats(id) on delete cascade,
+  autor   uuid references auth.users(id) on delete set null,
+  de_box  boolean not null,                       -- lo escribió un coach, en nombre del box
+  nombre  text not null default '',               -- cómo se llamaba en el box quien lo escribió
+  texto   text not null default '' check (char_length(texto) <= 2000),
+  creado  timestamptz not null default now(),
+  borrado timestamptz                             -- lo borró quien lo escribió (el texto se quita)
+);
+create index if not exists chat_mensajes_chat on public.chat_mensajes (chat_id, id);
+create index if not exists chat_mensajes_autor on public.chat_mensajes (autor, creado);
+-- hasta qué mensaje ha leído cada persona cada conversación
+create table if not exists public.chat_leido (
+  chat_id uuid not null references public.chats(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  hasta   bigint not null default 0,
+  primary key (chat_id, user_id)
+);
+alter table public.chats enable row level security;
+alter table public.chat_mensajes enable row level security;
+alter table public.chat_leido enable row level security;
+revoke all on public.chats from anon, authenticated;
+revoke all on public.chat_mensajes from anon, authenticated;
+revoke all on public.chat_leido from anon, authenticated;
+revoke all on sequence public.chat_mensajes_id_seq from anon, authenticated;
+alter table public.notificaciones add column if not exists chat_id uuid references public.chats(id) on delete cascade;
+-- La conversación, si quien pregunta la puede ver: los coaches del box y el propio alumno (si sigue en el box)
+create or replace function public.chat_mio(p_chat uuid) returns public.chats
+language plpgsql stable security definer set search_path = public as $$
+declare ch public.chats;
+begin
+  select * into ch from public.chats where id = p_chat;
+  if not found or not (public.es_coach(ch.box_id) or (ch.alumno = auth.uid() and exists (select 1 from public.miembros m where m.box_id = ch.box_id and m.user_id = auth.uid() and m.rol = 'alumno'))) then
+    raise exception 'chat_no_existe';
+  end if;
+  return ch;
+end $$;
+-- Manda al móvil, ya, los avisos de chat indicados (si no se puede, los manda la tarea de cada minuto)
+create or replace function public.chat_push(p_ids bigint[]) returns void
+language plpgsql security definer set search_path = public as $$
+declare purl text; ptok text; v record;
+begin
+  if p_ids is null or cardinality(p_ids) = 0 then return; end if;
+  select decrypted_secret into purl from vault.decrypted_secrets where name = 'push_url' limit 1;
+  select decrypted_secret into ptok from vault.decrypted_secrets where name = 'push_token' limit 1;
+  if purl is null or ptok is null then return; end if;
+  for v in
+    select nf.id, nf.titulo, nf.texto, nf.chat_id,
+           (select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)) from public.push_subs s where s.user_id = nf.user_id) as subs
+    from public.notificaciones nf where nf.id = any(p_ids) and nf.push_pend and nf.chat_id is not null
+  loop
+    if v.subs is not null then
+      perform net.http_post(url := purl,
+        body := jsonb_build_object('subs', v.subs, 'title', v.titulo, 'body', left(v.texto, 280), 'url', './#chat=' || v.chat_id::text, 'tag', 'chat-' || v.chat_id::text),
+        headers := jsonb_build_object('x-wodia', ptok, 'Content-Type', 'application/json'));
+    end if;
+    update public.notificaciones set push_pend = false where id = v.id;
+  end loop;
+end $$;
+-- Enviar un mensaje. El alumno escribe a su box; un coach escribe a un alumno (en nombre del box).
+create or replace function public.chat_enviar(p_box uuid, p_alumno uuid, p_texto text) returns json
+language plpgsql security definer set search_path = public as $$
+declare
+  yo uuid := auth.uid(); coach boolean; ch public.chats; quien text; bx text; mid bigint; nfs bigint[];
+  v text := btrim(coalesce(p_texto, ''), E' \t\r\n');
+  v_tit text; v_txt text;
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  coach := public.es_coach(p_box);
+  if coach then
+    if p_alumno is null or not exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = p_alumno and m.rol = 'alumno') then raise exception 'alumno_no_valido'; end if;
+  else
+    if not exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = yo and m.rol = 'alumno') then raise exception 'solo_miembros'; end if;
+    if p_alumno is not null and p_alumno <> yo then raise exception 'alumno_no_valido'; end if;
+    p_alumno := yo;
+  end if;
+  if v = '' then raise exception 'mensaje_vacio'; end if;
+  if char_length(v) > 2000 then raise exception 'mensaje_largo'; end if;
+  if (select count(*) from public.chat_mensajes x where x.autor = yo and x.creado > now() - interval '1 minute') >= 20 then raise exception 'demasiados_mensajes'; end if;
+  insert into public.chats (box_id, alumno) values (p_box, p_alumno)
+    on conflict (box_id, alumno) do update set ultimo = now() returning * into ch;
+  select nullif(btrim(m.nombre), '') into quien from public.miembros m where m.box_id = p_box and m.user_id = yo;
+  insert into public.chat_mensajes (chat_id, autor, de_box, nombre, texto) values (ch.id, yo, coach, coalesce(quien, ''), v) returning id into mid;
+  update public.chats set ultimo = now(), esperando = not coach where id = ch.id;
+  insert into public.chat_leido (chat_id, user_id, hasta) values (ch.id, yo, mid)
+    on conflict (chat_id, user_id) do update set hasta = greatest(public.chat_leido.hasta, excluded.hasta);
+  select b.nombre into bx from public.boxes b where b.id = p_box;
+  -- aviso: uno por conversación y persona; si ya tenía uno sin leer, se actualiza con el último mensaje
+  if coach then
+    v_tit := 'Mensaje de ' || bx; v_txt := coalesce(quien, 'Tu coach') || ': ' || left(v, 140);
+    -- ya está atendido: a los demás coaches se les quita el aviso de esta conversación
+    update public.notificaciones set leida = true, push_pend = false where chat_id = ch.id and tipo = 'chat' and not leida and user_id <> p_alumno;
+  else
+    v_tit := 'Mensaje de ' || coalesce(quien, 'un alumno'); v_txt := left(v, 140);
+  end if;
+  with dest as (
+    select p_alumno as u where coach
+    union select m.user_id from public.miembros m where not coach and m.box_id = p_box and m.rol = 'coach' and m.user_id <> yo
+  ), upd as (
+    update public.notificaciones n set titulo = v_tit, texto = v_txt, creado = now(), push_pend = true
+    from dest where n.user_id = dest.u and n.chat_id = ch.id and n.tipo = 'chat' and not n.leida
+    returning n.id, n.user_id
+  ), ins as (
+    insert into public.notificaciones (user_id, tipo, titulo, texto, chat_id, push_pend)
+    select d.u, 'chat', v_tit, v_txt, ch.id, true from dest d where not exists (select 1 from upd where upd.user_id = d.u)
+    returning id
+  ) select array_agg(id) into nfs from (select id from upd union all select id from ins) z;
+  begin
+    perform public.chat_push(nfs);
+  exception when others then null;
+  end;
+  return json_build_object('id', mid, 'chat_id', ch.id, 'creado', now());
+end $$;
+-- Borrar un mensaje propio (queda «Mensaje borrado»)
+create or replace function public.chat_borrar(p_id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+declare m public.chat_mensajes; ch public.chats;
+begin
+  select * into m from public.chat_mensajes where id = p_id;
+  if not found or m.autor is distinct from auth.uid() then raise exception 'mensaje_no_existe'; end if;
+  ch := public.chat_mio(m.chat_id);
+  if m.borrado is not null then return; end if;
+  update public.chat_mensajes set borrado = now(), texto = '' where id = p_id;
+  update public.chats set esperando = coalesce((select not x.de_box from public.chat_mensajes x where x.chat_id = ch.id and x.borrado is null order by x.id desc limit 1), false)
+  where id = ch.id;
+  -- si era el último mensaje, el aviso ya no enseña su texto
+  if not exists (select 1 from public.chat_mensajes x where x.chat_id = ch.id and x.id > p_id) then
+    update public.notificaciones set texto = case when m.de_box then coalesce(nullif(m.nombre, ''), 'Tu coach') || ': mensaje borrado' else 'Mensaje borrado' end
+    where chat_id = ch.id and tipo = 'chat';
+  end if;
+end $$;
+-- Marcar leída una conversación (hasta el último mensaje)
+create or replace function public.chat_leer(p_chat uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare ch public.chats; ult bigint;
+begin
+  ch := public.chat_mio(p_chat);
+  select coalesce(max(id), 0) into ult from public.chat_mensajes where chat_id = ch.id;
+  insert into public.chat_leido (chat_id, user_id, hasta) values (ch.id, auth.uid(), ult)
+    on conflict (chat_id, user_id) do update set hasta = greatest(public.chat_leido.hasta, excluded.hasta);
+  update public.notificaciones set leida = true where user_id = auth.uid() and chat_id = ch.id and not leida;
+end $$;
+-- Un coach la da por respondida sin escribir (p. ej. el alumno solo dio las gracias)
+create or replace function public.chat_atendido(p_chat uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare ch public.chats;
+begin
+  ch := public.chat_mio(p_chat);
+  if not public.es_coach(ch.box_id) then raise exception 'solo_coach'; end if;
+  update public.chats set esperando = false where id = ch.id;
+  update public.notificaciones set leida = true, push_pend = false where chat_id = ch.id and tipo = 'chat' and not leida and user_id <> ch.alumno;
+end $$;
+-- Mensajes de una conversación: los últimos 60, los anteriores a p_antes, o los nuevos desde p_desde (y los borrados desde p_borr)
+create or replace function public.chat_ver(p_chat uuid, p_desde bigint default 0, p_borr timestamptz default null, p_antes bigint default null) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare ch public.chats;
+begin
+  ch := public.chat_mio(p_chat);
+  return json_build_object('ahora', now(), 'esperando', ch.esperando, 'alumno', ch.alumno,
+    'mensajes', (select coalesce(json_agg(x order by x.id), '[]'::json) from (
+      select m.id, m.de_box, m.autor, m.nombre, case when m.borrado is null then m.texto else '' end as texto, m.creado, m.borrado is not null as borrado
+      from public.chat_mensajes m
+      where m.chat_id = ch.id and case
+        when p_antes is not null then m.id < p_antes
+        else m.id > coalesce(p_desde, 0) or (p_borr is not null and m.borrado > p_borr) end
+      order by m.id desc
+      limit case when p_antes is not null or coalesce(p_desde, 0) = 0 then 60 else 500 end) x));
+end $$;
+-- Las conversaciones: el coach ve todas las de su box; el alumno, la suya
+create or replace function public.chat_lista(p_box uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare coach boolean := public.es_coach(p_box);
+begin
+  if not coach and not exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = auth.uid() and m.rol = 'alumno') then raise exception 'solo_miembros'; end if;
+  return (select coalesce(json_agg(x order by x.esperando desc, x.ultimo desc), '[]'::json) from (
+    select c.id, c.alumno, m.nombre, c.ultimo, case when coach then c.esperando else false end as esperando,
+      (select json_build_object('id', u.id, 'de_box', u.de_box, 'nombre', u.nombre, 'texto', case when u.borrado is null then left(u.texto, 140) else '' end, 'borrado', u.borrado is not null, 'mio', u.autor = auth.uid())
+         from public.chat_mensajes u where u.chat_id = c.id order by u.id desc limit 1) as ultimo_msg,
+      (select count(*) from public.chat_mensajes u where u.chat_id = c.id and u.borrado is null and u.de_box = not coach and (u.autor is distinct from auth.uid())
+         and u.id > coalesce((select l.hasta from public.chat_leido l where l.chat_id = c.id and l.user_id = auth.uid()), 0)) as sin_leer
+    from public.chats c
+    join public.miembros m on m.box_id = c.box_id and m.user_id = c.alumno and m.rol = 'alumno'
+    where c.box_id = p_box and (coach or c.alumno = auth.uid())
+    order by c.esperando desc, c.ultimo desc limit 500) x);
+end $$;
+-- Para el número del icono: coach = conversaciones sin responder; alumno = mensajes del box sin leer
+create or replace function public.chat_resumen(p_box uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if public.es_coach(p_box) then
+    return json_build_object('coach', true,
+      'esperando', (select count(*) from public.chats c join public.miembros m on m.box_id = c.box_id and m.user_id = c.alumno and m.rol = 'alumno' where c.box_id = p_box and c.esperando),
+      'sin_leer', (select count(*) from public.chats c join public.miembros m on m.box_id = c.box_id and m.user_id = c.alumno and m.rol = 'alumno'
+         where c.box_id = p_box and exists (select 1 from public.chat_mensajes u where u.chat_id = c.id and not u.de_box and u.borrado is null
+           and u.id > coalesce((select l.hasta from public.chat_leido l where l.chat_id = c.id and l.user_id = auth.uid()), 0))));
+  end if;
+  if exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = auth.uid() and m.rol = 'alumno') then
+    return json_build_object('coach', false, 'esperando', 0,
+      'sin_leer', (select count(*) from public.chats c join public.chat_mensajes u on u.chat_id = c.id
+         where c.box_id = p_box and c.alumno = auth.uid() and u.de_box and u.borrado is null
+           and u.id > coalesce((select l.hasta from public.chat_leido l where l.chat_id = c.id and l.user_id = auth.uid()), 0)));
+  end if;
+  return json_build_object('coach', false, 'esperando', 0, 'sin_leer', 0);
+end $$;
+-- Si un alumno se va del box, se borra su conversación; si se va un coach, sus avisos y lo que llevaba leído
+create or replace function public.chats_sale() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.rol = 'alumno' then
+    delete from public.chats where box_id = old.box_id and alumno = old.user_id;
+  elsif old.rol = 'coach' then
+    delete from public.chat_leido l using public.chats c where c.id = l.chat_id and c.box_id = old.box_id and l.user_id = old.user_id;
+    delete from public.notificaciones n using public.chats c where c.id = n.chat_id and c.box_id = old.box_id and n.user_id = old.user_id;
+  end if;
+  return null;
+end $$;
+drop trigger if exists miembros_chats_sale on public.miembros;
+create trigger miembros_chats_sale after delete on public.miembros for each row execute function public.chats_sale();
+revoke execute on function public.chats_sale() from public, anon, authenticated;
+revoke execute on function public.chat_push(bigint[]) from public, anon, authenticated;
+revoke execute on function public.chat_mio(uuid) from public, anon, authenticated;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -1359,7 +1598,9 @@ begin
     'public.reservar(uuid, date)', 'public.cancelar_reserva(uuid, date)', 'public.coach_quitar_reserva(uuid, date, uuid)',
     'public.box_ajustes(uuid, integer)', 'public.reserva_apertura(date)', 'public.clase_inicio(date, time without time zone)',
     'public.push_guardar(text, text, text)', 'public.push_quitar(text)', 'public.notif_leidas()', 'public.anuncio_visto(uuid)',
-    'public.anuncios_box(uuid)', 'public.anuncio_guardar(uuid, uuid, text, text, date, text, timestamp with time zone)', 'public.anuncio_borrar(uuid)'
+    'public.anuncios_box(uuid)', 'public.anuncio_guardar(uuid, uuid, text, text, date, text, timestamp with time zone)', 'public.anuncio_borrar(uuid)',
+    'public.chat_enviar(uuid, uuid, text)', 'public.chat_borrar(bigint)', 'public.chat_leer(uuid)', 'public.chat_atendido(uuid)',
+    'public.chat_ver(uuid, bigint, timestamp with time zone, bigint)', 'public.chat_lista(uuid)', 'public.chat_resumen(uuid)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';

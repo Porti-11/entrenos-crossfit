@@ -1207,6 +1207,76 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .ch-tb th,.ch-tb td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right}
 .ch-tb th:first-child,.ch-tb td:first-child{text-align:left}
 .ch-tb th{font-size:11.5px;color:var(--mute);font-weight:700}
+/* ---------- Chat del alumno con su box ---------- */
+.app.in-chat{padding-bottom:0}
+.chat-b{position:relative}
+.chat-b .ico{width:20px;height:20px;display:inline-flex}
+.chat-b.on{border-color:var(--acc)}
+.cm-intro{margin:0 0 12px}
+.cm-q{margin:0 0 10px}
+.cm-list{padding:4px 0}
+.cm-sh{padding:10px 16px 4px}
+.cm-sh.pend{color:var(--acc)}
+.cm-ok{margin:0;padding:12px 16px 4px;font-weight:700;color:var(--mute);font-size:14px}
+.cm-r{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;text-align:left;padding:10px 16px;border-top:1px solid var(--line);color:var(--ink)}
+.cm-sh+.cm-r{border-top:0}
+.cm-r:hover{background:var(--soft)}
+.cm-r[hidden]{display:none}
+.cm-rm{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.cm-rt{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.cm-rt b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-rt i{font-style:normal;font-size:12px;color:var(--mute);flex:none}
+.cm-rp{display:flex;align-items:center;gap:8px}
+.cm-rx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:var(--mute)}
+.cm-rx.del{font-style:italic}
+.cm-r.new .cm-rt b,.cm-r.new .cm-rx{color:var(--ink);font-weight:700}
+.cm-r.new .cm-rt i{color:var(--acc);font-weight:700}
+.cm-n{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--acc);color:var(--accink);font:800 11.5px/20px var(--body);text-align:center}
+.cm-go{margin-left:auto;font-size:22px;color:var(--mute)}
+/* conversación */
+.bx.cm{max-width:760px;margin-left:auto;margin-right:auto}
+.cm-conv{display:flex;flex-direction:column;min-height:calc(100dvh - 76px - env(safe-area-inset-top))}
+.cm-hd{display:flex;align-items:center;gap:10px;margin:14px 0 10px}
+.cm-hd>.btn{flex:none}
+.cm-hn{display:flex;flex-direction:column;gap:1px;min-width:0}
+.cm-hn b{font-weight:800;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-bx{flex:none;width:36px;height:36px;border-radius:50%;background:color-mix(in srgb,var(--acc) 16%,var(--card));color:var(--acc);display:inline-flex;align-items:center;justify-content:center}
+.cm-bx svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cm-pend{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;margin:0 0 8px;border-radius:12px;background:color-mix(in srgb,var(--acc) 12%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line))}
+.cm-pend>span{font-weight:700;color:var(--acc);font-size:14px}
+.cm-pend[hidden]{display:none}
+.cm-msgs{flex:1;display:flex;flex-direction:column;gap:3px;padding:4px 0 12px}
+.cm-older{text-align:center;margin:4px 0 8px}
+.cm-empty{margin:auto 0;padding:30px 18px;text-align:center;color:var(--mute)}
+.cm-empty .ico{display:inline-flex;width:44px;height:44px;border-radius:50%;align-items:center;justify-content:center;background:var(--soft);color:var(--mute);margin-bottom:8px}
+.cm-empty .ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.cm-empty p{margin:0 auto;max-width:330px;line-height:1.45}
+.cm-day{display:flex;justify-content:center;margin:12px 0 6px}
+.cm-day span{font:700 12px/1 var(--body);color:var(--mute);background:var(--soft);padding:6px 10px;border-radius:99px}
+.cm-m{display:flex;flex-direction:column;align-items:flex-start;max-width:82%;margin-top:3px}
+.cm-m.r{align-self:flex-end;align-items:flex-end}
+.cm-who{font-size:12px;font-weight:700;color:var(--mute);margin:6px 12px 2px}
+.cm-bb{display:block;border:0;font:inherit;text-align:left;padding:8px 12px 6px;border-radius:16px 16px 16px 5px;background:var(--card);border:1px solid var(--line);color:var(--ink);max-width:100%}
+.cm-m.r .cm-bb{border-radius:16px 16px 5px 16px;background:color-mix(in srgb,var(--acc) 13%,var(--card));border-color:color-mix(in srgb,var(--acc) 28%,var(--line))}
+.cm-m.r:not(.me) .cm-bb{background:color-mix(in srgb,var(--ink) 7%,var(--card));border-color:var(--line)}
+button.cm-bb{cursor:pointer}
+button.cm-bb[aria-expanded=true]{outline:2px solid var(--acc);outline-offset:1px}
+.cm-tx{display:block;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4;font-size:15.5px}
+.cm-m.del .cm-tx{font-style:italic;color:var(--mute)}
+.cm-t{display:block;text-align:right;font-size:11px;color:var(--mute);margin-top:2px;font-variant-numeric:tabular-nums}
+.cm-m.tmp .cm-bb{opacity:.7}
+.cm-delb{margin-top:5px}
+.cm-comp{position:sticky;bottom:0;z-index:4;margin:0 -14px;padding:8px 14px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.cm-cw{display:flex;align-items:flex-end;gap:8px}
+textarea.i.cm-ta{flex:1;resize:none;min-height:44px;max-height:150px;line-height:1.35;padding:11px 16px;border-radius:22px;overflow-y:auto}
+.cm-send{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
+.cm-send svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cm-send:disabled{opacity:.45}
+.cm-cnt{display:block;font-size:12px;color:var(--mute);text-align:right;margin-top:4px}
+.cm-cnt[hidden]{display:none}
+/* cabecera en móviles estrechos: cabe el icono de mensajes */
+@media (max-width:400px){.tops{gap:5px}.tops .thm{width:34px;height:34px}.tops .av-btn{width:36px;height:36px}.tops .av-btn .av.sm{width:30px;height:30px}.brand{font-size:23px}}
+@media (max-width:340px){.brand .wm{display:none}}
 
 </style>
 </head>
@@ -3059,6 +3129,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     eyeOff: '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
     send: '<svg viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.4l6.8 3.2 3.2 6.9z"/><path d="M20.5 3.5 10.3 13.6"/></svg>',
     bell: '<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
+    chat: '<svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8 8.5h8M8 12h5"/></svg>',
     pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>',
     phone: '<svg viewBox="0 0 24 24"><path d="M5 4h3.5l1.6 4.2-2.2 1.4a11 11 0 0 0 6.5 6.5l1.4-2.2L20 15.5V19a1.8 1.8 0 0 1-2 1.8A16 16 0 0 1 3.2 6 1.8 1.8 0 0 1 5 4z"/></svg>',
     chat: '<svg viewBox="0 0 24 24"><path d="M4 19.5l1.3-3.9A8 8 0 1 1 8.6 19z"/><path d="M9 10.5h6M9 13.5h4"/></svg>',
@@ -3115,11 +3186,12 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     return h('header', { class: 'top' }, [h('div', { class: 'brand', html: brandHTML() }), h('div', { class: 'tops' }, [chip(),
       h('button', { class: 'thm', type: 'button', 'aria-label': 'Cronómetro', title: 'Cronómetro', onclick: openTimerSetup, html: ICON.timer }),
       h('button', { class: 'thm', type: 'button', 'aria-label': dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', title: dark ? 'Modo claro' : 'Modo oscuro', onclick: toggleTheme, html: dark ? ICON.sun : ICON.moon }),
+      me ? chatBtn() : null,
       me ? bellBtn() : null,
       me ? h('button', { class: 'av-btn' + (S.view === 'perfil' ? ' on' : ''), type: 'button', 'aria-label': 'Mi perfil', title: 'Mi perfil', onclick: openPerfil }, avatarEl(me.foto, me.nombre ? me.nombre + ' ' + me.apellidos : (nbUser().email || '?'), 'sm')) : null])]);
   }
   function tabs() {
-    var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' ? 'box' : S.view;
+    var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' ? 'box' : S.view === 'chat' ? S.chatRet : S.view;
     if (cur === 'ses' || cur === 'mes') cur = 'diario';
     function tb(id, label) {
       return h('button', { type: 'button', 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); window.scrollTo(0, 0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: ICON[id] + '<span>' + label + '</span>' });
@@ -3921,9 +3993,10 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     if (stu && (S.view === 'ses' || S.view === 'mes')) { calSet(S.view === 'ses' ? 'semana' : 'mes'); S.view = 'cal'; }
     if (!stu && S.view === 'cal') S.view = diarioVista() === 'mes' ? 'mes' : 'ses';
     if (!stu && (S.view === 'ses' || S.view === 'mes')) diarioSet(S.view === 'mes' ? 'mes' : 'semana');
-    var v = S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    var v = S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     app.appendChild(h('main', null, v));
-    app.appendChild(tabs());
+    var conv = chInConv(); app.classList.toggle('in-chat', conv);
+    if (!conv) app.appendChild(tabs());
     Array.prototype.forEach.call(app.querySelectorAll('.wk-strip'), function (el) {
       var w = el.getAttribute('data-w');
       if (S.us[w]) el.scrollLeft = S.pos[w] || 0;
@@ -4270,6 +4343,8 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     sin_alumnos: 'Elige al menos un alumno.', demasiados_alumnos: 'Como mucho 200 alumnos a la vez.', entreno_no_valido: 'Ese entreno no se puede enviar. Revísalo y vuelve a probar.',
     alumno_no_valido: 'Alguno de los elegidos ya no es alumno del box.', individual_no_existe: 'Ese entreno ya no está.', resultado_largo: 'El resultado es demasiado largo (como mucho 40 letras).', bloque_no_valido: 'Ese bloque ya no existe.', borrador_no_valido: 'Ese borrador no es válido.', borrador_no_existe: 'Ese borrador ya no está: puede que otro coach lo haya publicado o descartado.',
     info_larga: 'Algún dato es demasiado largo. Acórtalo un poco.', telefono_no_valido: 'El teléfono y el WhatsApp solo pueden llevar números, espacios y el +.', web_no_valida: 'Esa web o Instagram no es válida.',
+    mensaje_vacio: 'Escribe algo antes de enviar.', mensaje_largo: 'El mensaje es demasiado largo (como mucho 2000 letras).', demasiados_mensajes: 'Estás enviando muchos mensajes seguidos. Espera un minuto.',
+    chat_no_existe: 'Esa conversación ya no está.', mensaje_no_existe: 'Ese mensaje ya no está.', solo_miembros: 'Solo los del box pueden escribir.',
     ya_publicado: 'Ese anuncio ya se ha publicado: ya no se puede cambiar.', anuncio_no_existe: 'Ese anuncio ya no existe: lo han borrado.', estado_no_valido: 'No se ha podido guardar el anuncio.'
   };
   function nbLoad() {
@@ -4751,7 +4826,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
       try { localStorage.setItem('cf_box', BX.cur.id); } catch (e) {}
       if (BX.mine[BX.cur.id] === 'pendiente') { BX.mem = []; BX.me = { rol: 'pendiente' }; return; }
       return boxLoadCur();
-    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); });
+    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); chSum(); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); });
   }
   function boxLoadCur() {
     var id = BX.cur.id, u = nbUser();
@@ -5143,7 +5218,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     if (!CLOUD || !nbOn() || NB.nfLoading) return Promise.resolve();
     NB.nfLoading = true;
     var uid = nbUser().id;
-    return nbSelect('notificaciones', 'select=id,tipo,titulo,texto,fecha,creado,leida,anuncio_id,individual_id&order=creado.desc&limit=30').then(function (r) {
+    return nbSelect('notificaciones', 'select=id,tipo,titulo,texto,fecha,creado,leida,anuncio_id,individual_id,chat_id&order=creado.desc&limit=30').then(function (r) {
       NB.nfLoading = false;
       if (!nbOn() || nbUser().id !== uid) return;
       NB.notif = { uid: uid, list: r };
@@ -5180,16 +5255,17 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
       h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: function () { S.view = S.avisosRet && S.avisosRet !== 'avisos' ? S.avisosRet : 'hoy'; render(); window.scrollTo(0, 0); } })]));
     var nf = NB.notif && NB.notif.uid === nbUser().id ? NB.notif : null;
     if (!nf) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
-    if (!nf.list.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Aquí te saldrán los anuncios de tu box, los entrenos que te envíe tu coach, cuando consigas plaza al salir de la lista de espera y los recordatorios de tus clases.' })]));
+    if (!nf.list.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Aquí te saldrán los anuncios de tu box, los entrenos que te envíe tu coach, los mensajes del chat, cuando consigas plaza al salir de la lista de espera y los recordatorios de tus clases.' })]));
     else wrap.appendChild(h('div', { class: 'card nf-list' }, nf.list.map(function (x) {
       var an = x.tipo === 'anuncio' || x.tipo === 'borrador';
       return h('button', { class: 'nf' + (x.leida ? '' : ' new') + (an ? ' anuncio' : ''), type: 'button', onclick: function () {
         if (x.tipo === 'anuncio') anPopup([{ id: x.anuncio_id, titulo: x.titulo, texto: x.texto, creado: x.creado }], 0, true);
         else if (x.tipo === 'borrador') goAnuncio(x.anuncio_id);
         else if (x.tipo === 'individual') goInd(x.individual_id);
+        else if (x.tipo === 'chat' && x.chat_id) goChat(x.chat_id);
         else if (x.fecha) goDay(x.fecha);
       } }, [
-        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : ICON.bell }),
+        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'chat' ? ICON.chat : x.tipo === 'entreno_borrador' ? ICON.diario : ICON.bell }),
         h('span', { class: 'nf-m' }, [h('b', { text: x.titulo }), h('span', { text: x.texto }), h('i', { text: agoText(x.creado) })])]);
     })));
     wrap.appendChild(h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: 'Elegir cómo me llegan los avisos', onclick: openPerfil }));
@@ -5204,6 +5280,8 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     if (BX.cur) boxLoadDay(d).then(function () { rerender(true); }, function () {});
   }
   function hashDay() {
+    var mc = /^#chat=([0-9a-f-]{36})$/i.exec(location.hash || '');
+    if (mc) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} if (CLOUD && nbOn()) goChat(mc[1]); return true; }
     var mi = /^#ind=([0-9a-f-]{36})$/i.exec(location.hash || '');
     if (mi) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} if (CLOUD && nbOn()) goInd(mi[1]); return true; }
     var m = /^#dia=(\d{4}-\d{2}-\d{2})$/.exec(location.hash || '');
@@ -6770,6 +6848,313 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
     }
     indLoad(true).then(go, go);
   }
+  /* ---------- Chat del alumno con su box (responde cualquier coach en nombre del box) ---------- */
+  var CH = { box: null, sum: null, sumAsk: false, list: null, cur: null, alumno: null, msgs: [], last: 0, ts: null, more: false, loaded: false, esperando: false, sel: null, draft: {}, t: 0, tmp: 0, q: '' };
+  function chOn() { return !!(CLOUD && boxIn()); }
+  function chReset() {
+    var b = BX.cur ? BX.cur.id : null;
+    if (CH.box !== b) { CH.box = b; CH.sum = null; CH.list = null; CH.cur = null; CH.alumno = null; CH.msgs = []; CH.last = 0; CH.loaded = false; CH.draft = {}; }
+  }
+  function chSum() {
+    if (!chOn()) return Promise.resolve();
+    chReset(); var b = CH.box;
+    return nbRpc('chat_resumen', { p_box: b }).then(function (r) { if (CH.box !== b || !r) return; CH.sum = r; chBadge(); }, function () {});
+  }
+  function chCount() { var s = CH.sum; if (!s || !chOn()) return 0; return boxCoach() ? (+s.esperando || 0) : (+s.sin_leer || 0); }
+  function chLabel(n) { return n ? 'Mensajes: ' + (boxCoach() ? n + ' sin responder' : plural(n, 'nuevo', 'nuevos')) : 'Mensajes'; }
+  // el número del icono se cambia sin volver a pintar la pantalla (por si estás escribiendo)
+  function chBadge() {
+    var b = document.querySelector('.chat-b'); if (!b) return;
+    var n = chCount(), el = b.querySelector('.bell-n');
+    if (!n) { if (el) el.remove(); }
+    else { if (!el) { el = h('b', { class: 'bell-n' }); b.appendChild(el); } el.textContent = n > 9 ? '9+' : String(n); }
+    b.setAttribute('aria-label', chLabel(n));
+  }
+  function chatBtn() {
+    if (!chOn()) return null;
+    chReset();
+    if (!CH.sum && !CH.sumAsk) { CH.sumAsk = true; setTimeout(function () { chSum().then(function () { CH.sumAsk = false; }); }, 30); }
+    var n = chCount();
+    return h('button', { class: 'thm chat-b' + (S.view === 'chat' ? ' on' : ''), type: 'button', 'aria-label': chLabel(n), title: 'Mensajes', onclick: function () { chOpen(); } },
+      [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.chat }), n ? h('b', { class: 'bell-n', text: n > 9 ? '9+' : String(n) }) : null]);
+  }
+  function chList() {
+    if (!chOn()) return Promise.resolve();
+    chReset(); var b = CH.box;
+    return nbRpc('chat_lista', { p_box: b }).then(function (r) { if (CH.box === b) CH.list = r || []; }, function (e) { if (CH.box === b && !CH.list) CH.list = []; throw e; });
+  }
+  function chInConv() { return S.view === 'chat' && chOn() && (!boxCoach() || !!CH.alumno); }
+  function chName(id) { var m = memOf(id); if (m) return memName(id); var c = (CH.list || []).filter(function (x) { return x.alumno === id; })[0]; return c && c.nombre ? c.nombre : 'Alumno'; }
+  function chOpen() {
+    if (!chOn()) return;
+    if (S.view !== 'chat') S.chatRet = S.view;
+    S.view = 'chat'; CH.cur = null; CH.alumno = boxCoach() ? null : nbUser().id; CH.msgs = []; CH.last = 0; CH.loaded = false; CH.sel = null;
+    render(); window.scrollTo(0, 0);
+    chList().then(function () {
+      if (S.view !== 'chat') return;
+      if (!boxCoach()) { var c = (CH.list || [])[0]; if (c) chGo(c.id, c.alumno); else { CH.loaded = true; rerender(false); } }
+      else rerender(false);
+    }, function (e) { toast(nbMsg(e)); rerender(false); });
+    chTick();
+  }
+  // Abre una conversación (id vacío = todavía no hay mensajes con ese alumno)
+  function chGo(id, alumno) {
+    if (S.view !== 'chat') S.chatRet = S.view;
+    S.view = 'chat'; CH.cur = id || null; CH.alumno = alumno || (boxCoach() ? '?' : nbUser().id); CH.msgs = []; CH.last = 0; CH.ts = null; CH.more = false; CH.sel = null; CH.esperando = false;
+    CH.loaded = !id;
+    render(); chBottom();
+    if (id) chLoad(id);
+    chTick();
+  }
+  function goChat(id, n) {
+    if (!id || !CLOUD || !nbOn()) return;
+    if (!BX.loaded || !BX.cur) { if ((n || 0) < 15) setTimeout(function () { goChat(id, (n || 0) + 1); }, 600); return; }
+    if (!chOn()) return;
+    chGo(id, null);
+  }
+  function chLoad(id) {
+    return nbRpc('chat_ver', { p_chat: id }).then(function (r) {
+      if (CH.cur !== id) return;
+      CH.msgs = (r.mensajes || []).slice(); CH.last = CH.msgs.reduce(function (a, m) { return Math.max(a, +m.id || 0); }, 0);
+      CH.ts = r.ahora; CH.more = CH.msgs.length >= 60; CH.esperando = !!r.esperando; CH.loaded = true;
+      if (r.alumno) CH.alumno = r.alumno;
+      var ta = $('#cm-ta'), keep = ta && document.activeElement === ta;
+      if (keep) chRefill(true); else { render(); chBottom(); }
+      chRead();
+    }, function (e) { CH.loaded = true; toast(nbMsg(e)); if (/chat_no_existe/.test(String(e && e.message))) { CH.cur = null; CH.alumno = boxCoach() ? null : nbUser().id; } render(); });
+  }
+  function chMore(btn) {
+    var id = CH.cur, first = CH.msgs.filter(function (m) { return !m.tmp; })[0]; if (!id || !first) return;
+    busy(btn, 'Cargando…');
+    var y0 = document.documentElement.scrollHeight - window.scrollY;
+    nbRpc('chat_ver', { p_chat: id, p_antes: first.id }).then(function (r) {
+      if (CH.cur !== id) return;
+      var old = r.mensajes || [];
+      CH.msgs = old.concat(CH.msgs); CH.more = old.length >= 60;
+      chRefill(false);
+      window.scrollTo(0, document.documentElement.scrollHeight - y0);
+    }, function (e) { unbusy(btn); toast(nbMsg(e)); });
+  }
+  function chRead() {
+    if (!CH.cur) return;
+    var id = CH.cur;
+    nbRpc('chat_leer', { p_chat: id }).then(function () {
+      if (NB.notif && NB.notif.list) NB.notif.list.forEach(function (x) { if (x.chat_id === id) x.leida = true; });
+      chSum();
+    }, function () {});
+  }
+  // Nuevos mensajes y borrados desde la última vez
+  function chPoll() {
+    if (!CH.cur) {
+      if (boxCoach()) return Promise.resolve();
+      return chList().then(function () { var c = (CH.list || [])[0]; if (c && S.view === 'chat' && !CH.cur) { CH.cur = c.id; return chPoll(); } });
+    }
+    var id = CH.cur;
+    return nbRpc('chat_ver', { p_chat: id, p_desde: CH.last, p_borr: CH.ts }).then(function (r) { if (CH.cur === id) chMerge(r); });
+  }
+  function chMerge(r) {
+    var nuevos = 0, cambio = false, me = nbUser().id;
+    if (r.ahora) CH.ts = r.ahora;
+    if (!!r.esperando !== CH.esperando) { CH.esperando = !!r.esperando; cambio = true; }
+    (r.mensajes || []).forEach(function (m) {
+      var i = -1;
+      for (var k = 0; k < CH.msgs.length; k++) if (CH.msgs[k].id === m.id) { i = k; break; }
+      if (i >= 0) { if (!!CH.msgs[i].borrado !== !!m.borrado) { CH.msgs[i] = m; cambio = true; } return; }
+      // el mío que aún sale como «Enviando…»
+      if (m.autor === me) for (var t = 0; t < CH.msgs.length; t++) if (CH.msgs[t].tmp && CH.msgs[t].texto === m.texto) { CH.msgs.splice(t, 1); break; }
+      CH.msgs.push(m); cambio = true; if (m.autor !== me) nuevos++;
+      if (+m.id > CH.last) CH.last = +m.id;
+    });
+    if (cambio) { CH.msgs.sort(function (a, b) { return (a.tmp ? 1e15 + a.tmp : +a.id) - (b.tmp ? 1e15 + b.tmp : +b.id); }); chRefill(true); }
+    if (nuevos && !document.hidden) chRead();
+  }
+  function chTick(now) {
+    clearTimeout(CH.t);
+    CH.t = setTimeout(function () {
+      if (S.view !== 'chat' || !chOn()) return;
+      var p = document.hidden ? Promise.resolve() : chInConv() ? chPoll() : chList().then(function () { if (S.view === 'chat' && !chInConv()) rerender(false); });
+      p.then(function () { chTick(); }, function () { chTick(); });
+    }, now ? 50 : chInConv() ? 4000 : 10000);
+  }
+  function chNearBottom() { return window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 140; }
+  function chBottom() { setTimeout(function () { window.scrollTo(0, document.documentElement.scrollHeight); }, 30); }
+  function chRefill(stick) {
+    var el = $('#cm-msgs'); if (!el) return;
+    var low = chNearBottom();
+    chFill(el);
+    var pb = $('#cm-pend'); if (pb) pb.hidden = !(boxCoach() && CH.esperando);
+    if (stick && low) chBottom();
+  }
+  function chHora(ts) { return anLocal(ts).hr; }
+  function chDia(ts) { var d = anLocal(ts).d, t = todayStr(); return d === t ? 'Hoy' : d === addDays(t, -1) ? 'Ayer' : cap(anFecha(d)) + (d.slice(0, 4) !== t.slice(0, 4) ? ' de ' + d.slice(0, 4) : ''); }
+  function chWhen(ts) { var d = anLocal(ts).d, t = todayStr(); if (d === t) return anLocal(ts).hr; if (d === addDays(t, -1)) return 'ayer'; if (d > addDays(t, -7)) return DLF[wd(d)].toLowerCase(); return dayNum(d) + '/' + (monIdx(d) + 1); }
+  function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function chFill(el) {
+    var coach = boxCoach(), me = nbUser().id, prevDay = '', prevKey = '';
+    el.textContent = '';
+    if (CH.more) el.appendChild(h('div', { class: 'cm-older' }, h('button', { class: 'btn sm ghost', type: 'button', text: 'Ver mensajes anteriores', onclick: function (ev) { chMore(ev.currentTarget); } })));
+    if (!CH.msgs.length) {
+      el.appendChild(h('div', { class: 'cm-empty' }, CH.loaded ? [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.chat }),
+        h('p', { text: coach ? 'Todavía no os habéis escrito. Lo que pongas aquí le llegará a ' + chName(CH.alumno) + ' de parte de ' + BX.cur.nombre + '.' : '¿Tienes alguna duda? Escríbela aquí y te contestará un coach de ' + BX.cur.nombre + '.' })] : [h('p', { text: 'Cargando…' })]));
+      return;
+    }
+    CH.msgs.forEach(function (m) {
+      var day = m.tmp ? todayStr() : anLocal(m.creado).d;
+      if (day !== prevDay) { el.appendChild(h('div', { class: 'cm-day' }, h('span', { text: m.tmp ? 'Hoy' : chDia(m.creado) }))); prevDay = day; prevKey = ''; }
+      var mine = m.tmp || m.autor === me, right = coach ? !!m.de_box : !m.de_box;
+      var key = (m.de_box ? 'b:' : 'a:') + (m.de_box ? m.nombre : '');
+      var label = null;
+      if (key !== prevKey && !mine) {
+        if (coach && m.de_box) label = m.nombre || 'Coach';
+        else if (!coach && m.de_box) label = BX.cur.nombre + (m.nombre ? ' · ' + m.nombre : '');
+      }
+      prevKey = mine ? 'yo' : key;
+      var del = !!m.borrado, canDel = mine && !del && !m.tmp;
+      var body = [del ? h('i', { class: 'cm-tx', text: 'Mensaje borrado' }) : h('span', { class: 'cm-tx', text: m.texto }), h('span', { class: 'cm-t', text: m.tmp ? (m.err ? 'No se ha enviado' : 'Enviando…') : chHora(m.creado) })];
+      var bb = canDel ? h('button', { class: 'cm-bb', type: 'button', 'aria-expanded': CH.sel === m.id ? 'true' : 'false', 'aria-label': 'Tu mensaje de las ' + chHora(m.creado) + ': ' + m.texto + '. Pulsa para borrarlo', onclick: function () { CH.sel = CH.sel === m.id ? null : m.id; chRefill(false); } }, body)
+        : h('div', { class: 'cm-bb' }, body);
+      el.appendChild(h('div', { class: 'cm-m' + (right ? ' r' : '') + (mine ? ' me' : '') + (del ? ' del' : '') + (m.tmp ? ' tmp' : '') + (m.err ? ' err' : '') }, [
+        label ? h('span', { class: 'cm-who', text: label }) : null, bb,
+        canDel && CH.sel === m.id ? h('button', { class: 'btn sm danger cm-delb', type: 'button', text: 'Borrar mensaje', onclick: function () { chDel(m); } }) : null
+      ]));
+    });
+  }
+  function chDel(m) {
+    ask({ title: 'Borrar mensaje', text: 'Se quitará el texto para todos y quedará «Mensaje borrado». No se puede deshacer.', ok: 'Borrar', danger: true }).then(function (ok) {
+      if (!ok) return;
+      nbRpc('chat_borrar', { p_id: m.id }).then(function () { m.borrado = true; m.texto = ''; CH.sel = null; chRefill(false); }, function (e) { toast(nbMsg(e)); });
+    });
+  }
+  function chSend(ta, btn) {
+    var v = ta.value.replace(/^\s+|\s+$/g, '');
+    if (!v || !chOn()) return;
+    if (v.length > 2000) { toast(NB_MSG.mensaje_largo); return; }
+    var coach = boxCoach(), alumno = coach ? CH.alumno : null, box = BX.cur.id, key = CH.alumno || '';
+    if (coach && (!alumno || alumno === '?')) return;
+    var tmp = { tmp: ++CH.tmp, texto: v, de_box: coach, autor: nbUser().id, creado: new Date().toISOString() };
+    CH.msgs.push(tmp); CH.loaded = true;
+    ta.value = ''; CH.draft[key] = ''; ta.style.height = ''; btn.disabled = true; ta.focus();
+    chRefill(false); chBottom();
+    nbRpc('chat_enviar', { p_box: box, p_alumno: alumno, p_texto: v }).then(function (r) {
+      if (CH.box !== box) return;
+      var dup = CH.msgs.some(function (m) { return m.id === r.id; });
+      if (dup) CH.msgs = CH.msgs.filter(function (m) { return m !== tmp; });
+      else { tmp.id = r.id; tmp.creado = r.creado; delete tmp.tmp; }
+      if (+r.id > CH.last && !CH.msgs.some(function (m) { return m.id > CH.last && m.id !== r.id && !m.tmp; })) CH.last = Math.max(CH.last, +r.id);
+      if (!CH.cur) { CH.cur = r.chat_id; CH.ts = r.creado; }
+      if (coach) CH.esperando = false;
+      chRefill(true); chSum();
+    }, function (e) {
+      CH.msgs = CH.msgs.filter(function (m) { return m !== tmp; });
+      if (!ta.value) { ta.value = v; CH.draft[key] = v; ta.dispatchEvent(new Event('input')); }
+      chRefill(false); toast(nbMsg(e));
+    });
+  }
+  function chBack() { S.view = S.chatRet && S.chatRet !== 'chat' ? S.chatRet : 'hoy'; CH.cur = null; CH.alumno = null; clearTimeout(CH.t); render(); window.scrollTo(0, 0); }
+  function viewChat() {
+    chReset();
+    if (!chOn()) { var w = h('div', { class: 'bx cm' }); w.appendChild(h('div', { class: 'empty', style: 'margin-top:18px', text: 'El chat es para hablar con tu box. Entra en un box para usarlo.' })); return w; }
+    return chInConv() ? chConvEl() : chInboxEl();
+  }
+  // Coach: todas las conversaciones del box
+  function chInboxEl() {
+    var wrap = h('div', { class: 'bx cm' });
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Mensajes' }),
+      h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: chBack })]));
+    wrap.appendChild(h('p', { class: 'muted small cm-intro', text: 'Lo que tus alumnos escriben a ' + BX.cur.nombre + '. Cualquier coach puede responder en nombre del box.' }));
+    wrap.appendChild(h('div', { class: 'bar', style: 'margin-bottom:12px' }, [h('button', { class: 'btn sm pri', type: 'button', text: '+ Escribir a un alumno', onclick: chNew })]));
+    var L = CH.list;
+    if (!L) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
+    if (!L.length) { wrap.appendChild(h('div', { class: 'empty', text: 'Todavía no hay mensajes. Cuando un alumno escriba al box, te saldrá aquí.' })); return wrap; }
+    var q = null, rows = [];
+    if (L.length > 6) {
+      q = h('input', { class: 'i cm-q', type: 'search', placeholder: 'Buscar alumno', 'aria-label': 'Buscar alumno', autocomplete: 'off', value: CH.q || '' });
+      wrap.appendChild(q);
+    }
+    function row(c) {
+      var m = c.ultimo_msg || {}, who = m.mio ? 'Tú: ' : m.de_box && m.nombre ? m.nombre + ': ' : '';
+      var prev = m.borrado ? who + 'mensaje borrado' : who + (m.texto || '');
+      var b = h('button', { class: 'cm-r' + (c.sin_leer ? ' new' : ''), type: 'button', onclick: function () { chGo(c.id, c.alumno); } }, [
+        memAvatar(c.alumno, 'sm'),
+        h('span', { class: 'cm-rm' }, [
+          h('span', { class: 'cm-rt' }, [h('b', { text: chName(c.alumno) }), h('i', { text: chWhen(c.ultimo) })]),
+          h('span', { class: 'cm-rp' }, [h('span', { class: 'cm-rx' + (m.borrado ? ' del' : ''), text: prev }), c.sin_leer ? h('b', { class: 'cm-n', 'aria-label': plural(c.sin_leer, 'mensaje sin leer', 'mensajes sin leer'), text: c.sin_leer > 99 ? '99+' : String(c.sin_leer) }) : null])
+        ])
+      ]);
+      b.dataset.n = norm(chName(c.alumno));
+      rows.push(b); return b;
+    }
+    var pend = L.filter(function (c) { return c.esperando; }), rest = L.filter(function (c) { return !c.esperando; });
+    var card = h('div', { class: 'card cm-list' });
+    if (pend.length) { card.appendChild(h('div', { class: 'rk-h cm-sh pend' }, 'Sin responder (' + pend.length + ')')); pend.forEach(function (c) { card.appendChild(row(c)); }); }
+    else card.appendChild(h('p', { class: 'cm-ok', text: '✓ Todo respondido' }));
+    if (rest.length) { card.appendChild(h('div', { class: 'rk-h cm-sh' }, 'Respondidas')); rest.forEach(function (c) { card.appendChild(row(c)); }); }
+    wrap.appendChild(card);
+    var none = h('p', { class: 'muted small', hidden: true, style: 'margin:10px 2px', text: 'Ningún alumno coincide.' });
+    wrap.appendChild(none);
+    if (q) {
+      var f = function () { var v = norm(q.value); CH.q = q.value; var n = 0; rows.forEach(function (r) { r.hidden = !!v && r.dataset.n.indexOf(v) < 0; if (!r.hidden) n++; }); none.hidden = n > 0; };
+      q.addEventListener('input', f); f();
+    }
+    return wrap;
+  }
+  // Coach: elegir a qué alumno escribir
+  function chNew() {
+    var al = boxMembers().filter(function (m) { return m.rol === 'alumno'; }).sort(function (a, b) { return memFull(a).localeCompare(memFull(b), 'es'); });
+    if (!al.length) { toast('Todavía no hay alumnos en el box.'); return; }
+    var rows = al.map(function (m) {
+      var b = h('button', { class: 'ind-al', type: 'button' }, [memAvatar(m.user_id, 'sm'), h('span', { class: 'ind-aln', text: memFull(m) }), h('span', { class: 'cm-go', 'aria-hidden': 'true', text: '›' })]);
+      b.dataset.n = norm(memFull(m));
+      b.onclick = function () { closeModal(); var c = (CH.list || []).filter(function (x) { return x.alumno === m.user_id; })[0]; chGo(c ? c.id : null, m.user_id); };
+      return b;
+    });
+    var search = al.length > 8 ? h('input', { class: 'i ind-q', type: 'search', placeholder: 'Buscar alumno', 'aria-label': 'Buscar alumno', autocomplete: 'off' }) : null;
+    if (search) search.oninput = function () { var q = norm(search.value); rows.forEach(function (r) { r.hidden = !!q && r.dataset.n.indexOf(q) < 0; }); };
+    openModal(h('div', { class: 'sheet ind-send' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Escribir a un alumno' }),
+      h('p', { class: 'muted', style: 'margin:0 0 12px', text: 'Le escribes en nombre de ' + BX.cur.nombre + '. Los demás coaches también verán la conversación.' }),
+      search, h('div', { class: 'ind-als' }, rows)
+    ]));
+  }
+  // Una conversación
+  function chConvEl() {
+    var coach = boxCoach(), name = coach ? (CH.alumno === '?' ? 'Cargando…' : chName(CH.alumno)) : BX.cur.nombre;
+    var wrap = h('div', { class: 'bx cm cm-conv' });
+    var back = coach ? h('button', { class: 'btn sm', type: 'button', text: '‹ Mensajes', onclick: function () { CH.cur = null; CH.alumno = null; CH.sel = null; render(); window.scrollTo(0, 0); chList().then(function () { rerender(false); }, function () {}); chTick(); } })
+      : h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: chBack });
+    wrap.appendChild(h('div', { class: 'cm-hd' }, [back,
+      coach && CH.alumno !== '?' ? memAvatar(CH.alumno, 'sm') : !coach ? h('span', { class: 'cm-bx', 'aria-hidden': 'true', html: ICON.box || ICON.chat }) : null,
+      h('div', { class: 'cm-hn' }, [h('b', { text: name }), h('span', { class: 'muted small', text: coach ? 'Le respondes en nombre de ' + BX.cur.nombre : 'Te responde cualquier coach del box' })])]));
+    if (coach) {
+      var pb = h('div', { class: 'cm-pend', id: 'cm-pend' }, [h('span', { text: 'Sin responder' }), h('button', { class: 'btn sm ghost', type: 'button', text: 'Marcar como respondida', onclick: function (ev) {
+        var id = CH.cur, b = ev.currentTarget; if (!id) return; busy(b, '…');
+        nbRpc('chat_atendido', { p_chat: id }).then(function () { CH.esperando = false; unbusy(b); pb.hidden = true; toast('Marcada como respondida ✓'); chSum(); }, function (e) { unbusy(b); toast(nbMsg(e)); });
+      } })]);
+      pb.hidden = !CH.esperando; wrap.appendChild(pb);
+    }
+    var list = h('div', { class: 'cm-msgs', id: 'cm-msgs', role: 'log', 'aria-live': 'polite', 'aria-label': 'Mensajes' });
+    chFill(list); wrap.appendChild(list);
+    var key = CH.alumno || '';
+    var ta = h('textarea', { class: 'i cm-ta', id: 'cm-ta', rows: '1', maxlength: '2000', placeholder: coach ? 'Escribe a ' + name + '…' : 'Escribe tu duda…', 'aria-label': 'Escribe un mensaje' });
+    ta.value = CH.draft[key] || '';
+    var send = h('button', { class: 'btn pri cm-send', type: 'button', 'aria-label': 'Enviar', title: 'Enviar', html: ICON.send });
+    var cnt = h('span', { class: 'cm-cnt', 'aria-live': 'polite' });
+    function grow() {
+      ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 150) + 'px';
+      send.disabled = !ta.value.trim() || (coach && CH.alumno === '?');
+      var n = ta.value.length; cnt.textContent = n > 1800 ? n + ' / 2000' : ''; cnt.hidden = n <= 1800;
+    }
+    ta.addEventListener('input', function () { CH.draft[key] = ta.value; grow(); });
+    ta.addEventListener('keydown', function (e) {
+      var fine = false; try { fine = window.matchMedia('(hover:hover) and (pointer:fine)').matches; } catch (x) {}
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && (fine || e.metaKey || e.ctrlKey)) { e.preventDefault(); chSend(ta, send); }
+    });
+    send.addEventListener('click', function () { chSend(ta, send); });
+    wrap.appendChild(h('div', { class: 'cm-comp' }, [h('div', { class: 'cm-cw' }, [ta, send]), cnt]));
+    setTimeout(grow, 0);
+    return wrap;
+  }
   /* ---------- Gráficas del resumen del administrador (azul: en un box · naranja: por su cuenta) ---------- */
   // Apunta el día en que se abre la app (una vez al día por dispositivo), para la gráfica de gente activa por semana
   function actHoy() {
@@ -7610,10 +7995,11 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
       if (CLOUD) {
         setTimeout(hashDay, 600);
         if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
-          var d = ev.data || {}; if (d.wodia === 'abrir' && d.url) { var m = /#dia=(\d{4}-\d{2}-\d{2})/.exec(d.url), mi = /#ind=([0-9a-f-]{36})/i.exec(d.url); nfLoad(); if (mi) goInd(mi[1]); else if (m) goDay(m[1]); }
+          var d = ev.data || {}; if (d.wodia === 'abrir' && d.url) { var m = /#dia=(\d{4}-\d{2}-\d{2})/.exec(d.url), mi = /#ind=([0-9a-f-]{36})/i.exec(d.url), mc = /#chat=([0-9a-f-]{36})/i.exec(d.url); nfLoad(); if (mc) goChat(mc[1]); else if (mi) goInd(mi[1]); else if (m) goDay(m[1]); }
+          else if (d.wodia === 'push') { nfLoad(); if (S.view === 'chat') chTick(true); else chSum(); }
         });
-        setInterval(function () { if (document.visibilityState === 'visible' && nbOn()) nfLoad(); }, 60000);
-        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { nfLoad(); actHoy(); } });
+        setInterval(function () { if (document.visibilityState === 'visible' && nbOn()) { nfLoad(); if (S.view !== 'chat') chSum(); } }, 60000);
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { nfLoad(); actHoy(); if (S.view === 'chat') chTick(true); else chSum(); } });
       }
       window.addEventListener('hashchange', function () { try { if (hashDay()) return; if (location.hash === '#pantalla' && !PJ.el) openProj(null, true); else if (CLOUD && /access_token=/.test(location.hash)) nbFromHash(); } catch (e) {} });
       var timer = setTimeout(function () { if (!S.fresh) { S.slow = true; if (S.view !== 'edit') render(); } }, 10000);
