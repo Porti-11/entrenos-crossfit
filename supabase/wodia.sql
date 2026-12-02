@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 19)
+--  WODIA · Box conectado — instalación en Supabase (versión 20)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -1688,6 +1688,90 @@ begin
     select c.comp_id, count(*) as personas, sum(c.veces) as veces, max(c.ultimo) as ultimo from public.competiciones_clics c group by c.comp_id) x);
 end $$;
 
+-- ---------- 16. Tiendas de CrossFit (las publica el administrador y las ve todo el mundo) ----------
+create table if not exists public.tiendas (
+  id          uuid primary key default gen_random_uuid(),
+  nombre      text not null check (char_length(nombre) between 1 and 80),
+  enlace      text not null check (char_length(enlace) <= 500 and enlace ~* '^https?://[^[:space:]]+$'),
+  logo        text check (logo is null or (char_length(logo) < 80000 and logo like 'data:image/%')),
+  codigo      text not null default '' check (char_length(codigo) <= 40),   -- código de descuento (vacío = no hay)
+  descuento   text not null default '' check (char_length(descuento) <= 80), -- qué da el código, p. ej. «10 % en toda la web»
+  destacada   boolean not null default false,
+  creado      timestamptz not null default now(),
+  actualizado timestamptz not null default now()
+);
+-- cuánta gente entra en cada tienda (solo lo ve el administrador, y solo los números)
+create table if not exists public.tiendas_clics (
+  tienda_id uuid not null references public.tiendas(id) on delete cascade,
+  user_id   uuid not null references auth.users(id) on delete cascade,
+  veces     integer not null default 1,
+  primero   timestamptz not null default now(),
+  ultimo    timestamptz not null default now(),
+  primary key (tienda_id, user_id)
+);
+alter table public.tiendas enable row level security;
+alter table public.tiendas_clics enable row level security;
+revoke all on public.tiendas from anon, authenticated;
+revoke all on public.tiendas_clics from anon, authenticated;
+grant select on public.tiendas to authenticated;
+drop policy if exists tiendas_ver on public.tiendas;
+create policy tiendas_ver on public.tiendas for select to authenticated using (true);
+-- Publicar o cambiar una tienda (p_id vacío = nueva). El logo solo se toca si p_logo_cambia.
+create or replace function public.tienda_guardar(p_id uuid, p_nombre text, p_enlace text, p_logo text, p_logo_cambia boolean,
+  p_codigo text, p_descuento text, p_destacada boolean) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid; v_nombre text := btrim(coalesce(p_nombre, '')); v_enlace text := btrim(coalesce(p_enlace, ''));
+  v_codigo text := btrim(coalesce(p_codigo, '')); v_desc text := btrim(coalesce(p_descuento, ''));
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  if v_nombre = '' or char_length(v_nombre) > 80 then raise exception 'tienda_sin_nombre'; end if;
+  if char_length(v_enlace) > 500 or v_enlace !~* '^https?://[^[:space:]]+$' then raise exception 'comp_enlace'; end if;
+  if char_length(v_codigo) > 40 or char_length(v_desc) > 80 then raise exception 'info_larga'; end if;
+  if coalesce(p_logo_cambia, false) and p_logo is not null and (char_length(p_logo) >= 80000 or p_logo not like 'data:image/%') then raise exception 'tienda_logo'; end if;
+  if p_id is null then
+    insert into public.tiendas (nombre, enlace, codigo, descuento, destacada)
+    values (v_nombre, v_enlace, v_codigo, v_desc, coalesce(p_destacada, false)) returning id into v_id;
+  else
+    update public.tiendas set nombre = v_nombre, enlace = v_enlace, codigo = v_codigo, descuento = v_desc, destacada = coalesce(p_destacada, false), actualizado = now()
+    where id = p_id returning id into v_id;
+    if v_id is null then raise exception 'tienda_no_existe'; end if;
+  end if;
+  if coalesce(p_logo_cambia, false) then update public.tiendas set logo = p_logo where id = v_id; end if;
+  return v_id;
+end $$;
+-- Marcar o quitar como destacada (sin abrir el formulario)
+create or replace function public.tienda_destacar(p_id uuid, p_destacada boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  update public.tiendas set destacada = coalesce(p_destacada, false), actualizado = now() where id = p_id;
+  if not found then raise exception 'tienda_no_existe'; end if;
+end $$;
+create or replace function public.tienda_borrar(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  delete from public.tiendas where id = p_id;
+  if not found then raise exception 'tienda_no_existe'; end if;
+end $$;
+-- Alguien entra en una tienda (las entradas del administrador no cuentan)
+create or replace function public.tienda_clic(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or public.es_admin() then return; end if;
+  if not exists (select 1 from public.tiendas where id = p_id) then return; end if;
+  insert into public.tiendas_clics (tienda_id, user_id) values (p_id, auth.uid())
+    on conflict (tienda_id, user_id) do update set veces = public.tiendas_clics.veces + 1, ultimo = now();
+end $$;
+-- Para el administrador: cuántas personas han entrado en cada tienda y cuántas veces
+create or replace function public.tienda_stats() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  return (select coalesce(json_object_agg(x.tienda_id, json_build_object('personas', x.personas, 'veces', x.veces, 'ultimo', x.ultimo)), '{}'::json) from (
+    select c.tienda_id, count(*) as personas, sum(c.veces) as veces, max(c.ultimo) as ultimo from public.tiendas_clics c group by c.tienda_id) x);
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -1706,7 +1790,8 @@ begin
     'public.anuncios_box(uuid)', 'public.anuncio_guardar(uuid, uuid, text, text, date, text, timestamp with time zone)', 'public.anuncio_borrar(uuid)',
     'public.chat_enviar(uuid, uuid, text)', 'public.chat_borrar(bigint)', 'public.chat_leer(uuid)', 'public.chat_atendido(uuid)',
     'public.chat_ver(uuid, bigint, timestamp with time zone, bigint)', 'public.chat_lista(uuid)', 'public.chat_resumen(uuid)',
-    'public.comp_guardar(uuid, text, date, date, boolean, text, text[], text, text, text, text, boolean)', 'public.comp_borrar(uuid)', 'public.comp_clic(uuid)', 'public.comp_stats()'
+    'public.comp_guardar(uuid, text, date, date, boolean, text, text[], text, text, text, text, boolean)', 'public.comp_borrar(uuid)', 'public.comp_clic(uuid)', 'public.comp_stats()',
+    'public.tienda_guardar(uuid, text, text, text, boolean, text, text, boolean)', 'public.tienda_destacar(uuid, boolean)', 'public.tienda_borrar(uuid)', 'public.tienda_clic(uuid)', 'public.tienda_stats()'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';

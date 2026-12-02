@@ -641,6 +641,7 @@
     eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     eyeOff: '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
     send: '<svg viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.4l6.8 3.2 3.2 6.9z"/><path d="M20.5 3.5 10.3 13.6"/></svg>',
+    tribu: '<svg viewBox="0 0 24 24"><path d="M12 21.5c-4 0-6.8-2.7-6.8-6.4 0-3.2 2.1-5.4 3.8-7.3.3 1.8 1.3 3 2.6 3.5-.3-3 1-5.8 3.5-8.1.3 3.2 1.7 5.2 3 7 1 1.4 1.7 3 1.7 4.9 0 3.7-2.8 6.4-7.8 6.4z"/><path d="M12 21.5c-1.8 0-3-1.2-3-2.9 0-1.5 1-2.5 2-3.4.2 1 .9 1.7 1.7 1.8.1-1.2.6-2.1 1.4-2.8.8 1.3 1.7 2.4 1.7 4.1 0 1.8-1.3 3.2-3.8 3.2z"/></svg>',
     compes: '<svg viewBox="0 0 24 24"><path d="M8 3h8l-2.2 6h-3.6z"/><path d="M9.3 3 7.5 9M14.7 3l1.8 6"/><circle cx="12" cy="15" r="5.5"/><path d="m12 12.4.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z"/></svg>',
     bell: '<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
     pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>',
@@ -707,10 +708,10 @@
     var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' ? 'box' : S.view === 'chat' ? S.chatRet : S.view;
     if (cur === 'ses' || cur === 'mes') cur = 'diario';
     function tb(id, label) {
-      return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (id === 'compes' && S.view !== 'compes') cpEnter(); if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); window.scrollTo(0, 0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: ICON[id] + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') });
+      return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (id === 'compes' && S.view !== 'compes') cpEnter(); if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); window.scrollTo(0, 0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: (id === 'compes' ? ICON.tribu : ICON[id]) + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') });
     }
     var stu = CLOUD && stuMode();
-    var cps = CLOUD && nbOn() ? tb('compes', 'Compes') : null;
+    var cps = CLOUD && nbOn() ? tb('compes', 'Tribu') : null;
     var items = stu ? [tb('hoy', 'Hoy'), tb('cal', 'Calendario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('box', 'Mi box'), tb('cp', 'Copia')]
       : [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null, tb('diario', 'Mi diario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('cp', 'Copia')];
     return h('nav', { class: 'tabs' + (cps ? ' t7' : ''), 'aria-label': 'Secciones' }, h('div', { class: 'in' }, items));
@@ -1859,6 +1860,7 @@
     info_larga: 'Algún dato es demasiado largo. Acórtalo un poco.', telefono_no_valido: 'El teléfono y el WhatsApp solo pueden llevar números, espacios y el +.', web_no_valida: 'Esa web o Instagram no es válida.',
     comp_sin_nombre: 'Pon el nombre de la competición.', comp_fechas: 'Revisa las fechas: el último día no puede ser antes del primero (y como mucho 2 meses después).', comp_lugar: 'Pon dónde es, o márcala como online.',
     comp_modalidad: 'Marca al menos una modalidad.', comp_enlace: 'El enlace tiene que empezar por https:// (pega el enlace completo).', comp_cartel: 'El cartel es demasiado grande. Prueba con otra imagen.', comp_no_existe: 'Esa competición ya no está: puede que la hayan borrado.',
+    tienda_sin_nombre: 'Pon el nombre de la tienda.', tienda_logo: 'El logo es demasiado grande. Prueba con otra imagen.', tienda_no_existe: 'Esa tienda ya no está: puede que la hayan borrado.',
     mensaje_vacio: 'Escribe algo antes de enviar.', mensaje_largo: 'El mensaje es demasiado largo (como mucho 2000 letras).', demasiados_mensajes: 'Estás enviando muchos mensajes seguidos. Espera un minuto.',
     chat_no_existe: 'Esa conversación ya no está.', mensaje_no_existe: 'Ese mensaje ya no está.', solo_miembros: 'Solo los del box pueden escribir.',
     ya_publicado: 'Ese anuncio ya se ha publicado: ya no se puede cambiar.', anuncio_no_existe: 'Ese anuncio ya no existe: lo han borrado.', estado_no_valido: 'No se ha podido guardar el anuncio.'
@@ -1894,7 +1896,7 @@
     NB.pend = {}; nbSavePend(); NB.err = ''; NB.lastPull = 0;
     try { localStorage.removeItem('cf_nube_linked'); localStorage.removeItem('cf_box'); localStorage.removeItem('cf_perfil'); localStorage.removeItem('cf_alumno'); } catch (e) {}
     NB.perfil = null; NB.ajustes = null; NB.notif = null; NB.push = undefined; NB.anUid = null; NB.anSkip = null; BX.reset();
-    CP.list = null; CP.stats = null; CP.nuevas = 0; CP.cart = {}; CP.q = ''; CP.f = 'todas';
+    CP.list = null; CP.stats = null; CP.nuevas = 0; CP.cart = {}; CP.q = ''; CP.f = 'todas'; TD.list = null; TD.stats = null;
   }
   function leaveMsg(e) { return e && e.message === 'pendiente' ? 'Aún hay cambios sin subir. Conéctate a internet y vuelve a probar.' : nbMsg(e); }
   function switchAccount(id) {
@@ -4379,22 +4381,22 @@
   // el número de la pestaña: próximas publicadas desde la última vez que abriste Compes
   function cpCheck() {
     if (!cpOn()) return Promise.resolve();
-    return nbSelect('competiciones', 'select=id,inicio,fin,creado&order=inicio.asc&limit=500').then(function (r) {
-      var v = cpVisto(), n = S.view === 'compes' ? 0 : (r || []).filter(function (c) { return cpEsNueva(c, v); }).length;
+    return Promise.all([nbSelect('competiciones', 'select=id,inicio,fin,creado&order=inicio.asc&limit=500'), nbSelect('tiendas', 'select=id,creado&limit=500').catch(function () { return []; })]).then(function (rr) {
+      var r = rr[0], v = cpVisto(), n = S.view === 'compes' ? 0 : (r || []).filter(function (c) { return cpEsNueva(c, v); }).length + (rr[1] || []).filter(function (t) { return !v || Date.parse(t.creado) > Date.parse(v); }).length;
       if (n !== CP.nuevas) { CP.nuevas = n; cpBadge(); }
     }, function () {});
   }
   function cpBadge() {
     var b = document.querySelector('nav.tabs button[data-tab="compes"]'); if (!b) return;
     var el = b.querySelector('.tab-n'), n = CP.nuevas;
-    if (!n) { if (el) el.remove(); b.setAttribute('aria-label', 'Compes'); return; }
+    if (!n) { if (el) el.remove(); b.setAttribute('aria-label', 'Tribu'); return; }
     if (!el) { el = h('b', { class: 'tab-n', 'aria-hidden': 'true' }); b.appendChild(el); }
-    el.textContent = n > 9 ? '9+' : String(n); b.setAttribute('aria-label', 'Compes: ' + plural(n, 'competición nueva', 'competiciones nuevas'));
+    el.textContent = n > 9 ? '9+' : String(n); b.setAttribute('aria-label', 'Tribu: ' + plural(n, 'novedad', 'novedades'));
   }
   function cpEnter() {
     CP.vistoAntes = cpVisto();
     try { localStorage.setItem(cpKey(), new Date().toISOString()); } catch (e) {}
-    CP.nuevas = 0; cpLoad();
+    CP.nuevas = 0; cpLoad(); tdLoad();
   }
   function cpLoad() {
     if (!cpOn() || CP.loading) return Promise.resolve();
@@ -4443,9 +4445,17 @@
     ]);
   }
   function viewCompes() {
-    var wrap = h('div', { class: 'bx cp' }), admin = !!BX.admin;
-    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Competiciones' }),
-      admin ? h('button', { class: 'btn sm pri', type: 'button', text: '+ Añadir', onclick: function () { cpForm(null); } }) : null]));
+    var wrap = h('div', { class: 'bx cp' }), admin = !!BX.admin, sec = cpSec();
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Tribu' }),
+      admin ? h('button', { class: 'btn sm pri', type: 'button', text: '+ Añadir', 'aria-label': sec === 'tiendas' ? 'Añadir tienda' : 'Añadir competición', onclick: function () { if (sec === 'tiendas') tdForm(null); else cpForm(null); } }) : null]));
+    // apartados: Competiciones y Tiendas (con un punto si hay novedades)
+    var nc = (CP.list || []).filter(function (c) { return cpEsNueva(c, CP.vistoAntes); }).length, nt = (TD.list || []).filter(tdNueva).length;
+    wrap.appendChild(h('div', { class: 'cp-secs', role: 'tablist', 'aria-label': 'Apartados de Tribu' }, [['compes', 'Competiciones', nc], ['tiendas', 'Tiendas', nt]].map(function (o) {
+      return h('button', { class: 'cp-sb', type: 'button', role: 'tab', 'aria-selected': sec === o[0] ? 'true' : 'false', onclick: function () { if (sec !== o[0]) { cpSecSet(o[0]); render(); window.scrollTo(0, 0); } } },
+        [o[1], o[2] && sec !== o[0] ? h('b', { class: 'cp-sn', 'aria-label': plural(o[2], 'nueva', 'nuevas'), text: String(o[2]) }) : null]);
+    })));
+    if (sec === 'tiendas') { if (!CP.list && !CP.loading) cpLoad(); tdView(wrap, admin); return wrap; }
+    if (!TD.list && !TD.loading) tdLoad();
     wrap.appendChild(h('p', { class: 'muted small cp-intro', text: admin ? 'Las que publiques aquí las ve todo el mundo. Debajo de cada una ves cuánta gente ha entrado en su enlace.' : 'Competiciones abiertas para apuntarse. Pulsa una para ver el cartel y el enlace de inscripción.' }));
     if (!CP.list) { if (!CP.loading) cpLoad(); wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
     if (!CP.list.length) { wrap.appendChild(h('div', { class: 'empty', text: admin ? 'Todavía no hay ninguna. Pulsa «+ Añadir» para publicar la primera.' : 'Todavía no hay competiciones publicadas. Cuando haya, te saldrán aquí.' })); return wrap; }
@@ -4657,6 +4667,149 @@
     ]);
     // el aviso de error se quita en cuanto tocas algo
     formEl.addEventListener('input', limpia); formEl.addEventListener('click', function (ev) { if (ev.target !== save && ev.target.closest && ev.target.closest('.cp-fl')) limpia(); });
+    openModal(formEl);
+  }
+  /* ---------- Tribu › Tiendas: marcas de CrossFit (las publica el administrador) ---------- */
+  var TD = { list: null, stats: null, loading: false };
+  function cpSec() { try { return localStorage.getItem('cf_tribu_sec') === 'tiendas' ? 'tiendas' : 'compes'; } catch (e) { return 'compes'; } }
+  function cpSecSet(v) { try { localStorage.setItem('cf_tribu_sec', v); } catch (e) {} }
+  function tdLoad() {
+    if (!cpOn() || TD.loading) return Promise.resolve();
+    TD.loading = true;
+    return Promise.all([
+      nbSelect('tiendas', 'select=id,nombre,enlace,logo,codigo,descuento,destacada,creado&order=nombre.asc&limit=500'),
+      BX.admin ? nbRpc('tienda_stats').catch(function () { return null; }) : Promise.resolve(null)
+    ]).then(function (r) {
+      TD.loading = false; TD.list = r[0] || []; TD.stats = r[1] || (BX.admin ? {} : null);
+      if (S.view === 'compes') rerender(false);
+    }, function () { TD.loading = false; if (!TD.list) TD.list = []; if (S.view === 'compes') rerender(false); });
+  }
+  function tdOrden(L) {
+    return L.slice().sort(function (a, b) { return (b.destacada ? 1 : 0) - (a.destacada ? 1 : 0) || String(a.nombre).localeCompare(String(b.nombre), 'es', { sensitivity: 'base' }); });
+  }
+  function tdNueva(t) { return !CP.vistoAntes || Date.parse(t.creado) > Date.parse(CP.vistoAntes); }
+  function copiar(txt) {
+    function viejo() {
+      var ta = h('textarea', { style: 'position:fixed;opacity:0;top:0;left:0' }); ta.value = txt; document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); return ok;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(txt).then(function () { return true; }, function () { return viejo(); });
+    return Promise.resolve(viejo());
+  }
+  function tdCard(t, admin) {
+    var logo = t.logo ? h('img', { class: 'td-lg', src: t.logo, alt: '' }) : h('span', { class: 'td-lg td-ini', 'aria-hidden': 'true', text: initials(t.nombre) });
+    var go = h('a', { class: 'btn sm pri td-go', href: t.enlace, target: '_blank', rel: 'noopener noreferrer' }, ['Ir a la tienda ', h('span', { 'aria-hidden': 'true', text: '↗' })]);
+    go.addEventListener('click', function () { nbRpc('tienda_clic', { p_id: t.id }).catch(function () {}); });
+    var code = t.codigo ? h('button', { class: 'td-code', type: 'button', 'aria-label': 'Copiar el código de descuento ' + t.codigo, onclick: function () {
+      copiar(t.codigo).then(function (ok) { toast(ok ? 'Código «' + t.codigo + '» copiado ✓ Pégalo al pagar' : 'Tu código es ' + t.codigo); });
+    } }, [h('span', { class: 'td-ck', text: 'Código' }), h('b', { text: t.codigo }), h('span', { class: 'td-cp', text: 'Copiar' })]) : null;
+    return h('div', { class: 'td-c' + (t.destacada ? ' dest' : '') }, [
+      h('div', { class: 'td-top' }, [logo, h('div', { class: 'td-m' }, [
+        h('div', { class: 'td-t' }, [h('b', { text: t.nombre }), t.destacada ? h('span', { class: 'chip td-dch', text: '★ Destacada' }) : null, tdNueva(t) ? h('span', { class: 'chip cp-new', text: 'Nueva' }) : null]),
+        h('span', { class: 'td-host', text: cpHost(t.enlace) }),
+        t.descuento ? h('span', { class: 'td-desc', text: t.descuento }) : null
+      ])]),
+      code, go,
+      admin ? h('div', { class: 'td-adm' }, [h('span', { class: 'cp-st', text: cpStat(TD.stats && TD.stats[t.id]).replace(' en el enlace', '') }), h('div', { class: 'bar' }, [
+        h('button', { class: 'btn sm ghost', type: 'button', 'aria-pressed': t.destacada ? 'true' : 'false', text: t.destacada ? '★ Quitar destacada' : '☆ Destacar', onclick: function (ev) {
+          var b = ev.currentTarget; busy(b, '…');
+          nbRpc('tienda_destacar', { p_id: t.id, p_destacada: !t.destacada }).then(function () { t.destacada = !t.destacada; toast(t.destacada ? '«' + t.nombre + '» sale ahora arriba ★' : 'Ya no está destacada'); render(); }, function (e) { unbusy(b); toast(nbMsg(e)); });
+        } }),
+        h('button', { class: 'btn sm', type: 'button', text: 'Editar', onclick: function () { tdForm(t); } })])]) : null
+    ]);
+  }
+  function tdView(wrap, admin) {
+    wrap.appendChild(h('p', { class: 'muted small cp-intro', text: admin ? 'Las tiendas que añadas las ve todo el mundo. Las destacadas salen arriba. Debajo de cada una ves cuánta gente ha entrado.' : 'Marcas de CrossFit para comprar material. Si hay código de descuento, tócalo para copiarlo.' }));
+    if (!TD.list) { if (!TD.loading) tdLoad(); wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return; }
+    if (!TD.list.length) { wrap.appendChild(h('div', { class: 'empty', text: admin ? 'Todavía no hay ninguna. Pulsa «+ Añadir» para publicar la primera tienda.' : 'Todavía no hay tiendas. Cuando haya, te saldrán aquí.' })); return; }
+    var L = tdOrden(TD.list), dest = L.filter(function (t) { return t.destacada; }), rest = L.filter(function (t) { return !t.destacada; });
+    if (dest.length) { wrap.appendChild(h('h3', { class: 'cp-mes', text: 'Destacadas' })); wrap.appendChild(h('div', { class: 'td-grid' }, dest.map(function (t) { return tdCard(t, admin); }))); }
+    if (rest.length) { wrap.appendChild(h('h3', { class: 'cp-mes', text: dest.length ? 'Todas las tiendas' : 'Tiendas' })); wrap.appendChild(h('div', { class: 'td-grid' }, rest.map(function (t) { return tdCard(t, admin); }))); }
+  }
+  // Logo: se reduce y se guarda pequeño (si es PNG con fondo transparente, se mantiene)
+  function fileToLogo(file) {
+    return new Promise(function (res, rej) {
+      if (!file || !/^image\//.test(file.type || 'image/')) { rej(new Error('no_imagen')); return; }
+      var url = URL.createObjectURL(file), img = new Image(), png = /png|webp|svg/.test(file.type || '');
+      img.onload = function () {
+        try {
+          for (var m = 320; m >= 96; m = Math.round(m * 0.8)) {
+            var w = img.naturalWidth || 320, hh = img.naturalHeight || 320, k = Math.min(1, m / Math.max(w, hh));
+            var cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(hh * k));
+            var g = cv.getContext('2d');
+            if (!png) { g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); }
+            g.drawImage(img, 0, 0, cv.width, cv.height);
+            var d = png ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.85);
+            if (d.length > 75000 && png) { g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); d = cv.toDataURL('image/jpeg', 0.85); }
+            if (d.length <= 75000) { URL.revokeObjectURL(url); res(d); return; }
+          }
+          throw new Error('tienda_logo');
+        } catch (e) { URL.revokeObjectURL(url); rej(e); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('no_imagen')); };
+      img.src = url;
+    });
+  }
+  // Administrador: añadir o cambiar una tienda
+  function tdForm(t) {
+    var nueva = !t; t = t || { nombre: '', enlace: '', logo: null, codigo: '', descuento: '', destacada: false };
+    var st = { logo: t.logo || null, cambia: false, dest: !!t.destacada };
+    var nom = h('input', { class: 'i', type: 'text', maxlength: '80', placeholder: 'Ej.: Rogue Fitness', 'aria-label': 'Nombre de la tienda', value: t.nombre });
+    var enl = h('input', { class: 'i', type: 'url', inputmode: 'url', maxlength: '500', placeholder: 'https://…', 'aria-label': 'Web de la tienda', value: t.enlace || '' });
+    var cod = h('input', { class: 'i', type: 'text', maxlength: '40', autocapitalize: 'characters', placeholder: 'Ej.: WODIA10', 'aria-label': 'Código de descuento', value: t.codigo || '' });
+    var des = h('input', { class: 'i', type: 'text', maxlength: '80', placeholder: 'Ej.: 10 % en toda la web', 'aria-label': 'Qué descuento da', value: t.descuento || '' });
+    var dst = h('button', { class: 'chip cp-f', type: 'button', 'aria-pressed': st.dest ? 'true' : 'false', text: '★ Destacada (sale arriba)' });
+    dst.onclick = function () { st.dest = !st.dest; dst.setAttribute('aria-pressed', st.dest ? 'true' : 'false'); };
+    var file = h('input', { type: 'file', accept: 'image/*', hidden: true });
+    var prev = h('div', { class: 'cp-fpic' });
+    function pintaLogo() {
+      prev.textContent = '';
+      if (st.logo) prev.appendChild(h('img', { class: 'td-lg', src: st.logo, alt: 'Logo' }));
+      prev.appendChild(h('div', { class: 'bar' }, [h('button', { class: 'btn sm', type: 'button', text: st.logo ? 'Cambiar logo' : 'Subir logo', onclick: function () { file.click(); } }),
+        st.logo ? h('button', { class: 'btn sm ghost', type: 'button', text: 'Quitar', onclick: function () { st.logo = null; st.cambia = true; pintaLogo(); } }) : null]));
+    }
+    file.onchange = function () {
+      var f = file.files && file.files[0]; if (!f) return;
+      fileToLogo(f).then(function (d) { st.logo = d; st.cambia = true; pintaLogo(); }, function (e) { toast(e && e.message === 'tienda_logo' ? NB_MSG.tienda_logo : 'No se ha podido leer esa imagen.'); });
+      file.value = '';
+    };
+    pintaLogo();
+    var save = h('button', { class: 'btn pri wide', type: 'button', text: nueva ? 'Publicar tienda' : 'Guardar cambios' });
+    var err = h('p', { class: 'cp-err', role: 'alert', hidden: true });
+    function fallo(x, el) { err.textContent = x; err.hidden = false; if (el && el.focus) el.focus(); }
+    save.onclick = function () {
+      err.hidden = true;
+      var n = nom.value.trim(), e = enl.value.trim();
+      if (!n) return fallo(NB_MSG.tienda_sin_nombre, nom);
+      if (!/^https?:\/\/\S+$/i.test(e)) { if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(e)) { e = 'https://' + e; enl.value = e; } else return fallo(NB_MSG.comp_enlace, enl); }
+      busy(save, 'Guardando…');
+      nbRpc('tienda_guardar', { p_id: nueva ? null : t.id, p_nombre: n, p_enlace: e, p_logo: st.cambia ? st.logo : null, p_logo_cambia: st.cambia,
+        p_codigo: cod.value.trim(), p_descuento: des.value.trim(), p_destacada: st.dest }).then(function () {
+        closeModal(); toast(nueva ? 'Tienda publicada ✓ Ya la ve todo el mundo' : 'Cambios guardados ✓'); return tdLoad();
+      }).then(function () { render(); }, function (x) { unbusy(save); fallo(nbMsg(x)); });
+    };
+    function campo(lab, el, nota) { return h('label', { class: 'cp-fd' }, [h('span', { class: 'cp-fk', text: lab }), el, nota ? h('span', { class: 'muted small', text: nota }) : null]); }
+    var formEl = h('div', { class: 'sheet cp-form' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: nueva ? 'Añadir tienda' : 'Editar tienda' }),
+      campo('Nombre', nom),
+      campo('Web de la tienda', enl, 'Pega el enlace de la tienda o de su sección de CrossFit.'),
+      h('div', { class: 'cp-fd' }, [h('span', { class: 'cp-fk', text: 'Logo' }), prev, file]),
+      campo('Código de descuento', cod, 'Opcional: solo si la marca os da uno.'),
+      campo('¿Qué descuento da?', des, 'Opcional.'),
+      h('div', { class: 'cp-fd' }, [h('div', { class: 'cp-fl' }, [dst])]),
+      err, save,
+      nueva ? null : h('button', { class: 'btn ghost danger wide', type: 'button', style: 'margin-top:8px', text: 'Borrar tienda', onclick: function () {
+        closeModal();
+        setTimeout(function () {
+          ask({ title: 'Borrar tienda', text: 'Se quitará «' + t.nombre + '» para todos, con sus números de entradas. No se puede deshacer.', ok: 'Borrar', danger: true }).then(function (ok) {
+            if (!ok) return;
+            nbRpc('tienda_borrar', { p_id: t.id }).then(function () { TD.list = (TD.list || []).filter(function (x) { return x.id !== t.id; }); toast('Tienda borrada'); render(); }, function (e) { toast(nbMsg(e)); });
+          });
+        }, 60);
+      } })
+    ]);
+    formEl.addEventListener('input', function () { err.hidden = true; });
     openModal(formEl);
   }
   /* ---------- Chat del alumno con su box (responde cualquier coach en nombre del box) ---------- */
@@ -5253,7 +5406,7 @@
     var resEl = adminResumenEl(); if (resEl) { wrap.insertBefore(resEl, wrap.children[1] || null); setTimeout(drawAdminCharts, 0); }
     // acceso al calendario de competiciones (se publican desde la pestaña Compes)
     wrap.insertBefore(h('button', { class: 'card cp-admc', type: 'button', onclick: function () { cpEnter(); S.view = 'compes'; render(); window.scrollTo(0, 0); } }, [
-      h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.compes }), h('span', { class: 'cp-admt' }, [h('b', { text: 'Calendario de competiciones' }), h('span', { class: 'muted small', text: 'Publica competiciones con su enlace y su cartel, y mira cuánta gente entra.' })]), h('span', { class: 'cp-go', 'aria-hidden': 'true', text: '›' })]), resEl ? resEl.nextSibling : wrap.children[1] || null);
+      h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tribu }), h('span', { class: 'cp-admt' }, [h('b', { text: 'Tribu: competiciones y tiendas' }), h('span', { class: 'muted small', text: 'Publica competiciones y tiendas con su enlace, y mira cuánta gente entra.' })]), h('span', { class: 'cp-go', 'aria-hidden': 'true', text: '›' })]), resEl ? resEl.nextSibling : wrap.children[1] || null);
     wrap.appendChild(h('h3', { class: 'bx-h3', style: 'margin-top:18px', text: plural(BX.adm.length, 'box', 'boxes') }));
     if (!BX.adm.length) wrap.appendChild(h('p', { class: 'muted', text: 'Todavía no hay ningún box dado de alta.' }));
     if (!BX.admOpen) BX.admOpen = {};
