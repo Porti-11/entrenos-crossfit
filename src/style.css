@@ -1398,3 +1398,13 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 .rs-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
 .bpunt{margin-top:8px}
 .bpunt .tdesc{margin-top:4px}
+/* EMOM: completé todos / marcar los minutos fallados */
+.rs-emom{gap:10px;width:100%}
+.chip.rs-todo[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.rs-mins{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;width:100%}
+.rs-min{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--acc) 40%,var(--line));background:color-mix(in srgb,var(--acc) 10%,var(--card));color:var(--ink)}
+.rs-min b{font:800 15px/1 var(--body)}
+.rs-min i{font-style:normal;font:800 12px/1 var(--body);color:var(--acc)}
+.rs-min.bad{border-color:var(--line);background:var(--soft);color:var(--mute)}
+.rs-min.bad i{color:var(--danger)}
+.rs-cnt{margin:0;font-weight:700;font-size:13.5px}

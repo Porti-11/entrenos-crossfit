@@ -2553,8 +2553,15 @@
     }
     if (m === 'rondas') { var ro = num(f.r), rp = num(f.reps) || 0; if (ro == null && !rp) return null; d.r = Math.round(ro || 0); d.reps = Math.round(rp); return { det: d, valor: d.r + ' + ' + d.reps }; }
     if (m === 'minutos') {
-      var ok = num(f.ok), de = num(f.de) || emomTotal(b); if (ok == null) return null; d.ok = Math.round(ok); if (de) { d.de = Math.round(de); if (d.ok > d.de) return { err: 'No puedes completar más de ' + d.de + '.' }; }
-      return { det: d, valor: d.ok + (d.de ? '/' + d.de : '') + ' ' + (num(b.wod && b.wod.cada) > 1 ? 'intervalos' : 'min') };
+      var tot = emomTotal(b), ud = num(b.wod && b.wod.cada) > 1 ? 'intervalos' : 'min';
+      if (tot && f.modo === 'todo') { d.ok = tot; d.de = tot; return { det: d, valor: tot + '/' + tot + ' ' + ud }; }
+      if (tot && f.modo === 'fallos') {
+        var fl = (f.fail || []).filter(function (x) { return x >= 1 && x <= tot; }).sort(function (a, c) { return a - c; });
+        if (!fl.length) return { err: 'Toca los minutos que no completaste (o pulsa «Completé todos»).' };
+        d.ok = tot - fl.length; d.de = tot; d.fail = fl; return { det: d, valor: d.ok + '/' + tot + ' ' + ud };
+      }
+      var ok = num(f.ok), de = num(f.de) || tot; if (ok == null) return null; d.ok = Math.round(ok); if (de) { d.de = Math.round(de); if (d.ok > d.de) return { err: 'No puedes completar más de ' + d.de + '.' }; }
+      return { det: d, valor: d.ok + (d.de ? '/' + d.de : '') + ' ' + ud };
     }
     if (m === 'deathby') { var mn = num(f.min); if (mn == null) return null; d.min = Math.round(mn); d.reps = Math.round(num(f.reps) || 0); return { det: d, valor: d.min + ' min' + (d.reps ? ' + ' + d.reps + ' reps' : '') }; }
     if (m === 'tabata') {
@@ -2580,9 +2587,10 @@
     return +det.n || 0;
   }
   // Resultados antiguos (texto libre): se leen los números como antes
-  function rankKeyText(m, v) {
+  var RE_TODO = /complet|hech[oa]|todo|terminad|acabad|^\s*(s[ií]|ok|✓)\s*$/i;
+  function rankKeyText(m, v, b) {
     var s = String(v || '').toLowerCase(), nums = (s.match(/\d+(?:[.,]\d+)?/g) || []).map(function (x) { return parseFloat(x.replace(',', '.')); });
-    if (!nums.length) return null;
+    if (!nums.length) return m === 'minutos' && RE_TODO.test(s) ? (emomTotal(b) || 999) : null;
     if (m === 'tiempo') {
       var cap = /cap|l[ií]mite/.test(s), t = /(\d+)\s*(?::|'|’|min)\s*(\d{1,2})(?:\s*:\s*(\d{1,2}))?/.exec(s);
       if (t && !cap) return 1e9 - (t[3] != null ? (+t[1]) * 3600 + (+t[2]) * 60 + (+t[3]) : (+t[1]) * 60 + (+t[2]));
@@ -2591,7 +2599,7 @@
     if (m === 'rondas' || m === 'deathby') return nums[0] * 10000 + (nums[1] || 0);
     return nums[0];
   }
-  function rankKey(b, r) { var m = puntOf(b) || 'reps', k = resKey(m, r.det); return k != null ? k : rankKeyText(m, r.valor); }
+  function rankKey(b, r) { var m = puntOf(b) || 'reps', k = resKey(m, r.det); return k != null ? k : rankKeyText(m, r.valor, b); }
   function rankList(b, rows) {
     var withK = rows.map(function (r, i) { return { r: r, k: rankKey(b, r), i: i }; });
     withK.sort(function (a, c) { if (a.k == null && c.k == null) return a.i - c.i; if (a.k == null) return 1; if (c.k == null) return -1; return c.k - a.k || a.i - c.i; });
@@ -2605,7 +2613,7 @@
     if (d) {
       if (m === 'tiempo') { if (d.fin) { f.min = String(Math.floor(d.t / 60)); f.seg = String(d.t % 60); } else { f.cap = true; f.reps = String(d.reps); } }
       else if (m === 'rondas') { f.r = String(d.r); f.reps = String(d.reps); }
-      else if (m === 'minutos') { f.ok = String(d.ok); if (d.de) f.de = String(d.de); }
+      else if (m === 'minutos') { var tt = emomTotal(b); if (tt && d.de === tt && d.ok === tt) f.modo = 'todo'; else if (tt && d.de === tt && d.fail && d.fail.length) { f.modo = 'fallos'; f.fail = d.fail.slice(); } else { f.modo = 'num'; f.ok = String(d.ok); if (d.de) f.de = String(d.de); } }
       else if (m === 'deathby') { f.min = String(d.min); f.reps = d.reps ? String(d.reps) : ''; }
       else if (m === 'tabata') (d.ex || []).forEach(function (x, i) { f['e' + i] = String(x); });
       else f.n = String(m === 'kilos' ? d.kg : d.n);
@@ -2615,7 +2623,7 @@
     if (!s) return f;
     if (m === 'tiempo') { if (/cap/i.test(s)) { f.cap = true; if (nums.length) f.reps = nums[nums.length - 1]; } else { var t = /(\d+)\s*[:'’]\s*(\d{1,2})/.exec(s); if (t) { f.min = t[1]; f.seg = String(+t[2]); } } }
     else if (m === 'rondas' || m === 'deathby') { if (m === 'rondas') { f.r = nums[0] || ''; f.reps = nums[1] || ''; } else { f.min = nums[0] || ''; f.reps = nums[1] || ''; } }
-    else if (m === 'minutos') { f.ok = nums[0] || ''; if (nums[1]) f.de = nums[1]; }
+    else if (m === 'minutos') { if (!nums.length && RE_TODO.test(s) && emomTotal(b)) f.modo = 'todo'; else { f.modo = 'num'; f.ok = nums[0] || ''; if (nums[1]) f.de = nums[1]; } }
     else if (m === 'tabata') nums.slice(0, Math.max(1, tabataEx(b).length)).forEach(function (x, i) { f['e' + i] = x; });
     else f.n = nums[0] || '';
     return f;
@@ -2640,8 +2648,38 @@
     }
     if (m === 'rondas') return h('div', { class: 'rs' }, h('div', { class: 'rs-row' }, [box('r', 'Rondas', '5'), h('b', { class: 'rs-sep', 'aria-hidden': 'true', text: '+' }), box('reps', 'Reps', '12')]));
     if (m === 'minutos') {
-      var tot = emomTotal(b), lab = num(b.wod && b.wod.cada) > 1 ? 'Intervalos completados' : 'Minutos completados';
-      return h('div', { class: 'rs' }, h('div', { class: 'rs-row' }, [box('ok', lab, tot ? String(tot) : '10'), tot ? h('span', { class: 'rs-de', text: 'de ' + tot }) : box('de', 'De', '12')]));
+      var tot = emomTotal(b), inter = num(b.wod && b.wod.cada) > 1, lab = inter ? 'Intervalos completados' : 'Minutos completados';
+      // sin saber cuántos minutos tiene el bloque: se escribe el número
+      if (!tot || f.modo === 'num') return h('div', { class: 'rs' }, h('div', { class: 'rs-row' }, [box('ok', lab, tot ? String(tot) : '10'), tot ? h('span', { class: 'rs-de', text: 'de ' + tot }) : box('de', 'De', '12')]));
+      var em = h('div', { class: 'rs rs-emom' });
+      var pintaE = function () {
+        em.textContent = '';
+        var todo = h('button', { class: 'chip cp-f rs-todo', type: 'button', 'aria-pressed': f.modo === 'todo' ? 'true' : 'false', text: '✓ Completé ' + (inter ? 'todos los intervalos' : 'todos los minutos') + ' (' + tot + '/' + tot + ')' });
+        var fal = h('button', { class: 'chip cp-f', type: 'button', 'aria-pressed': f.modo === 'fallos' ? 'true' : 'false', text: 'Fallé ' + (inter ? 'algún intervalo' : 'algún minuto') });
+        todo.onclick = function () { f.modo = f.modo === 'todo' ? '' : 'todo'; pintaE(); onChange(); };
+        fal.onclick = function () { f.modo = f.modo === 'fallos' ? '' : 'fallos'; f.fail = f.fail || []; pintaE(); onChange(); };
+        em.appendChild(h('div', { class: 'cp-fl' }, [todo, fal]));
+        if (f.modo === 'fallos') {
+          var fails = f.fail = f.fail || [];
+          em.appendChild(h('p', { class: 'rs-h', text: 'Toca ' + (inter ? 'los intervalos' : 'los minutos') + ' en los que no hiciste las reps que tocaban:' }));
+          var cnt = h('p', { class: 'rs-cnt', 'aria-live': 'polite' });
+          var upd = function () { cnt.textContent = 'Completados: ' + (tot - fails.length) + ' de ' + tot; };
+          var grid = h('div', { class: 'rs-mins', role: 'group', 'aria-label': inter ? 'Intervalos' : 'Minutos' });
+          for (var i = 1; i <= tot; i++) (function (n) {
+            var bad = fails.indexOf(n) >= 0;
+            var bt = h('button', { class: 'rs-min' + (bad ? ' bad' : ''), type: 'button', 'aria-pressed': bad ? 'true' : 'false', 'aria-label': (inter ? 'Intervalo ' : 'Minuto ') + n + (bad ? ': no completado' : ': completado') }, [h('b', { text: String(n) }), h('i', { 'aria-hidden': 'true', text: bad ? '✗' : '✓' })]);
+            bt.onclick = function () {
+              var k = fails.indexOf(n); if (k >= 0) fails.splice(k, 1); else fails.push(n);
+              var nb = fails.indexOf(n) >= 0; bt.classList.toggle('bad', nb); bt.setAttribute('aria-pressed', nb ? 'true' : 'false');
+              bt.setAttribute('aria-label', (inter ? 'Intervalo ' : 'Minuto ') + n + (nb ? ': no completado' : ': completado')); bt.lastChild.textContent = nb ? '✗' : '✓';
+              upd(); onChange();
+            };
+            grid.appendChild(bt);
+          })(i);
+          em.appendChild(grid); upd(); em.appendChild(cnt);
+        }
+      };
+      pintaE(); return em;
     }
     if (m === 'deathby') return h('div', { class: 'rs' }, h('div', { class: 'rs-row' }, [box('min', 'Último minuto completo', '11'), h('b', { class: 'rs-sep', 'aria-hidden': 'true', text: '+' }), box('reps', 'Reps del siguiente', '0')]));
     if (m === 'tabata') {
