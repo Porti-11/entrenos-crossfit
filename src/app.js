@@ -4365,7 +4365,10 @@
     indLoad(true).then(go, go);
   }
   /* ---------- Compes: calendario de competiciones (las publica el administrador, las ve todo el mundo) ---------- */
-  var CP = { list: null, loading: false, f: 'todas', q: '', pasadas: false, stats: null, nuevas: 0, vistoAntes: null, cart: {} };
+  var CP = { list: null, loading: false, f: 'todas', q: '', pasadas: false, stats: null, nuevas: 0, vistoAntes: null, cart: {}, mes: '', dia: null };
+  // vista: lista o mes entero (se acuerda en cada aparato)
+  function cpVista() { try { return localStorage.getItem('cf_compes_vista') === 'mes' ? 'mes' : 'lista'; } catch (e) { return 'lista'; } }
+  function cpVistaSet(v) { try { localStorage.setItem('cf_compes_vista', v); } catch (e) {} }
   var CP_MOD = [['individual', 'Individual'], ['parejas', 'Parejas'], ['trios', 'Tríos'], ['equipos', 'Equipos']];
   function cpOn() { return !!(CLOUD && nbOn()); }
   function cpKey() { return 'cf_compes_visto_' + nbUser().id; }
@@ -4446,6 +4449,10 @@
     wrap.appendChild(h('p', { class: 'muted small cp-intro', text: admin ? 'Las que publiques aquí las ve todo el mundo. Debajo de cada una ves cuánta gente ha entrado en su enlace.' : 'Competiciones abiertas para apuntarse. Pulsa una para ver el cartel y el enlace de inscripción.' }));
     if (!CP.list) { if (!CP.loading) cpLoad(); wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
     if (!CP.list.length) { wrap.appendChild(h('div', { class: 'empty', text: admin ? 'Todavía no hay ninguna. Pulsa «+ Añadir» para publicar la primera.' : 'Todavía no hay competiciones publicadas. Cuando haya, te saldrán aquí.' })); return wrap; }
+    var vista = cpVista();
+    wrap.appendChild(h('div', { class: 'seg cp-vista', role: 'group', 'aria-label': 'Cómo verlas' }, [['lista', 'Lista'], ['mes', 'Mes']].map(function (v) {
+      return h('button', { type: 'button', 'aria-pressed': vista === v[0] ? 'true' : 'false', text: v[1], onclick: function () { if (vista !== v[0]) { cpVistaSet(v[0]); render(); } } });
+    })));
     // filtros
     var fl = [['todas', 'Todas']].concat(CP_MOD).concat([['online', 'Online']]);
     var q = h('input', { class: 'i cp-q', type: 'search', placeholder: 'Buscar por nombre o lugar', 'aria-label': 'Buscar competición', autocomplete: 'off', value: CP.q || '' });
@@ -4462,6 +4469,7 @@
         if (f !== 'todas' && f !== 'online' && (c.modalidades || []).indexOf(f) < 0) return false;
         return !t || norm(c.nombre + ' ' + c.lugar + (c.online ? ' online' : '')).indexOf(t) >= 0;
       });
+      if (vista === 'mes') { cpMes(box, L, admin, pinta); return; }
       var prox = L.filter(cpProxima), pas = L.filter(function (c) { return !cpProxima(c); }).reverse();
       box.textContent = '';
       if (!prox.length) box.appendChild(h('div', { class: 'empty', text: L.length || t || f !== 'todas' ? 'Ninguna próxima competición coincide.' : 'No hay próximas competiciones.' }));
@@ -4479,6 +4487,41 @@
     q.addEventListener('input', function () { CP.q = q.value; pinta(); });
     pinta();
     return wrap;
+  }
+  // El mes entero: los días con competición marcados; al tocar uno salen debajo las de ese día
+  function cpMes(box, L, admin, repinta) {
+    var hoy = todayStr(), k = CP.mes || hoy.slice(0, 7), y = +k.slice(0, 4), mo = +k.slice(5, 7);
+    var nd = new Date(Date.UTC(y, mo, 0)).getUTCDate(), first = k + '-01', last = k + '-' + p2(nd), off = wd(first);
+    if (CP.dia && CP.dia.slice(0, 7) !== k) CP.dia = null;
+    var enMes = L.filter(function (c) { return c.inicio <= last && cpFin(c) >= first; });
+    function ir(n) { var mm = mo + n, yy = y; if (mm < 1) { mm = 12; yy--; } if (mm > 12) { mm = 1; yy++; } CP.mes = yy + '-' + p2(mm); CP.dia = null; repinta(); }
+    box.textContent = '';
+    var nombre = cap(MN[mo - 1]) + ' ' + y;
+    box.appendChild(h('div', { class: 'cpm-nav' }, [
+      h('button', { class: 'thm', type: 'button', 'aria-label': 'Mes anterior', text: '‹', onclick: function () { ir(-1); } }),
+      h('b', { class: 'cpm-t', 'aria-live': 'polite', text: nombre }),
+      h('button', { class: 'thm', type: 'button', 'aria-label': 'Mes siguiente', text: '›', onclick: function () { ir(1); } }),
+      k !== hoy.slice(0, 7) ? h('button', { class: 'btn sm ghost', type: 'button', text: 'Hoy', onclick: function () { CP.mes = hoy.slice(0, 7); CP.dia = null; repinta(); } }) : null
+    ]));
+    var grid = h('div', { class: 'mg cpm', role: 'group', 'aria-label': nombre }, ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(function (x) { return h('span', { class: 'mh', 'aria-hidden': 'true', text: x }); }));
+    for (var i = 0; i < off; i++) grid.appendChild(h('span', { class: 'mc0' }));
+    for (var d = 1; d <= nd; d++) (function (ds) {
+      var cs = enMes.filter(function (c) { return c.inicio <= ds && cpFin(c) >= ds; });
+      var marks = cs.slice(0, 3).map(function (c) {
+        return h('span', { class: 'cpm-e' + (c.inicio === ds ? ' s' : '') + (cpFin(c) === ds ? ' e' : '') }, h('span', { class: 'cpm-en', text: c.nombre }));
+      });
+      if (cs.length > 3) marks.push(h('span', { class: 'cpm-more', text: '+' + (cs.length - 3) }));
+      grid.appendChild(h('button', { class: 'cpm-d' + (cs.length ? ' on' : '') + (ds === hoy ? ' today' : '') + (ds < hoy ? ' past' : '') + (CP.dia === ds ? ' sel' : ''), type: 'button',
+        'aria-pressed': CP.dia === ds ? 'true' : 'false',
+        'aria-label': longD(ds) + (cs.length ? ': ' + cs.map(function (c) { return c.nombre; }).join(', ') : ', sin competiciones'),
+        onclick: function () { CP.dia = CP.dia === ds ? null : ds; repinta(); } }, [h('span', { class: 'cpm-n', text: String(d) }), h('span', { class: 'cpm-es', 'aria-hidden': 'true' }, marks)]));
+    })(k + '-' + p2(d));
+    box.appendChild(grid);
+    var sel = CP.dia ? enMes.filter(function (c) { return c.inicio <= CP.dia && cpFin(c) >= CP.dia; }) : enMes;
+    box.appendChild(h('h3', { class: 'cp-mes', text: CP.dia ? cap(longD(CP.dia)) : 'En ' + MN[mo - 1] + ' (' + enMes.length + ')' }));
+    if (!sel.length) box.appendChild(h('div', { class: 'empty', text: CP.dia ? 'Ese día no hay competiciones.' : 'No hay competiciones en ' + MN[mo - 1] + '.' }));
+    sel.forEach(function (c) { box.appendChild(cpCard(c, admin)); });
+    if (CP.dia) box.appendChild(h('button', { class: 'btn sm ghost cp-pas', type: 'button', text: 'Ver todas las de ' + MN[mo - 1], onclick: function () { CP.dia = null; repinta(); } }));
   }
   function cpOpen(c) {
     var admin = !!BX.admin;

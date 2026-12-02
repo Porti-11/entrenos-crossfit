@@ -1318,3 +1318,34 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 .cp-admc .ico{flex:none;width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,var(--acc) 14%,var(--card));color:var(--acc);display:inline-flex;align-items:center;justify-content:center}
 .cp-admc .ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .cp-admt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+/* Compes: vista de mes */
+.seg.cp-vista{margin:0 0 10px}
+.seg.cp-vista button{min-height:36px;padding:0 16px}
+.cpm-nav{display:flex;align-items:center;gap:10px;margin:6px 0 2px}
+.cpm-nav .thm{font-size:22px;line-height:1}
+.cpm-t{font:700 22px/1 var(--disp);text-transform:uppercase;letter-spacing:.03em;min-width:0}
+.cpm-nav .btn{margin-left:auto}
+.mg.cpm{gap:3px;margin-top:8px}
+.cpm-d{min-width:0;aspect-ratio:1/1.05;border:1.5px solid transparent;border-radius:10px;background:transparent;padding:3px 2px 4px;display:flex;flex-direction:column;gap:3px;color:var(--mute);text-align:left;overflow:hidden}
+.cpm-d.on{background:var(--soft);color:var(--ink)}
+.cpm-d.past{opacity:.55}
+.cpm-d.today{border-color:var(--ink)}
+.cpm-d.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.cpm-n{font:600 12px/1 var(--body);padding:2px 3px}
+.cpm-d.on .cpm-n{font-weight:800}
+.cpm-es{display:flex;flex-direction:column;gap:2px;margin-top:auto;min-width:0}
+.cpm-e{display:block;height:5px;background:var(--acc);border-radius:0;margin:0 -2px;min-width:0}
+.cpm-e.s{border-top-left-radius:3px;border-bottom-left-radius:3px;margin-left:2px}
+.cpm-e.e{border-top-right-radius:3px;border-bottom-right-radius:3px;margin-right:2px}
+.cpm-en{display:none}
+.cpm-more{font:700 10px/1 var(--body);color:var(--acc);padding:0 2px}
+@media (min-width:700px){
+  .mg.cpm{gap:4px}
+  .cpm-d{aspect-ratio:auto;min-height:92px;padding:4px 3px 5px}
+  .cpm-e{height:auto;padding:2px 4px;border-radius:0;color:var(--accink)}
+  .cpm-e.s,.cpm-e.e{margin-left:0;margin-right:0}
+  .cpm-e.s{border-top-left-radius:5px;border-bottom-left-radius:5px}
+  .cpm-e.e{border-top-right-radius:5px;border-bottom-right-radius:5px}
+  .cpm-en{display:block;font:700 11px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cpm-e:not(.s) .cpm-en{opacity:.75}
+}
