@@ -5218,7 +5218,7 @@ textarea.i.cm-ta{flex:1;resize:none;min-height:44px;max-height:150px;line-height
     if (!CLOUD || !nbOn() || NB.nfLoading) return Promise.resolve();
     NB.nfLoading = true;
     var uid = nbUser().id;
-    return nbSelect('notificaciones', 'select=id,tipo,titulo,texto,fecha,creado,leida,anuncio_id,individual_id,chat_id&order=creado.desc&limit=30').then(function (r) {
+    return nbSelect('notificaciones', 'select=id,tipo,titulo,texto,fecha,creado,leida,anuncio_id,individual_id&tipo=neq.chat&order=creado.desc&limit=30').then(function (r) {
       NB.nfLoading = false;
       if (!nbOn() || nbUser().id !== uid) return;
       NB.notif = { uid: uid, list: r };
@@ -5255,17 +5255,16 @@ textarea.i.cm-ta{flex:1;resize:none;min-height:44px;max-height:150px;line-height
       h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: function () { S.view = S.avisosRet && S.avisosRet !== 'avisos' ? S.avisosRet : 'hoy'; render(); window.scrollTo(0, 0); } })]));
     var nf = NB.notif && NB.notif.uid === nbUser().id ? NB.notif : null;
     if (!nf) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
-    if (!nf.list.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Aquí te saldrán los anuncios de tu box, los entrenos que te envíe tu coach, los mensajes del chat, cuando consigas plaza al salir de la lista de espera y los recordatorios de tus clases.' })]));
+    if (!nf.list.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Aquí te saldrán los anuncios de tu box, los entrenos que te envíe tu coach, cuando consigas plaza al salir de la lista de espera y los recordatorios de tus clases.' })]));
     else wrap.appendChild(h('div', { class: 'card nf-list' }, nf.list.map(function (x) {
       var an = x.tipo === 'anuncio' || x.tipo === 'borrador';
       return h('button', { class: 'nf' + (x.leida ? '' : ' new') + (an ? ' anuncio' : ''), type: 'button', onclick: function () {
         if (x.tipo === 'anuncio') anPopup([{ id: x.anuncio_id, titulo: x.titulo, texto: x.texto, creado: x.creado }], 0, true);
         else if (x.tipo === 'borrador') goAnuncio(x.anuncio_id);
         else if (x.tipo === 'individual') goInd(x.individual_id);
-        else if (x.tipo === 'chat' && x.chat_id) goChat(x.chat_id);
         else if (x.fecha) goDay(x.fecha);
       } }, [
-        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'chat' ? ICON.chat : x.tipo === 'entreno_borrador' ? ICON.diario : ICON.bell }),
+        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : ICON.bell }),
         h('span', { class: 'nf-m' }, [h('b', { text: x.titulo }), h('span', { text: x.texto }), h('i', { text: agoText(x.creado) })])]);
     })));
     wrap.appendChild(h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: 'Elegir cómo me llegan los avisos', onclick: openPerfil }));
@@ -6939,7 +6938,6 @@ textarea.i.cm-ta{flex:1;resize:none;min-height:44px;max-height:150px;line-height
     if (!CH.cur) return;
     var id = CH.cur;
     nbRpc('chat_leer', { p_chat: id }).then(function () {
-      if (NB.notif && NB.notif.list) NB.notif.list.forEach(function (x) { if (x.chat_id === id) x.leida = true; });
       chSum();
     }, function () {});
   }
