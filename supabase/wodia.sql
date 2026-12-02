@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 20)
+--  WODIA · Box conectado — instalación en Supabase (versión 21)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -85,6 +85,8 @@ create table if not exists public.resultados (
   primary key (box_id, wod_id, bloque, user_id),
   foreign key (box_id, wod_id) references public.wods (box_id, id) on delete cascade
 );
+-- (v21) el resultado por casillas según cómo se puntúa el bloque (tiempo, rondas + reps, kilos…), para ordenar bien el ranking
+alter table public.resultados add column if not exists det jsonb check (det is null or (jsonb_typeof(det) = 'object' and pg_column_size(det) < 600));
 
 -- El diario personal de cada uno (sesiones, ejercicios propios y marcas).
 -- (se llamaba «diario»; la versión 3 usa «entrenos»)
