@@ -1487,3 +1487,16 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 .pg-bmi i{font-style:normal;font-size:11px;color:var(--mute)}
 .pg-bmi.best{background:color-mix(in srgb,var(--acc) 14%,var(--card))}
 .pg-arr{color:var(--mute)}
+/* ---------- Pasar lista: guardar a mano ---------- */
+.ls-r.chg{background:color-mix(in srgb,var(--acc) 8%,transparent);border-radius:10px;padding-left:8px;padding-right:6px;margin:0 -6px}
+.ls-r.chg .ls-n i{color:var(--acc);font-weight:700}
+.ls-all{margin-top:2px}
+.ls-save{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:12px;border-radius:14px;background:var(--card);border:2px solid var(--acc);box-shadow:0 6px 22px rgba(0,0,0,.14)}
+.ls-sheet .ls-save{position:sticky;bottom:-1px;z-index:2}
+.ls-sv-t{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 180px}
+.ls-sv-b{display:flex;gap:8px;flex:none;margin-left:auto}
+.ls-ok{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:13.5px}
+.ls-ok b{color:var(--ink)}
+.ls-ok span{color:var(--mute)}
+.ls-card .ls-info{font-size:13px}
+.ls-ask .bar .btn{min-height:44px}

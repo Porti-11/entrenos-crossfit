@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 22)
+--  WODIA · Box conectado — instalación en Supabase (versión 23)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -1826,6 +1826,9 @@ begin
   abre := public.clase_inicio(p_fecha, h.inicio) - interval '1 hour';
   cierra := public.clase_inicio(p_fecha, h.fin) + interval '24 hours';
   return json_build_object('abre', abre, 'cierra', cierra, 'abierta', now() between abre and cierra, 'terminada', public.clase_inicio(p_fecha, h.fin) < now(),
+    'guardada', (select max(a.marcado) from public.asistencia a where a.clase_id = p_clase and a.fecha = p_fecha),
+    'por', (select coalesce(m.nombre, '') from public.asistencia a left join public.miembros m on m.box_id = a.box_id and m.user_id = a.por
+             where a.clase_id = p_clase and a.fecha = p_fecha order by a.marcado desc limit 1),
     'gente', (select coalesce(json_agg(x order by x.orden, x.nombre), '[]'::json) from (
       select r.user_id, m.nombre, r.estado, a.vino, false as extra, case r.estado when 'plaza' then 0 else 1 end as orden
         from public.reservas r join public.miembros m on m.box_id = r.box_id and m.user_id = r.user_id
@@ -1855,6 +1858,33 @@ begin
   values (p_box, p_clase, p_fecha, p_user, p_vino,
           not exists (select 1 from public.reservas r where r.clase_id = p_clase and r.fecha = p_fecha and r.user_id = p_user and r.estado = 'plaza'), auth.uid())
   on conflict (clase_id, fecha, user_id) do update set vino = excluded.vino, extra = excluded.extra, por = excluded.por, marcado = now();
+end $$;
+-- Pasar lista: guardar todos los cambios de una vez (o se guardan todos o ninguno). vino: true / false / null (quitar la marca)
+create or replace function public.lista_guardar(p_box uuid, p_clase uuid, p_fecha date, p_marcas jsonb) returns json
+language plpgsql security definer set search_path = public as $$
+declare h public.horario; m jsonb; u uuid; v boolean; n integer := 0;
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  h := public.lista_clase(p_box, p_clase, p_fecha);
+  if now() < public.clase_inicio(p_fecha, h.inicio) - interval '1 hour' then raise exception 'lista_no_abierta'; end if;
+  if now() > public.clase_inicio(p_fecha, h.fin) + interval '24 hours' then raise exception 'lista_cerrada'; end if;
+  if p_marcas is null or jsonb_typeof(p_marcas) <> 'array' or jsonb_array_length(p_marcas) > 300 then raise exception 'lista_no_valida'; end if;
+  for m in select x from jsonb_array_elements(p_marcas) x loop
+    if jsonb_typeof(m) <> 'object' or coalesce(jsonb_typeof(m->'user_id'), '') <> 'string' or coalesce(jsonb_typeof(m->'vino'), 'null') not in ('boolean', 'null') then raise exception 'lista_no_valida'; end if;
+    u := (m->>'user_id')::uuid;
+    v := (m->>'vino')::boolean;
+    if not exists (select 1 from public.miembros x where x.box_id = p_box and x.user_id = u and x.rol = 'alumno') then raise exception 'alumno_no_valido'; end if;
+    if v is null then
+      delete from public.asistencia where clase_id = p_clase and fecha = p_fecha and user_id = u;
+    else
+      insert into public.asistencia (box_id, clase_id, fecha, user_id, vino, extra, por)
+      values (p_box, p_clase, p_fecha, u, v,
+              not exists (select 1 from public.reservas r where r.clase_id = p_clase and r.fecha = p_fecha and r.user_id = u and r.estado = 'plaza'), auth.uid())
+      on conflict (clase_id, fecha, user_id) do update set vino = excluded.vino, extra = excluded.extra, por = excluded.por, marcado = now();
+    end if;
+    n := n + 1;
+  end loop;
+  return json_build_object('cambios', n, 'guardada', now());
 end $$;
 -- Pasar lista: «Han venido todos» (los que tenían plaza y aún no están marcados)
 create or replace function public.lista_todos(p_box uuid, p_clase uuid, p_fecha date) returns integer
@@ -1968,7 +1998,7 @@ begin
     'public.chat_ver(uuid, bigint, timestamp with time zone, bigint)', 'public.chat_lista(uuid)', 'public.chat_resumen(uuid)',
     'public.comp_guardar(uuid, text, date, date, boolean, text, text[], text, text, text, text, boolean)', 'public.comp_borrar(uuid)', 'public.comp_clic(uuid)', 'public.comp_stats()',
     'public.tienda_guardar(uuid, text, text, text, boolean, text, text, boolean)', 'public.tienda_destacar(uuid, boolean)', 'public.tienda_borrar(uuid)', 'public.tienda_clic(uuid)', 'public.tienda_stats()',
-    'public.lista_ver(uuid, uuid, date)', 'public.lista_marcar(uuid, uuid, date, uuid, boolean)', 'public.lista_todos(uuid, uuid, date)', 'public.inactivos(uuid)', 'public.progreso(uuid, uuid)'
+    'public.lista_ver(uuid, uuid, date)', 'public.lista_marcar(uuid, uuid, date, uuid, boolean)', 'public.lista_guardar(uuid, uuid, date, jsonb)', 'public.lista_todos(uuid, uuid, date)', 'public.inactivos(uuid)', 'public.progreso(uuid, uuid)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';

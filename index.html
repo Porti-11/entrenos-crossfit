@@ -1507,6 +1507,19 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 .pg-bmi i{font-style:normal;font-size:11px;color:var(--mute)}
 .pg-bmi.best{background:color-mix(in srgb,var(--acc) 14%,var(--card))}
 .pg-arr{color:var(--mute)}
+/* ---------- Pasar lista: guardar a mano ---------- */
+.ls-r.chg{background:color-mix(in srgb,var(--acc) 8%,transparent);border-radius:10px;padding-left:8px;padding-right:6px;margin:0 -6px}
+.ls-r.chg .ls-n i{color:var(--acc);font-weight:700}
+.ls-all{margin-top:2px}
+.ls-save{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:12px;border-radius:14px;background:var(--card);border:2px solid var(--acc);box-shadow:0 6px 22px rgba(0,0,0,.14)}
+.ls-sheet .ls-save{position:sticky;bottom:-1px;z-index:2}
+.ls-sv-t{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 180px}
+.ls-sv-b{display:flex;gap:8px;flex:none;margin-left:auto}
+.ls-ok{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:13.5px}
+.ls-ok b{color:var(--ink)}
+.ls-ok span{color:var(--mute)}
+.ls-card .ls-info{font-size:13px}
+.ls-ask .bar .btn{min-height:44px}
 
 </style>
 </head>
@@ -3204,8 +3217,9 @@ nav.tabs.t7 button svg{width:22px;height:22px}
   });
 
   /* ---------- ventanas ---------- */
-  var modalEl = null, lastFocus = null, modalEnd = null;
+  var modalEl = null, lastFocus = null, modalEnd = null, modalGuard = null;
   function closeModal() {
+    modalGuard = null;
     stopAnim(); anim.ex = null; anim.host = null;
     if (modalEl) { modalEl.remove(); modalEl = null; }
     if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
@@ -3214,12 +3228,12 @@ nav.tabs.t7 button svg{width:22px;height:22px}
   // onEnd: se llama al cerrar la ventana, se cierre como se cierre
   function openModal(sheet, onEnd) {
     closeModal(); lastFocus = document.activeElement; modalEnd = onEnd || null;
-    modalEl = h('div', { class: 'modal', onclick: function (ev) { if (ev.target === modalEl) closeModal(); } }, sheet);
+    modalEl = h('div', { class: 'modal', onclick: function (ev) { if (ev.target === modalEl && !(modalGuard && modalGuard())) closeModal(); } }, sheet);
     sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
     document.body.appendChild(modalEl);
     var f = $('button,input,select,textarea', sheet); if (f) f.focus();
   }
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && modalEl) closeModal(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && modalEl && !(modalGuard && modalGuard())) closeModal(); });
   function ask(o) {
     return new Promise(function (res) {
       function end(v) { closeModal(); res(v); }
@@ -3435,7 +3449,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
     var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' ? 'box' : S.view === 'chat' ? S.chatRet : S.view === 'prog' ? (PG.ret || 'box') : S.view;
     if (cur === 'ses' || cur === 'mes') cur = 'diario';
     function tb(id, label) {
-      return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (id === 'compes' && S.view !== 'compes') cpEnter(); if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); window.scrollTo(0, 0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: (id === 'compes' ? ICON.tribu : ICON[id]) + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') });
+      return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id && ltGuard(function () { var b = document.querySelector('nav.tabs button[data-tab="' + id + '"]'); if (b) b.click(); })) return; if (id === 'compes' && S.view !== 'compes') cpEnter(); if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); window.scrollTo(0, 0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: (id === 'compes' ? ICON.tribu : ICON[id]) + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') });
     }
     var stu = CLOUD && stuMode();
     var cps = CLOUD && nbOn() ? tb('compes', 'Tribu') : null;
@@ -4246,6 +4260,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
     });
     markOverflow();
     window.scrollTo(0, sy);
+    if (ltDirty() && !ltShown() && !modalEl) setTimeout(function () { if (ltDirty() && !ltShown() && !modalEl) ltAsk(function () {}); }, 0);
   }
 
   /* ---------- Pantalla: el entreno proyectado, esquemático y con los dibujos en movimiento ---------- */
@@ -4588,7 +4603,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
     comp_sin_nombre: 'Pon el nombre de la competición.', comp_fechas: 'Revisa las fechas: el último día no puede ser antes del primero (y como mucho 2 meses después).', comp_lugar: 'Pon dónde es, o márcala como online.',
     comp_modalidad: 'Marca al menos una modalidad.', comp_enlace: 'El enlace tiene que empezar por https:// (pega el enlace completo).', comp_cartel: 'El cartel es demasiado grande. Prueba con otra imagen.', comp_no_existe: 'Esa competición ya no está: puede que la hayan borrado.',
     tienda_sin_nombre: 'Pon el nombre de la tienda.', tienda_logo: 'El logo es demasiado grande. Prueba con otra imagen.', tienda_no_existe: 'Esa tienda ya no está: puede que la hayan borrado.',
-    clase_no_existe: 'Esa clase no existe ese día.', lista_cerrada: 'Ya han pasado más de 24 horas: la lista está cerrada.', lista_no_abierta: 'La lista se puede pasar desde 1 hora antes de la clase.',
+    clase_no_existe: 'Esa clase no existe ese día.', lista_no_valida: 'La lista no se ha podido guardar. Vuelve a intentarlo.', lista_cerrada: 'Ya han pasado más de 24 horas: la lista está cerrada.', lista_no_abierta: 'La lista se puede pasar desde 1 hora antes de la clase.',
     mensaje_vacio: 'Escribe algo antes de enviar.', mensaje_largo: 'El mensaje es demasiado largo (como mucho 2000 letras).', demasiados_mensajes: 'Estás enviando muchos mensajes seguidos. Espera un minuto.',
     chat_no_existe: 'Esa conversación ya no está.', mensaje_no_existe: 'Ese mensaje ya no está.', solo_miembros: 'Solo los del box pueden escribir.',
     ya_publicado: 'Ese anuncio ya se ha publicado: ya no se puede cambiar.', anuncio_no_existe: 'Ese anuncio ya no existe: lo han borrado.', estado_no_valido: 'No se ha podido guardar el anuncio.'
@@ -6102,7 +6117,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
     var ix = Math.max(0, Math.min(cls.length - 1, BX.asis)), c = cls[ix], ready = rsReady(today);
     var st = rsTime(today, c.inicio), fin = rsTime(today, c.fin);
     var when = now >= fin ? 'Terminada' : now >= st ? 'En curso' : 'Empieza en ' + (st - now < 3600e3 ? Math.max(1, Math.round((st - now) / 6e4)) + ' min' : Math.floor((st - now) / 3600e3) + ' h ' + Math.round(((st - now) % 3600e3) / 6e4) + ' min');
-    function nav(dir, lab) { var to = ix + dir, ok = to >= 0 && to < cls.length; return h('button', { class: 'thm as-nav', type: 'button', 'aria-label': lab, disabled: ok ? null : true, text: dir < 0 ? '‹' : '›', onclick: function () { if (ok) { BX.asis = to; rerender(true); } } }); }
+    function nav(dir, lab) { var to = ix + dir, ok = to >= 0 && to < cls.length; return h('button', { class: 'thm as-nav', type: 'button', 'aria-label': lab, disabled: ok ? null : true, text: dir < 0 ? '‹' : '›', onclick: function () { if (!ok) return; var go = function () { BX.asis = to; rerender(true); }; if (!ltGuard(go)) go(); } }); }
     var kids = [h('div', { class: 'as-h' }, [h('h3', { class: 'bx-h3', text: 'Asistencia' }), h('span', { class: 'muted small', text: (ix + 1) + ' de ' + cls.length + ' clases hoy' })]),
       h('div', { class: 'as-cls', style: dvar(c.disc) }, [nav(-1, 'Clase anterior'), h('div', { class: 'as-c' }, [h('b', { text: clsName(c) + ' · ' + clsTime(c) }), h('span', { class: 'as-w' + (when === 'En curso' ? ' live' : ''), text: when })]), nav(1, 'Clase siguiente')])];
     if (!ready) kids.push(h('p', { class: 'muted', text: 'Cargando…' }));
@@ -6110,11 +6125,16 @@ nav.tabs.t7 button svg{width:22px;height:22px}
       var all = rsList(c, today), pl = all.filter(function (r) { return r.estado === 'plaza'; }), es = all.filter(function (r) { return r.estado === 'espera'; }), cap = rsCap(c);
       kids.push(h('div', { class: 'as-occ' }, [h('b', { text: cap ? pl.length + '/' + cap + ' plazas' : plural(pl.length, 'apuntado', 'apuntados') }), es.length ? h('span', { class: 'muted small', text: ' · ' + es.length + ' en espera' }) : null,
         cap ? h('span', { class: 'stu-bar as-bar', style: dvar(c.disc), 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.min(100, Math.round(pl.length / cap * 100)) + '%' })) : null]));
-      if (!pl.length) kids.push(h('p', { class: 'muted', style: 'margin:6px 0 0', text: 'Todavía no se ha apuntado nadie.' }));
-      else kids.push(h('div', { class: 'as-list' }, pl.map(function (r) { return h('div', { class: 'as-p' }, [memAvatar(r.user_id, 'sm'), h('span', { text: rsName(r.user_id) })]); })));
-      if (es.length) kids.push(h('div', { class: 'rk-h', style: 'margin-top:10px', text: 'Lista de espera' }), h('div', { class: 'as-list' }, es.map(function (r, i) { return h('div', { class: 'as-p wait' }, [h('i', { class: 'as-n', text: String(i + 1) }), memAvatar(r.user_id, 'sm'), h('span', { text: rsName(r.user_id) })]); })));
+      var lv = listaVentana(c, today), lopen = now >= lv.abre && now <= lv.cierra;
+      if (lopen && ltSet(c, today, 'hoy')) kids.push(h('div', { class: 'rk-h', style: 'margin-top:12px', text: 'Pasar lista' }), ltEditor(true));
+      else {
+        if (!pl.length) kids.push(h('p', { class: 'muted', style: 'margin:6px 0 0', text: 'Todavía no se ha apuntado nadie.' }));
+        else kids.push(h('div', { class: 'as-list' }, pl.map(function (r) { return h('div', { class: 'as-p' }, [memAvatar(r.user_id, 'sm'), h('span', { text: rsName(r.user_id) })]); })));
+        if (es.length) kids.push(h('div', { class: 'rk-h', style: 'margin-top:10px', text: 'Lista de espera' }), h('div', { class: 'as-list' }, es.map(function (r, i) { return h('div', { class: 'as-p wait' }, [h('i', { class: 'as-n', text: String(i + 1) }), memAvatar(r.user_id, 'sm'), h('span', { text: rsName(r.user_id) })]); })));
+        if (now < lv.abre) { var ab = new Date(lv.abre); kids.push(h('p', { class: 'muted small', style: 'margin:10px 0 0', text: 'Podrás pasar lista desde las ' + p2(ab.getHours()) + ':' + p2(ab.getMinutes()) + ' (1 hora antes de la clase).' })); }
+      }
     }
-    kids.push(h('button', { class: 'btn ghost sm as-go', type: 'button', text: 'Ver en el box ›', onclick: function () { goDay(today); } }));
+    kids.push(h('button', { class: 'btn ghost sm as-go', type: 'button', text: 'Ver en el box ›', onclick: function () { var go = function () { goDay(today); }; if (!ltGuard(go)) go(); } }));
     return h('div', { class: 'card as-card' }, kids);
   }
   function goClassWod(d, c) {
@@ -7568,6 +7588,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
     openModal(formEl);
   }
   /* ---------- Pasar lista (coach): desde 1 h antes de la clase hasta 24 h después de que acabe ---------- */
+  // Las marcas no se guardan hasta pulsar «Guardar lista» (se guardan todas de golpe). Si el coach se va sin guardar, se le pregunta.
   function listaVentana(c, d) { var ini = rsTime(d, c.inicio), fin = rsTime(d, c.fin); return { abre: ini - 3600e3, cierra: fin + 24 * 3600e3, fin: fin }; }
   function listaBtn(c, d) {
     var v = listaVentana(c, d), now = Date.now();
@@ -7577,67 +7598,157 @@ nav.tabs.t7 button svg{width:22px;height:22px}
   }
   function fmtCierre(ms) {
     var dt = new Date(ms), d = dt.getFullYear() + '-' + p2(dt.getMonth() + 1) + '-' + p2(dt.getDate()), t = todayStr();
-    return (d === t ? 'hoy' : d === addDays(t, 1) ? 'mañana' : DL[wd(d)] + ' ' + dayNum(d)) + ' a las ' + p2(dt.getHours()) + ':' + p2(dt.getMinutes());
+    return (d === t ? 'hoy' : d === addDays(t, 1) ? 'mañana' : d === addDays(t, -1) ? 'ayer' : DL[wd(d)] + ' ' + dayNum(d)) + ' a las ' + p2(dt.getHours()) + ':' + p2(dt.getMinutes());
   }
-  function listaSheet(c, d) {
-    var body = h('div', { class: 'ls-b' }, [h('p', { class: 'muted', text: 'Cargando…' })]);
-    var L = null;
-    function carga() {
-      return nbRpc('lista_ver', { p_box: BX.cur.id, p_clase: c.id, p_fecha: d }).then(function (r) { L = r; pinta(); }, function (e) { body.textContent = ''; body.appendChild(h('p', { class: 'cp-err', text: nbMsg(e) })); });
+  var LT = { key: null, c: null, d: null, box: null, L: null, err: null, at: 0, pend: {}, add: [], saved: null, saving: false, where: null, el: null, paint: null, picking: false };
+  function ltKey(c, d) { return (BX.cur ? BX.cur.id : '') + '|' + c.id + '|' + d; }
+  function ltDirty() { return Object.keys(LT.pend).length > 0; }
+  function ltShown() { return !!(LT.el && document.body.contains(LT.el)); }
+  function ltPaint() { if (LT.paint && ltShown()) LT.paint(); }
+  function ltLoad() {
+    var k = LT.key; LT.at = Date.now();
+    return nbRpc('lista_ver', { p_box: LT.box, p_clase: LT.c.id, p_fecha: LT.d }).then(function (r) { if (LT.key === k) { LT.L = r; LT.err = null; ltPaint(); } }, function (e) { if (LT.key === k) { LT.err = nbMsg(e); ltPaint(); } });
+  }
+  // Prepara la lista de esa clase; si es otra y hay cambios sin guardar, no la cambia (devuelve false)
+  function ltSet(c, d, where) {
+    var k = ltKey(c, d);
+    if (LT.key !== k) {
+      if (ltDirty()) return false;
+      LT.key = k; LT.c = c; LT.d = d; LT.box = BX.cur.id; LT.L = null; LT.err = null; LT.pend = {}; LT.add = []; LT.saved = null; LT.picking = false;
+      LT.where = where; ltLoad(); return true;
     }
-    function marca(uid, vino, btn) {
-      if (btn) busy(btn, '…');
-      return nbRpc('lista_marcar', { p_box: BX.cur.id, p_clase: c.id, p_fecha: d, p_user: uid, p_vino: vino }).then(carga, function (e) { toast(nbMsg(e)); carga(); });
+    LT.where = where; LT.c = c;
+    if (!ltDirty() && !LT.saving && Date.now() - LT.at > 30e3) ltLoad();
+    return true;
+  }
+  function ltGente() { return ((LT.L && LT.L.gente) || []).concat(LT.add); }
+  function ltSaved(g) { return g.local || g.vino == null ? null : g.vino; }
+  function ltEff(g) { return g.user_id in LT.pend ? LT.pend[g.user_id] : ltSaved(g); }
+  function ltMark(g, v) {
+    var nv = ltEff(g) === v ? null : v;
+    if (g.local && nv === null) { LT.add = LT.add.filter(function (x) { return x.user_id !== g.user_id; }); delete LT.pend[g.user_id]; }
+    else if (nv === ltSaved(g)) delete LT.pend[g.user_id]; else LT.pend[g.user_id] = nv;
+    ltPaint();
+  }
+  function ltTodos() {
+    ltGente().forEach(function (g) { if (g.estado === 'plaza' && ltEff(g) == null) LT.pend[g.user_id] = true; });
+    ltPaint();
+  }
+  function ltSave() {
+    if (!ltDirty()) return Promise.resolve(true);
+    if (LT.saving) return Promise.resolve(false);
+    var k = LT.key, marcas = Object.keys(LT.pend).map(function (u) { return { user_id: u, vino: LT.pend[u] }; });
+    LT.saving = true; ltPaint();
+    return nbRpc('lista_guardar', { p_box: LT.box, p_clase: LT.c.id, p_fecha: LT.d, p_marcas: marcas }).then(function (r) {
+      LT.saving = false;
+      if (LT.key === k) { LT.pend = {}; LT.add = []; LT.picking = false; LT.saved = (r && r.guardada) || new Date().toISOString(); }
+      toast('Lista guardada ✓');
+      inactLoad();
+      return ltLoad().then(function () { return true; });
+    }, function (e) { LT.saving = false; ltPaint(); toast(nbMsg(e)); return false; });
+  }
+  function ltDiscard() { LT.pend = {}; LT.add = []; LT.picking = false; ltPaint(); }
+  // Volver a donde se estaba pasando la lista
+  function ltBack() {
+    if (!LT.c) return;
+    if (LT.where === 'hoy' && LT.d === todayStr() && !stuMode()) {
+      var cls = classesOf(LT.d), i = -1;
+      cls.forEach(function (x, j) { if (x.id === LT.c.id) i = j; });
+      if (i >= 0) { BX.asis = i; BX.asisD = LT.d; S.view = 'hoy'; render(); var el = $('.as-card'); if (el) el.scrollIntoView({ block: 'start' }); return; }
     }
-    function pinta() {
-      body.textContent = '';
-      var open = !!L.abierta, gente = L.gente || [];
-      var si = gente.filter(function (g) { return g.vino === true; }).length, no = gente.filter(function (g) { return g.vino === false; }).length;
-      var sin = gente.filter(function (g) { return g.vino == null && g.estado === 'plaza'; }).length;
-      body.appendChild(h('p', { class: 'ls-info' + (open ? '' : ' cerr'), text: open
-        ? 'Tienes hasta ' + fmtCierre(Date.parse(L.cierra)) + ' para pasar lista. Si no la pasas, las reservas cuentan como que vinieron.'
+    listaSheet(LT.c, LT.d);
+  }
+  // Hay cambios sin guardar: Guardar / No guardar (y luego seguir con «go») o volver a la lista
+  function ltAsk(go) {
+    var n = Object.keys(LT.pend).length, c = LT.c, d = LT.d, done = false;
+    function fin(fn) { if (done) return; done = true; closeModal(); if (fn) fn(); }
+    var bG = h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar lista' });
+    bG.onclick = function () { busy(bG, 'Guardando…'); ltSave().then(function (ok) { if (ok) fin(go); else unbusy(bG); }); };
+    openModal(h('div', { class: 'sheet ls-ask' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Seguir pasando lista', text: '✕', onclick: function () { fin(ltBack); } }),
+      h('h3', { text: 'No has guardado la lista' }),
+      h('p', { class: 'muted', text: clsName(c) + ' ' + clsTime(c) + ' · ' + (d === todayStr() ? 'hoy' : DL[wd(d)] + ' ' + dayNum(d)) + '. Tienes ' + plural(n, 'cambio', 'cambios') + ' sin guardar.' }),
+      h('div', { class: 'bar', style: 'margin-top:14px' }, [bG, h('button', { class: 'btn', type: 'button', text: 'No guardar', onclick: function () { ltDiscard(); fin(go); } })]),
+      h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:8px', text: 'Seguir pasando lista', onclick: function () { fin(ltBack); } })
+    ]), function () { if (!done) { done = true; ltBack(); } });
+  }
+  // Si hay cambios sin guardar y la lista se ve, pregunta antes de hacer «go»
+  function ltGuard(go) { if (ltDirty() && ltShown()) { ltAsk(go); return true; } return false; }
+  window.addEventListener('beforeunload', function (ev) { if (ltDirty()) { ev.preventDefault(); ev.returnValue = ''; } });
+  // La lista (la misma en la tarjeta de Hoy y en la ventana de Box)
+  function ltEditor(inCard) {
+    var wrap = h('div', { class: 'ls-b' + (inCard ? ' ls-card' : '') });
+    LT.el = wrap;
+    LT.paint = function () {
+      wrap.textContent = '';
+      if (LT.err) { wrap.appendChild(h('p', { class: 'cp-err', text: LT.err })); return; }
+      var L = LT.L; if (!L) { wrap.appendChild(h('p', { class: 'muted', text: 'Cargando la lista…' })); return; }
+      var open = !!L.abierta, gente = ltGente(), dirty = ltDirty();
+      var si = 0, no = 0, sin = 0;
+      gente.forEach(function (g) { var e = ltEff(g); if (e === true) si++; else if (e === false) no++; else if (g.estado === 'plaza') sin++; });
+      wrap.appendChild(h('p', { class: 'ls-info' + (open ? '' : ' cerr'), text: open
+        ? 'Marca quién vino y dale a «Guardar lista». Tienes hasta ' + fmtCierre(Date.parse(L.cierra)) + '. Si no la pasas, las reservas cuentan como que vinieron.'
         : 'La lista está cerrada. Los que tenían plaza y no se marcaron cuentan como que vinieron.' }));
-      body.appendChild(h('div', { class: 'ls-sum', 'aria-live': 'polite' }, [h('span', { class: 'ok', text: '✓ ' + si + (si === 1 ? ' vino' : ' vinieron') }), h('span', { class: 'ko', text: '✗ ' + no + ' no ' + (no === 1 ? 'vino' : 'vinieron') }), sin ? h('span', { text: sin + ' sin marcar' }) : null]));
-      if (open && sin) body.appendChild(h('button', { class: 'btn pri wide', type: 'button', text: '✓ Han venido todos los que tenían plaza', onclick: function (ev) {
-        var b = ev.currentTarget; busy(b, 'Marcando…');
-        nbRpc('lista_todos', { p_box: BX.cur.id, p_clase: c.id, p_fecha: d }).then(function (n) { toast(plural(+n || 0, 'marcado', 'marcados') + ' ✓'); return carga(); }, function (e) { unbusy(b); toast(nbMsg(e)); });
-      } }));
-      if (!gente.length) body.appendChild(h('p', { class: 'muted', style: 'margin:10px 0', text: 'Nadie reservó esta clase.' + (open ? ' Si vino alguien, añádelo abajo.' : '') }));
+      wrap.appendChild(h('div', { class: 'ls-sum', 'aria-live': 'polite' }, [h('span', { class: 'ok', text: '✓ ' + si + (si === 1 ? ' vino' : ' vinieron') }), h('span', { class: 'ko', text: '✗ ' + no + ' no ' + (no === 1 ? 'vino' : 'vinieron') }), sin ? h('span', { text: sin + ' sin marcar' }) : null]));
+      if (open && sin && !LT.saving) wrap.appendChild(h('button', { class: 'btn wide ls-all', type: 'button', text: '✓ Han venido todos los que tenían plaza', onclick: ltTodos }));
+      if (!gente.length) wrap.appendChild(h('p', { class: 'muted', style: 'margin:10px 0', text: 'Nadie reservó esta clase.' + (open ? ' Si vino alguien, añádelo abajo.' : '') }));
       var list = h('div', { class: 'ls-list' });
       gente.forEach(function (g) {
-        var tag = g.estado === 'espera' ? 'En espera' : g.extra ? 'Sin reserva' : null;
+        var e = ltEff(g), chg = g.user_id in LT.pend;
+        var tag = [g.estado === 'espera' ? 'En espera' : g.extra || g.local ? 'Sin reserva' : null, chg ? 'sin guardar' : null].filter(Boolean).join(' · ');
         var row = [memAvatar(g.user_id, 'xs'), h('span', { class: 'ls-n' }, [h('b', { text: rsName(g.user_id) || g.nombre }), tag ? h('i', { text: tag }) : null])];
         if (open) {
-          var bS = h('button', { class: 'ls-bt si', type: 'button', 'aria-pressed': g.vino === true ? 'true' : 'false', 'aria-label': (g.nombre || '') + ': vino', text: '✓ Vino' });
-          var bN = h('button', { class: 'ls-bt no', type: 'button', 'aria-pressed': g.vino === false ? 'true' : 'false', 'aria-label': (g.nombre || '') + ': no vino', text: '✗ No vino' });
-          bS.onclick = function () { marca(g.user_id, g.vino === true ? null : true, bS); };
-          bN.onclick = function () { marca(g.user_id, g.vino === false ? null : false, bN); };
+          var nm = rsName(g.user_id) || g.nombre || '';
+          var bS = h('button', { class: 'ls-bt si', type: 'button', disabled: LT.saving ? true : null, 'aria-pressed': e === true ? 'true' : 'false', 'aria-label': nm + ': vino', text: '✓ Vino', onclick: function () { ltMark(g, true); } });
+          var bN = h('button', { class: 'ls-bt no', type: 'button', disabled: LT.saving ? true : null, 'aria-pressed': e === false ? 'true' : 'false', 'aria-label': nm + ': no vino', text: '✗ No vino', onclick: function () { ltMark(g, false); } });
           row.push(h('span', { class: 'ls-bts' }, [bS, bN]));
-        } else row.push(h('span', { class: 'ls-st ' + (g.vino === false ? 'ko' : g.vino === true || g.estado === 'plaza' ? 'ok' : ''), text: g.vino === false ? '✗ No vino' : g.vino === true ? '✓ Vino' : g.estado === 'plaza' ? '✓ Su reserva' : '—' }));
-        list.appendChild(h('div', { class: 'ls-r' + (g.vino === false ? ' ko' : g.vino === true ? ' ok' : '') }, row));
+        } else row.push(h('span', { class: 'ls-st ' + (e === false ? 'ko' : e === true || g.estado === 'plaza' ? 'ok' : ''), text: e === false ? '✗ No vino' : e === true ? '✓ Vino' : g.estado === 'plaza' ? '✓ Su reserva' : '—' }));
+        list.appendChild(h('div', { class: 'ls-r' + (e === false ? ' ko' : e === true ? ' ok' : '') + (chg ? ' chg' : '') }, row));
       });
-      body.appendChild(list);
-      if (open) body.appendChild(h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: '+ Añadir a alguien que vino sin reservar', onclick: function () {
-        var dentro = {}; gente.forEach(function (g) { dentro[g.user_id] = true; });
-        var al = boxMembers().filter(function (m) { return m.rol === 'alumno' && !dentro[m.user_id]; }).sort(function (a, b) { return memFull(a).localeCompare(memFull(b), 'es'); });
-        if (!al.length) { toast('Ya están todos tus alumnos en la lista.'); return; }
-        var rows = al.map(function (m) {
-          var b = h('button', { class: 'ind-al', type: 'button' }, [memAvatar(m.user_id, 'sm'), h('span', { class: 'ind-aln', text: memFull(m) }), h('span', { class: 'cm-go', 'aria-hidden': 'true', text: '+' })]);
-          b.dataset.n = norm(memFull(m)); b.onclick = function () { pick.remove(); marca(m.user_id, true); };
-          return b;
-        });
-        var q = al.length > 8 ? h('input', { class: 'i ind-q', type: 'search', placeholder: 'Buscar alumno', 'aria-label': 'Buscar alumno', autocomplete: 'off' }) : null;
-        if (q) q.oninput = function () { var v = norm(q.value); rows.forEach(function (r) { r.hidden = !!v && r.dataset.n.indexOf(v) < 0; }); };
-        var pick = h('div', { class: 'ls-pick' }, [h('div', { class: 'rk-h', text: '¿Quién vino?' }), q, h('div', { class: 'ind-als' }, rows), h('button', { class: 'btn sm ghost', type: 'button', text: 'Cancelar', onclick: function () { pick.remove(); } })]);
-        body.appendChild(pick); pick.scrollIntoView({ block: 'nearest' }); if (q) q.focus();
-      } }));
-    }
+      wrap.appendChild(list);
+      if (open && !LT.saving) {
+        if (!LT.picking) wrap.appendChild(h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: '+ Añadir a alguien que vino sin reservar', onclick: function () {
+          var dentro = {}; gente.forEach(function (g) { dentro[g.user_id] = true; });
+          if (!boxMembers().some(function (m) { return m.rol === 'alumno' && !dentro[m.user_id]; })) { toast('Ya están todos tus alumnos en la lista.'); return; }
+          LT.picking = true; ltPaint(); var q = $('.ls-pick input', wrap); if (q) q.focus(); else { var pk = $('.ls-pick', wrap); if (pk) pk.scrollIntoView({ block: 'nearest' }); }
+        } }));
+        else {
+          var dentro = {}; gente.forEach(function (g) { dentro[g.user_id] = true; });
+          var al = boxMembers().filter(function (m) { return m.rol === 'alumno' && !dentro[m.user_id]; }).sort(function (a, b) { return memFull(a).localeCompare(memFull(b), 'es'); });
+          var rows = al.map(function (m) {
+            var b = h('button', { class: 'ind-al', type: 'button' }, [memAvatar(m.user_id, 'sm'), h('span', { class: 'ind-aln', text: memFull(m) }), h('span', { class: 'cm-go', 'aria-hidden': 'true', text: '+' })]);
+            b.dataset.n = norm(memFull(m));
+            b.onclick = function () { LT.picking = false; LT.add.push({ user_id: m.user_id, nombre: memFull(m), estado: null, extra: true, vino: null, local: true }); LT.pend[m.user_id] = true; ltPaint(); };
+            return b;
+          });
+          var q = al.length > 8 ? h('input', { class: 'i ind-q', type: 'search', placeholder: 'Buscar alumno', 'aria-label': 'Buscar alumno', autocomplete: 'off' }) : null;
+          if (q) q.oninput = function () { var v = norm(q.value); rows.forEach(function (r) { r.hidden = !!v && r.dataset.n.indexOf(v) < 0; }); };
+          wrap.appendChild(h('div', { class: 'ls-pick' }, [h('div', { class: 'rk-h', text: '¿Quién vino?' }), q, h('div', { class: 'ind-als' }, rows), h('button', { class: 'btn sm ghost', type: 'button', text: 'Cancelar', onclick: function () { LT.picking = false; ltPaint(); } })]));
+        }
+      }
+      var when = LT.saved || L.guardada;
+      if (open && (dirty || LT.saving)) {
+        var n = Object.keys(LT.pend).length;
+        var bG = h('button', { class: 'btn pri', type: 'button', text: LT.saving ? 'Guardando…' : 'Guardar lista', disabled: LT.saving ? true : null, onclick: function () { ltSave(); } });
+        wrap.appendChild(h('div', { class: 'ls-save', role: 'region', 'aria-label': 'Guardar la lista' }, [
+          h('span', { class: 'ls-sv-t' }, [h('b', { text: plural(n, 'cambio', 'cambios') + ' sin guardar' }), h('span', { class: 'muted small', text: 'Hasta que no le des a «Guardar lista» no cuenta.' })]),
+          h('span', { class: 'ls-sv-b' }, [h('button', { class: 'btn', type: 'button', text: 'No guardar', disabled: LT.saving ? true : null, onclick: ltDiscard }), bG])
+        ]));
+      } else if (when) wrap.appendChild(h('p', { class: 'ls-ok' }, [h('b', { text: '✓ Lista guardada' }), h('span', { text: ' · ' + fmtCierre(Date.parse(when)) + (L.por && L.por !== ltMe() ? ' · por ' + L.por : '') })]));
+      else if (open) wrap.appendChild(h('p', { class: 'muted small', style: 'margin:10px 0 0', text: 'Todavía no se ha guardado esta lista.' }));
+    };
+    LT.paint();
+    return wrap;
+  }
+  function ltMe() { var u = nbUser(), m = boxMembers().filter(function (x) { return u && x.user_id === u.id; })[0]; return m ? m.nombre : null; }
+  function listaSheet(c, d) {
+    if (!ltSet(c, d, 'sheet')) { ltAsk(function () { listaSheet(c, d); }); return; }
     openModal(h('div', { class: 'sheet ls-sheet' }, [
-      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { if (!ltGuard(function () {})) closeModal(); } }),
       h('h3', { text: 'Pasar lista' }), h('p', { class: 'muted', style: 'margin:-4px 0 10px', text: clsName(c) + ' ' + clsTime(c) + ' · ' + DL[wd(d)] + ' ' + dayNum(d) + ' de ' + MN[monIdx(d)] }),
-      body
+      ltEditor(false)
     ]));
-    carga();
+    modalGuard = function () { return ltGuard(function () {}); };
   }
   /* ---------- Alumnos que llevan 2 semanas o más sin venir (coach) ---------- */
   function inactLoad() {
