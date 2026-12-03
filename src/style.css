@@ -1575,3 +1575,33 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 .ex-nv.nv2{background:color-mix(in srgb,#d9a21b 24%,var(--card))}
 .ex-nv.nv3{background:color-mix(in srgb,var(--acc) 24%,var(--card))}
 .ex-nv.nv4{background:color-mix(in srgb,#b23a48 26%,var(--card))}
+
+/* ---------- Cuenta de administrador: Resumen, Boxes y Cuentas ---------- */
+.adm-top{align-items:flex-start}
+.adm-tt{min-width:0}
+.adm-sub{margin:4px 0 0}
+.adm-sec{margin-top:14px}
+.adm-ts4.adm-ts3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.adm-ts3 .adm-t b{font-size:30px}
+.adm-dn{color:var(--ink);opacity:.82;overflow-wrap:anywhere}
+.adm-when{flex:none;white-space:nowrap}
+.adm-alts .adm-u:first-child{border-top:0;padding-top:4px}
+.adm-go{margin-top:12px}
+.chip.adm-pz{flex:none;background:color-mix(in srgb,var(--acc) 16%,var(--card));color:var(--acc);border-color:transparent}
+.adm-b.pausa{border-style:dashed}
+.adm-pzt{margin:6px 0 2px;color:var(--acc);font-weight:600}
+.adm-bdz{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.adm-fs{margin:2px 0 0}
+.adm-cts{display:flex;flex-direction:column}
+.adm-ct{border-top:1px solid var(--line)}
+.adm-cts .adm-ct:first-child{border-top:0}
+.adm-ct>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 2px;cursor:pointer;border-radius:10px}
+.adm-ct>summary::-webkit-details-marker{display:none}
+.adm-ct>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.adm-ct>summary::after{content:'›';flex:none;font-size:22px;line-height:1;color:var(--mute);transition:transform .15s}
+.adm-ct[open]>summary::after{transform:rotate(90deg)}
+.adm-ctd{padding:0 2px 12px}
+.adm-ctd p{margin:0 0 4px}
+.adm-ctd .bar{margin-top:8px}
+.bx-pausa{border-style:dashed}
+.adm-top>.btn{flex:none;white-space:nowrap}

@@ -1596,6 +1596,36 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 .ex-nv.nv3{background:color-mix(in srgb,var(--acc) 24%,var(--card))}
 .ex-nv.nv4{background:color-mix(in srgb,#b23a48 26%,var(--card))}
 
+/* ---------- Cuenta de administrador: Resumen, Boxes y Cuentas ---------- */
+.adm-top{align-items:flex-start}
+.adm-tt{min-width:0}
+.adm-sub{margin:4px 0 0}
+.adm-sec{margin-top:14px}
+.adm-ts4.adm-ts3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.adm-ts3 .adm-t b{font-size:30px}
+.adm-dn{color:var(--ink);opacity:.82;overflow-wrap:anywhere}
+.adm-when{flex:none;white-space:nowrap}
+.adm-alts .adm-u:first-child{border-top:0;padding-top:4px}
+.adm-go{margin-top:12px}
+.chip.adm-pz{flex:none;background:color-mix(in srgb,var(--acc) 16%,var(--card));color:var(--acc);border-color:transparent}
+.adm-b.pausa{border-style:dashed}
+.adm-pzt{margin:6px 0 2px;color:var(--acc);font-weight:600}
+.adm-bdz{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.adm-fs{margin:2px 0 0}
+.adm-cts{display:flex;flex-direction:column}
+.adm-ct{border-top:1px solid var(--line)}
+.adm-cts .adm-ct:first-child{border-top:0}
+.adm-ct>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 2px;cursor:pointer;border-radius:10px}
+.adm-ct>summary::-webkit-details-marker{display:none}
+.adm-ct>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.adm-ct>summary::after{content:'›';flex:none;font-size:22px;line-height:1;color:var(--mute);transition:transform .15s}
+.adm-ct[open]>summary::after{transform:rotate(90deg)}
+.adm-ctd{padding:0 2px 12px}
+.adm-ctd p{margin:0 0 4px}
+.adm-ctd .bar{margin-top:8px}
+.bx-pausa{border-style:dashed}
+.adm-top>.btn{flex:none;white-space:nowrap}
+
 </style>
 </head>
 <body>
@@ -4412,6 +4442,9 @@ nav.tabs.t7 button svg{width:22px;height:22px}
     sunrise: '<svg viewBox="0 0 24 24"><path d="M3 18h18M6 21h12M7 18a5 5 0 0 1 10 0"/><path d="M12 3v6M9.5 5.5 12 3l2.5 2.5M4.6 11.6l1.4 1.4M19.4 11.6 18 13"/></svg>',
     sunset: '<svg viewBox="0 0 24 24"><path d="M3 18h18M6 21h12M7 18a5 5 0 0 1 10 0"/><path d="M12 3v6M9.5 6.5 12 9l2.5-2.5M4.6 11.6l1.4 1.4M19.4 11.6 18 13"/></svg>',
     mega: '<svg viewBox="0 0 24 24"><path d="M3.5 10v4a1 1 0 0 0 1 1H7l6 4.5v-15L7 9H4.5a1 1 0 0 0-1 1z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+    admin: '<svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-4M12 16V6M17 16V9.5"/></svg>',
+    abox: '<svg viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="M5 20.5V9.2L12 4.5l7 4.7v11.3"/><path d="M9.5 20.5v-5h5v5"/></svg>',
+    acta: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><path d="M16 5.3a3 3 0 0 1 0 5.6M18 14.6c1.6.7 2.7 2.4 3 4.9"/></svg>',
     box: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><path d="M16 5.3a3 3 0 0 1 0 5.6M18 14.6c1.6.7 2.7 2.4 3 4.9"/></svg>',
     rm: '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20.5h7M9.5 17h5"/></svg>',
     hoy: '<svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg>',
@@ -4455,24 +4488,26 @@ nav.tabs.t7 button svg{width:22px;height:22px}
   function topbar() {
     var dark = themeNow() === 'dark';
     var me = CLOUD && nbOn() ? myPerfil() : null;
+    var adm = me && admMode();
     return h('header', { class: 'top' }, [h('div', { class: 'brand', html: brandHTML() }), h('div', { class: 'tops' }, [chip(),
-      h('button', { class: 'thm', type: 'button', 'aria-label': 'Cronómetro', title: 'Cronómetro', onclick: openTimerSetup, html: ICON.timer }),
+      adm ? null : h('button', { class: 'thm', type: 'button', 'aria-label': 'Cronómetro', title: 'Cronómetro', onclick: openTimerSetup, html: ICON.timer }),
       h('button', { class: 'thm', type: 'button', 'aria-label': dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', title: dark ? 'Modo claro' : 'Modo oscuro', onclick: toggleTheme, html: dark ? ICON.sun : ICON.moon }),
       me ? chatBtn() : null,
       me ? bellBtn() : null,
       me ? h('button', { class: 'av-btn' + (S.view === 'perfil' ? ' on' : ''), type: 'button', 'aria-label': 'Mi perfil', title: 'Mi perfil', onclick: openPerfil }, avatarEl(me.foto, me.nombre ? me.nombre + ' ' + me.apellidos : (nbUser().email || '?'), 'sm')) : null])]);
   }
   function tabs() {
-    var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' ? 'box' : S.view === 'chat' ? S.chatRet : S.view === 'prog' ? (PG.ret || 'box') : S.view;
+    var adm = CLOUD && admMode();
+    var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' && !adm ? 'box' : S.view === 'chat' ? S.chatRet : S.view === 'prog' ? (PG.ret || 'box') : S.view;
     if (cur === 'ses' || cur === 'mes') cur = 'diario';
     function tb(id, label) {
-      return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id && ltGuard(function () { var b = document.querySelector('nav.tabs button[data-tab="' + id + '"]'); if (b) b.click(); })) return; if (id === 'compes' && S.view !== 'compes') cpEnter(); if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); window.scrollTo(0, 0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: (id === 'compes' ? ICON.tribu : ICON[id]) + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') });
+      return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id && ltGuard(function () { var b = document.querySelector('nav.tabs button[data-tab="' + id + '"]'); if (b) b.click(); })) return; if (id === 'compes' && S.view !== 'compes') cpEnter(); if (ADM_TABS[id] && S.view !== id) { if (Date.now() - (BX.admAt || 0) > 60000) admForget(); if (id === 'abox') { BX.admOpen = {}; BX.admQ = ''; } if (id === 'acta') { BX.actQ = ''; BX.actMore = false; } } if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); window.scrollTo(0, 0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: (id === 'compes' ? ICON.tribu : ICON[id]) + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') });
     }
-    var stu = CLOUD && stuMode();
+    var stu = CLOUD && !adm && stuMode();
     var cps = CLOUD && nbOn() ? tb('compes', 'Tribu') : null;
-    var items = stu ? [tb('hoy', 'Hoy'), tb('cal', 'Calendario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('box', 'Mi box'), tb('cp', 'Copia')]
+    var items = adm ? [tb('admin', 'Resumen'), tb('abox', 'Boxes'), tb('acta', 'Cuentas'), tb('ex', 'Ejercicios'), cps] : stu ? [tb('hoy', 'Hoy'), tb('cal', 'Calendario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('box', 'Mi box'), tb('cp', 'Copia')]
       : [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null, tb('diario', 'Mi diario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('cp', 'Copia')];
-    return h('nav', { class: 'tabs' + (cps ? ' t7' : ''), 'aria-label': 'Secciones' }, h('div', { class: 'in' }, items));
+    return h('nav', { class: 'tabs' + (cps && !adm ? ' t7' : ''), 'aria-label': 'Secciones' }, h('div', { class: 'in' }, items));
   }
   function newSession(fecha) {
     return { id: uid(), fecha: fecha || todayStr(), disc: S.lastDisc || 'crossfit', horas: [], titulo: '', notas: '', creado: Date.now(), mod: Date.now(), bloques: ['Calentamiento', 'Fuerza', 'WOD'].map(function (n) { return newBlock(n); }) };
@@ -5307,12 +5342,15 @@ nav.tabs.t7 button svg{width:22px;height:22px}
     app.textContent = '';
     app.appendChild(topbar());
     if (CLOUD && !nbOn()) { app.appendChild(h('main', null, viewLogin())); window.scrollTo(0, 0); return; }
-    var stu = stuMode();
+    var adm = admMode();
+    if (adm && !ADM_VIEWS[S.view]) S.view = 'admin';
+    if (!adm && (ADM_TABS[S.view]) && BX.loaded) S.view = 'hoy';
+    var stu = !adm && stuMode();
     if (stu && S.view === 'day') S.view = 'hoy';
     if (stu && (S.view === 'ses' || S.view === 'mes')) { calSet(S.view === 'ses' ? 'semana' : 'mes'); S.view = 'cal'; }
-    if (!stu && S.view === 'cal') S.view = diarioVista() === 'mes' ? 'mes' : 'ses';
+    if (!stu && !adm && S.view === 'cal') S.view = diarioVista() === 'mes' ? 'mes' : 'ses';
     if (!stu && (S.view === 'ses' || S.view === 'mes')) diarioSet(S.view === 'mes' ? 'mes' : 'semana');
-    var v = S.view === 'prog' && CLOUD ? viewProg() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    var v = S.view === 'prog' && CLOUD ? viewProg() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     app.appendChild(h('main', null, v));
     var conv = chInConv(); app.classList.toggle('in-chat', conv);
     if (!conv) app.appendChild(tabs());
@@ -5657,6 +5695,8 @@ nav.tabs.t7 button svg{width:22px;height:22px}
     no_eres_del_box: 'Solo los del box pueden apuntarse.', horas_no_validas: 'Elige entre 0 y 48 horas.',
     falta_nombre: 'Pon tu nombre.', solo_coach: 'Eso solo lo puede hacer un coach.', ultimo_coach: 'El box tiene que tener al menos un coach.',
     sin_sesion: 'Tienes que entrar con tu correo.', solo_admin: 'Eso solo lo puede hacer el administrador de Wodia.',
+    box_en_pausa: 'Ese box está en pausa ahora mismo. Habla con tu coach.', box_no_existe: 'Ese box ya no existe.', cuenta_no_existe: 'Esa cuenta ya no existe.',
+    confirmacion_no_valida: 'No coincide. Escríbelo exactamente igual.', no_borrar_admin: 'Esa cuenta es de administrador: no se puede borrar desde aquí.',
     correo_no_valido: 'Ese correo no es válido.',
     hora_no_valida: 'Elige una hora que no haya pasado y como mucho a 3 meses vista.', fecha_no_valida: 'Revisa «Se muestra hasta»: tiene que ser el día que sale o después, y como mucho 3 meses.',
     coach_no_valido: 'Esa persona no es coach de este box.',
@@ -5896,16 +5936,16 @@ nav.tabs.t7 button svg{width:22px;height:22px}
         h('button', { class: 'btn sm ghost', type: 'button', text: 'Quitar foto', onclick: function () { p.foto = null; drawAv(); } }), file
       ])]),
       h('label', { class: 'f', style: 'margin-top:14px' }, ['Nombre', nm]),
-      h('label', { class: 'f', style: 'margin-top:10px' }, ['Apellidos', ap]), prev,
-      h('div', { class: 'f', style: 'margin-top:12px' }, ['Sexo (para separar el ranking)', h('div', { class: 'seg seg-w', role: 'group', 'aria-label': 'Sexo' }, segs)]),
+      h('label', { class: 'f', style: 'margin-top:10px' }, ['Apellidos', ap]), admMode() ? null : prev,
+      admMode() ? null : h('div', { class: 'f', style: 'margin-top:12px' }, ['Sexo (para separar el ranking)', h('div', { class: 'seg seg-w', role: 'group', 'aria-label': 'Sexo' }, segs)]),
       h('div', { style: 'margin-top:14px' }, save)
     ]));
-    var mb = myBoxCard(); if (mb) wrap.appendChild(mb);
-    var av = avisosCard(); if (av) wrap.appendChild(av);
+    var mb = admMode() ? null : myBoxCard(); if (mb) wrap.appendChild(mb);
+    var av = admMode() ? null : avisosCard(); if (av) wrap.appendChild(av);
     wrap.appendChild(h('div', { class: 'card pf-acc' }, [
       h('h3', { class: 'bx-h3', text: 'Cuenta' }),
       h('p', { class: 'muted small', style: 'margin:0 0 4px', text: 'Correo: ' + nbUser().email }),
-      h('p', { class: 'bx-sync', id: 'nb-sync', style: 'margin:0 0 10px', text: syncText() }),
+      admMode() ? h('div', { style: 'height:6px' }) : h('p', { class: 'bx-sync', id: 'nb-sync', style: 'margin:0 0 10px', text: syncText() }),
       h('div', { class: 'bar' }, [
         h('button', { class: 'btn', type: 'button', text: 'Cambiar contraseña', onclick: function () { askNewPassword('Cambiar contraseña', 'La usarás para entrar en Wodia desde cualquier aparato.'); } }),
         h('button', { class: 'btn danger', type: 'button', text: 'Cerrar sesión', onclick: nbLogout })
@@ -6108,7 +6148,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 
   /* ---------- el box ---------- */
   var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0, hor: [], weeks: {}, tab: 'dia', wk: '', mes: '', resv: {}, resvLd: {}, rsOpen: {} };
-  BX.reset = function () { BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; };
+  BX.reset = function () { BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; };
   /* ---------- Alumno de un box: solo ve lo que publica su box ---------- */
   function stuCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_alumno') === u.id; } catch (e) { return false; } }
   function stuMode() {
@@ -6142,7 +6182,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
         nbSelect('boxes', 'select=*&order=nombre')
       ]);
     }).then(function (r) {
-      BX.admin = r[0] === true;
+      BX.admin = r[0] === true; admRemember();
       BX.mine = {}; r[1].forEach(function (m) { BX.mine[m.box_id] = m.rol; });
       BX.boxes = r[2].filter(function (b) { return BX.mine[b.id]; });
       var want = ''; try { want = localStorage.getItem('cf_box') || ''; } catch (e) {}
@@ -6150,6 +6190,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
       BX.cur = BX.boxes.filter(function (b) { return b.id === want; })[0] || ok[0] || BX.boxes[0] || null;
       if (!BX.cur) return;
       try { localStorage.setItem('cf_box', BX.cur.id); } catch (e) {}
+      if (BX.cur.pausado) { BX.mem = []; BX.me = { rol: 'pausa' }; return; }
       if (BX.mine[BX.cur.id] === 'pendiente') { BX.mem = []; BX.me = { rol: 'pendiente' }; return; }
       return boxLoadCur();
     }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); chSum(); cpCheck(); inactLoad(); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); });
@@ -6617,14 +6658,14 @@ nav.tabs.t7 button svg{width:22px;height:22px}
   }
   function askText(o) {
     return new Promise(function (res) {
-      var inputs = o.fields.map(function (f) { return h('input', { class: 'i', value: f.value || '', placeholder: f.ph || '', maxlength: f.max || '60', autocomplete: 'off', 'aria-label': f.label, autocapitalize: f.upper ? 'characters' : 'sentences' }); });
+      var inputs = o.fields.map(function (f) { return h('input', { class: 'i', type: f.email ? 'email' : null, inputmode: f.email ? 'email' : null, value: f.value || '', placeholder: f.ph || '', maxlength: f.max || '60', autocomplete: 'off', 'aria-label': f.label, autocapitalize: f.email ? 'off' : f.upper ? 'characters' : 'sentences' }); });
       function end(v) { closeModal(); res(v); }
       openModal(h('div', { class: 'sheet' }, [
         h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { end(null); } }),
         h('h3', { text: o.title }), o.text ? h('p', { class: 'muted', text: o.text }) : null
       ].concat(o.fields.map(function (f, i) { return h('label', { class: 'f', style: 'margin-top:10px' }, [f.label, inputs[i]]); }), [
         h('div', { class: 'bar', style: 'margin-top:14px' }, [
-          h('button', { class: 'btn pri grow', type: 'button', text: o.ok || 'Guardar', onclick: function () { end(inputs.map(function (x) { return x.value.trim(); })); } }),
+          h('button', { class: 'btn ' + (o.danger ? 'danger' : 'pri') + ' grow', type: 'button', text: o.ok || 'Guardar', onclick: function () { end(inputs.map(function (x) { return x.value.trim(); })); } }),
           h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { end(null); } })
         ])
       ])));
@@ -7442,7 +7483,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
   }
   function viewBox() {
     var wrap = h('div', { class: 'bx' });
-    var role = BX.me ? (BX.me.rol === 'coach' ? 'Coach' : BX.me.rol === 'alumno' ? 'Alumno' : 'Pendiente') : '';
+    var role = BX.me ? (BX.me.rol === 'coach' ? 'Coach' : BX.me.rol === 'alumno' ? 'Alumno' : BX.me.rol === 'pausa' ? 'En pausa' : 'Pendiente') : '';
     wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: BX.cur ? BX.cur.nombre : 'Mi box' }), BX.cur && role ? h('span', { class: 'chip', text: role }) : null]));
     if (!BX.loaded) {
       if (!BX.loading && !BX.err) boxLoad();
@@ -7450,7 +7491,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
       wrap.appendChild(accountEl());
       return wrap;
     }
-    if (!BX.cur) { wrap.appendChild(boxJoin()); if (BX.admin) wrap.appendChild(adminCard()); wrap.appendChild(accountEl()); return wrap; }
+    if (!BX.cur) { wrap.appendChild(boxJoin()); wrap.appendChild(accountEl()); return wrap; }
     if (BX.me && BX.me.rol === 'pendiente') {
       wrap.appendChild(h('div', { class: 'card bx-wait' }, [
         h('h3', { class: 'bx-h3', text: 'Solicitud enviada' }),
@@ -7466,7 +7507,20 @@ nav.tabs.t7 button svg{width:22px;height:22px}
           } })
         ])
       ]));
-      if (BX.admin) wrap.appendChild(adminCard());
+      wrap.appendChild(accountEl());
+      return wrap;
+    }
+    // el administrador ha puesto el box en pausa
+    if (BX.me && BX.me.rol === 'pausa') {
+      wrap.appendChild(h('div', { class: 'card bx-wait bx-pausa' }, [
+        h('h3', { class: 'bx-h3', text: BX.cur.nombre + ' está en pausa' }),
+        h('p', { text: 'Ahora mismo no se pueden ver los entrenos del box, reservar clases ni usar el chat. Cuando el box vuelva a estar activo, lo verás todo como antes.' }),
+        h('p', { class: 'muted small', text: 'Mientras tanto puedes usar tu diario con normalidad.' }),
+        h('div', { class: 'bar', style: 'margin-top:10px' }, [h('button', { class: 'btn', type: 'button', text: 'Comprobar de nuevo', onclick: function (ev) {
+          busy(ev.currentTarget, 'Comprobando…'); BX.loaded = false;
+          boxLoad().then(function () { if (BX.me && BX.me.rol !== 'pausa') toast(BX.cur.nombre + ' vuelve a estar activo ✓'); else render(); });
+        } })])
+      ]));
       wrap.appendChild(accountEl());
       return wrap;
     }
@@ -7514,7 +7568,6 @@ nav.tabs.t7 button svg{width:22px;height:22px}
       } })
     ]));
     wrap.appendChild(h('details', { class: 'card bx-mems' }, memKids));
-    if (BX.admin) wrap.appendChild(adminCard());
     wrap.appendChild(accountEl());
     return wrap;
   }
@@ -9505,12 +9558,14 @@ nav.tabs.t7 button svg{width:22px;height:22px}
     ])]);
   }
   // Columnas apiladas: cuentas nuevas por mes
-  function chCols(box, data) {
+  function chCols(box, data, opt) {
+    opt = opt || {};
+    var unit = opt.unit || ['cuenta nueva', 'cuentas nuevas'];
     box.querySelectorAll('svg').forEach(function (x) { x.remove(); });
     var W = Math.max(260, box.clientWidth || 320), H = 184, m = { l: 26, r: 4, t: 18, b: 22 }, pw = W - m.l - m.r, ph = H - m.t - m.b, n = data.length || 1;
     var tot = data.map(function (d) { return (+d.box || 0) + (+d.libre || 0); }), max = chMax(Math.max.apply(null, tot.concat([1]))), band = pw / n, bw = Math.min(24, band * 0.62);
     var y = function (v) { return m.t + ph - v / max * ph; };
-    var svg = sv('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'ch-svg', role: 'img', 'aria-label': 'Cuentas nuevas por mes: ' + data.map(function (d, i) { return d.full + ' ' + tot[i]; }).join(', ') });
+    var svg = sv('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'ch-svg', role: 'img', 'aria-label': (opt.aria || 'Cuentas nuevas por mes') + ': ' + data.map(function (d, i) { return d.full + ' ' + tot[i]; }).join(', ') });
     [0, max / 2, max].forEach(function (t) {
       svg.appendChild(sv('line', { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), class: 'ch-grid' }));
       svg.appendChild(sv('text', { x: m.l - 6, y: y(t) + 4, class: 'ch-ax', 'text-anchor': 'end' }, [String(t)]));
@@ -9526,10 +9581,10 @@ nav.tabs.t7 button svg{width:22px;height:22px}
         base = top - (k < segs.length - 1 ? 2 : 0);
       });
       if (tot[i] > 0 && (i === n - 1 || i === iMax)) g.appendChild(sv('text', { x: x + bw / 2, y: y(tot[i]) - 5, class: 'ch-val', 'text-anchor': 'middle' }, [String(tot[i])]));
-      if (band >= 22 || (n - 1 - i) % 2 === 0) svg.appendChild(sv('text', { x: x + bw / 2, y: H - 6, class: 'ch-ax', 'text-anchor': 'middle' }, [d.lab]));
+      if (opt.every ? (n - 1 - i) % opt.every === 0 : (band >= 22 || (n - 1 - i) % 2 === 0)) svg.appendChild(sv('text', { x: x + bw / 2, y: H - 6, class: 'ch-ax', 'text-anchor': 'middle' }, [d.lab]));
       svg.appendChild(g); cols.push(g);
       var hit = sv('rect', { x: m.l + band * i, y: m.t, width: band, height: ph, fill: 'transparent', tabindex: '0', class: 'ch-hit', 'aria-label': d.full + ': ' + b + ' en un box, ' + l + ' por su cuenta' });
-      function on() { chOffFn = off; cols.forEach(function (c, j) { c.classList.toggle('dim', j !== i); }); chTipShow(box, x + bw / 2, y(Math.max(tot[i], 0)), d.full + ' · ' + plural(tot[i], 'cuenta nueva', 'cuentas nuevas'), d); }
+      function on() { chOffFn = off; cols.forEach(function (c, j) { c.classList.toggle('dim', j !== i); }); chTipShow(box, x + bw / 2, y(Math.max(tot[i], 0)), d.full + ' · ' + plural(tot[i], unit[0], unit[1]), d); }
       function off() { cols.forEach(function (c) { c.classList.remove('dim'); }); chTipHide(box); }
       hit.addEventListener('pointerenter', on); hit.addEventListener('focus', on); hit.addEventListener('pointerleave', chLeave(off)); hit.addEventListener('blur', off);
       svg.appendChild(hit);
@@ -9590,135 +9645,142 @@ nav.tabs.t7 button svg{width:22px;height:22px}
     for (var i = 0; i < 12; i++) { ws.unshift(k); if (k <= start) break; k = addDays(k, -7); }
     return ws.map(function (wk) { var w = by[wk] || {}; return { k: wk, lab: shortD(wk), box: +w.box || 0, libre: +w.libre || 0 }; });
   }
-  function adminChartsEl(R) {
-    var months = chMonths(R), weeks = chWeeks(R);
-    var cb = h('div', { class: 'ch-box', 'data-ch': 'cols' }), lb = h('div', { class: 'ch-box', 'data-ch': 'lines' });
-    cb._data = months; lb._data = weeks;
-    return h('div', { class: 'card adm-ch' }, [
-      h('h3', { class: 'bx-h3', style: 'margin:0', text: 'Evolución' }),
-      h('div', { class: 'ch' }, [h('div', { class: 'ch-h' }, [h('b', { text: 'Cuentas nuevas por mes' }), h('span', { class: 'muted small', text: 'Según dónde están ahora' })]), chLegend('rect'), cb,
-        chTable(['Mes', 'En un box', 'Por su cuenta', 'Total'], months.slice().reverse().map(function (d) { return [d.full, d.box, d.libre, d.box + d.libre]; }))]),
-      h('div', { class: 'ch' }, [h('div', { class: 'ch-h' }, [h('b', { text: 'Gente activa por semana' }), h('span', { class: 'muted small', text: 'Quien ha abierto la app esa semana' + (R.actividad_desde ? ' · se cuenta desde el ' + shortD(String(R.actividad_desde).slice(0, 10)) : ' · se empieza a contar hoy') })]),
-        chLegend('line'), lb,
+  function drawAdminCharts() {
+    Array.prototype.forEach.call(document.querySelectorAll('.ch-box[data-ch]'), function (b) { if (b._data) (b.dataset.ch === 'cols' ? chCols : chLines)(b, b._data, b._opt); });
+  }
+  var chRz = 0;
+  window.addEventListener('resize', function () { clearTimeout(chRz); chRz = setTimeout(function () { if (S.view === 'admin') drawAdminCharts(); }, 150); });
+  /* ---------- Administración de Wodia: la cuenta de administrador es solo para gestionar ---------- */
+  // Pestañas del administrador: Resumen (visitas y altas), Boxes, Cuentas, Ejercicios y Tribu. Nada de entrenos propios.
+  var ADM_VIEWS = { admin: 1, abox: 1, acta: 1, ex: 1, compes: 1, perfil: 1, avisos: 1 };
+  var ADM_TABS = { admin: 1, abox: 1, acta: 1 };
+  function admCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_admin') === u.id; } catch (e) { return false; } }
+  function admMode() { if (!CLOUD || !nbOn()) return false; if (!BX.loaded) return admCached(); return !!BX.admin; }
+  function admRemember() { try { var u = nbUser(); if (!u) return; if (BX.admin) localStorage.setItem('cf_admin', u.id); else if (localStorage.getItem('cf_admin') === u.id) localStorage.removeItem('cf_admin'); } catch (e) {} }
+  function admForget() { BX.adm = null; BX.admRes = null; BX.admCt = null; }
+  // Carga lo que necesita cada pantalla; mientras, «Cargando…»
+  function admEnsure(wrap, need) {
+    var falta = (need.res && !BX.admRes) || (need.box && !BX.adm) || (need.ct && !BX.admCt);
+    if (!falta) return false;
+    wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' }));
+    if (!BX.admLd) {
+      BX.admLd = true; BX.admErr = '';
+      var p = [];
+      if (need.res && !BX.admRes) p.push(nbRpc('admin_resumen').then(function (j) { BX.admRes = j && typeof j === 'object' ? j : {}; }));
+      if (need.box && !BX.adm) p.push(nbRpc('admin_boxes').then(function (j) { BX.adm = Array.isArray(j) ? j : []; }));
+      if (need.ct && !BX.admCt) p.push(nbRpc('admin_cuentas').then(function (j) { BX.admCt = Array.isArray(j) ? j : []; }));
+      Promise.all(p).catch(function (e) { BX.admErr = nbMsg(e); }).then(function () {
+        BX.admLd = false; BX.admAt = Date.now();
+        if (need.res && !BX.admRes) BX.admRes = {};
+        if (need.box && !BX.adm) BX.adm = [];
+        if (need.ct && !BX.admCt) BX.admCt = [];
+        if (ADM_TABS[S.view]) rerender(true);
+      });
+    }
+    return true;
+  }
+  function admReload() { admForget(); BX.admErr = ''; render(); }
+  function admHead(title, sub) {
+    return h('div', { class: 'ed-top adm-top', style: 'margin-top:18px' }, [
+      h('div', { class: 'adm-tt' }, [h('h2', { class: 'h', style: 'margin:0', text: title }), sub ? h('p', { class: 'muted small adm-sub', text: sub }) : null]),
+      h('button', { class: 'btn sm ghost', type: 'button', text: '↻ Actualizar', 'aria-label': 'Actualizar los datos', onclick: admReload })]);
+  }
+  function admErrEl() { return BX.admErr ? h('div', { class: 'hoy-empty' }, [h('p', { text: BX.admErr }), h('button', { class: 'btn', type: 'button', text: 'Reintentar', onclick: admReload })]) : null; }
+  function admSolo(wrap) { if (BX.admin || !BX.loaded) return false; wrap.appendChild(h('div', { class: 'empty', text: 'Esta parte es solo para el administrador.' })); return true; }
+  function admWhen(ts) { if (!ts) return 'nunca'; var d = (Date.now() - new Date(ts).getTime()) / 864e5; return d < 45 ? agoText(ts) : 'el ' + admFecha(ts); }
+  function admFecha(ts) { var l = anLocal(ts); return shortD(l.d) + ' ' + l.d.slice(0, 4); }
+  function admActivo(ts) { return !!ts && Date.now() - new Date(ts).getTime() < 30 * 864e5; }
+  // Dónde está una cuenta: «Alumna en CrossBox Norte», «Ha pedido entrar en…», «Por su cuenta»
+  function admDonde(boxes) {
+    var L = Array.isArray(boxes) ? boxes : [];
+    if (!L.length) return 'Por su cuenta';
+    return L.map(function (b) { return (b.rol === 'coach' ? 'Coach en ' : b.rol === 'alumno' ? 'Alumno en ' : 'Ha pedido entrar en ') + b.box + (b.pausado ? ' (en pausa)' : ''); }).join(' · ');
+  }
+  // Recuadro con una cifra: con barrita de activos (meter) o con una línea debajo
+  function admTile(n, lab, act, word) {
+    n = +n || 0;
+    if (word === undefined) return h('div', { class: 'adm-t' }, [h('b', { text: String(n) }), h('span', { class: 'adm-tl', text: lab }), act ? h('span', { class: 'adm-ts', text: act }) : null]);
+    act = Math.min(+act || 0, n);
+    return h('div', { class: 'adm-t' }, [h('b', { text: String(n) }), h('span', { class: 'adm-tl', text: lab }),
+      h('span', { class: 'adm-mt', 'aria-hidden': 'true' }, h('i', { style: 'width:' + (n ? Math.round(act / n * 100) : 0) + '%' })),
+      h('span', { class: 'adm-ts', text: n ? act + ' de ' + n + ' ' + word : 'nadie aún' })]);
+  }
+  function admDays(R) {
+    var by = {}, hoy = todayStr(), out = [];
+    (R.dias || []).forEach(function (d) { by[d.dia] = d; });
+    for (var i = 29; i >= 0; i--) { var k = addDays(hoy, -i), d = by[k] || {}; out.push({ k: k, lab: shortD(k), full: (i === 0 ? 'Hoy, ' : i === 1 ? 'Ayer, ' : '') + DN[wd(k)].toLowerCase() + ' ' + shortD(k), box: +d.box || 0, libre: +d.libre || 0 }); }
+    return out;
+  }
+  function admChart(kind, data, opt) { var b = h('div', { class: 'ch-box', 'data-ch': kind }); b._data = data; b._opt = opt || null; return b; }
+  // Visitas: quién abre Wodia cada día y cada semana
+  function admVisitasEl(R) {
+    var V = R.visitas || {}, days = admDays(R), weeks = chWeeks(R);
+    var desde = R.actividad_desde ? ' · se cuenta desde el ' + shortD(String(R.actividad_desde).slice(0, 10)) : '';
+    return h('div', { class: 'card adm-sec adm-vis' }, [
+      h('div', { class: 'adm-rh' }, [h('h3', { class: 'bx-h3', style: 'margin:0', text: 'Visitas' }), h('span', { class: 'muted small', text: 'Personas distintas que han abierto Wodia' + desde })]),
+      h('div', { class: 'adm-ts4' }, [admTile(V.hoy, 'Hoy'), admTile(V.ayer, 'Ayer'), admTile(V.semana, 'Últimos 7 días'), admTile(V.mes, 'Últimos 30 días')]),
+      h('div', { class: 'ch' }, [h('div', { class: 'ch-h' }, [h('b', { text: 'Cada día' }), h('span', { class: 'muted small', text: 'Los últimos 30 días' })]), chLegend('rect'),
+        admChart('cols', days, { aria: 'Personas que han abierto Wodia cada día', unit: ['persona', 'personas'], every: 7 }),
+        chTable(['Día', 'En un box', 'Por su cuenta', 'Total'], days.slice().reverse().map(function (d) { return [d.full, d.box, d.libre, d.box + d.libre]; }))]),
+      h('div', { class: 'ch' }, [h('div', { class: 'ch-h' }, [h('b', { text: 'Cada semana' }), h('span', { class: 'muted small', text: 'Personas que la han abierto esa semana' })]), chLegend('line'),
+        admChart('lines', weeks),
         weeks.length < 3 ? h('p', { class: 'muted small', style: 'margin:6px 0 0', text: 'Cada semana se añade un punto: en unas semanas verás cómo evoluciona.' }) : null,
         chTable(['Semana del', 'En un box', 'Por su cuenta'], weeks.slice().reverse().map(function (d) { return [d.lab, d.box, d.libre]; }))])
     ]);
   }
-  function drawAdminCharts() {
-    Array.prototype.forEach.call(document.querySelectorAll('.ch-box[data-ch]'), function (b) { if (b._data) (b.dataset.ch === 'cols' ? chCols : chLines)(b, b._data); });
-  }
-  var chRz = 0;
-  window.addEventListener('resize', function () { clearTimeout(chRz); chRz = setTimeout(function () { if (S.view === 'admin') drawAdminCharts(); }, 150); });
-  /* ---------- Administración de Wodia (solo el administrador) ---------- */
-  function adminCard() {
-    return h('div', { class: 'card bx-admc' }, [h('div', { class: 'bx-admt' }, [h('b', { text: 'Administrador de Wodia' }), h('span', { class: 'muted small', text: 'Da de alta boxes y sus coaches.' })]),
-      h('button', { class: 'btn', type: 'button', text: 'Abrir', onclick: function () { S.view = 'admin'; BX.adm = null; BX.admOpen = {}; BX.admQ = ''; BX.admBxMore = false; render(); window.scrollTo(0, 0); } })]);
-  }
-  function adminLoad() {
-    var res = nbRpc('admin_resumen').then(function (j) { BX.admRes = j && typeof j === 'object' ? j : null; }, function () { BX.admRes = null; });
-    return Promise.all([nbRpc('admin_boxes').then(function (j) { BX.adm = Array.isArray(j) ? j : []; BX.admErr = ''; }, function (e) { BX.adm = []; BX.admErr = nbMsg(e); }), res]);
-  }
-  // Resumen: boxes, gente en cada uno, cuentas por su cuenta y quién la ha usado en los últimos 30 días
-  function admWhen(ts) { if (!ts) return 'nunca'; var d = (Date.now() - new Date(ts).getTime()) / 864e5; return d < 45 ? agoText(ts) : 'el ' + admFecha(ts); }
-  function admFecha(ts) { var l = anLocal(ts); return shortD(l.d) + ' ' + l.d.slice(0, 4); }
-  function admActivo(ts) { return !!ts && Date.now() - new Date(ts).getTime() < 30 * 864e5; }
-  function adminResumenEl() {
-    var R = BX.admRes;
-    if (!R) return null;
-    var bx = (R.boxes || []).slice().sort(function (a, b) { return ((+b.coaches || 0) + (+b.alumnos || 0)) - ((+a.coaches || 0) + (+a.alumnos || 0)) || String(a.nombre).localeCompare(String(b.nombre), 'es'); });
-    // cifra con su barrita: cuánto de ese total ha estado activo en 30 días
-    function tile(n, lab, act, word) {
-      n = +n || 0; act = Math.min(+act || 0, n);
-      return h('div', { class: 'adm-t' }, [h('b', { text: String(n) }), h('span', { class: 'adm-tl', text: lab }),
-        h('span', { class: 'adm-mt', 'aria-hidden': 'true' }, h('i', { style: 'width:' + (n ? Math.round(act / n * 100) : 0) + '%' })),
-        h('span', { class: 'adm-ts', text: n ? act + ' de ' + n + ' ' + word : 'nadie aún' })]);
-    }
-    var nBox = +R.en_boxes || 0, nLib = +R.libres_total || 0, nTot = +R.cuentas || 0, nYo = Math.max(0, nTot - nBox - nLib);
-    var card = h('div', { class: 'card adm-res' }, [
-      h('div', { class: 'adm-rh' }, [h('h3', { class: 'bx-h3', style: 'margin:0', text: 'Resumen' }), h('span', { class: 'muted small', text: 'Activos: los que la han usado en los últimos 30 días' })]),
-      h('div', { class: 'adm-ts4' }, [
-        tile(bx.length, bx.length === 1 ? 'Box' : 'Boxes', bx.filter(function (b) { return admActivo(b.ultima); }).length, 'con uso'),
-        tile(nBox, 'En boxes', R.en_boxes_activos, 'activos'),
-        tile(nLib, 'Por su cuenta', R.libres_activos, 'activos'),
-        tile(nTot, 'Cuentas en total', R.cuentas_activas, 'activas')
-      ])
+  // Altas: cuentas nuevas (las últimas, con dónde están) y por mes
+  function admAltasEl(R) {
+    var months = chMonths(R), L = R.ultimas_altas || [], lim = BX.admAltMore ? L.length : Math.min(L.length, 5);
+    var list = h('div', { class: 'adm-alts' }, L.slice(0, lim).map(function (x) {
+      return h('div', { class: 'adm-u' }, [
+        h('span', { class: 'adm-un' }, [h('b', { text: x.nombre || 'Sin nombre' }), h('span', { class: 'muted small', text: x.email }), h('span', { class: 'adm-dn small', text: admDonde(x.boxes) })]),
+        h('span', { class: 'muted small adm-when', text: agoText(x.alta) })]);
+    }));
+    return h('div', { class: 'card adm-sec adm-alt' }, [
+      h('div', { class: 'adm-rh' }, [h('h3', { class: 'bx-h3', style: 'margin:0', text: 'Altas' }), h('span', { class: 'muted small', text: 'Cuentas nuevas en Wodia' })]),
+      h('div', { class: 'adm-ts4 adm-ts3' }, [admTile(R.altas_hoy, 'Hoy'), admTile(R.altas_7, 'Últimos 7 días'), admTile(R.altas_30, 'Últimos 30 días')]),
+      h('div', { class: 'rk-h', style: 'margin-top:14px', text: 'Las últimas' }),
+      L.length ? list : h('p', { class: 'muted small', text: 'Todavía no se ha dado de alta nadie.' }),
+      L.length > lim ? h('button', { class: 'btn sm ghost', type: 'button', style: 'margin-top:6px', text: 'Ver más (' + L.length + ')', onclick: function () { BX.admAltMore = true; render(); } }) : null,
+      h('div', { class: 'ch', style: 'margin-top:14px' }, [h('div', { class: 'ch-h' }, [h('b', { text: 'Cada mes' }), h('span', { class: 'muted small', text: 'Según dónde están ahora' })]), chLegend('rect'),
+        admChart('cols', months),
+        chTable(['Mes', 'En un box', 'Por su cuenta', 'Total'], months.slice().reverse().map(function (d) { return [d.full, d.box, d.libre, d.box + d.libre]; }))])
     ]);
-    // reparto de las cuentas: en un box / por su cuenta / tú
-    if (nTot) {
-      var yoAct = Math.max(0, (+R.cuentas_activas || 0) - (+R.en_boxes_activos || 0) - (+R.libres_activos || 0));
-      var parts = [
-        { n: nBox, a: +R.en_boxes_activos || 0, lab: 'En un box', c: 'var(--sv1)' },
-        { n: nLib, a: +R.libres_activos || 0, lab: 'Por su cuenta', c: 'var(--sv2)' },
-        { n: nYo, a: yoAct, lab: nYo === 1 ? 'Tú (administrador)' : 'Administración', c: 'var(--sv0)' }
-      ];
-      var rp = h('div', { class: 'adm-rp' });
-      var bar = h('div', { class: 'adm-rpb' }), segs = [];
-      function pct(n) { return Math.round(n / nTot * 100) + ' %'; }
-      function tipOn(k, seg) {
-        var p = parts[k], t = chTip(rp); t.textContent = '';
-        t.appendChild(h('b', { class: 'ch-tt', text: p.lab }));
-        t.appendChild(h('span', { class: 'ch-tr' }, [h('strong', { text: String(p.n) }), plural(p.n, 'cuenta', 'cuentas').replace(/^\d+ /, '') + ' · ' + pct(p.n)]));
-        t.appendChild(h('span', { class: 'ch-tr' }, [h('strong', { text: String(p.a) }), (p.a === 1 ? 'activa' : 'activas') + ' en 30 días']));
-        t.hidden = false;
-        var x = seg.offsetLeft + seg.offsetWidth / 2, bw = rp.clientWidth, tw = t.offsetWidth;
-        t.style.left = Math.max(0, Math.min(bw - tw, x - tw / 2)) + 'px'; t.style.top = (bar.offsetTop - t.offsetHeight - 8) + 'px';
-        segs.forEach(function (o) { o.classList.toggle('dim', o !== seg); }); chOffFn = tipOff;
-      }
-      function tipOff() { chTipHide(rp); segs.forEach(function (o) { o.classList.remove('dim'); }); }
-      parts.forEach(function (p, k) {
-        if (!p.n) return;
-        var seg = h('i', { tabindex: '0', role: 'img', 'aria-label': p.lab + ': ' + plural(p.n, 'cuenta', 'cuentas') + ', ' + pct(p.n), style: 'flex:' + p.n + ' 1 0;background:' + p.c });
-        seg.addEventListener('pointerenter', function () { tipOn(k, seg); });
-        seg.addEventListener('focus', function () { tipOn(k, seg); });
-        seg.addEventListener('pointerleave', chLeave(tipOff)); seg.addEventListener('blur', tipOff);
-        segs.push(seg); bar.appendChild(seg);
-      });
-      rp.appendChild(h('div', { class: 'rk-h', text: 'Reparto de las ' + plural(nTot, 'cuenta', 'cuentas') }));
-      rp.appendChild(bar);
-      rp.appendChild(h('div', { class: 'ch-lg adm-rpl' }, parts.filter(function (p, k) { return p.n || k < 2; }).map(function (p) {
-        return h('span', null, [h('i', { class: 'ch-k rect', style: 'background:' + p.c, 'aria-hidden': 'true' }), h('b', { text: String(p.n) }), ' ' + p.lab.charAt(0).toLowerCase() + p.lab.slice(1)]);
-      })));
-      card.appendChild(rp);
-    }
-    var charts = adminChartsEl(R);
-    // boxes: una barra por box (largo = personas, parte rellena = activos)
-    if (bx.length) {
-      var mx = Math.max.apply(null, bx.map(function (b) { return (+b.coaches || 0) + (+b.alumnos || 0); }).concat([1]));
-      var lim = BX.admBxMore ? bx.length : Math.min(bx.length, 8);
-      card.appendChild(h('div', { class: 'adm-bxh' }, [h('div', { class: 'rk-h', text: 'Boxes' }),
-        h('div', { class: 'ch-lg adm-bxl' }, [h('span', null, [h('i', { class: 'ch-k rect adm-on', 'aria-hidden': 'true' }), 'Activos']), h('span', null, [h('i', { class: 'ch-k rect adm-off', 'aria-hidden': 'true' }), 'Sin actividad'])])]));
-      card.appendChild(h('div', { class: 'adm-bxs', role: 'list', 'aria-label': 'Boxes' }, bx.slice(0, lim).map(function (b) {
-        var n = (+b.coaches || 0) + (+b.alumnos || 0), a = Math.min(+b.activos || 0, n);
-        return h('div', { class: 'adm-bx', role: 'listitem' }, [
-          h('div', { class: 'adm-bxt' }, [h('b', { text: b.nombre }), h('span', { class: 'adm-bxn' }, [h('strong', { text: String(n) }), n === 1 ? ' persona · ' : ' personas · ', h('strong', { text: String(a) }), a === 1 ? ' activa' : ' activas'])]),
-          h('div', { class: 'adm-bxb', 'aria-hidden': 'true' }, n ? h('div', { class: 'adm-bxf', style: 'width:' + Math.max(2, n / mx * 100) + '%' }, [
-            a ? h('i', { class: 'adm-on', style: 'flex:' + a + ' 1 0' }) : null, n - a ? h('i', { class: 'adm-off', style: 'flex:' + (n - a) + ' 1 0' }) : null]) : null),
-          h('div', { class: 'adm-bxm' + (admActivo(b.ultima) ? '' : ' off'), text: plural(+b.coaches || 0, 'coach', 'coaches') + ' · ' + plural(+b.alumnos || 0, 'alumno', 'alumnos') + (+b.pendientes ? ' · ' + (+b.pendientes) + ' por aceptar' : '') + ' · último uso: ' + (b.ultima ? admWhen(b.ultima) : 'sin uso') })
-        ]);
-      })));
-      if (bx.length > lim) card.appendChild(h('button', { class: 'btn sm ghost', type: 'button', style: 'margin-top:8px', text: 'Ver todos (' + bx.length + ')', onclick: function () { BX.admBxMore = true; render(); } }));
-    }
-    // gente que usa Wodia por su cuenta (sin box)
-    var L = R.libres || [], more = BX.admMore ? L.length : Math.min(L.length, 10);
-    var lib = h('div', { class: 'card adm-lib' }, [h('div', { class: 'adm-rh' }, [h('h3', { class: 'bx-h3', style: 'margin:0', text: 'Por su cuenta (' + (+R.libres_total || 0) + ')' }),
-      h('span', { class: 'muted small', text: (+R.libres_activos || 0) + ' activos en 30 días · sin box' })])]);
-    if (!L.length) lib.appendChild(h('p', { class: 'muted', style: 'margin:6px 0 0', text: 'Ahora mismo nadie usa Wodia sin estar en un box.' }));
-    L.slice(0, more).forEach(function (u) {
-      var act = admActivo(u.ultima);
-      lib.appendChild(h('div', { class: 'adm-u' }, [
-        h('span', { class: 'adm-un' }, [h('b', { text: u.nombre || 'Sin nombre' }), h('span', { class: 'muted small', text: u.email }),
-          h('span', { class: 'muted small', text: 'Desde el ' + admFecha(u.alta) + ' · última vez: ' + admWhen(u.ultima) }),
-          u.pendiente_en ? h('span', { class: 'adm-pe', text: 'Ha pedido entrar en ' + u.pendiente_en }) : null]),
-        h('span', { class: 'chip adm-st' + (act ? ' on' : ''), text: act ? 'Activo' : 'Inactivo' })
-      ]));
-    });
-    if (L.length > more) lib.appendChild(h('button', { class: 'btn sm ghost', type: 'button', style: 'margin-top:8px', text: 'Ver todos (' + L.length + ')', onclick: function () { BX.admMore = true; render(); } }));
-    return h('div', null, [card, charts, lib]);
+  }
+  // Cuentas y boxes: cuánta gente hay y cuánta la usa
+  function admTotalesEl(R) {
+    var bx = R.boxes || [];
+    var nBox = +R.en_boxes || 0, nLib = +R.libres_total || 0, nTot = +R.cuentas || 0;
+    function go(v) { return function () { S.view = v; render(); window.scrollTo(0, 0); }; }
+    return h('div', { class: 'card adm-sec adm-res' }, [
+      h('div', { class: 'adm-rh' }, [h('h3', { class: 'bx-h3', style: 'margin:0', text: 'Cuentas y boxes' }), h('span', { class: 'muted small', text: 'Activos: los que la han usado en los últimos 30 días' })]),
+      h('div', { class: 'adm-ts4' }, [
+        admTile(bx.length, bx.length === 1 ? 'Box' : 'Boxes', bx.filter(function (b) { return admActivo(b.ultima); }).length, 'con uso'),
+        admTile(nBox, 'En boxes', R.en_boxes_activos, 'activos'),
+        admTile(nLib, 'Por su cuenta', R.libres_activos, 'activos'),
+        admTile(nTot, 'Cuentas en total', R.cuentas_activas, 'activas')
+      ]),
+      h('div', { class: 'bar adm-go' }, [h('button', { class: 'btn sm', type: 'button', text: 'Ver boxes ›', onclick: go('abox') }), h('button', { class: 'btn sm', type: 'button', text: 'Ver cuentas ›', onclick: go('acta') })])
+    ]);
   }
   function viewAdmin() {
     var wrap = h('div', { class: 'bx adm' });
-    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Administrar Wodia' }), h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: function () { S.view = 'box'; render(); } })]));
-    if (!BX.admin) { wrap.appendChild(h('div', { class: 'empty', text: 'Esta parte es solo para el administrador.' })); return wrap; }
+    wrap.appendChild(admHead('Resumen', 'Sin contar las cuentas de administrador.'));
+    if (admSolo(wrap) || admEnsure(wrap, { res: 1 })) return wrap;
+    var e = admErrEl(); if (e) wrap.appendChild(e);
+    var R = BX.admRes || {};
+    wrap.appendChild(admVisitasEl(R));
+    wrap.appendChild(admAltasEl(R));
+    wrap.appendChild(admTotalesEl(R));
+    setTimeout(drawAdminCharts, 0);
+    return wrap;
+  }
+  // ---- Boxes: alta, coaches, pausa y baja
+  function viewAdmBoxes() {
+    var wrap = h('div', { class: 'bx adm' });
+    wrap.appendChild(admHead('Boxes' + (BX.adm ? ' (' + BX.adm.length + ')' : ''), 'Da de alta los boxes, sus coaches y gestiona cada uno.'));
+    if (admSolo(wrap) || admEnsure(wrap, { box: 1, res: 1 })) return wrap;
+    var er = admErrEl(); if (er) wrap.appendChild(er);
     // alta de un box
     var bn = h('input', { class: 'i', placeholder: 'CrossBox Norte', maxlength: '60', autocomplete: 'off', 'aria-label': 'Nombre del box' });
     var bc = h('input', { class: 'i', placeholder: 'NORTE26', maxlength: '20', autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Código para los alumnos' });
@@ -9733,37 +9795,30 @@ nav.tabs.t7 button svg{width:22px;height:22px}
       busy(mk, 'Creando…');
       nbRpc('crear_box', { p_nombre: bn.value.trim(), p_codigo: bc.value || codeFrom(bn.value), p_coach_email: be.value.trim() }).then(function (b) {
         toast('Box creado ✓ El coach tiene que entrar con ' + be.value.trim().toLowerCase());
-        // el box nuevo sale abierto y sin filtro, para que lo veas
         BX.admQ = ''; if (!BX.admOpen) BX.admOpen = {}; if (b && b.id) BX.admOpen[b.id] = 1;
-        BX.adm = null; return boxLoad();
+        admReload();
       }, function (e) { unbusy(mk); toast(nbMsg(e)); });
     };
     wrap.appendChild(h('details', { class: 'card bx-mk' }, [h('summary', { text: '+ Dar de alta un box' }),
       h('p', { class: 'muted small', text: 'Cuando un gimnasio contrate Wodia. El coach entra con su correo y ya es coach de su box; sus alumnos piden entrar con el código.' }),
       h('label', { class: 'f' }, ['Nombre del box', bn]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Código para los alumnos', bc]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Correo del coach', be]),
       h('div', { style: 'margin-top:12px' }, mk)]));
-    // lista
-    if (!BX.adm) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando boxes…' })); adminLoad().then(function () { if (S.view === 'admin') rerender(true); }); return wrap; }
-    if (BX.admErr) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: BX.admErr })]));
-    var resEl = adminResumenEl(); if (resEl) { wrap.insertBefore(resEl, wrap.children[1] || null); setTimeout(drawAdminCharts, 0); }
-    // acceso al calendario de competiciones (se publican desde la pestaña Compes)
-    wrap.insertBefore(h('button', { class: 'card cp-admc', type: 'button', onclick: function () { cpEnter(); S.view = 'compes'; render(); window.scrollTo(0, 0); } }, [
-      h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tribu }), h('span', { class: 'cp-admt' }, [h('b', { text: 'Tribu: competiciones y tiendas' }), h('span', { class: 'muted small', text: 'Publica competiciones y tiendas con su enlace, y mira cuánta gente entra.' })]), h('span', { class: 'cp-go', 'aria-hidden': 'true', text: '›' })]), resEl ? resEl.nextSibling : wrap.children[1] || null);
-    wrap.appendChild(h('h3', { class: 'bx-h3', style: 'margin-top:18px', text: plural(BX.adm.length, 'box', 'boxes') }));
-    if (!BX.adm.length) wrap.appendChild(h('p', { class: 'muted', text: 'Todavía no hay ningún box dado de alta.' }));
+    if (!BX.adm.length) { wrap.appendChild(h('p', { class: 'muted', style: 'margin-top:14px', text: 'Todavía no hay ningún box dado de alta.' })); return wrap; }
     if (!BX.admOpen) BX.admOpen = {};
+    var stats = {}; ((BX.admRes || {}).boxes || []).forEach(function (x) { stats[x.id] = x; });
+    var nPausa = BX.adm.filter(function (b) { return b.pausado; }).length;
     // buscador: nombre o código del box, nombre o correo de sus coaches
     var aq = h('input', { class: 'i adm-q', type: 'search', placeholder: 'Buscar box o coach', 'aria-label': 'Buscar box o coach', autocomplete: 'off', value: BX.admQ || '' });
     var aqn = h('p', { class: 'muted small adm-qn', 'aria-live': 'polite' });
+    wrap.appendChild(aq); wrap.appendChild(aqn);
+    if (nPausa) wrap.appendChild(h('p', { class: 'muted small', style: 'margin:4px 0 0', text: plural(nPausa, 'box en pausa', 'boxes en pausa') }));
     var cards = [];
-    if (BX.adm.length) { wrap.appendChild(aq); wrap.appendChild(aqn); }
     function admFiltrar() {
       var q = norm(aq.value); BX.admQ = aq.value;
       var n = 0;
       cards.forEach(function (c) {
         var porBox = !q || c.box.indexOf(q) >= 0, porCoach = !!q && !porBox && c.coach.indexOf(q) >= 0;
         c.el.hidden = !(porBox || porCoach); if (!c.el.hidden) n++;
-        // si coincide por un coach, se abre para que lo veas
         if (porCoach) c.el.open = true; else if (c.auto) c.el.open = !!BX.admOpen[c.id];
         c.auto = porCoach;
       });
@@ -9771,14 +9826,14 @@ nav.tabs.t7 button svg{width:22px;height:22px}
       aqn.hidden = !aqn.textContent;
     }
     aq.addEventListener('input', admFiltrar);
+    function reload() { admForget(); return Promise.resolve(render()); }
     BX.adm.forEach(function (b) {
-      function reload() { BX.adm = null; return adminLoad().then(function () { render(); }); }
       var rows = [];
       b.coaches.forEach(function (c) {
         rows.push(h('div', { class: 'bx-m' }, [h('span', { class: 'bx-mn' }, [c.nombre, h('span', { class: 'muted small', text: ' · ' + c.email })]), h('span', { class: 'chip', text: 'Coach' }),
           h('span', { class: 'bx-ma' }, h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () {
             ask({ title: 'Quitar coach', text: c.nombre + ' dejará de ser coach de ' + b.nombre + ' y saldrá del box.', ok: 'Quitar', danger: true }).then(function (ok) {
-              if (ok) nbRpc('quitar_miembro', { p_box: b.id, p_user: c.user_id }).then(reload).then(function () { toast('Coach quitado'); boxLoad(); }, function (e) { toast(nbMsg(e)); });
+              if (ok) nbRpc('quitar_miembro', { p_box: b.id, p_user: c.user_id }).then(reload).then(function () { toast('Coach quitado'); }, function (e) { toast(nbMsg(e)); });
             });
           } }))]));
       });
@@ -9788,24 +9843,46 @@ nav.tabs.t7 button svg{width:22px;height:22px}
             nbRpc('admin_quitar_invitacion', { p_box: b.id, p_email: em }).then(reload).then(function () { toast('Quitado'); }, function (e) { toast(nbMsg(e)); });
           } }))]));
       });
-      var nCo = b.coaches.length + b.invitados.length;
-      var r = BX.admRes && (BX.admRes.boxes || []).filter(function (x) { return x.id === b.id; })[0];
-      var det = h('details', { class: 'card adm-b' }, [
+      var nCo = b.coaches.length + b.invitados.length, r = stats[b.id];
+      var linea = plural(nCo, 'coach', 'coaches') + ' · ' + plural(+b.alumnos || 0, 'alumno', 'alumnos') + (+b.pendientes ? ' · ' + plural(+b.pendientes, 'solicitud pendiente', 'solicitudes pendientes') : '');
+      var uso = (r ? plural(+r.activos || 0, 'activo', 'activos') + ' en 30 días · último uso: ' + (r.ultima ? admWhen(r.ultima) : 'sin uso') + ' · ' : '') + 'alta el ' + admFecha(b.creado);
+      var pausa = h('button', { class: 'btn sm', type: 'button', text: b.pausado ? 'Reactivar' : 'Poner en pausa', onclick: function () {
+        if (b.pausado) {
+          nbRpc('admin_pausar_box', { p_box: b.id, p_pausa: false }).then(reload).then(function () { toast(b.nombre + ' vuelve a estar activo ✓'); }, function (e) { toast(nbMsg(e)); });
+          return;
+        }
+        ask({ title: 'Poner ' + b.nombre + ' en pausa', text: 'Mientras esté en pausa, sus coaches y alumnos no podrán ver los entrenos del box, reservar clases ni usar el chat, y nadie nuevo podrá pedir entrar. Su diario personal sigue funcionando. No se borra nada: puedes reactivarlo cuando quieras.', ok: 'Poner en pausa', danger: true }).then(function (ok) {
+          if (ok) nbRpc('admin_pausar_box', { p_box: b.id, p_pausa: true }).then(reload).then(function () { toast(b.nombre + ' está en pausa'); }, function (e) { toast(nbMsg(e)); });
+        });
+      } });
+      var baja = h('button', { class: 'btn sm danger', type: 'button', text: 'Dar de baja', onclick: function () {
+        askText({ title: 'Dar de baja ' + b.nombre, danger: true, ok: 'Dar de baja',
+          text: 'Se borra el box con todo lo suyo: entrenos publicados, horario, reservas, ranking, anuncios y chat. Las cuentas de sus coaches y alumnos no se borran (siguen con su diario). No se puede deshacer. Si solo quieres pararlo un tiempo, mejor ponlo en pausa. Para confirmar, escribe el nombre del box: ' + b.nombre,
+          fields: [{ label: 'Nombre del box', ph: b.nombre, max: '60' }] }).then(function (v) {
+          if (!v) return;
+          if (norm(v[0]) !== norm(b.nombre)) { toast('No coincide con el nombre del box. No se ha borrado nada.'); return; }
+          nbRpc('admin_borrar_box', { p_box: b.id, p_nombre: v[0] }).then(reload).then(function () { toast(b.nombre + ' dado de baja'); }, function (e) { toast(nbMsg(e)); });
+        });
+      } });
+      var det = h('details', { class: 'card adm-b' + (b.pausado ? ' pausa' : '') }, [
         h('summary', { class: 'adm-bs' }, [
-          h('div', { class: 'adm-bh' }, [h('b', { class: 'adm-bn', text: b.nombre }), h('span', { class: 'bx-code-v', text: b.codigo })]),
-          h('div', { class: 'muted small', text: plural(nCo, 'coach', 'coaches') + ' · ' + plural(+b.alumnos || 0, 'alumno', 'alumnos') + (+b.pendientes ? ' · ' + plural(+b.pendientes, 'solicitud pendiente', 'solicitudes pendientes') : '') +
-            (r ? ' · ' + (+r.activos || 0) + ' activos en 30 días · último uso: ' + (r.ultima ? admWhen(r.ultima) : 'sin uso') : '') })
+          h('div', { class: 'adm-bh' }, [h('b', { class: 'adm-bn', text: b.nombre }), h('span', { class: 'bx-code-v', text: b.codigo }), b.pausado ? h('span', { class: 'chip adm-pz', text: 'En pausa' }) : null]),
+          h('div', { class: 'muted small', text: linea }),
+          h('div', { class: 'muted small', text: uso })
         ]),
         h('div', { class: 'adm-bd' }, [
+          b.pausado ? h('p', { class: 'adm-pzt small', text: 'En pausa' + (b.pausado_en ? ' desde el ' + admFecha(b.pausado_en) : '') + ': su gente no puede usar el box hasta que lo reactives.' }) : null,
           h('div', { class: 'adm-rows' }, rows.length ? rows : [h('p', { class: 'muted small', text: 'Sin coach. Añade uno.' })]),
           h('div', { class: 'bar', style: 'margin-top:8px' }, [
             h('button', { class: 'btn sm', type: 'button', text: '+ Añadir coach', onclick: function () {
               askText({ title: 'Añadir coach a ' + b.nombre, text: 'Cuando entre en Wodia con este correo será coach del box.', fields: [{ label: 'Correo del coach', ph: 'coach@sugimnasio.com', max: '120' }] }).then(function (v) {
-                if (v && v[0]) nbRpc('admin_invitar_coach', { p_box: b.id, p_email: v[0] }).then(reload).then(function () { toast('Coach añadido ✓'); boxLoad(); }, function (e) { toast(nbMsg(e)); });
+                if (v && v[0]) nbRpc('admin_invitar_coach', { p_box: b.id, p_email: v[0] }).then(reload).then(function () { toast('Coach añadido ✓'); }, function (e) { toast(nbMsg(e)); });
               });
             } }),
-            h('button', { class: 'btn sm', type: 'button', text: 'Editar', onclick: function () { editBox(b, reload); } })
-          ])
+            h('button', { class: 'btn sm', type: 'button', text: 'Editar', onclick: function () { editBox(b, reload); } }),
+            h('button', { class: 'btn sm', type: 'button', text: 'Ver su gente', onclick: function () { BX.actQ = b.nombre; BX.actF = 'todas'; S.view = 'acta'; render(); window.scrollTo(0, 0); } })
+          ]),
+          h('div', { class: 'bar adm-bdz' }, [pausa, baja])
         ])
       ]);
       if (BX.admOpen[b.id]) det.open = true;
@@ -9814,8 +9891,73 @@ nav.tabs.t7 button svg{width:22px;height:22px}
       cards.push(item);
       wrap.appendChild(det);
     });
-    if (cards.length) admFiltrar();
-    wrap.appendChild(accountEl());
+    admFiltrar();
+    return wrap;
+  }
+  // ---- Cuentas: todas, con buscador y filtros; desde aquí se puede borrar una cuenta
+  var ACT_F = [['todas', 'Todas'], ['box', 'En un box'], ['libre', 'Por su cuenta'], ['espera', 'Esperando entrar'], ['inact', 'Inactivas']];
+  function admCtF(x, f) {
+    var L = x.boxes || [], dentro = L.some(function (b) { return b.rol === 'coach' || b.rol === 'alumno'; });
+    if (f === 'box') return dentro;
+    if (f === 'libre') return !dentro;
+    if (f === 'espera') return L.some(function (b) { return b.rol === 'pendiente'; });
+    if (f === 'inact') return !admActivo(x.ultima);
+    return true;
+  }
+  function admCtRow(x) {
+    var act = admActivo(x.ultima), nom = x.nombre || 'Sin nombre';
+    var borrar = h('button', { class: 'btn sm danger', type: 'button', text: 'Borrar la cuenta', onclick: function () {
+      askText({ title: 'Borrar la cuenta de ' + nom, danger: true, ok: 'Borrar la cuenta', email: true,
+        text: 'Se borra la cuenta y todo lo suyo: diario, marcas, perfil, resultados, reservas y mensajes. Si está en un box, sale de él. No se puede deshacer. Para confirmar, escribe su correo: ' + x.email,
+        fields: [{ label: 'Su correo', ph: x.email, max: '120', email: true }] }).then(function (v) {
+        if (!v) return;
+        if (v[0].trim().toLowerCase() !== x.email) { toast('No coincide con su correo. No se ha borrado nada.'); return; }
+        nbRpc('admin_borrar_cuenta', { p_user: x.id, p_email: v[0] }).then(function () { admForget(); render(); toast('Cuenta borrada'); }, function (e) { toast(nbMsg(e)); });
+      });
+    } });
+    return h('details', { class: 'adm-ct' }, [
+      h('summary', null, [
+        h('span', { class: 'adm-un' }, [h('b', { text: nom }), h('span', { class: 'muted small', text: x.email }), h('span', { class: 'adm-dn small', text: admDonde(x.boxes) })]),
+        h('span', { class: 'chip adm-st' + (act ? ' on' : ''), text: act ? 'Activa' : 'Inactiva' })]),
+      h('div', { class: 'adm-ctd' }, [
+        h('p', { class: 'muted small', text: 'Alta el ' + admFecha(x.alta) + ' · última vez: ' + admWhen(x.ultima) }),
+        h('p', { class: 'muted small', text: 'Ha abierto Wodia ' + plural(+x.dias_30 || 0, 'día', 'días') + ' en los últimos 30 días' + (x.confirmada === false ? ' · todavía no ha confirmado su correo' : '') }),
+        h('div', { class: 'bar' }, borrar)
+      ])
+    ]);
+  }
+  function viewAdmCuentas() {
+    var wrap = h('div', { class: 'bx adm' });
+    wrap.appendChild(admHead('Cuentas' + (BX.admCt ? ' (' + BX.admCt.length + ')' : ''), 'Todas las cuentas de Wodia, menos las de administrador.'));
+    if (admSolo(wrap) || admEnsure(wrap, { ct: 1 })) return wrap;
+    var er = admErrEl(); if (er) wrap.appendChild(er);
+    var L = BX.admCt || [];
+    if (!BX.actF) BX.actF = 'todas';
+    var q = h('input', { class: 'i adm-q', type: 'search', placeholder: 'Buscar por nombre, correo o box', 'aria-label': 'Buscar cuenta', autocomplete: 'off', value: BX.actQ || '' });
+    var chips = h('div', { class: 'cats adm-fs', role: 'group', 'aria-label': 'Filtrar cuentas' });
+    var nEl = h('p', { class: 'muted small adm-qn', 'aria-live': 'polite' }), listEl = h('div', { class: 'adm-cts' });
+    function paintChips() {
+      chips.textContent = '';
+      ACT_F.forEach(function (f) {
+        var n = L.filter(function (x) { return admCtF(x, f[0]); }).length;
+        chips.appendChild(h('button', { class: 'cat' + (BX.actF === f[0] ? ' on' : ''), type: 'button', 'aria-pressed': BX.actF === f[0] ? 'true' : 'false', text: f[1] + ' · ' + n, onclick: function () { BX.actF = f[0]; BX.actMore = false; paintChips(); paint(); } }));
+      });
+    }
+    function paint() {
+      var t = norm(q.value), M = L.filter(function (x) {
+        if (!admCtF(x, BX.actF)) return false;
+        if (!t) return true;
+        return norm([x.nombre || '', x.email, (x.boxes || []).map(function (b) { return b.box; }).join(' ')].join(' ')).indexOf(t) >= 0;
+      });
+      var lim = BX.actMore ? M.length : Math.min(M.length, 40);
+      listEl.textContent = '';
+      M.slice(0, lim).forEach(function (x) { listEl.appendChild(admCtRow(x)); });
+      if (M.length > lim) listEl.appendChild(h('button', { class: 'btn sm ghost', type: 'button', style: 'margin-top:8px', text: 'Ver todas (' + M.length + ')', onclick: function () { BX.actMore = true; paint(); } }));
+      nEl.textContent = !L.length ? 'Todavía no hay ninguna cuenta.' : !M.length ? 'Ninguna cuenta coincide.' : (t || BX.actF !== 'todas') ? 'Salen ' + plural(M.length, 'cuenta', 'cuentas') + '.' : 'Las que la han usado hace menos, primero.';
+    }
+    q.addEventListener('input', function () { BX.actQ = q.value; BX.actMore = false; paint(); });
+    wrap.appendChild(q); wrap.appendChild(chips); wrap.appendChild(nEl); wrap.appendChild(listEl);
+    paintChips(); paint();
     return wrap;
   }
   function accountEl() {

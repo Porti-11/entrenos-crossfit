@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 25)
+--  WODIA · Box conectado — instalación en Supabase (versión 26)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -20,6 +20,9 @@ create table if not exists public.boxes (
   creado_por  uuid references auth.users(id) on delete set null,
   creado      timestamptz not null default now()
 );
+-- v26: el administrador puede poner un box en pausa (p. ej. si deja de pagar): sus miembros no pueden usarlo hasta que lo reactive
+alter table public.boxes add column if not exists pausado boolean not null default false;
+alter table public.boxes add column if not exists pausado_en timestamptz;
 
 -- rol: coach, alumno o pendiente (ha pedido entrar y espera a que el coach le acepte)
 create table if not exists public.miembros (
@@ -150,10 +153,15 @@ create or replace function public.es_admin() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.admins a where a.email = public.mi_email());
 $$;
--- miembro de verdad (coach o alumno aceptado)
+-- el box no está en pausa
+create or replace function public.box_activo(b uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select not coalesce((select x.pausado from public.boxes x where x.id = b), false);
+$$;
+-- miembro de verdad (coach o alumno aceptado) de un box que no está en pausa
 create or replace function public.es_miembro(b uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.miembros m where m.box_id = b and m.user_id = auth.uid() and m.rol in ('coach', 'alumno'));
+  select exists (select 1 from public.miembros m join public.boxes x on x.id = m.box_id where m.box_id = b and m.user_id = auth.uid() and m.rol in ('coach', 'alumno') and not x.pausado);
 $$;
 -- en el box de cualquier forma (también si está pendiente)
 create or replace function public.en_box(b uuid) returns boolean
@@ -162,7 +170,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 create or replace function public.es_coach(b uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.miembros m where m.box_id = b and m.user_id = auth.uid() and m.rol = 'coach');
+  select exists (select 1 from public.miembros m join public.boxes x on x.id = m.box_id where m.box_id = b and m.user_id = auth.uid() and m.rol = 'coach' and not x.pausado);
 $$;
 create or replace function public.wodia_codigo(t text) returns text
 language sql immutable set search_path = public as $$
@@ -298,7 +306,7 @@ declare j json;
 begin
   if not public.es_admin() then raise exception 'solo_admin'; end if;
   select coalesce(json_agg(x order by x.nombre), '[]'::json) into j from (
-    select b.id, b.nombre, b.codigo, b.creado,
+    select b.id, b.nombre, b.codigo, b.creado, b.pausado, b.pausado_en,
       (select coalesce(json_agg(json_build_object('user_id', m.user_id, 'nombre', coalesce(nullif(trim(coalesce(p.nombre, '') || ' ' || coalesce(p.apellidos, '')), ''), m.nombre), 'email', lower(u.email)) order by m.nombre), '[]'::json)
          from public.miembros m join auth.users u on u.id = m.user_id left join public.perfiles p on p.user_id = m.user_id
          where m.box_id = b.id and m.rol = 'coach') as coaches,
@@ -337,6 +345,7 @@ begin
   if char_length(trim(coalesce(p_mi_nombre, ''))) < 1 then raise exception 'falta_nombre'; end if;
   select * into b from public.boxes where codigo = public.wodia_codigo(p_codigo);
   if not found then raise exception 'codigo_no_existe'; end if;
+  if b.pausado then raise exception 'box_en_pausa'; end if;
   insert into public.miembros (box_id, user_id, rol, nombre) values (b.id, auth.uid(), 'pendiente', left(trim(p_mi_nombre), 40))
   on conflict (box_id, user_id) do update set nombre = excluded.nombre;
   return b;
@@ -896,7 +905,7 @@ begin
   from public.reservas r
   join public.horario h on h.id = r.clase_id
   join public.ajustes a on a.user_id = r.user_id
-  where r.estado = 'plaza' and a.recordatorio_h is not null
+  where r.estado = 'plaza' and a.recordatorio_h is not null and public.box_activo(r.box_id)
     and r.fecha between current_date - 1 and current_date + 2
     and public.clase_inicio(r.fecha, h.inicio) > now()
     and public.clase_inicio(r.fecha, h.inicio) <= now() + make_interval(hours => a.recordatorio_h)
@@ -1267,7 +1276,7 @@ begin
            exists (select 1 from public.wods w where w.box_id = d.box_id and w.id = d.id) as pub,
            (select min(left(x, 5)) from jsonb_array_elements_text(case when jsonb_typeof(d.sesion -> 'horas') = 'array' then d.sesion -> 'horas' else '[]'::jsonb end) x where x ~ '^\d\d:\d\d') as hora
     from public.borradores d
-    where d.tipo = 'box' and d.fecha = manana and d.avisado is null and d.actualizado < p_ahora - interval '30 minutes'
+    where d.tipo = 'box' and d.fecha = manana and d.avisado is null and d.actualizado < p_ahora - interval '30 minutes' and public.box_activo(d.box_id)
     order by d.box_id, d.id limit 200
   loop
     v_que := 'El entreno de mañana' || coalesce(' a las ' || v.hora, '') || coalesce(' («' || left(nullif(btrim(v.sesion ->> 'titulo'), ''), 80) || '»)', '');
@@ -1300,26 +1309,36 @@ begin
   insert into public.actividad (user_id, dia) values (auth.uid(), (now() at time zone 'Europe/Madrid')::date) on conflict do nothing;
   if random() < 0.02 then delete from public.actividad where dia < (now() at time zone 'Europe/Madrid')::date - 400; end if;
 end $$;
--- «Activo» = en los últimos 30 días ha entrado, apuntado o cambiado un entreno, reservado una clase, apuntado un resultado o publicado algo en un box.
+-- Última vez que alguien ha usado Wodia: abrir la app, entrar, apuntar o cambiar un entreno, reservar, apuntar un resultado, publicar o escribir en el chat
+create or replace function public.ultima_vez(p_user uuid, p_login timestamptz) returns timestamptz
+language plpgsql stable set search_path = public as $$
+begin
+  return greatest(p_login,
+    (select case when max(ac.dia) is null then null else least(now(), (max(ac.dia) + 1)::timestamp at time zone 'Europe/Madrid' - interval '1 second') end from public.actividad ac where ac.user_id = p_user),
+    (select max(e.actualizado) from public.entrenos e where e.user_id = p_user),
+    (select max(r.creado) from public.reservas r where r.user_id = p_user),
+    (select max(x.actualizado) from public.resultados x where x.user_id = p_user),
+    (select max(w.actualizado) from public.wods w where w.editor = p_user),
+    (select max(d.actualizado) from public.borradores d where d.editor = p_user),
+    (select max(c.creado) from public.chat_mensajes c where c.autor = p_user));
+end $$;
+revoke execute on function public.ultima_vez(uuid, timestamptz) from public, anon, authenticated;
+-- «Activo» = la ha usado en los últimos 30 días. Las cuentas de administrador no cuentan en nada.
 create or replace function public.admin_resumen() returns json
 language plpgsql stable security definer set search_path = public as $$
-declare j json; corte timestamptz := now() - interval '30 days';
+declare j json; corte timestamptz := now() - interval '30 days'; hoy date := (now() at time zone 'Europe/Madrid')::date;
 begin
   if not public.es_admin() then raise exception 'solo_admin'; end if;
   with act as (
-    select u.id, lower(u.email) as email, u.created_at as alta,
-      greatest(u.last_sign_in_at,
-        (select max(e.actualizado) from public.entrenos e where e.user_id = u.id),
-        (select max(r.creado) from public.reservas r where r.user_id = u.id),
-        (select max(x.actualizado) from public.resultados x where x.user_id = u.id),
-        (select max(w.actualizado) from public.wods w where w.editor = u.id),
-        (select max(d.actualizado) from public.borradores d where d.editor = u.id),
-        (select max(c.creado) from public.chat_mensajes c where c.autor = u.id)) as ultima
-    from auth.users u
+    select u.id, lower(u.email) as email, u.created_at as alta, public.ultima_vez(u.id, u.last_sign_in_at) as ultima
+    from auth.users u where not exists (select 1 from public.admins ad where ad.email = lower(u.email))
   ), miem as (
-    select m.box_id, m.user_id, m.rol from public.miembros m where m.rol in ('coach', 'alumno')
+    select m.box_id, m.user_id, m.rol from public.miembros m join act a on a.id = m.user_id where m.rol in ('coach', 'alumno')
   ), libre as (
-    select a.* from act a where not exists (select 1 from miem m where m.user_id = a.id) and a.id is distinct from auth.uid()
+    select a.* from act a where not exists (select 1 from miem m where m.user_id = a.id)
+  ), vis as (
+    select ac.user_id, ac.dia, exists (select 1 from miem m where m.user_id = ac.user_id) as en_box
+    from public.actividad ac join act a on a.id = ac.user_id where ac.dia >= hoy - 84
   )
   select json_build_object(
     'cuentas', (select count(*) from act),
@@ -1327,7 +1346,7 @@ begin
     'en_boxes', (select count(distinct user_id) from miem),
     'en_boxes_activos', (select count(distinct m.user_id) from miem m join act a on a.id = m.user_id where a.ultima >= corte),
     'boxes', (select coalesce(json_agg(x order by x.nombre), '[]'::json) from (
-        select b.id, b.nombre, b.codigo, b.creado,
+        select b.id, b.nombre, b.codigo, b.creado, b.pausado,
           (select count(*) from miem m where m.box_id = b.id and m.rol = 'coach') as coaches,
           (select count(*) from miem m where m.box_id = b.id and m.rol = 'alumno') as alumnos,
           (select count(*) from public.miembros m where m.box_id = b.id and m.rol = 'pendiente') as pendientes,
@@ -1341,26 +1360,37 @@ begin
         select to_char(a.alta at time zone 'Europe/Madrid', 'YYYY-MM') as mes,
           count(*) filter (where exists (select 1 from miem m where m.user_id = a.id)) as box,
           count(*) filter (where not exists (select 1 from miem m where m.user_id = a.id)) as libre
-        from act a where a.id is distinct from auth.uid() and a.alta is not null
+        from act a where a.alta is not null
           and (a.alta at time zone 'Europe/Madrid') >= date_trunc('month', now() at time zone 'Europe/Madrid') - interval '11 months'
         group by 1) z),
-    'primera_alta', (select to_char(min(a.alta at time zone 'Europe/Madrid'), 'YYYY-MM') from act a where a.id is distinct from auth.uid()),
+    'primera_alta', (select to_char(min(a.alta at time zone 'Europe/Madrid'), 'YYYY-MM') from act a),
+    'altas_hoy', (select count(*) from act a where (a.alta at time zone 'Europe/Madrid')::date = hoy),
+    'altas_7', (select count(*) from act a where (a.alta at time zone 'Europe/Madrid')::date > hoy - 7),
+    'altas_30', (select count(*) from act a where (a.alta at time zone 'Europe/Madrid')::date > hoy - 30),
     'semanas', (select coalesce(json_agg(w order by w.semana), '[]'::json) from (
-        select to_char(date_trunc('week', ac.dia), 'YYYY-MM-DD') as semana,
-          count(distinct ac.user_id) filter (where exists (select 1 from miem m where m.user_id = ac.user_id)) as box,
-          count(distinct ac.user_id) filter (where not exists (select 1 from miem m where m.user_id = ac.user_id)) as libre
-        from public.actividad ac
-        where ac.user_id is distinct from auth.uid() and ac.dia >= date_trunc('week', now() at time zone 'Europe/Madrid')::date - 77
+        select to_char(date_trunc('week', v.dia), 'YYYY-MM-DD') as semana,
+          count(distinct v.user_id) filter (where v.en_box) as box,
+          count(distinct v.user_id) filter (where not v.en_box) as libre
+        from vis v where v.dia >= date_trunc('week', hoy)::date - 77
         group by 1) w),
+    'dias', (select coalesce(json_agg(d order by d.dia), '[]'::json) from (
+        select to_char(v.dia, 'YYYY-MM-DD') as dia, count(*) filter (where v.en_box) as box, count(*) filter (where not v.en_box) as libre
+        from vis v where v.dia > hoy - 30 group by v.dia) d),
+    'visitas', json_build_object(
+        'hoy', (select count(distinct v.user_id) from vis v where v.dia = hoy),
+        'ayer', (select count(distinct v.user_id) from vis v where v.dia = hoy - 1),
+        'semana', (select count(distinct v.user_id) from vis v where v.dia > hoy - 7),
+        'mes', (select count(distinct v.user_id) from vis v where v.dia > hoy - 30)),
     'actividad_desde', (select min(dia) from public.actividad),
     'libres_total', (select count(*) from libre),
     'libres_activos', (select count(*) from libre where ultima >= corte),
-    'libres', (select coalesce(json_agg(y order by y.ultima desc nulls last, y.alta desc), '[]'::json) from (
-        select l.id, l.email, l.alta, l.ultima,
+    'ultimas_altas', (select coalesce(json_agg(y order by y.alta desc), '[]'::json) from (
+        select a.id, a.email, a.alta, a.ultima,
           nullif(trim(coalesce(p.nombre, '') || ' ' || coalesce(p.apellidos, '')), '') as nombre,
-          (select string_agg(bx.nombre, ', ' order by bx.nombre) from public.miembros m join public.boxes bx on bx.id = m.box_id where m.user_id = l.id and m.rol = 'pendiente') as pendiente_en
-        from libre l left join public.perfiles p on p.user_id = l.id
-        order by l.ultima desc nulls last limit 500) y)
+          (select coalesce(json_agg(json_build_object('box', bx.nombre, 'rol', m.rol) order by bx.nombre), '[]'::json)
+             from public.miembros m join public.boxes bx on bx.id = m.box_id where m.user_id = a.id) as boxes
+        from act a left join public.perfiles p on p.user_id = a.id
+        order by a.alta desc limit 30) y)
   ) into j;
   return j;
 end $$;
@@ -1411,7 +1441,7 @@ language plpgsql stable security definer set search_path = public as $$
 declare ch public.chats;
 begin
   select * into ch from public.chats where id = p_chat;
-  if not found or not (public.es_coach(ch.box_id) or (ch.alumno = auth.uid() and exists (select 1 from public.miembros m where m.box_id = ch.box_id and m.user_id = auth.uid() and m.rol = 'alumno'))) then
+  if not found or not (public.es_coach(ch.box_id) or (ch.alumno = auth.uid() and public.box_activo(ch.box_id) and exists (select 1 from public.miembros m where m.box_id = ch.box_id and m.user_id = auth.uid() and m.rol = 'alumno'))) then
     raise exception 'chat_no_existe';
   end if;
   return ch;
@@ -1552,7 +1582,7 @@ create or replace function public.chat_lista(p_box uuid) returns json
 language plpgsql stable security definer set search_path = public as $$
 declare coach boolean := public.es_coach(p_box);
 begin
-  if not coach and not exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = auth.uid() and m.rol = 'alumno') then raise exception 'solo_miembros'; end if;
+  if not coach and not (public.box_activo(p_box) and exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = auth.uid() and m.rol = 'alumno')) then raise exception 'solo_miembros'; end if;
   return (select coalesce(json_agg(x order by x.esperando desc, x.ultimo desc), '[]'::json) from (
     select c.id, c.alumno, m.nombre, c.ultimo, case when coach then c.esperando else false end as esperando,
       (select json_build_object('id', u.id, 'de_box', u.de_box, 'nombre', u.nombre, 'texto', case when u.borrado is null then left(u.texto, 140) else '' end, 'borrado', u.borrado is not null, 'mio', u.autor = auth.uid())
@@ -1575,7 +1605,7 @@ begin
          where c.box_id = p_box and exists (select 1 from public.chat_mensajes u where u.chat_id = c.id and not u.de_box and u.borrado is null
            and u.id > coalesce((select l.hasta from public.chat_leido l where l.chat_id = c.id and l.user_id = auth.uid()), 0))));
   end if;
-  if exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = auth.uid() and m.rol = 'alumno') then
+  if public.box_activo(p_box) and exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = auth.uid() and m.rol = 'alumno') then
     return json_build_object('coach', false, 'esperando', 0,
       'sin_leer', (select count(*) from public.chats c join public.chat_mensajes u on u.chat_id = c.id
          where c.box_id = p_box and c.alumno = auth.uid() and u.de_box and u.borrado is null
@@ -1940,7 +1970,7 @@ language plpgsql security definer set search_path = public as $$
 declare loc timestamp := p_ahora at time zone 'Europe/Madrid'; b record; nombres text; total integer; n integer := 0; k integer;
 begin
   if extract(isodow from loc)::int <> 1 or loc::time < time '09:00' then return 0; end if;
-  for b in select x.id from public.boxes x loop
+  for b in select x.id from public.boxes x where not x.pausado loop
     select count(*), string_agg(i.nombre, ', ' order by i.ultima nulls first) filter (where i.rn <= 3)
       into total, nombres
       from (select ib.*, row_number() over (order by ib.ultima nulls first) as rn from public.inactivos_box(b.id) ib where ib.proxima is null) i;
@@ -1989,6 +2019,59 @@ drop trigger if exists miembros_asistencia_sale on public.miembros;
 create trigger miembros_asistencia_sale after delete on public.miembros for each row execute function public.asistencia_sale();
 revoke execute on function public.asistencia_sale() from public, anon, authenticated;
 
+-- ---------- 18. Administración: todas las cuentas, borrar una cuenta, poner un box en pausa y darlo de baja ----------
+-- Todas las cuentas (menos las de administrador), con dónde están y cuándo la usaron por última vez
+create or replace function public.admin_cuentas() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare hoy date := (now() at time zone 'Europe/Madrid')::date;
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  return (select coalesce(json_agg(x order by x.ultima desc nulls last, x.alta desc), '[]'::json) from (
+    select u.id, lower(u.email) as email, u.created_at as alta, u.email_confirmed_at is not null as confirmada,
+      public.ultima_vez(u.id, u.last_sign_in_at) as ultima,
+      nullif(trim(coalesce(p.nombre, '') || ' ' || coalesce(p.apellidos, '')), '') as nombre,
+      (select count(*) from public.actividad ac where ac.user_id = u.id and ac.dia > hoy - 30) as dias_30,
+      (select coalesce(json_agg(json_build_object('box', bx.nombre, 'rol', m.rol, 'pausado', bx.pausado) order by bx.nombre), '[]'::json)
+         from public.miembros m join public.boxes bx on bx.id = m.box_id where m.user_id = u.id) as boxes
+    from auth.users u left join public.perfiles p on p.user_id = u.id
+    where not exists (select 1 from public.admins ad where ad.email = lower(u.email))
+    limit 5000) x);
+end $$;
+-- Borrar una cuenta y todo lo suyo (diario, marcas, perfil, resultados, reservas, chat…). Hay que escribir su correo para confirmar.
+create or replace function public.admin_borrar_cuenta(p_user uuid, p_email text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare em text;
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  select lower(u.email) into em from auth.users u where u.id = p_user;
+  if em is null then raise exception 'cuenta_no_existe'; end if;
+  if p_user = auth.uid() or exists (select 1 from public.admins a where a.email = em) then raise exception 'no_borrar_admin'; end if;
+  if lower(btrim(coalesce(p_email, ''))) <> em then raise exception 'confirmacion_no_valida'; end if;
+  delete from auth.users where id = p_user;
+  return true;
+end $$;
+-- Poner un box en pausa o reactivarlo
+create or replace function public.admin_pausar_box(p_box uuid, p_pausa boolean) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  update public.boxes set pausado = coalesce(p_pausa, false), pausado_en = case when coalesce(p_pausa, false) then now() else null end where id = p_box;
+  if not found then raise exception 'box_no_existe'; end if;
+  return coalesce(p_pausa, false);
+end $$;
+-- Dar de baja un box: se borra con todo lo suyo (entrenos publicados, horario, reservas, ranking, anuncios, chat…). Las cuentas de su gente no se borran. Hay que escribir el nombre del box para confirmar.
+create or replace function public.admin_borrar_box(p_box uuid, p_nombre text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare nm text;
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  select b.nombre into nm from public.boxes b where b.id = p_box;
+  if nm is null then raise exception 'box_no_existe'; end if;
+  if lower(btrim(coalesce(p_nombre, ''))) <> lower(btrim(nm)) then raise exception 'confirmacion_no_valida'; end if;
+  delete from public.boxes where id = p_box;
+  return true;
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -2009,7 +2092,8 @@ begin
     'public.chat_ver(uuid, bigint, timestamp with time zone, bigint)', 'public.chat_lista(uuid)', 'public.chat_resumen(uuid)',
     'public.comp_guardar(uuid, text, date, date, boolean, text, text[], text, text, text, text, boolean)', 'public.comp_borrar(uuid)', 'public.comp_clic(uuid)', 'public.comp_stats()',
     'public.tienda_guardar(uuid, text, text, text, boolean, text, text, boolean)', 'public.tienda_destacar(uuid, boolean)', 'public.tienda_borrar(uuid)', 'public.tienda_clic(uuid)', 'public.tienda_stats()',
-    'public.lista_ver(uuid, uuid, date)', 'public.lista_marcar(uuid, uuid, date, uuid, boolean)', 'public.lista_guardar(uuid, uuid, date, jsonb)', 'public.lista_todos(uuid, uuid, date)', 'public.inactivos(uuid)', 'public.progreso(uuid, uuid)'
+    'public.lista_ver(uuid, uuid, date)', 'public.lista_marcar(uuid, uuid, date, uuid, boolean)', 'public.lista_guardar(uuid, uuid, date, jsonb)', 'public.lista_todos(uuid, uuid, date)', 'public.inactivos(uuid)', 'public.progreso(uuid, uuid)',
+    'public.box_activo(uuid)', 'public.admin_cuentas()', 'public.admin_borrar_cuenta(uuid, text)', 'public.admin_pausar_box(uuid, boolean)', 'public.admin_borrar_box(uuid, text)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';
