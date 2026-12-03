@@ -1500,3 +1500,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 .ls-ok span{color:var(--mute)}
 .ls-card .ls-info{font-size:13px}
 .ls-ask .bar .btn{min-height:44px}
+/* Asistencia de Hoy: clase de otro día */
+.as-cls.otro{background:var(--soft)}
+.as-cls.otro .as-w{color:var(--acc);font-weight:700}
+.btn.as-today{margin-top:8px}

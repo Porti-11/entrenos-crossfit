@@ -3377,34 +3377,60 @@
     win.forEach(function (x) { x.hs.forEach(function (p) { if (p[0] > now && p[0] < nxT) { nxT = p[0]; nx = x.w; } if (p[1] <= now && p[1] > lsT) { lsT = p[1]; ls = x.w; } }); });
     return nx ? [nx] : ls ? [ls] : [];
   }
-  // Hoy del coach: asistencia de la clase en marcha o la siguiente (flechas para las demás de hoy)
+  // Hoy del coach: asistencia de la clase en marcha o la siguiente; las flechas pasan por las clases de hoy y de los días de antes y después
+  function asisAll(today) {
+    var out = [];
+    for (var k = -7; k <= 7; k++) { var d = addDays(today, k); classesOf(d).forEach(function (c) { out.push({ d: d, c: c }); }); }
+    return out;
+  }
+  function asisDef(today, all) {
+    var now = Date.now(), hoy = all.filter(function (x) { return x.d === today; });
+    if (hoy.length) { for (var i = 0; i < hoy.length; i++) if (now < rsTime(today, hoy[i].c.fin)) return hoy[i]; return hoy[hoy.length - 1]; }
+    var past = all.filter(function (x) { return rsTime(x.d, x.c.fin) <= now; }), last = past[past.length - 1];
+    if (last && now <= listaVentana(last.c, last.d).cierra) return last;
+    return all.filter(function (x) { return rsTime(x.d, x.c.inicio) > now; })[0] || last || null;
+  }
+  function asisDia(d, today) { return d === today ? 'Hoy' : d === addDays(today, -1) ? 'Ayer' : d === addDays(today, 1) ? 'Mañana' : DLF[wd(d)] + ' ' + dayNum(d); }
   function asisCard(today) {
     if (!CLOUD || !nbOn() || !boxIn() || !boxCoach() || !BX.cur) return null;
-    var cls = classesOf(today); if (!cls.length) return null;
-    var now = Date.now(), def = cls.length - 1;
-    for (var i = 0; i < cls.length; i++) { if (now < rsTime(today, cls[i].fin)) { def = i; break; } }
-    if (BX.asis == null || BX.asisD !== today) { BX.asis = def; BX.asisD = today; }
-    var ix = Math.max(0, Math.min(cls.length - 1, BX.asis)), c = cls[ix], ready = rsReady(today);
-    var st = rsTime(today, c.inicio), fin = rsTime(today, c.fin);
-    var when = now >= fin ? 'Terminada' : now >= st ? 'En curso' : 'Empieza en ' + (st - now < 3600e3 ? Math.max(1, Math.round((st - now) / 6e4)) + ' min' : Math.floor((st - now) / 3600e3) + ' h ' + Math.round(((st - now) % 3600e3) / 6e4) + ' min');
-    function nav(dir, lab) { var to = ix + dir, ok = to >= 0 && to < cls.length; return h('button', { class: 'thm as-nav', type: 'button', 'aria-label': lab, disabled: ok ? null : true, text: dir < 0 ? '‹' : '›', onclick: function () { if (!ok) return; var go = function () { BX.asis = to; rerender(true); }; if (!ltGuard(go)) go(); } }); }
-    var kids = [h('div', { class: 'as-h' }, [h('h3', { class: 'bx-h3', text: 'Asistencia' }), h('span', { class: 'muted small', text: (ix + 1) + ' de ' + cls.length + ' clases hoy' })]),
-      h('div', { class: 'as-cls', style: dvar(c.disc) }, [nav(-1, 'Clase anterior'), h('div', { class: 'as-c' }, [h('b', { text: clsName(c) + ' · ' + clsTime(c) }), h('span', { class: 'as-w' + (when === 'En curso' ? ' live' : ''), text: when })]), nav(1, 'Clase siguiente')])];
+    var all = asisAll(today); if (!all.length) return null;
+    if (!BX.asisSel || BX.asisD !== today) { var df = asisDef(today, all); BX.asisSel = df ? { d: df.d, cid: df.c.id } : null; BX.asisD = today; }
+    var ix = -1;
+    if (BX.asisSel) all.forEach(function (x, i) { if (x.d === BX.asisSel.d && x.c.id === BX.asisSel.cid) ix = i; });
+    if (ix < 0) { var df2 = asisDef(today, all); ix = all.indexOf(df2); if (ix < 0) ix = 0; BX.asisSel = { d: all[ix].d, cid: all[ix].c.id }; }
+    var c = all[ix].c, d = all[ix].d, now = Date.now(), ready = rsReady(d);
+    var st = rsTime(d, c.inicio), fin = rsTime(d, c.fin), dayCls = classesOf(d), j = 0;
+    dayCls.forEach(function (x, k) { if (x.id === c.id) j = k; });
+    var when = now >= fin ? 'Terminada' : now >= st ? 'En curso'
+      : d === today ? 'Empieza en ' + (st - now < 3600e3 ? Math.max(1, Math.round((st - now) / 6e4)) + ' min' : Math.floor((st - now) / 3600e3) + ' h ' + Math.round(((st - now) % 3600e3) / 6e4) + ' min')
+      : 'Empieza a las ' + hhmm(c.inicio);
+    if (d !== today) when = asisDia(d, today) + ' · ' + when;
+    var cuenta = dayCls.length > 1 ? (j + 1) + ' de ' + dayCls.length + (d === today ? ' clases hoy' : ' clases ' + (d === addDays(today, -1) ? 'ayer' : d === addDays(today, 1) ? 'mañana' : 'ese día')) : d === today ? 'Única clase de hoy' : 'Única clase ' + (d === addDays(today, -1) ? 'de ayer' : d === addDays(today, 1) ? 'de mañana' : 'de ese día');
+    function nav(dir, lab) {
+      var to = ix + dir, ok = to >= 0 && to < all.length, tx = ok ? all[to] : null;
+      var aria = lab + (tx && tx.d !== d ? ' (' + asisDia(tx.d, today).toLowerCase() + ')' : '');
+      return h('button', { class: 'thm as-nav', type: 'button', 'aria-label': aria, title: tx ? asisDia(tx.d, today) + ' · ' + clsName(tx.c) + ' ' + hhmm(tx.c.inicio) : null, disabled: ok ? null : true, text: dir < 0 ? '‹' : '›', onclick: function () {
+        if (!ok) return; var go = function () { BX.asisSel = { d: tx.d, cid: tx.c.id }; rerender(true); }; if (!ltGuard(go)) go();
+      } });
+    }
+    var kids = [h('div', { class: 'as-h' }, [h('h3', { class: 'bx-h3', text: 'Asistencia' }), h('span', { class: 'muted small', text: cuenta })]),
+      h('div', { class: 'as-cls' + (d !== today ? ' otro' : ''), style: dvar(c.disc) }, [nav(-1, 'Clase anterior'), h('div', { class: 'as-c' }, [h('b', { text: clsName(c) + ' · ' + clsTime(c) }), h('span', { class: 'as-w' + (when === 'En curso' ? ' live' : ''), text: when })]), nav(1, 'Clase siguiente')])];
+    if (d !== today) kids.push(h('button', { class: 'btn ghost sm as-today', type: 'button', text: '← Volver a hoy', onclick: function () { var go = function () { BX.asisSel = null; BX.asisD = null; rerender(true); }; if (!ltGuard(go)) go(); } }));
     if (!ready) kids.push(h('p', { class: 'muted', text: 'Cargando…' }));
     else {
-      var all = rsList(c, today), pl = all.filter(function (r) { return r.estado === 'plaza'; }), es = all.filter(function (r) { return r.estado === 'espera'; }), cap = rsCap(c);
+      var rl = rsList(c, d), pl = rl.filter(function (r) { return r.estado === 'plaza'; }), es = rl.filter(function (r) { return r.estado === 'espera'; }), cap = rsCap(c);
       kids.push(h('div', { class: 'as-occ' }, [h('b', { text: cap ? pl.length + '/' + cap + ' plazas' : plural(pl.length, 'apuntado', 'apuntados') }), es.length ? h('span', { class: 'muted small', text: ' · ' + es.length + ' en espera' }) : null,
         cap ? h('span', { class: 'stu-bar as-bar', style: dvar(c.disc), 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.min(100, Math.round(pl.length / cap * 100)) + '%' })) : null]));
-      var lv = listaVentana(c, today), lopen = now >= lv.abre && now <= lv.cierra;
-      if (lopen && ltSet(c, today, 'hoy')) kids.push(h('div', { class: 'rk-h', style: 'margin-top:12px', text: 'Pasar lista' }), ltEditor(true));
+      var lv = listaVentana(c, d);
+      if (now >= lv.abre && ltSet(c, d, 'hoy')) kids.push(h('div', { class: 'rk-h', style: 'margin-top:12px', text: now <= lv.cierra ? 'Pasar lista' : 'Quién vino' }), ltEditor(true));
       else {
         if (!pl.length) kids.push(h('p', { class: 'muted', style: 'margin:6px 0 0', text: 'Todavía no se ha apuntado nadie.' }));
         else kids.push(h('div', { class: 'as-list' }, pl.map(function (r) { return h('div', { class: 'as-p' }, [memAvatar(r.user_id, 'sm'), h('span', { text: rsName(r.user_id) })]); })));
         if (es.length) kids.push(h('div', { class: 'rk-h', style: 'margin-top:10px', text: 'Lista de espera' }), h('div', { class: 'as-list' }, es.map(function (r, i) { return h('div', { class: 'as-p wait' }, [h('i', { class: 'as-n', text: String(i + 1) }), memAvatar(r.user_id, 'sm'), h('span', { text: rsName(r.user_id) })]); })));
-        if (now < lv.abre) { var ab = new Date(lv.abre); kids.push(h('p', { class: 'muted small', style: 'margin:10px 0 0', text: 'Podrás pasar lista desde las ' + p2(ab.getHours()) + ':' + p2(ab.getMinutes()) + ' (1 hora antes de la clase).' })); }
+        if (now < lv.abre) { var ab = fmtCierre(lv.abre); kids.push(h('p', { class: 'muted small', style: 'margin:10px 0 0', text: 'Podrás pasar lista ' + (ab.indexOf('hoy a las ') === 0 ? 'desde las ' + ab.slice(10) : ab.replace(' a las ', ' desde las ')) + ' (1 hora antes de la clase).' })); }
       }
     }
-    kids.push(h('button', { class: 'btn ghost sm as-go', type: 'button', text: 'Ver en el box ›', onclick: function () { var go = function () { goDay(today); }; if (!ltGuard(go)) go(); } }));
+    kids.push(h('button', { class: 'btn ghost sm as-go', type: 'button', text: 'Ver en el box ›', onclick: function () { var go = function () { goDay(d); }; if (!ltGuard(go)) go(); } }));
     return h('div', { class: 'card as-card' }, kids);
   }
   function goClassWod(d, c) {
@@ -4921,10 +4947,10 @@
   // Volver a donde se estaba pasando la lista
   function ltBack() {
     if (!LT.c) return;
-    if (LT.where === 'hoy' && LT.d === todayStr() && !stuMode()) {
+    if (LT.where === 'hoy' && Math.abs(Date.parse(LT.d + 'T12:00:00') - Date.parse(todayStr() + 'T12:00:00')) <= 7 * 864e5 && !stuMode()) {
       var cls = classesOf(LT.d), i = -1;
       cls.forEach(function (x, j) { if (x.id === LT.c.id) i = j; });
-      if (i >= 0) { BX.asis = i; BX.asisD = LT.d; S.view = 'hoy'; render(); var el = $('.as-card'); if (el) el.scrollIntoView({ block: 'start' }); return; }
+      if (i >= 0) { BX.asisSel = { d: LT.d, cid: LT.c.id }; BX.asisD = todayStr(); S.view = 'hoy'; render(); var el = $('.as-card'); if (el) el.scrollIntoView({ block: 'start' }); return; }
     }
     listaSheet(LT.c, LT.d);
   }
