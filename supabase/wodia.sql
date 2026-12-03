@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 23)
+--  WODIA · Box conectado — instalación en Supabase (versión 24)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -595,10 +595,15 @@ alter table public.anuncios add column if not exists sale timestamptz;
 alter table public.anuncios add column if not exists publicado timestamptz;
 alter table public.anuncios add column if not exists editado timestamptz;
 alter table public.anuncios add column if not exists editor uuid references auth.users(id) on delete set null;
+-- Tamaño de la letra del título: s (pequeño), m (normal), l (grande), xl (muy grande)
+alter table public.anuncios add column if not exists tam text not null default 'm';
 update public.anuncios set publicado = creado where estado = 'publicado' and publicado is null;
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'anuncios_estado_ok') then
     alter table public.anuncios add constraint anuncios_estado_ok check (estado in ('borrador', 'programado', 'publicado') and (estado <> 'programado' or sale is not null));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'anuncios_tam_ok') then
+    alter table public.anuncios add constraint anuncios_tam_ok check (tam in ('s', 'm', 'l', 'xl'));
   end if;
 end $$;
 create index if not exists anuncios_programados on public.anuncios (sale) where estado = 'programado';
@@ -672,11 +677,14 @@ begin
     from (select * from public.anuncios where box_id = p_box order by creado desc limit 100) a), '[]'::jsonb);
 end $$;
 -- Coach: crear o cambiar un anuncio (solo mientras no ha salido) y elegir si queda en borradores, programado o se publica ya
-create or replace function public.anuncio_guardar(p_id uuid, p_box uuid, p_titulo text, p_texto text, p_hasta date, p_estado text, p_sale timestamptz) returns jsonb
+-- p_tam: tamaño del título (s, m, l, xl); si no se manda, se queda el que tenía (o normal si es nuevo)
+drop function if exists public.anuncio_guardar(uuid, uuid, text, text, date, text, timestamptz);
+create or replace function public.anuncio_guardar(p_id uuid, p_box uuid, p_titulo text, p_texto text, p_hasta date, p_estado text, p_sale timestamptz, p_tam text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare a public.anuncios; hoy date := (now() at time zone 'Europe/Madrid')::date; base date;
 begin
   if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  if p_tam is not null and p_tam not in ('s', 'm', 'l', 'xl') then raise exception 'tam_no_valido'; end if;
   if p_estado is null or p_estado not in ('borrador', 'programado', 'publicado') then raise exception 'estado_no_valido'; end if;
   if p_estado = 'programado' and p_sale is null then raise exception 'hora_no_valida'; end if;
   if p_estado <> 'publicado' and p_sale is not null then
@@ -688,8 +696,8 @@ begin
   if p_hasta is null or p_hasta < base or p_hasta > base + 91 then raise exception 'fecha_no_valida'; end if;
   if p_id is null then
     if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
-    insert into public.anuncios (box_id, autor, titulo, texto, hasta, estado, sale)
-    values (p_box, auth.uid(), btrim(p_titulo), btrim(p_texto), p_hasta, p_estado, case when p_estado <> 'publicado' then p_sale end)
+    insert into public.anuncios (box_id, autor, titulo, texto, hasta, estado, sale, tam)
+    values (p_box, auth.uid(), btrim(p_titulo), btrim(p_texto), p_hasta, p_estado, case when p_estado <> 'publicado' then p_sale end, coalesce(p_tam, 'm'))
     returning * into a;
   else
     select * into a from public.anuncios where id = p_id for update;
@@ -697,7 +705,7 @@ begin
     if not public.es_coach(a.box_id) then raise exception 'solo_coach'; end if;
     if a.estado = 'publicado' then raise exception 'ya_publicado'; end if;
     update public.anuncios set titulo = btrim(p_titulo), texto = btrim(p_texto), hasta = p_hasta, estado = p_estado,
-           sale = case when p_estado <> 'publicado' then p_sale end, editado = now(), editor = auth.uid()
+           sale = case when p_estado <> 'publicado' then p_sale end, editado = now(), editor = auth.uid(), tam = coalesce(p_tam, a.tam)
     where id = p_id returning * into a;
   end if;
   return to_jsonb(a);
@@ -1993,7 +2001,7 @@ begin
     'public.reservar(uuid, date)', 'public.cancelar_reserva(uuid, date)', 'public.coach_quitar_reserva(uuid, date, uuid)',
     'public.box_ajustes(uuid, integer)', 'public.reserva_apertura(date)', 'public.clase_inicio(date, time without time zone)',
     'public.push_guardar(text, text, text)', 'public.push_quitar(text)', 'public.notif_leidas()', 'public.anuncio_visto(uuid)',
-    'public.anuncios_box(uuid)', 'public.anuncio_guardar(uuid, uuid, text, text, date, text, timestamp with time zone)', 'public.anuncio_borrar(uuid)',
+    'public.anuncios_box(uuid)', 'public.anuncio_guardar(uuid, uuid, text, text, date, text, timestamp with time zone, text)', 'public.anuncio_borrar(uuid)',
     'public.chat_enviar(uuid, uuid, text)', 'public.chat_borrar(bigint)', 'public.chat_leer(uuid)', 'public.chat_atendido(uuid)',
     'public.chat_ver(uuid, bigint, timestamp with time zone, bigint)', 'public.chat_lista(uuid)', 'public.chat_resumen(uuid)',
     'public.comp_guardar(uuid, text, date, date, boolean, text, text[], text, text, text, text, boolean)', 'public.comp_borrar(uuid)', 'public.comp_clic(uuid)', 'public.comp_stats()',

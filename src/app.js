@@ -1874,6 +1874,7 @@
     comp_modalidad: 'Marca al menos una modalidad.', comp_enlace: 'El enlace tiene que empezar por https:// (pega el enlace completo).', comp_cartel: 'El cartel es demasiado grande. Prueba con otra imagen.', comp_no_existe: 'Esa competición ya no está: puede que la hayan borrado.',
     tienda_sin_nombre: 'Pon el nombre de la tienda.', tienda_logo: 'El logo es demasiado grande. Prueba con otra imagen.', tienda_no_existe: 'Esa tienda ya no está: puede que la hayan borrado.',
     clase_no_existe: 'Esa clase no existe ese día.', lista_no_valida: 'La lista no se ha podido guardar. Vuelve a intentarlo.', lista_cerrada: 'Ya han pasado más de 24 horas: la lista está cerrada.', lista_no_abierta: 'La lista se puede pasar desde 1 hora antes de la clase.',
+    tam_no_valido: 'Elige un tamaño para el título.',
     mensaje_vacio: 'Escribe algo antes de enviar.', mensaje_largo: 'El mensaje es demasiado largo (como mucho 2000 letras).', demasiados_mensajes: 'Estás enviando muchos mensajes seguidos. Espera un minuto.',
     chat_no_existe: 'Esa conversación ya no está.', mensaje_no_existe: 'Ese mensaje ya no está.', solo_miembros: 'Solo los del box pueden escribir.',
     ya_publicado: 'Ese anuncio ya se ha publicado: ya no se puede cambiar.', anuncio_no_existe: 'Ese anuncio ya no existe: lo han borrado.', estado_no_valido: 'No se ha podido guardar el anuncio.'
@@ -2990,6 +2991,9 @@
     return true;
   }
   /* ---------- Tablón de anuncios ---------- */
+  // Tamaño de la letra del título que elige el coach en cada anuncio
+  var AN_TAM = [['s', 'Pequeño'], ['m', 'Normal'], ['l', 'Grande'], ['xl', 'Muy grande']];
+  function anTam(a) { var t = a && a.tam; return t === 's' || t === 'l' || t === 'xl' ? t : 'm'; }
   function anFecha(d) { return DLF[wd(d)].toLowerCase() + ' ' + dayNum(d) + ' de ' + MN[monIdx(d)]; }
   function anAgo(ts) { var t = agoText(ts); return t === 'ahora' ? 'ahora mismo' : t; }
   function anLocal(ts) { var x = new Date(ts); return { d: dStr(x.getTime() - x.getTimezoneOffset() * 6e4), hr: ('0' + x.getHours()).slice(-2) + ':' + ('0' + x.getMinutes()).slice(-2) }; }
@@ -3000,7 +3004,7 @@
     if (!CLOUD || !nbOn() || NB.anBusy || modalEl || S.view === 'edit' || TM.plan) return;
     var uid = nbUser().id; NB.anBusy = true;
     Promise.all([
-      nbSelect('anuncios', 'select=id,box_id,titulo,texto,hasta,creado,publicado,autor&estado=eq.publicado&hasta=gte.' + todayStr() + '&order=publicado.asc&limit=20'),
+      nbSelect('anuncios', 'select=id,box_id,titulo,texto,hasta,creado,publicado,autor,tam&estado=eq.publicado&hasta=gte.' + todayStr() + '&order=publicado.asc&limit=20'),
       nbSelect('anuncios_vistos', 'select=anuncio_id&user_id=eq.' + uid)
     ]).then(function (r) {
       NB.anBusy = false;
@@ -3014,9 +3018,11 @@
   function anPopup(list, i, fromBell) {
     var a = list[i], bx = a.box_id && (BX.boxes || []).filter(function (b) { return b.id === a.box_id; })[0];
     var last = i + 1 >= list.length;
+    var tt = h('h3', { class: 'an-tt tam-' + anTam(a), text: a.titulo });
+    if (a.tam == null && a.id && nbOn()) nbSelect('anuncios', 'select=tam&id=eq.' + a.id).then(function (r) { if (r && r[0] && r[0].tam) { a.tam = r[0].tam; tt.className = 'an-tt tam-' + anTam(a); } }, function () {});
     openModal(h('div', { class: 'sheet an-pop' }, [
       h('div', { class: 'an-k' }, [h('span', { class: 'an-ic', 'aria-hidden': 'true', html: ICON.mega }), h('span', { text: bx ? 'Anuncio de ' + bx.nombre : 'Anuncio de tu box' }), list.length > 1 ? h('i', { text: (i + 1) + ' de ' + list.length }) : null]),
-      h('h3', { text: a.titulo }),
+      tt,
       h('p', { class: 'an-t', text: a.texto }),
       h('p', { class: 'muted small', style: 'margin:0 0 16px', text: 'Publicado ' + anAgo(a.publicado || a.creado) }),
       h('button', { class: 'btn pri wide', type: 'button', text: fromBell ? 'Cerrar' : last ? 'Entendido' : 'Entendido · ver el siguiente', onclick: function () { closeModal(); } })
@@ -3053,10 +3059,10 @@
       });
     }, function (e) { BX.an = { box: id, list: [], seen: {}, err: true }; throw e; });
   }
-  function anNew() { var t = todayStr(); return { id: null, t: '', x: '', cuando: 'ahora', d: addDays(t, 1), hr: '09:00', h: addDays(t, 7), hAuto: true }; }
+  function anNew() { var t = todayStr(); return { id: null, t: '', x: '', tam: 'm', cuando: 'ahora', d: addDays(t, 1), hr: '09:00', h: addDays(t, 7), hAuto: true }; }
   function anEdit(a) {
     var l = a.sale ? anLocal(a.sale) : null;
-    BX.anDraft = { id: a.id, t: a.titulo, x: a.texto, cuando: l ? 'prog' : 'ahora', d: l ? l.d : addDays(todayStr(), 1), hr: l ? l.hr : '09:00', h: a.hasta, hAuto: false, estado: a.estado, autor: a.autor, editor: a.editor, editado: a.editado, creado: a.creado };
+    BX.anDraft = { id: a.id, t: a.titulo, x: a.texto, tam: anTam(a), cuando: l ? 'prog' : 'ahora', d: l ? l.d : addDays(todayStr(), 1), hr: l ? l.hr : '09:00', h: a.hasta, hAuto: false, estado: a.estado, autor: a.autor, editor: a.editor, editado: a.editado, creado: a.creado };
     render();
     var f = $('.an-new'); if (f) f.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   }
@@ -3068,14 +3074,22 @@
     anFixHasta(dr);
     var ti = h('input', { class: 'i', maxlength: '80', placeholder: 'Ej.: El sábado cerramos', value: dr.t, 'aria-label': 'Título del anuncio' });
     var tx = h('textarea', { class: 'i', maxlength: '1000', rows: '4', placeholder: 'Escribe aquí lo que quieres contar a todo el box', 'aria-label': 'Mensaje del anuncio' }); tx.value = dr.x;
-    ti.oninput = function () { dr.t = ti.value; }; tx.oninput = function () { dr.x = tx.value; };
+    var pv = h('b', { class: 'an-prev-t an-tt tam-' + anTam(dr), text: dr.t || 'Título del anuncio' });
+    ti.oninput = function () { dr.t = ti.value; pv.textContent = ti.value.trim() || 'Título del anuncio'; }; tx.oninput = function () { dr.x = tx.value; };
+    var tbs = AN_TAM.map(function (o) {
+      var b = h('button', { type: 'button', class: 'an-tb', 'aria-pressed': anTam(dr) === o[0] ? 'true' : 'false' }, [h('span', { class: 'an-tb-a tam-' + o[0], 'aria-hidden': 'true', text: 'Aa' }), h('span', { text: o[1] })]);
+      b.onclick = function () { dr.tam = o[0]; tbs.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); pv.className = 'an-prev-t an-tt tam-' + o[0]; };
+      return b;
+    });
+    var tamBox = h('div', { class: 'f' }, ['Tamaño del título', h('div', { class: 'an-tam', role: 'group', 'aria-label': 'Tamaño del título' }, tbs),
+      h('div', { class: 'an-prev', 'aria-hidden': 'true' }, [h('span', { class: 'an-prev-k', text: 'Así lo verán en el anuncio:' }), pv])]);
     var seg = h('div', { class: 'seg seg-w an-seg', role: 'group', 'aria-label': 'Cuándo sale' }, [['ahora', 'Ahora'], ['prog', 'Programar']].map(function (o) {
       return h('button', { type: 'button', 'aria-pressed': dr.cuando === o[0] ? 'true' : 'false', text: o[1], onclick: function () { dr.cuando = o[0]; anFixHasta(dr); render(); } });
     }));
     var kids = [h('h3', { class: 'bx-h3', text: dr.id ? (dr.estado === 'programado' ? 'Editar anuncio programado' : 'Editar borrador') : 'Nuevo anuncio' })];
     if (dr.id) kids.push(h('p', { class: 'muted small', style: 'margin:0 0 10px', text: 'Escrito por ' + anQuien(dr.autor) + (dr.editor ? ' · cambiado por ' + anQuien(dr.editor) + ' ' + anAgo(dr.editado) : '') + '. Todavía no lo ha visto ningún alumno.' }));
     else kids.push(h('p', { class: 'muted small', style: 'margin:0 0 10px', text: 'Les saldrá a todos los del box nada más abrir la app, se guardará en su campanita y, si tienen activadas las notificaciones, les llegará al móvil.' }));
-    kids.push(h('label', { class: 'f' }, ['Título', ti]), h('label', { class: 'f' }, ['Mensaje', tx]), h('div', { class: 'f' }, ['Cuándo sale', seg]));
+    kids.push(h('label', { class: 'f' }, ['Título', ti]), tamBox, h('label', { class: 'f' }, ['Mensaje', tx]), h('div', { class: 'f' }, ['Cuándo sale', seg]));
     var dd, hh;
     if (dr.cuando === 'prog') {
       dd = h('input', { class: 'i', type: 'date', min: today, max: addDays(today, 90), value: dr.d, 'aria-label': 'Día que sale' });
@@ -3115,7 +3129,7 @@
       wrap.appendChild(h('h3', { class: 'bx-h3 an-h', text: 'Borradores (' + bor.length + ')' }));
       bor.forEach(function (a) {
         wrap.appendChild(h('div', { class: 'card an-c bor' + (dr.id === a.id ? ' sel' : '') }, [
-          h('div', { class: 'an-ch' }, [h('b', { text: a.titulo }), h('span', { class: 'chip', text: 'Borrador' })]),
+          h('div', { class: 'an-ch' }, [h('b', { class: 'an-tt tam-' + anTam(a), text: a.titulo }), h('span', { class: 'chip', text: 'Borrador' })]),
           h('p', { class: 'an-t', text: a.texto }),
           h('p', { class: 'muted small', style: 'margin:0', text: by(a) + (a.sale ? ' · propuesto para ' + anCuando(a.sale) : '') }),
           actions(a)]));
@@ -3125,7 +3139,7 @@
       wrap.appendChild(h('h3', { class: 'bx-h3 an-h', text: 'Programados (' + pro.length + ')' }));
       pro.forEach(function (a) {
         wrap.appendChild(h('div', { class: 'card an-c pro' + (dr.id === a.id ? ' sel' : '') }, [
-          h('div', { class: 'an-ch' }, [h('b', { text: a.titulo }), h('span', { class: 'chip on', text: 'Programado' })]),
+          h('div', { class: 'an-ch' }, [h('b', { class: 'an-tt tam-' + anTam(a), text: a.titulo }), h('span', { class: 'chip on', text: 'Programado' })]),
           h('p', { class: 'an-sale', text: 'Sale ' + anCuando(a.sale) }),
           h('p', { class: 'an-t', text: a.texto }),
           h('p', { class: 'muted small', style: 'margin:0', text: 'Se mostrará hasta el ' + anFecha(a.hasta) + ' · ' + by(a) }),
@@ -3140,7 +3154,7 @@
       var vis = dest.filter(function (m) { return s[m.user_id]; }).length, on = a.hasta >= today;
       var pct = dest.length ? Math.round(vis * 100 / dest.length) : 0;
       wrap.appendChild(h('div', { class: 'card an-c' + (on ? '' : ' off') }, [
-        h('div', { class: 'an-ch' }, [h('b', { text: a.titulo }), h('span', { class: 'chip' + (on ? ' on' : ''), text: on ? 'Activo' : 'Terminado' })]),
+        h('div', { class: 'an-ch' }, [h('b', { class: 'an-tt tam-' + anTam(a), text: a.titulo }), h('span', { class: 'chip' + (on ? ' on' : ''), text: on ? 'Activo' : 'Terminado' })]),
         h('p', { class: 'an-t', text: a.texto }),
         h('p', { class: 'muted small', style: 'margin:0', text: 'Publicado ' + anAgo(a.publicado || a.creado) + ' · ' + (on ? 'sale hasta el ' : 'salió hasta el ') + anFecha(a.hasta) }),
         h('div', { class: 'an-f' }, [
@@ -3152,7 +3166,9 @@
     wrap.appendChild(h('button', { class: 'btn ghost wide', type: 'button', text: 'Actualizar', onclick: function (ev) { busy(ev.currentTarget, 'Actualizando…'); anLoadBox(true).then(function () { render(); }, function (e) { toast(nbMsg(e)); render(); }); } }));
   }
   function anRpcSave(o) {
-    return nbRpc('anuncio_guardar', { p_id: o.id || null, p_box: BX.cur.id, p_titulo: o.t, p_texto: o.x, p_hasta: o.h, p_estado: o.estado, p_sale: o.sale || null });
+    var pr = { p_id: o.id || null, p_box: BX.cur.id, p_titulo: o.t, p_texto: o.x, p_hasta: o.h, p_estado: o.estado, p_sale: o.sale || null };
+    if (o.tam) pr.p_tam = o.tam;
+    return nbRpc('anuncio_guardar', pr);
   }
   function anAfter(msg) {
     toast(msg);
@@ -3172,7 +3188,7 @@
     }
     var base = sale ? dr.d : today;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dr.h || '') || dr.h < base || dr.h > addDays(base, 90)) { toast(dr.h && dr.h < base ? '«Se muestra hasta» tiene que ser el día que sale o después' : 'Elige hasta qué día se muestra (como mucho 3 meses)'); return; }
-    var o = { id: dr.id, t: t, x: x, h: dr.h, estado: estado, sale: sale };
+    var o = { id: dr.id, t: t, x: x, h: dr.h, estado: estado, sale: sale, tam: anTam(dr) };
     function go() {
       busy(btn, estado === 'borrador' ? 'Guardando…' : estado === 'programado' ? 'Programando…' : 'Publicando…');
       anRpcSave(o).then(function () {
@@ -4141,7 +4157,7 @@
     BX.mbBusy = true;
     var today = todayStr(), from = addDays(monday(today), -7 * 11);
     Promise.all([
-      nbSelect('anuncios', 'select=id,box_id,titulo,texto,hasta,publicado,creado&box_id=eq.' + id + '&estado=eq.publicado&hasta=gte.' + today + '&order=publicado.desc&limit=20').catch(function () { return []; }),
+      nbSelect('anuncios', 'select=id,box_id,titulo,texto,hasta,publicado,creado,tam&box_id=eq.' + id + '&estado=eq.publicado&hasta=gte.' + today + '&order=publicado.desc&limit=20').catch(function () { return []; }),
       nbRpc('progreso', { p_box: id, p_user: uid }).then(function (p) { return (p && p.asist || []).map(function (a) { return { fecha: a.fecha, ok: true }; }); }, function () { return null; })
     ]).then(function (r) { BX.mbBusy = false; BX.mb = { k: k, an: r[0], rs: r[1] }; if (S.view === 'box') rerender(false); }, function () { BX.mbBusy = false; });
   }
@@ -4166,7 +4182,7 @@
     if (!mb) an.appendChild(h('p', { class: 'muted', text: 'Cargando…' }));
     else if (!mb.an.length) an.appendChild(h('p', { class: 'muted', style: 'margin:4px 0 0', text: 'Ahora mismo no hay anuncios. Los anteriores están en la campanita.' }));
     else mb.an.forEach(function (a) {
-      an.appendChild(h('button', { class: 'mb-an', type: 'button', onclick: function () { anPopup([a], 0, true); } }, [h('b', { text: a.titulo }), h('span', { text: a.texto }), h('i', { text: 'Publicado ' + anAgo(a.publicado || a.creado) + ' · hasta el ' + anFecha(a.hasta) })]));
+      an.appendChild(h('button', { class: 'mb-an', type: 'button', onclick: function () { anPopup([a], 0, true); } }, [h('b', { class: 'an-tt tam-' + anTam(a), text: a.titulo }), h('span', { text: a.texto }), h('i', { text: 'Publicado ' + anAgo(a.publicado || a.creado) + ' · hasta el ' + anFecha(a.hasta) })]));
     });
     wrap.appendChild(an);
     // asistencia
