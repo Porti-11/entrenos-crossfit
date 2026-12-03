@@ -1091,17 +1091,43 @@
     var wrap = h('div');
     var q = h('input', { class: 'i', type: 'search', placeholder: 'Buscar ejercicio (thruster, pull-up, sentadilla…)', value: S.q, 'aria-label': 'Buscar ejercicio', autocomplete: 'off' });
     var catsEl = h('div', { class: 'cats' });
-    var grid = h('div', { class: 'lib' }), topEl = h('div', { class: 'ex-top' });
+    var grid = h('div', { class: 'lib' }), topEl = h('div', { class: 'ex-top' }), favEl = h('section', { class: 'ex-favs', 'aria-label': 'Mis favoritos' });
+    // tarjeta: tocarla abre la ficha; la estrella de la esquina la marca o desmarca como favorita
     function card(e, sub) {
-      return h('button', { class: 'lc', type: 'button', 'aria-label': e.n + (isFav(e.id) ? ' (favorito)' : ''), onclick: function () { openDetail(e); } }, [
-        h('div', { class: 'pic', html: hasPic(e) ? thumbHTML(e) : '<span class="nopic">sin dibujo</span>' }),
-        isFav(e.id) ? h('span', { class: 'lc-fav', 'aria-hidden': 'true', text: '★' }) : null,
-        h('div', { class: 'n', text: e.n }), sub ? h('div', { class: 'lc-sub', text: sub }) : null
-      ]);
+      var fav = isFav(e.id);
+      var st = h('button', { class: 'lc-star', type: 'button', 'data-id': e.id, 'aria-pressed': fav ? 'true' : 'false', 'aria-label': (fav ? 'Quitar de favoritos: ' : 'Añadir a favoritos: ') + e.n, text: fav ? '★' : '☆' });
+      st.addEventListener('click', function (ev) { ev.stopPropagation(); starTap(e, st); });
+      return h('div', { class: 'lcw' }, [
+        h('button', { class: 'lc', type: 'button', 'data-id': e.id, 'aria-label': e.n + (fav ? ' (favorito)' : ''), onclick: function () { openDetail(e); } }, [
+          h('div', { class: 'pic', html: hasPic(e) ? thumbHTML(e) : '<span class="nopic">sin dibujo</span>' }),
+          h('div', { class: 'n', text: e.n }), sub ? h('div', { class: 'lc-sub', text: sub }) : null
+        ]), st]);
+    }
+    // al tocar una estrella: se guarda, se actualizan todas las estrellas de ese ejercicio y el bloque «Mis favoritos»;
+    // la tarjeta tocada no se mueve de la pantalla aunque el bloque de arriba crezca o encoja
+    function starTap(e, el) {
+      var y0 = el.getBoundingClientRect().top;
+      var on = favToggle(e);
+      wrap.querySelectorAll('.lc-star[data-id="' + e.id + '"]').forEach(function (b) {
+        b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = on ? '★' : '☆';
+        b.setAttribute('aria-label', (on ? 'Quitar de favoritos: ' : 'Añadir a favoritos: ') + e.n);
+      });
+      wrap.querySelectorAll('.lc[data-id="' + e.id + '"]').forEach(function (b) { b.setAttribute('aria-label', e.n + (on ? ' (favorito)' : '')); });
+      paintFavs();
+      if (el.isConnected) { var d = el.getBoundingClientRect().top - y0; if (Math.abs(d) > 1) window.scrollBy(0, d); }
+    }
+    function paintFavs() {
+      favEl.textContent = '';
+      if (norm(q.value)) { favEl.hidden = true; return; }
+      favEl.hidden = false;
+      var L = favList().sort(function (a, b) { return (S.favs[b.id] || 0) - (S.favs[a.id] || 0); });
+      favEl.appendChild(h('div', { class: 'rk-h ex-favs-h' }, [h('span', { text: '★ Mis favoritos' }), L.length ? h('span', { class: 'muted small', text: plural(L.length, 'ejercicio', 'ejercicios') }) : null]));
+      if (!L.length) { favEl.appendChild(h('p', { class: 'ex-favs-empty muted small', text: 'Toca la ☆ de cualquier ejercicio y aparecerá aquí.' })); return; }
+      favEl.appendChild(h('div', { class: 'ex-top-l' }, L.map(function (x) { return card(x); })));
     }
     function cats() {
-      if (S.cat === 'fav' && !nFavs()) S.cat = 'all';
-      var items = [['all', 'Todos']].concat(nFavs() ? [['fav', '★ Favoritos']] : []).concat(Fig.CATS);
+      if (S.cat === 'fav') S.cat = 'all';
+      var items = [['all', 'Todos']].concat(Fig.CATS);
       if (lib().list.some(function (e) { return e.cat === 'otr'; })) items.push(['otr', 'Mis ejercicios']);
       catsEl.textContent = '';
       items.forEach(function (c) {
@@ -1110,13 +1136,13 @@
     }
     function paint() {
       var n = norm(q.value), L = lib().list.filter(function (e) {
-        if (S.cat === 'fav') { if (!isFav(e.id)) return false; }
-        else if (S.cat !== 'all' && e.cat !== S.cat && (e.also || []).indexOf(S.cat) < 0) return false;
+        if (S.cat !== 'all' && e.cat !== S.cat && (e.also || []).indexOf(S.cat) < 0) return false;
         if (!n) return true;
         return [e.n].concat(e.alias || []).some(function (x) { return norm(x).indexOf(n) >= 0; });
       });
-      L = favFirst(L);
+      // los favoritos ya salen en su bloque de arriba: la lista no se reordena al marcar uno
       grid.textContent = ''; topEl.textContent = '';
+      paintFavs();
       if (!n && S.cat === 'all') {
         var mu = masUsados(10);
         if (mu.length) {
@@ -1138,6 +1164,7 @@
       h('button', { class: 'btn', type: 'button', text: '+ Añadir', onclick: function () { openAddEx(''); } })
     ]));
     wrap.appendChild(h('div', { class: 'search' }, [q, catsEl]));
+    wrap.appendChild(favEl);
     wrap.appendChild(topEl);
     wrap.appendChild(grid);
     cats(); paint();
@@ -6602,8 +6629,9 @@
       Store.sub('favoritos', function (docs) {
         if (docs === null) return;
         var f = {}; docs.forEach(function (d) { if (okId(d.id)) f[d.id] = toNum(d.t, 1) || 1; });
+        var same = Object.keys(f).sort().join('|') === Object.keys(S.favs || {}).sort().join('|');
         S.favs = f;
-        if (S.view !== 'edit' && !modalEl) render();
+        if (!same && S.view !== 'edit' && !modalEl) render();
       });
       Store.sub('ejercicios', function (docs) {
         if (docs === null) return;
