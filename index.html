@@ -126,12 +126,12 @@ textarea.i{min-height:72px;resize:vertical}
 .cats::-webkit-scrollbar{display:none}
 .cat{flex:none;border:1px solid var(--line);background:var(--card);padding:7px 13px;border-radius:99px;font-weight:600;font-size:14px;min-height:36px}
 .cat[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accink)}
-.lib{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:6px}
-@media(min-width:520px){.lib{grid-template-columns:repeat(3,1fr)}}
+.lib{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+@media(min-width:520px){.lib{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .lc{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:8px 8px 11px;text-align:center;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px;align-items:center}
 .lc .pic{width:100%;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;background:var(--soft);border-radius:11px;overflow:hidden;padding:4px}
 .lc .pic svg{width:100%;height:100%}
-.lc .n{font:700 19px/1.05 var(--disp);letter-spacing:.03em;text-transform:uppercase}
+.lc .n{font:700 19px/1.05 var(--disp);letter-spacing:.03em;text-transform:uppercase;overflow-wrap:anywhere;hyphens:auto;max-width:100%}
 /* modal */
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
 @media(min-width:640px){.modal{align-items:center}}
@@ -360,7 +360,7 @@ nav.tabs button{font-size:11.5px}
 @media (min-width:900px){
   .app{max-width:1060px}
   nav.tabs .in{max-width:1060px}
-  .lib{grid-template-columns:repeat(4,1fr)}
+  .lib{grid-template-columns:repeat(4,minmax(0,1fr))}
   .dt{flex-basis:140px}
 }
 @media (min-width:1300px){ .lib{grid-template-columns:repeat(5,1fr)} }
@@ -1551,6 +1551,42 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 .an-prev-t.tam-m{font-size:22px}
 .an-prev-t.tam-l{font-size:30px}
 .an-prev-t.tam-xl{font-size:40px}
+/* ---------- Ejercicios: favoritos, más usados, progresión e información ---------- */
+.lc{position:relative}
+.lc-fav{position:absolute;top:10px;right:12px;font-size:18px;line-height:1;color:var(--acc);text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.lc-sub{font-size:12px;color:var(--mute);margin-top:-2px}
+.ex-top{margin-top:6px}
+.ex-top:empty{display:none}
+.ex-top-l{width:0;min-width:100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(118px,140px);gap:10px;overflow-x:auto;padding:2px 2px 12px;scroll-snap-type:x proximity;margin-bottom:6px}
+.ex-top-l .lc{scroll-snap-align:start}
+.ex-top-l .lc .n{font-size:15px}
+.sheet .x.ex-star{right:60px;font-size:21px;color:var(--mute)}
+.sheet .x.ex-star[aria-pressed=true]{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--soft))}
+.ex-sheet h3{margin-right:100px}
+.ex-prog{margin:14px 0 6px;padding:12px;border-radius:14px;background:var(--soft)}
+.ex-prog-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.ex-lad{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;counter-reset:paso}
+.ex-lad li{counter-increment:paso;display:flex}
+.ex-step{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 10px;font:600 13px/1.15 var(--body);text-align:left;min-height:32px}
+.ex-step::before{content:counter(paso);font-weight:800;font-size:11px;color:var(--mute)}
+.ex-lad li.on .ex-step{background:var(--acc);border-color:var(--acc);color:#1a0e07}
+.ex-lad li.on .ex-step::before{color:#1a0e07}
+.ex-pn{display:flex;justify-content:space-between;gap:8px;margin-top:10px}
+.ex-pn .btn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:49%;text-align:left;min-height:44px;height:auto;padding:6px 12px}
+.ex-pn .btn:last-child{align-items:flex-end;text-align:right;margin-left:auto}
+.ex-pn .btn i{font-style:normal;font-weight:500;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.ex-esc{margin:10px 0 0;font-size:13.5px;line-height:1.4}
+.ex-mat{margin:10px 0 0;font-size:14px}
+.ex-info{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:0 12px}
+.ex-info summary{cursor:pointer;font-weight:800;padding:12px 0;list-style-position:inside}
+.ex-info dl{margin:0 0 12px;display:flex;flex-direction:column;gap:10px}
+.ex-info dt{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.ex-info dd{margin:2px 0 0;line-height:1.45}
+.ex-nv{display:inline-block;border-radius:999px;padding:3px 10px;font-weight:700;font-size:13px;background:var(--soft)}
+.ex-nv.nv1{background:color-mix(in srgb,#3aa66b 22%,var(--card))}
+.ex-nv.nv2{background:color-mix(in srgb,#d9a21b 24%,var(--card))}
+.ex-nv.nv3{background:color-mix(in srgb,var(--acc) 24%,var(--card))}
+.ex-nv.nv4{background:color-mix(in srgb,#b23a48 26%,var(--card))}
 
 </style>
 </head>
@@ -1768,8 +1804,9 @@ nav.tabs.t7 button svg{width:22px;height:22px}
     if (P.arms[1]) out += circ(P.arms[1].e[0], P.arms[1].e[1], 3, 'h');
     out += seg(P.sh, P.head, 's', 4) + circ(P.head[0], P.head[1], 10, 'h');
     // nariz: marca hacia dónde mira la cara (delante del cuerpo)
+    // fr: vista de frente (movimientos laterales): sin nariz
     var hb = P.b + num(f && f.hd), fw = dir(hb + (f && f.fl ? 90 : -90)), up = dir(hb), nb = add(P.head, fw, 8);
-    out += '<polygon class="h" points="' + [add(nb, up, 3.8), add(add(P.head, fw, 15), up, -1.5), add(nb, up, -3.2)].map(function (z) { return n1(z[0]) + ',' + n1(z[1]); }).join(' ') + '"/>';
+    if (!(f && f.fr)) out += '<polygon class="h" points="' + [add(nb, up, 3.8), add(add(P.head, fw, 15), up, -1.5), add(nb, up, -3.2)].map(function (z) { return n1(z[0]) + ',' + n1(z[1]); }).join(' ') + '"/>';
     pts.push([P.hip[0], P.hip[1], 4], [P.sh[0], P.sh[1], 4], [P.head[0], P.head[1], 10]);
     var pr = P.props;
     for (i = 0; i < pr.length && i < 8; i++) out += drawProp(pr[i], P, pts);
@@ -1808,6 +1845,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
     o.hip = lerpP(A.hip, B.hip, t);
     o.b = lerpA(A.b, B.b, t);
     o.hd = lerp(num(fa.hd), num(fb.hd), t);
+    if (fa.fr || fb.fr) o.fr = t < 0.5 ? fa.fr : fb.fr;
     if (fa.fl || fb.fl) o.fl = t < 0.5 ? fa.fl : fb.fl; // la figura mira hacia el otro lado (vista desde el otro costado)
     var fta = num(fa.ft, 90), ftb = num(fb.ft, 90);
     o.ft = lerpA(fta, ftb, t);
@@ -2757,6 +2795,897 @@ nav.tabs.t7 button svg{width:22px;height:22px}
   Fig.CATS = [['mov', 'Calentamiento y movilidad'], ['gim', 'Peso corporal'], ['gym', 'Gymnastics'], ['cal', 'Calistenia'], ['bar', 'Barra'], ['wl', 'Weightlifting'], ['kb', 'Kettlebell'], ['pes', 'Mancuernas y balón'], ['hyx', 'Hyrox'], ['car', 'Cardio']];
 })(typeof window !== 'undefined' ? window.Fig : require('./engine.js'));
 
+/* Catálogo de ejercicios: nivel, material, músculos, cómo se hace, progresiones (familias) y escalados.
+   Los ejercicios sin fotogramas salen «sin dibujo» hasta que se dibujen. */
+(function (Fig) {
+  'use strict';
+  var byId = {};
+  Fig.LIB.forEach(function (e) { byId[e.id] = e; });
+  function addAlso(e, also) { if (!also || !also.length) return; e.also = (e.also || []).slice(); also.forEach(function (c) { if (c !== e.cat && e.also.indexOf(c) < 0) e.also.push(c); }); }
+  // I(id, nivel 1-4, material, músculos, cómo se hace (si no tenía), también en otras categorías)
+  function I(id, nv, mat, mus, tip, also) {
+    var e = byId[id]; if (!e) return;
+    e.nv = nv; e.mat = mat; e.mus = mus;
+    if (tip && !e.tip) e.tip = tip;
+    addAlso(e, also);
+  }
+  // E(id, nombre, categoría, nivel, material, músculos, cómo se hace, otros nombres, también en)
+  function E(id, n, cat, nv, mat, mus, tip, alias, also) {
+    if (byId[id]) { I(id, nv, mat, mus, tip, also); return; }
+    var e = { id: id, n: n, cat: cat, nv: nv, mat: mat, mus: mus, tip: tip, alias: alias || [], lab: [], f: [] };
+    addAlso(e, also);
+    Fig.LIB.push(e); byId[id] = e;
+  }
+  Fig.catI = I; Fig.catE = E; Fig.catById = byId;
+
+  /* ---------- ejercicios que ya tenían dibujo ---------- */
+  I('sentadilla-al-aire', 1, 'Sin material', 'Cuádriceps, glúteos', '', ['fun']);
+  I('burpee', 1, 'Sin material', 'Todo el cuerpo', '', ['fun']);
+  I('flexion', 1, 'Sin material', 'Pecho, tríceps, hombro', '', ['pmp']);
+  I('dominada', 2, 'Barra de dominadas', 'Dorsal, bíceps');
+  I('toes-to-bar', 3, 'Barra de dominadas', 'Abdomen, dorsal, flexores de cadera', '', ['cor']);
+  I('abdominal', 1, 'AbMat o esterilla', 'Abdomen', '', ['cor']);
+  I('plancha', 1, 'Sin material', 'Abdomen, hombro', '', ['cor', 'pmp']);
+  I('escaladores', 1, 'Sin material', 'Core, hombro, cardio', '', ['cor', 'pmp']);
+  I('zancada', 1, 'Sin material', 'Cuádriceps, glúteos', '', ['pmp']);
+  I('salto-al-cajon', 2, 'Cajón', 'Cuádriceps, glúteos, gemelos');
+  I('comba', 1, 'Comba', 'Gemelos, cardio');
+  I('correr', 1, 'Ninguno', 'Piernas, cardio');
+  I('remo', 1, 'Remo de aire', 'Piernas, espalda, brazos');
+  I('peso-muerto', 2, 'Barra y discos', 'Isquios, glúteos, espalda', '', ['pmp']);
+  I('sentadilla-trasera', 2, 'Barra, discos y rack', 'Cuádriceps, glúteos', '', ['pmp']);
+  I('sentadilla-frontal', 2, 'Barra, discos y rack', 'Cuádriceps, core', '', ['pmp']);
+  I('sentadilla-overhead', 2, 'Pica o barra', 'Cuádriceps, hombro, core');
+  I('press-estricto', 1, 'Barra y discos', 'Hombro, tríceps', '', ['pmp']);
+  I('push-press', 2, 'Barra y discos', 'Hombro, tríceps, piernas');
+  I('thruster', 2, 'Barra y discos', 'Piernas, hombro');
+  I('clean', 3, 'Barra y discos', 'Todo el cuerpo');
+  I('snatch', 3, 'Barra y discos', 'Todo el cuerpo');
+  I('press-de-banca', 2, 'Barra, discos y banco', 'Pecho, tríceps', '', ['pmp']);
+  I('remo-con-barra', 2, 'Barra y discos', 'Dorsal, bíceps', '', ['pmp']);
+  I('kettlebell-swing', 1, 'Kettlebell', 'Glúteos, isquios', '', ['fun']);
+  I('goblet-squat', 1, 'Kettlebell o mancuerna', 'Cuádriceps, glúteos', '', ['fun']);
+  I('wall-ball', 2, 'Balón medicinal y diana', 'Piernas, hombro');
+  I('paseo-del-granjero', 1, 'Kettlebells o mancuernas', 'Agarre, trapecio, core', '', ['fun']);
+  I('slam-ball', 1, 'Slam ball', 'Dorsal, core', '', ['fun']);
+  I('american-kb-swing', 2, 'Kettlebell', 'Glúteos, hombro');
+  I('kb-snatch', 3, 'Kettlebell', 'Glúteos, hombro, agarre');
+  I('kb-clean', 2, 'Kettlebell', 'Glúteos, hombro');
+  I('kb-press', 2, 'Kettlebell', 'Hombro, tríceps');
+  I('turkish-get-up', 2, 'Kettlebell', 'Hombro, core, todo el cuerpo', '', ['fun']);
+  I('kb-deadlift', 1, 'Kettlebell', 'Glúteos, isquios');
+  I('kb-thruster', 2, 'Kettlebell', 'Piernas, hombro');
+  I('kb-front-rack-lunge', 2, 'Kettlebell', 'Cuádriceps, glúteos, core');
+  I('sumo-deadlift-high-pull', 2, 'Barra o kettlebell', 'Glúteos, trapecio');
+  I('skierg', 1, 'SkiErg', 'Dorsal, tríceps, core');
+  I('sled-push', 1, 'Trineo', 'Cuádriceps, glúteos', '', ['fun']);
+  I('sled-pull', 1, 'Trineo y cuerda', 'Dorsal, bíceps, agarre', '', ['fun']);
+  I('burpee-broad-jump', 2, 'Sin material', 'Todo el cuerpo');
+  I('sandbag-lunge', 2, 'Sandbag', 'Cuádriceps, glúteos', '', ['pes']);
+  I('air-bike', 1, 'Bici de aire', 'Piernas, brazos, cardio');
+  I('dip', 2, 'Paralelas', 'Pecho, tríceps', '', ['gym']);
+  I('chin-up', 2, 'Barra de dominadas', 'Dorsal, bíceps');
+  I('pistol-squat', 3, 'Sin material', 'Cuádriceps, glúteos, core', '', ['gim']);
+  I('jump-squats', 2, 'Sin material', 'Cuádriceps, glúteos, gemelos');
+  I('inverted-row', 1, 'Barra baja', 'Dorsal, bíceps', '', ['fun']);
+  I('hanging-leg-raise', 2, 'Barra de dominadas', 'Abdomen, flexores de cadera', '', ['cor']);
+  I('l-sit', 2, 'Paralelas o paralettes', 'Abdomen, flexores de cadera, tríceps', '', ['cor']);
+  I('front-lever', 4, 'Barra de dominadas', 'Dorsal, core');
+  I('pike-push-up', 1, 'Sin material', 'Hombro, tríceps', '', ['gym']);
+  I('hollow-hold', 1, 'Sin material', 'Abdomen', '', ['cor']);
+  I('handstand-push-up', 3, 'Pared y esterilla', 'Hombro, tríceps');
+  I('handstand-walk', 3, 'Sin material', 'Hombro, core');
+  I('handstand-hold', 2, 'Pared', 'Hombro, core');
+  I('wall-walk', 2, 'Pared', 'Hombro, core');
+  I('ring-muscle-up', 3, 'Anillas', 'Dorsal, pecho, tríceps');
+  I('bar-muscle-up', 3, 'Barra de dominadas', 'Dorsal, pecho, tríceps');
+  I('ring-dip', 2, 'Anillas', 'Pecho, tríceps', '', ['cal']);
+  I('ring-row', 1, 'Anillas', 'Dorsal, bíceps', '', ['fun']);
+  I('rope-climb', 2, 'Cuerda de trepa', 'Dorsal, antebrazo, piernas');
+  I('chest-to-bar', 3, 'Barra de dominadas', 'Dorsal, bíceps');
+  I('knees-to-elbows', 1, 'Barra de dominadas', 'Abdomen, flexores de cadera', '', ['cor']);
+  I('ghd-sit-up', 3, 'GHD', 'Abdomen, flexores de cadera', '', ['cor']);
+  I('hollow-rock', 2, 'Sin material', 'Abdomen', '', ['cor']);
+  I('power-clean', 2, 'Barra y discos', 'Todo el cuerpo');
+  I('hang-clean', 2, 'Barra y discos', 'Todo el cuerpo');
+  I('clean-and-jerk', 3, 'Barra y discos', 'Todo el cuerpo');
+  I('split-jerk', 3, 'Barra y discos', 'Hombro, piernas');
+  I('push-jerk', 2, 'Barra y discos', 'Hombro, piernas');
+  I('power-snatch', 2, 'Barra y discos', 'Todo el cuerpo');
+  I('hang-snatch', 2, 'Barra y discos', 'Todo el cuerpo');
+  I('snatch-balance', 2, 'Barra y discos', 'Piernas, hombro');
+  I('clean-pull', 2, 'Barra y discos', 'Isquios, glúteos, trapecio');
+  I('romanian-deadlift', 2, 'Barra o mancuernas', 'Isquios, glúteos');
+  I('dumbbell-snatch', 2, 'Mancuerna', 'Glúteos, hombro');
+  I('devil-press', 3, 'Mancuernas', 'Todo el cuerpo');
+  I('dumbbell-thruster', 2, 'Mancuernas', 'Piernas, hombro');
+  I('box-step-up', 1, 'Cajón o banco', 'Cuádriceps, glúteos', '', ['hyx', 'fun']);
+  I('plate-squat', 1, 'Disco', 'Cuádriceps, glúteos', '', ['pmp']);
+  I('plate-overhead-squat', 1, 'Disco', 'Piernas, hombro, core');
+  I('plate-overhead-lunge', 2, 'Disco', 'Piernas, hombro, core');
+  I('plate-halo', 1, 'Disco', 'Hombro');
+  I('plate-front-raise', 1, 'Disco', 'Hombro', '', ['pmp']);
+  I('pvc-pass-through', 1, 'Pica o goma', 'Hombro (movilidad)');
+  I('good-morning', 2, 'Pica o barra', 'Isquios, lumbares');
+  I('burgener-down-and-up', 1, 'Pica o barra', 'Técnica de arrancada');
+  I('muscle-snatch', 2, 'Pica o barra', 'Hombro, trapecio, piernas');
+  I('muscle-clean', 2, 'Pica o barra', 'Trapecio, bíceps, piernas');
+  I('behind-the-neck-press', 2, 'Pica o barra', 'Hombro, tríceps');
+  I('worlds-greatest-stretch', 1, 'Sin material', 'Cadera, columna (movilidad)');
+  I('samson-stretch', 1, 'Sin material', 'Flexores de cadera (movilidad)');
+  I('knee-to-wall', 1, 'Pared', 'Tobillo (movilidad)');
+  I('quadruped-rockback', 1, 'Sin material', 'Cadera (movilidad)');
+  I('glute-bridge', 1, 'Sin material', 'Glúteos, isquios', '', ['pmp', 'cor']);
+  I('bird-dog', 1, 'Sin material', 'Core, lumbares', '', ['cor']);
+  I('dead-bug', 1, 'Sin material', 'Abdomen', '', ['cor']);
+  I('inchworm', 1, 'Sin material', 'Isquios, hombro');
+  I('arm-circles', 1, 'Sin material', 'Hombro (movilidad)');
+  I('leg-swings', 1, 'Sin material', 'Cadera (movilidad)');
+  I('scap-pull-up', 1, 'Barra de dominadas', 'Dorsal, trapecio bajo', '', ['cal']);
+
+  // categorías nuevas
+  Fig.CATS = Fig.CATS.concat([['fun', 'Funcional'], ['pmp', 'Pump'], ['cor', 'Core']]);
+
+  /* ---------- Peso corporal ---------- */
+  E('sentadilla-asistida', 'Assisted Squat', 'gim', 1, 'Soporte o anillas', 'Cuádriceps, glúteos', 'Agarrado a un soporte o a las anillas, baja a la sentadilla completa ayudándote con los brazos lo justo.', ['sentadilla asistida', 'sentadilla agarrado'], ['cal']);
+  E('sentadilla-a-cajon', 'Box Squat', 'gim', 1, 'Cajón o banco', 'Cuádriceps, glúteos', 'Siéntate atrás hasta tocar el cajón sin dejarte caer y vuelve a subir empujando con todo el pie.', ['sentadilla a cajón', 'sentadilla al banco', 'sentadilla a caja']);
+  E('sentadilla-con-pausa', 'Pause Air Squat', 'gim', 1, 'Sin material', 'Cuádriceps, glúteos', 'Sentadilla al aire con 2 o 3 segundos quieto abajo, sin perder la espalda recta.', ['sentadilla con pausa', 'pause squat']);
+  E('sentadilla-sumo', 'Sumo Squat', 'gim', 1, 'Sin material', 'Aductores, glúteos', 'Pies más anchos que los hombros y puntas abiertas; las rodillas siguen la dirección de los pies.', ['sentadilla sumo'], ['pmp']);
+  E('sentadilla-cosaca', 'Cossack Squat', 'gim', 2, 'Sin material', 'Aductores, cuádriceps', 'Pies muy abiertos, baja hacia un lado con la otra pierna estirada y la punta hacia arriba.', ['sentadilla cosaca', 'cosaca'], ['mov']);
+  E('zancada-bulgara', 'Bulgarian Split Squat', 'gim', 2, 'Banco o cajón', 'Cuádriceps, glúteos', 'Pie de atrás apoyado en el banco; baja recto sin que la rodilla de delante se vaya hacia dentro.', ['zancada búlgara', 'sentadilla búlgara', 'búlgara'], ['cal', 'pmp']);
+  E('shrimp-squat', 'Shrimp Squat', 'cal', 3, 'Sin material', 'Cuádriceps, glúteos', 'A una pierna, agarra el pie de atrás y baja hasta tocar el suelo con la rodilla, con control.', ['sentadilla gamba', 'shrimp'], ['gim']);
+  E('pistol-asistida', 'Assisted Pistol', 'cal', 2, 'Soporte, anillas o goma', 'Cuádriceps, glúteos', 'Agarrado a algo, baja a una pierna con la otra estirada al frente; usa los brazos lo mínimo.', ['pistol asistida', 'sentadilla a una pierna asistida'], ['gim', 'gym']);
+  E('zancada-estatica', 'Split Squat', 'gim', 1, 'Sin material', 'Cuádriceps, glúteos', 'Con un pie delante y otro detrás, baja y sube sin mover los pies; la rodilla de atrás casi toca el suelo.', ['zancada estática', 'split squat']);
+  E('zancada-atras', 'Reverse Lunge', 'gim', 1, 'Sin material', 'Cuádriceps, glúteos', 'Da un paso largo hacia atrás, baja la rodilla casi al suelo y vuelve con el tronco recto.', ['zancada atrás', 'zancada hacia atrás', 'reverse lunge'], ['pmp']);
+  E('zancada-caminando', 'Walking Lunge', 'gim', 1, 'Sin material', 'Cuádriceps, glúteos', 'Avanza alternando piernas en zancadas; la rodilla de atrás toca suave el suelo.', ['zancada caminando', 'zancadas caminando', 'walking lunges'], ['hyx']);
+  E('zancada-con-salto', 'Jumping Lunge', 'gim', 2, 'Sin material', 'Cuádriceps, glúteos, gemelos', 'Desde la zancada, salta y cambia de pierna en el aire; cae con control.', ['zancada con salto', 'jumping lunges', 'zancadas saltando']);
+  E('zancada-lateral', 'Lateral Lunge', 'gim', 1, 'Sin material', 'Aductores, glúteos', 'Paso grande al lado, lleva la cadera atrás con la otra pierna estirada y vuelve.', ['zancada lateral', 'side lunge'], ['pmp']);
+  E('puente-una-pierna', 'Single-Leg Glute Bridge', 'gim', 1, 'Sin material', 'Glúteos, isquios', 'Puente de glúteo con un pie en el suelo y la otra pierna arriba; la cadera no se cae hacia el lado libre.', ['puente a una pierna', 'puente de glúteo a una pierna'], ['cor']);
+  E('peso-muerto-una-pierna', 'Single-Leg Deadlift', 'gim', 2, 'Sin material o mancuerna', 'Isquios, glúteos', 'Sobre una pierna, lleva la cadera atrás con la espalda recta y la pierna libre en línea con el tronco.', ['peso muerto a una pierna', 'single leg rdl'], ['cal']);
+  E('nordic-curl-goma', 'Banded Nordic Curl', 'cal', 2, 'Goma y anclaje para los pies', 'Isquios', 'De rodillas con los pies sujetos y una goma al pecho, déjate caer hacia delante lo más lento posible.', ['nordic con goma', 'curl nórdico con goma'], ['gim']);
+  E('nordic-curl', 'Nordic Curl', 'cal', 3, 'Anclaje para los pies', 'Isquios', 'De rodillas con los pies sujetos, cae hacia delante lo más lento posible con la cadera estirada.', ['curl nórdico', 'nordic'], ['gim']);
+  E('flexion-pared', 'Wall Push-up', 'gim', 1, 'Pared', 'Pecho, tríceps, hombro', 'De pie frente a la pared, manos al ancho de hombros; cuerpo recto al bajar el pecho a la pared.', ['flexión en pared', 'flexiones en pared'], ['cal']);
+  E('flexion-inclinada', 'Incline Push-up', 'gim', 1, 'Banco o cajón', 'Pecho, tríceps, hombro', 'Manos en un banco o cajón y el cuerpo recto como una tabla; cuanto más bajo el apoyo, más difícil.', ['flexión inclinada', 'flexiones inclinadas'], ['cal']);
+  E('flexion-rodillas', 'Knee Push-up', 'gim', 1, 'Sin material', 'Pecho, tríceps, hombro', 'Flexión apoyando las rodillas; cadera alineada con la espalda.', ['flexión de rodillas', 'flexiones de rodillas'], ['pmp']);
+  E('hand-release-push-up', 'Hand-Release Push-up', 'gim', 1, 'Sin material', 'Pecho, tríceps', 'Baja el pecho al suelo, levanta las manos un instante y vuelve a empujar.', ['flexión con despegue de manos', 'hand release', 'hrpu']);
+  E('flexion-diamante', 'Diamond Push-up', 'cal', 2, 'Sin material', 'Tríceps, pecho', 'Manos juntas bajo el pecho formando un diamante y codos pegados al bajar.', ['flexión diamante', 'flexiones diamante'], ['gim', 'pmp']);
+  E('flexion-declinada', 'Decline Push-up', 'gim', 2, 'Cajón o banco', 'Pecho alto, hombro', 'Pies en un cajón y manos en el suelo; el cuerpo sigue recto.', ['flexión declinada', 'flexiones declinadas'], ['cal']);
+  E('pseudo-planche-push-up', 'Pseudo Planche Push-up', 'cal', 3, 'Sin material o paralettes', 'Hombro, pecho, core', 'Manos a la altura de la cadera con los dedos hacia fuera y el cuerpo inclinado hacia delante.', ['flexión pseudo planche', 'pppu']);
+  E('flexion-arquero', 'Archer Push-up', 'cal', 3, 'Sin material', 'Pecho, tríceps', 'Manos muy abiertas; baja hacia un brazo mientras el otro queda estirado al lado.', ['flexión arquero', 'archer push up']);
+  E('flexion-una-mano', 'One-Arm Push-up', 'cal', 4, 'Sin material', 'Pecho, tríceps, core', 'Pies abiertos, una mano bajo el pecho; baja sin girar la cadera.', ['flexión a una mano', 'flexión a un brazo']);
+  E('up-down', 'Up-Down', 'gim', 1, 'Sin material', 'Todo el cuerpo', 'Al suelo hasta tumbarte y de pie otra vez, sin flexión ni salto.', ['up down', 'tumbarse y levantarse']);
+  E('burpee-paso-atras', 'Step-Back Burpee', 'gim', 1, 'Sin material', 'Todo el cuerpo', 'Manos al suelo, pies atrás de uno en uno, vuelve igual y ponte de pie sin saltar.', ['burpee sin salto', 'burpee paso atrás']);
+  E('burpee-sobre-barra', 'Lateral Burpee Over Bar', 'gim', 2, 'Barra', 'Todo el cuerpo', 'Burpee al lado de la barra y salto lateral por encima con los dos pies a la vez.', ['burpee sobre la barra', 'burpee lateral', 'lateral burpee']);
+  E('bar-facing-burpee', 'Bar-Facing Burpee', 'gim', 2, 'Barra', 'Todo el cuerpo', 'Burpee de cara a la barra y salto por encima con los dos pies a la vez.', ['burpee frente a la barra', 'bfb']);
+  E('burpee-box-jump', 'Burpee Box Jump-over', 'gim', 2, 'Cajón', 'Todo el cuerpo', 'Burpee frente al cajón y salto al cajón o por encima; arriba, de pie del todo si se pide.', ['burpee con salto al cajón', 'bbjo', 'burpee box jump']);
+  E('burpee-dominada', 'Burpee Pull-up', 'gim', 2, 'Barra de dominadas', 'Todo el cuerpo, dorsal', 'Burpee bajo la barra, salta a colgarte y sube la barbilla por encima.', ['burpee con dominada', 'burpee pull up'], ['gym']);
+  E('salto-vertical', 'Vertical Jump', 'gim', 1, 'Sin material', 'Cuádriceps, glúteos, gemelos', 'Brazos atrás, salta lo más alto posible y cae suave con las rodillas hacia fuera.', ['salto vertical', 'salto']);
+  E('box-jump-over', 'Box Jump-over', 'gim', 2, 'Cajón', 'Piernas, potencia', 'Salta al cajón y pasa al otro lado, apoyando o por encima.', ['salto por encima del cajón', 'box jump over']);
+  E('broad-jump', 'Broad Jump', 'gim', 2, 'Sin material', 'Glúteos, cuádriceps', 'Brazos atrás y salto lo más lejos posible; cae con los pies juntos y las rodillas dobladas.', ['salto horizontal', 'salto de longitud'], ['hyx']);
+  E('tuck-jump', 'Tuck Jump', 'gim', 2, 'Sin material', 'Piernas, core', 'Salta y lleva las rodillas al pecho en el aire; cae suave.', ['salto rodillas al pecho', 'tuck jumps']);
+  E('jumping-jacks', 'Jumping Jacks', 'gim', 1, 'Sin material', 'Cardio', 'Salta abriendo piernas y brazos a la vez y vuelve a cerrar.', ['saltos de tijera', 'jumping jack'], ['mov', 'car']);
+  E('bear-crawl', 'Bear Crawl', 'gim', 1, 'Sin material', 'Hombro, core', 'A cuatro patas con las rodillas a un palmo del suelo, avanza mano y pie contrarios con la espalda plana.', ['paso de oso', 'gateo de oso'], ['mov', 'fun']);
+
+  /* ---------- Gymnastics ---------- */
+  E('colgado-activo', 'Active Hang', 'gym', 1, 'Barra de dominadas', 'Dorsal, trapecio bajo', 'Colgado con los brazos rectos y los hombros lejos de las orejas, el cuerpo quieto.', ['colgado activo', 'active hang'], ['cal']);
+  E('dominada-salto', 'Jumping Pull-up', 'gym', 1, 'Barra y cajón', 'Dorsal, bíceps', 'Desde un cajón, salta para llegar con la barbilla por encima de la barra y baja lento.', ['dominada con salto', 'jumping pull up']);
+  E('dominada-negativa', 'Negative Pull-up', 'gym', 1, 'Barra de dominadas', 'Dorsal, bíceps', 'Empieza arriba con la barbilla sobre la barra y baja en 3 a 5 segundos hasta los brazos estirados.', ['dominada negativa', 'negativas', 'pull up negativo'], ['cal']);
+  E('dominada-goma', 'Banded Pull-up', 'gym', 1, 'Barra y goma', 'Dorsal, bíceps', 'Goma bajo los pies o las rodillas para ayudar; con el tiempo, goma más fina.', ['dominada con goma', 'dominada asistida', 'banded pull up'], ['cal']);
+  E('kip-swing', 'Kip Swing', 'gym', 2, 'Barra de dominadas', 'Dorsal, core', 'Colgado, alterna posición hueca y arco empujando la barra hacia abajo con los brazos rectos.', ['balanceo kipping', 'kip', 'balanceos']);
+  E('kipping-pull-up', 'Kipping Pull-up', 'gym', 2, 'Barra de dominadas', 'Dorsal, core', 'Con el balanceo kipping sube la cadera y termina el tirón con los brazos hasta la barbilla sobre la barra.', ['dominada kipping', 'dominada con kipping', 'kipping']);
+  E('butterfly-pull-up', 'Butterfly Pull-up', 'gym', 3, 'Barra de dominadas', 'Dorsal, core', 'Dominada en círculo continuo, muy rápida; solo cuando la estricta y la kipping salen bien.', ['dominada butterfly', 'butterfly']);
+  E('dominada-lastre', 'Weighted Pull-up', 'cal', 3, 'Barra y cinturón de lastre', 'Dorsal, bíceps', 'Dominada estricta con peso colgado de un cinturón o una mancuerna entre los pies.', ['dominada con lastre', 'dominada lastrada'], ['gym']);
+  E('hanging-knee-raise', 'Hanging Knee Raise', 'gym', 1, 'Barra de dominadas', 'Abdomen, flexores de cadera', 'Colgado y sin balancearte, sube las rodillas al pecho y bájalas con control.', ['rodillas al pecho colgado', 'elevación de rodillas'], ['cor']);
+  E('t2b-alterno', 'Alternating Toes to Bar', 'gym', 2, 'Barra de dominadas', 'Abdomen, dorsal', 'Toes to bar llevando primero un pie a la barra y luego el otro.', ['toes to bar alterno', 't2b alterno']);
+  E('pike-push-up-cajon', 'Box Pike Push-up', 'gym', 2, 'Cajón', 'Hombro, tríceps', 'Pies o rodillas en el cajón y cadera encima de los hombros; baja la cabeza al suelo delante de las manos.', ['flexión pike en cajón', 'pike con pies en cajón', 'box hspu'], ['cal']);
+  E('hspu-negativa', 'Negative Handstand Push-up', 'gym', 3, 'Pared y esterilla', 'Hombro, tríceps', 'En pino contra la pared, baja la cabeza al suelo en 3 a 5 segundos.', ['negativa de hspu', 'hspu negativa']);
+  E('hspu-kipping', 'Kipping Handstand Push-up', 'gym', 3, 'Pared y esterilla', 'Hombro, tríceps, cadera', 'Cabeza abajo, rodillas al pecho y patada hacia arriba a la vez que empujas.', ['hspu kipping', 'flexión en pino con kipping']);
+  E('hspu-deficit', 'Deficit Handstand Push-up', 'gym', 4, 'Pared y discos', 'Hombro, tríceps', 'Manos en alto sobre discos o paralettes para bajar más allá de la cabeza.', ['hspu con déficit', 'deficit hspu']);
+  E('pino-nariz-pared', 'Chest-to-Wall Handstand', 'gym', 2, 'Pared', 'Hombro, core', 'Sube andando por la pared hasta quedar de cara a ella, con la nariz casi tocando; brazos bloqueados y cuerpo hueco.', ['pino de cara a la pared', 'pino nariz a la pared'], ['cal']);
+  E('shoulder-taps-pino', 'Handstand Shoulder Taps', 'gym', 3, 'Pared', 'Hombro, core', 'En pino de cara a la pared, pasa el peso a un brazo y toca el hombro con la otra mano.', ['toques de hombro en pino', 'shoulder taps']);
+  E('freestanding-handstand', 'Freestanding Handstand', 'cal', 3, 'Sin material', 'Hombro, core', 'Pino sin pared, corrigiendo el equilibrio con los dedos y el cuerpo recto.', ['pino libre', 'pino sin pared'], ['gym']);
+  E('bmu-transicion-baja', 'Low Bar Muscle-up Transition', 'gym', 2, 'Barra baja', 'Dorsal, pecho, tríceps', 'En una barra a la altura de la cadera, pasa de colgado a apoyado por encima, como salir de una piscina.', ['salir de la piscina', 'transición en barra baja']);
+  E('box-bar-muscle-up', 'Box Bar Muscle-up', 'gym', 2, 'Barra y cajón', 'Dorsal, pecho, tríceps', 'Muscle-up en barra con los pies en un cajón para ayudarte en el tirón.', ['muscle up con cajón', 'bmu con cajón']);
+  E('false-grip-hang', 'False Grip Hang', 'gym', 2, 'Anillas', 'Antebrazo, dorsal', 'Colgado de las anillas con la muñeca por encima de la anilla (agarre falso).', ['agarre falso colgado', 'false grip']);
+  E('false-grip-ring-row', 'False Grip Ring Row', 'gym', 2, 'Anillas', 'Dorsal, bíceps, antebrazo', 'Remo en anillas manteniendo el agarre falso todo el rato.', ['remo con agarre falso']);
+  E('ring-pull-up', 'Ring Pull-up', 'gym', 2, 'Anillas', 'Dorsal, bíceps', 'Dominada en anillas llevándolas hasta el pecho.', ['dominada en anillas']);
+  E('low-ring-transition', 'Low Ring Muscle-up Transition', 'gym', 2, 'Anillas bajas', 'Dorsal, pecho', 'Con los pies en el suelo, pasa del tirón al fondo pegado a las anillas.', ['transición en anillas bajas', 'transición muscle up']);
+  E('banded-muscle-up', 'Banded Ring Muscle-up', 'gym', 3, 'Anillas y goma', 'Dorsal, pecho, tríceps', 'Muscle-up en anillas con una goma bajo los pies para quitar peso.', ['muscle up con goma']);
+  E('strict-muscle-up', 'Strict Ring Muscle-up', 'gym', 4, 'Anillas', 'Dorsal, pecho, tríceps', 'Muscle-up en anillas con agarre falso y sin kipping: tirón, transición y fondo.', ['muscle up estricto', 'muscle-up estricto'], ['cal']);
+  E('rope-pull-lying', 'Rope Pull from Floor', 'gym', 1, 'Cuerda de trepa', 'Dorsal, bíceps, agarre', 'Tumbado bajo la cuerda, tira mano sobre mano hasta ponerte de pie y vuelve a bajar.', ['tirones de cuerda tumbado', 'remo en cuerda']);
+  E('rope-foot-lock', 'Rope Foot Lock', 'gym', 2, 'Cuerda de trepa', 'Piernas, agarre', 'Colgado de la cuerda, bloquéala entre los pies (J-hook o S-wrap) y ponte de pie sobre ella.', ['bloqueo de pies en cuerda', 'j hook', 's wrap']);
+  E('legless-rope-climb', 'Legless Rope Climb', 'gym', 4, 'Cuerda de trepa', 'Dorsal, bíceps, agarre', 'Sube la cuerda solo con los brazos, mano sobre mano, sin usar las piernas.', ['trepa sin piernas', 'legless']);
+  E('support-hold', 'Support Hold', 'cal', 1, 'Paralelas o anillas', 'Tríceps, hombro', 'Apoyado arriba con los brazos bloqueados y los hombros lejos de las orejas.', ['apoyo en paralelas', 'support'], ['gym']);
+  E('dip-negativo', 'Negative Dip', 'cal', 1, 'Paralelas', 'Pecho, tríceps', 'Desde arriba, baja en 3 a 5 segundos hasta el fondo y vuelve a subir de un salto.', ['fondo negativo', 'negativas de fondos'], ['gym']);
+  E('straight-bar-dip', 'Straight Bar Dip', 'cal', 2, 'Barra de dominadas', 'Tríceps, pecho', 'Apoyado sobre una barra recta, baja el pecho hacia ella y empuja.', ['fondo en barra recta', 'fondos en barra'], ['gym']);
+
+  /* ---------- Calistenia ---------- */
+  E('arch-hold', 'Arch Hold', 'cal', 1, 'Sin material', 'Lumbares, glúteos', 'Boca abajo, levanta brazos y piernas a la vez y aguanta.', ['posición de arco', 'arco', 'superman hold'], ['cor', 'gym']);
+  E('archer-row', 'Archer Row', 'cal', 2, 'Barra baja o anillas', 'Dorsal, bíceps', 'Remo tirando hacia un brazo mientras el otro queda estirado al lado.', ['remo arquero']);
+  E('skin-the-cat', 'Skin the Cat', 'cal', 2, 'Anillas o barra', 'Hombro, dorsal', 'Colgado, pasa las piernas entre los brazos hasta colgar por detrás y vuelve igual.', ['piel de gato'], ['gym']);
+  E('german-hang', 'German Hang', 'cal', 2, 'Anillas', 'Hombro (movilidad)', 'Colgado por detrás de las anillas con los hombros estirados; entra poco a poco.', ['colgado alemán'], ['mov']);
+  E('tuck-front-lever', 'Tuck Front Lever', 'cal', 2, 'Barra de dominadas', 'Dorsal, core', 'Colgado con los brazos rectos, rodillas al pecho y la espalda horizontal.', ['front lever encogido', 'tuck front']);
+  E('adv-tuck-front-lever', 'Advanced Tuck Front Lever', 'cal', 3, 'Barra de dominadas', 'Dorsal, core', 'Como el tuck, con la espalda plana y la cadera abierta a 90 grados.', ['front lever encogido avanzado']);
+  E('one-leg-front-lever', 'One-Leg Front Lever', 'cal', 3, 'Barra de dominadas', 'Dorsal, core', 'Front lever con una pierna estirada y la otra encogida.', ['front lever a una pierna']);
+  E('straddle-front-lever', 'Straddle Front Lever', 'cal', 3, 'Barra de dominadas', 'Dorsal, core', 'Front lever con las piernas rectas y abiertas.', ['front lever con piernas abiertas', 'straddle front']);
+  E('tuck-front-lever-row', 'Tuck Front Lever Row', 'cal', 3, 'Barra de dominadas', 'Dorsal', 'Desde el tuck front lever, tira la barra hacia el cuerpo y vuelve sin perder la posición.', ['remo en tuck front lever']);
+  E('front-lever-row', 'Front Lever Row', 'cal', 4, 'Barra de dominadas', 'Dorsal', 'Remo manteniendo el front lever completo.', ['remo en front lever']);
+  E('tuck-back-lever', 'Tuck Back Lever', 'cal', 2, 'Anillas o barra', 'Hombro, bíceps, core', 'Boca abajo bajo las anillas, rodillas encogidas y brazos rectos.', ['back lever encogido']);
+  E('adv-tuck-back-lever', 'Advanced Tuck Back Lever', 'cal', 3, 'Anillas o barra', 'Hombro, bíceps, core', 'Como el tuck, con la espalda plana y la cadera abierta.', ['back lever encogido avanzado']);
+  E('straddle-back-lever', 'Straddle Back Lever', 'cal', 3, 'Anillas o barra', 'Hombro, core', 'Back lever con las piernas rectas y abiertas.', ['back lever con piernas abiertas']);
+  E('back-lever', 'Back Lever', 'cal', 3, 'Anillas o barra', 'Hombro, bíceps, core', 'Cuerpo recto boca abajo, horizontal, colgado de las anillas.', ['palanca trasera']);
+  E('frog-stand', 'Frog Stand', 'cal', 1, 'Sin material', 'Hombro, muñeca', 'Rodillas apoyadas sobre los codos y el peso en las manos, en equilibrio.', ['apoyo de rana', 'cuervo', 'crow pose']);
+  E('planche-lean', 'Planche Lean', 'cal', 2, 'Sin material', 'Hombro, pecho', 'En plancha con los brazos rectos, adelanta los hombros por delante de las manos.', ['inclinación de planche']);
+  E('tuck-planche', 'Tuck Planche', 'cal', 3, 'Sin material o paralettes', 'Hombro, core', 'Brazos rectos, rodillas al pecho y cadera a la altura de los hombros, pies en el aire.', ['planche encogida']);
+  E('adv-tuck-planche', 'Advanced Tuck Planche', 'cal', 3, 'Sin material o paralettes', 'Hombro, core', 'Como la tuck, con la espalda plana y la cadera más abierta.', ['planche encogida avanzada']);
+  E('straddle-planche', 'Straddle Planche', 'cal', 4, 'Sin material o paralettes', 'Hombro, core', 'Planche con las piernas rectas y abiertas en horizontal.', ['planche con piernas abiertas']);
+  E('planche', 'Planche', 'cal', 4, 'Sin material o paralettes', 'Hombro, core', 'Cuerpo recto y horizontal sostenido solo con las manos.', ['plancha completa en el aire', 'full planche']);
+  E('tuck-l-sit', 'Tuck L-sit', 'cal', 1, 'Paralelas o paralettes', 'Abdomen, tríceps', 'Apoyado con los brazos rectos, rodillas al pecho y la cadera en el aire.', ['l-sit encogido', 'tuck sit'], ['cor', 'gym']);
+  E('v-sit', 'V-sit', 'cal', 3, 'Paralelas o suelo', 'Abdomen, flexores de cadera', 'Como el L-sit con las piernas por encima de la horizontal.', ['v sit'], ['cor']);
+  E('press-handstand', 'Press to Handstand', 'cal', 4, 'Sin material', 'Hombro, core', 'Sube al pino sin patada, llevando la cadera por encima de las manos.', ['press a pino', 'press handstand'], ['gym']);
+  E('archer-pull-up', 'Archer Pull-up', 'cal', 3, 'Barra de dominadas', 'Dorsal, bíceps', 'Agarre muy ancho; sube hacia una mano con el otro brazo estirado.', ['dominada arquero']);
+  E('typewriter-pull-up', 'Typewriter Pull-up', 'cal', 3, 'Barra de dominadas', 'Dorsal', 'Arriba de la dominada, desplázate de una mano a la otra sin bajar.', ['dominada máquina de escribir']);
+  E('l-sit-pull-up', 'L-sit Pull-up', 'cal', 3, 'Barra de dominadas', 'Dorsal, abdomen', 'Dominada con las piernas en L todo el rato.', ['dominada en l', 'dominada l-sit'], ['gym']);
+  E('one-arm-pull-up', 'One-Arm Pull-up', 'cal', 4, 'Barra de dominadas', 'Dorsal, bíceps', 'Dominada con un brazo, sin girar el cuerpo.', ['dominada a una mano', 'dominada a un brazo']);
+  E('vertical-flag', 'Vertical Flag', 'cal', 2, 'Barra vertical', 'Oblicuos, hombro', 'Agarrado a una barra vertical, sube el cuerpo en vertical, pegado a ella.', ['bandera vertical']);
+  E('human-flag', 'Human Flag', 'cal', 4, 'Barra vertical', 'Oblicuos, dorsal, hombro', 'Cuerpo horizontal de lado, sujeto a la barra vertical con los brazos rectos.', ['bandera humana', 'bandera']);
+  E('bulgarian-ring-dip', 'Bulgarian Ring Dip', 'cal', 3, 'Anillas', 'Pecho, tríceps', 'Fondo en anillas abriéndolas hacia fuera al bajar.', ['fondo búlgaro en anillas']);
+  E('weighted-dip', 'Weighted Dip', 'cal', 3, 'Paralelas y lastre', 'Pecho, tríceps', 'Fondo en paralelas con peso colgado de un cinturón.', ['fondo con lastre', 'fondos lastrados'], ['gym']);
+  E('dragon-flag', 'Dragon Flag', 'cal', 3, 'Banco', 'Abdomen', 'Tumbado agarrado detrás de la cabeza, sube el cuerpo recto y bájalo despacio sin doblar la cadera.', ['bandera del dragón'], ['cor']);
+
+  /* ---------- Weightlifting ---------- */
+  E('snatch-push-press', 'Snatch Push Press', 'wl', 1, 'Pica o barra', 'Hombro, piernas', 'Con agarre de arrancada y la barra en la nuca, pequeña flexión y empuje arriba.', ['push press con agarre de arrancada']);
+  E('heaving-snatch-balance', 'Heaving Snatch Balance', 'wl', 2, 'Barra', 'Piernas, hombro', 'Barra en la nuca con agarre ancho: impulso de piernas y recíbela arriba en media sentadilla.', ['heaving snatch balance']);
+  E('drop-snatch', 'Drop Snatch', 'wl', 2, 'Barra', 'Piernas, hombro', 'Desde la nuca y sin flexión previa, cae rápido a la sentadilla con la barra arriba.', ['drop snatch']);
+  E('snatch-pull', 'Snatch Pull', 'wl', 2, 'Barra y discos', 'Isquios, glúteos, trapecio', 'Como la arrancada sin meterse debajo: tirón hasta la extensión completa.', ['tirón de arrancada']);
+  E('snatch-high-pull', 'Snatch High Pull', 'wl', 2, 'Barra y discos', 'Trapecio, hombro', 'Tirón de arrancada terminando con los codos altos y la barra hasta el pecho.', ['tirón alto de arrancada', 'high pull']);
+  E('snatch-deadlift', 'Snatch Deadlift', 'wl', 2, 'Barra y discos', 'Isquios, glúteos, espalda', 'Peso muerto con agarre ancho y la misma postura de salida que la arrancada.', ['peso muerto de arrancada']);
+  E('med-ball-clean', 'Medicine Ball Clean', 'wl', 1, 'Balón medicinal', 'Todo el cuerpo', 'Del suelo, extiende cadera y piernas, encoge los hombros y métete debajo a sentadilla con el balón al pecho.', ['cargada con balón', 'med ball clean'], ['pes']);
+  E('jerk-desde-nuca', 'Behind-the-Neck Jerk', 'wl', 2, 'Barra', 'Hombro, piernas', 'Envión con la barra en la nuca: flexión, empuje y meterse debajo.', ['jerk tras nuca', 'envión desde nuca']);
+  E('block-snatch', 'Block Snatch', 'wl', 2, 'Barra y tacos', 'Todo el cuerpo', 'Arrancada saliendo desde tacos a la altura de la rodilla o del muslo.', ['arrancada desde tacos', 'arrancada desde bloques']);
+  E('block-clean', 'Block Clean', 'wl', 2, 'Barra y tacos', 'Todo el cuerpo', 'Cargada saliendo desde tacos a la altura de la rodilla o del muslo.', ['cargada desde tacos', 'cargada desde bloques']);
+
+  /* ---------- Fuerza con barra ---------- */
+  E('sentadilla-pausa-barra', 'Pause Back Squat', 'bar', 2, 'Barra, discos y rack', 'Cuádriceps, glúteos', 'Sentadilla trasera con 2 o 3 segundos abajo sin rebotar.', ['sentadilla con pausa con barra']);
+  E('box-squat-barra', 'Barbell Box Squat', 'bar', 2, 'Barra, rack y cajón', 'Glúteos, isquios', 'Sentadilla con barra sentándote atrás en el cajón sin relajarte.', ['sentadilla a cajón con barra']);
+  E('peso-muerto-sumo', 'Sumo Deadlift', 'bar', 2, 'Barra y discos', 'Glúteos, aductores', 'Pies muy abiertos y agarre por dentro de las piernas; sube con el pecho alto.', ['peso muerto sumo', 'sumo']);
+  E('deficit-deadlift', 'Deficit Deadlift', 'bar', 3, 'Barra y plataforma', 'Isquios, glúteos, espalda', 'Peso muerto subido a un disco o plataforma para tener más recorrido.', ['peso muerto con déficit']);
+  E('hip-thrust', 'Barbell Hip Thrust', 'bar', 2, 'Barra, discos y banco', 'Glúteos', 'Espalda apoyada en el banco y barra en la cadera; súbela apretando glúteos sin arquear.', ['hip thrust', 'empuje de cadera'], ['fun']);
+  E('close-grip-bench', 'Close-Grip Bench Press', 'bar', 2, 'Barra y banco', 'Tríceps, pecho', 'Press de banca con las manos al ancho de hombros y los codos pegados.', ['press banca agarre estrecho', 'press de tríceps estrecho', 'tricep narrow press'], ['pmp']);
+  E('pendlay-row', 'Pendlay Row', 'bar', 2, 'Barra y discos', 'Dorsal', 'Tronco horizontal; tira la barra desde el suelo al pecho en cada repetición.', ['remo pendlay']);
+  E('cluster', 'Cluster', 'bar', 3, 'Barra y discos', 'Todo el cuerpo', 'Cargada completa y, desde el fondo de la sentadilla, sube directo al thruster.', ['cluster', 'cargada y thruster'], ['wl']);
+  E('barbell-lunge', 'Barbell Lunge', 'bar', 2, 'Barra y discos', 'Cuádriceps, glúteos', 'Zancadas con la barra en la espalda o al frente, tronco recto.', ['zancada con barra'], ['pmp']);
+  E('barbell-overhead-lunge', 'Barbell Overhead Lunge', 'bar', 3, 'Barra', 'Piernas, hombro, core', 'Zancadas con la barra bloqueada encima de la cabeza.', ['zancada overhead con barra', 'overhead lunge']);
+  E('barbell-shrug', 'Barbell Shrug', 'bar', 1, 'Barra', 'Trapecio', 'Sube los hombros hacia las orejas sin doblar los codos.', ['encogimiento con barra', 'shrug']);
+  E('barbell-curl', 'Barbell Curl', 'bar', 1, 'Barra', 'Bíceps', 'Codos pegados al cuerpo y quietos; sube la barra sin balancearte.', ['curl de bíceps con barra', 'curl con barra'], ['pmp']);
+  E('skull-crusher', 'Skull Crusher', 'bar', 1, 'Barra Z o mancuernas', 'Tríceps', 'Tumbado, codos apuntando arriba y quietos; baja la barra a la frente y estira.', ['press francés', 'extensión de tríceps tumbado'], ['pmp']);
+
+  /* ---------- Kettlebell, mancuernas, balón y sandbag ---------- */
+  E('one-arm-kb-swing', 'One-Arm Kettlebell Swing', 'kb', 2, 'Kettlebell', 'Glúteos, core', 'Balanceo a una mano sin girar el tronco; la cadera lanza la kettlebell.', ['swing a una mano', 'balanceo a una mano']);
+  E('kb-high-pull', 'Kettlebell High Pull', 'kb', 2, 'Kettlebell', 'Glúteos, trapecio, hombro', 'Del balanceo, tira la kettlebell hacia el pecho con el codo alto y vuelve al balanceo.', ['tirón alto con kettlebell']);
+  E('kb-push-press', 'Kettlebell Push Press', 'kb', 2, 'Kettlebell', 'Hombro, piernas', 'Desde la posición de rack, pequeña flexión y empuje arriba con ayuda de las piernas.', ['push press con kettlebell']);
+  E('double-kb-clean', 'Double Kettlebell Clean', 'kb', 3, 'Dos kettlebells', 'Glúteos, espalda, hombro', 'Cargada con una kettlebell en cada mano hasta la posición de rack.', ['cargada con dos kettlebells', 'doble cargada']);
+  E('double-kb-front-squat', 'Double Kettlebell Front Squat', 'kb', 2, 'Dos kettlebells', 'Cuádriceps, core', 'Sentadilla con dos kettlebells en rack, codos cerca del cuerpo.', ['sentadilla frontal con dos kettlebells']);
+  E('kb-rack-carry', 'Kettlebell Rack Carry', 'kb', 2, 'Kettlebells', 'Core, hombro', 'Camina con las kettlebells en rack sin que se muevan.', ['paseo en rack', 'front rack carry'], ['fun']);
+  E('kb-row', 'Kettlebell Row', 'kb', 1, 'Kettlebell', 'Dorsal, bíceps', 'Espalda plana inclinada, tira la kettlebell hacia la cadera.', ['remo con kettlebell']);
+  E('dumbbell-clean', 'Dumbbell Clean', 'pes', 1, 'Mancuernas', 'Todo el cuerpo', 'Sube las mancuernas pegadas al cuerpo hasta los hombros con un salto de cadera.', ['cargada con mancuerna', 'db clean']);
+  E('db-clean-and-jerk', 'Dumbbell Clean and Jerk', 'pes', 2, 'Mancuerna', 'Todo el cuerpo', 'Cargada de la mancuerna al hombro y empuje arriba con ayuda de las piernas.', ['cargada y envión con mancuerna', 'db clean and jerk']);
+  E('man-maker', 'Man Maker', 'pes', 3, 'Mancuernas', 'Todo el cuerpo', 'Flexión sobre las mancuernas, remo con cada brazo, cargada y thruster.', ['man maker']);
+  E('renegade-row', 'Renegade Row', 'pes', 2, 'Mancuernas', 'Dorsal, core', 'En plancha sobre las mancuernas, rema con un brazo sin girar la cadera.', ['remo renegado'], ['cor']);
+  E('db-shoulder-press', 'Dumbbell Shoulder Press', 'pes', 1, 'Mancuernas', 'Hombro', 'Codos un poco por delante; empuja arriba sin arquear la zona lumbar.', ['press de hombro con mancuernas', 'press militar con mancuernas'], ['pmp']);
+  E('db-lunge', 'Dumbbell Lunge', 'pes', 1, 'Mancuernas', 'Cuádriceps, glúteos', 'Zancadas con una mancuerna en cada mano o en los hombros, paso largo.', ['zancada con mancuernas'], ['hyx']);
+  E('db-row', 'Dumbbell Row', 'pes', 1, 'Mancuerna y banco', 'Dorsal, bíceps', 'Una mano y una rodilla en el banco; tira la mancuerna hacia la cadera.', ['remo con mancuerna', 'remo a una mano']);
+  E('db-bench-press', 'Dumbbell Bench Press', 'pes', 1, 'Mancuernas y banco', 'Pecho, tríceps', 'Tumbado en el banco, baja las mancuernas al pecho con control y empuja.', ['press de banca con mancuernas'], ['pmp']);
+  E('side-throw', 'Medicine Ball Side Throw', 'pes', 1, 'Balón medicinal y pared', 'Oblicuos', 'De lado a la pared, gira desde la cadera y lanza el balón con fuerza.', ['lanzamiento lateral con balón'], ['fun', 'cor']);
+  E('sandbag-clean', 'Sandbag Clean', 'pes', 1, 'Sandbag', 'Glúteos, espalda', 'Del suelo al pecho abrazando el saco con un salto de cadera.', ['cargada de sandbag', 'cargada con saco'], ['fun']);
+  E('sandbag-carry', 'Sandbag Bear Hug Carry', 'pes', 1, 'Sandbag', 'Core, espalda', 'Camina con el saco abrazado alto contra el pecho.', ['paseo con sandbag', 'paseo con saco'], ['fun']);
+  E('sandbag-over-shoulder', 'Sandbag Over Shoulder', 'pes', 2, 'Sandbag o D-ball', 'Glúteos, espalda', 'Abraza el saco, extiende la cadera y pásalo por encima del hombro.', ['sandbag al hombro', 'saco por encima del hombro'], ['fun', 'hyx']);
+
+  /* ---------- Hyrox ---------- */
+  E('compromised-run', 'Compromised Run', 'hyx', 2, 'Cinta o pista', 'Piernas, cardio', 'Corre 1 km justo después de una estación, a ritmo controlado aunque las piernas pesen.', ['carrera cansada', 'carrera tras estación', 'roxzone'], ['car']);
+  E('seated-rope-pull', 'Seated Rope Pull', 'hyx', 1, 'Cuerda y trineo', 'Dorsal, bíceps', 'Sentado en el suelo, tira de la cuerda mano sobre mano hasta traer el trineo.', ['remo con cuerda sentado', 'tirón de cuerda sentado'], ['fun']);
+
+  /* ---------- Cardio ---------- */
+  E('double-under', 'Double Under', 'car', 2, 'Comba', 'Gemelos, cardio', 'La comba pasa dos veces por cada salto: salto algo más alto y muñecas más rápidas, codos pegados.', ['double unders', 'dobles', 'comba doble', 'du'], ['gym']);
+  E('crossovers', 'Crossovers', 'car', 3, 'Comba', 'Gemelos, hombro', 'Salto a la comba cruzando los brazos delante en el aire.', ['comba cruzada', 'cruzados']);
+  E('triple-under', 'Triple Under', 'car', 4, 'Comba', 'Gemelos', 'La comba pasa tres veces por cada salto.', ['triples', 'comba triple']);
+  E('bike-erg', 'BikeErg', 'car', 1, 'Bici erg', 'Piernas', 'Pedalea a cadencia alta con el tronco quieto.', ['bike erg', 'bici erg']);
+  E('shuttle-run', 'Shuttle Run', 'car', 1, 'Conos', 'Piernas, cardio', 'Ida y vuelta entre dos líneas; frena bajo y toca la línea con la mano.', ['ida y vuelta', 'carrera de lanzadera'], ['fun']);
+  E('hill-sprint', 'Hill Sprint', 'car', 2, 'Cuesta', 'Piernas', 'Sprint corto cuesta arriba con rodillas altas y brazos fuertes.', ['sprint en cuesta', 'cuestas']);
+
+  /* ---------- Pump ---------- */
+  E('bottom-half-squat', 'Bottom Half Squat', 'pmp', 2, 'Barra de Pump', 'Cuádriceps, glúteos', 'Baja a sentadilla y sube solo hasta la mitad antes de volver a bajar.', ['media sentadilla abajo', 'bottom halves']);
+  E('pulse-squat', 'Pulse Squat', 'pmp', 1, 'Barra o sin material', 'Cuádriceps, glúteos', 'Abajo en la sentadilla, pequeños rebotes sin subir del todo.', ['sentadilla con pulsos', 'pulsos de sentadilla']);
+  E('wide-fly', 'Plate Wide Fly', 'pmp', 1, 'Discos y step', 'Pecho', 'Tumbado, brazos casi rectos con un disco en cada mano: abre y cierra.', ['aperturas con discos', 'aperturas']);
+  E('dead-row', 'Dead Row', 'pmp', 1, 'Barra de Pump', 'Espalda, glúteos', 'Peso muerto hasta las rodillas y desde ahí remo de la barra al ombligo.', ['peso muerto y remo', 'deadrow']);
+  E('clean-and-press', 'Clean and Press', 'pmp', 2, 'Barra de Pump', 'Todo el cuerpo', 'Cargada de potencia ligera a los hombros y press arriba.', ['cargada y press', 'clean & press'], ['bar']);
+  E('upright-row', 'Upright Row', 'pmp', 1, 'Barra de Pump', 'Hombro, trapecio', 'Sube la barra pegada al cuerpo con los codos por encima de las manos.', ['remo al mentón', 'remo vertical'], ['bar']);
+  E('overhead-tricep-extension', 'Overhead Tricep Extension', 'pmp', 1, 'Disco o mancuerna', 'Tríceps', 'Disco detrás de la cabeza con los codos quietos y estira los brazos arriba.', ['extensión de tríceps con disco', 'extensión de tríceps por encima'], ['pes']);
+  E('tricep-kickback', 'Tricep Kickback', 'pmp', 1, 'Disco o mancuerna', 'Tríceps', 'Inclinado, codo alto y fijo; estira el brazo hacia atrás.', ['patada de tríceps', 'kickback'], ['pes']);
+  E('bench-dip', 'Bench Dip', 'pmp', 1, 'Step o banco', 'Tríceps', 'Manos en el step detrás de ti; baja doblando los codos y sube.', ['fondos en banco', 'fondos en step'], ['gim']);
+  E('plate-curl', 'Plate Curl', 'pmp', 1, 'Disco', 'Bíceps', 'Curl de bíceps con un disco cogido con las dos manos.', ['curl con disco']);
+  E('pulse-lunge', 'Pulse Lunge', 'pmp', 2, 'Disco o sin material', 'Cuádriceps, glúteos', 'Abajo en la zancada, pequeños rebotes sin subir del todo.', ['zancada con pulsos', 'pulsos de zancada']);
+  E('arnold-press', 'Arnold Press', 'pmp', 1, 'Discos o mancuernas', 'Hombro', 'Empieza con las palmas hacia ti y gíralas mientras empujas arriba.', ['press arnold'], ['pes']);
+  E('lateral-raise', 'Lateral Raise', 'pmp', 1, 'Discos o mancuernas', 'Hombro', 'Codos algo doblados; sube los brazos de lado hasta la altura de los hombros.', ['elevaciones laterales', 'elevación lateral'], ['pes']);
+  E('rear-delt-fly', 'Rear Delt Fly', 'pmp', 1, 'Discos o mancuernas', 'Hombro posterior', 'Inclinado hacia delante, abre los brazos hacia atrás.', ['pájaro', 'aperturas posteriores'], ['pes']);
+
+  /* ---------- Funcional ---------- */
+  E('trx-row', 'Suspension Row', 'fun', 1, 'Correas de suspensión', 'Dorsal, bíceps', 'Cuerpo recto colgado de las correas; tira el pecho hacia las manos. Más horizontal, más difícil.', ['remo en suspensión', 'remo en trx', 'trx row']);
+  E('trx-push-up', 'Suspension Push-up', 'fun', 2, 'Correas de suspensión', 'Pecho, core', 'Flexión con las manos en las correas sin que se abran hacia fuera.', ['flexión en suspensión', 'flexión en trx']);
+  E('trx-squat', 'Suspension Squat', 'fun', 1, 'Correas de suspensión', 'Piernas', 'Agarrado a las correas, baja a la sentadilla completa con buena postura.', ['sentadilla en trx', 'sentadilla con suspensión']);
+  E('trx-pistol', 'Suspension Pistol', 'fun', 2, 'Correas de suspensión', 'Piernas', 'Pistol agarrado a las correas, ayudándote lo justo.', ['pistol en trx'], ['cal']);
+  E('trx-knee-tuck', 'Suspension Knee Tuck', 'fun', 2, 'Correas de suspensión', 'Core', 'Pies en las correas en plancha; lleva las rodillas al pecho.', ['rodillas al pecho en trx', 'knee tuck'], ['cor']);
+  E('trx-pike', 'Suspension Pike', 'fun', 3, 'Correas de suspensión', 'Core, hombro', 'Pies en las correas en plancha; sube la cadera con las piernas rectas.', ['pike en trx'], ['cor']);
+  E('battle-rope-waves', 'Battle Rope Waves', 'fun', 1, 'Cuerdas de batida', 'Hombro, core', 'En media sentadilla, mueve los brazos alternando rápido para hacer ondas.', ['ondas con cuerdas', 'battle rope', 'cuerdas de batida']);
+  E('battle-rope-slams', 'Battle Rope Slams', 'fun', 1, 'Cuerdas de batida', 'Hombro, dorsal', 'Sube las dos cuerdas a la vez y golpea el suelo con fuerza.', ['golpes con cuerdas', 'rope slams']);
+  E('landmine-press', 'Landmine Press', 'fun', 1, 'Landmine o barra en un rincón', 'Hombro, pecho', 'Empuja la punta de la barra hacia arriba y delante, sin arquear.', ['press landmine', 'press con mina']);
+  E('landmine-rotation', 'Landmine Rotation', 'fun', 2, 'Landmine', 'Oblicuos', 'Brazos rectos con la barra arriba; llévala de lado a lado girando desde la cadera.', ['giros con landmine', 'rotación landmine'], ['cor']);
+  E('landmine-row', 'Landmine Row', 'fun', 1, 'Landmine', 'Dorsal', 'Con la barra entre las piernas, inclinado, tira hacia el pecho.', ['remo landmine']);
+  E('pallof-press', 'Pallof Press', 'fun', 1, 'Goma o polea', 'Core (anti-rotación)', 'De lado al anclaje, empuja la goma al frente sin dejar que te gire.', ['press pallof', 'pallof'], ['cor']);
+  E('band-pull-apart', 'Band Pull-Apart', 'fun', 1, 'Goma', 'Hombro posterior', 'Brazos rectos delante; abre la goma hasta el pecho juntando escápulas.', ['separaciones con goma', 'pull apart'], ['mov']);
+  E('face-pull', 'Face Pull', 'fun', 1, 'Goma o polea', 'Hombro posterior', 'Tira de la goma hacia la cara con los codos altos.', ['face pull', 'tirón a la cara']);
+  E('suitcase-carry', 'Suitcase Carry', 'fun', 1, 'Kettlebell o mancuerna', 'Oblicuos, agarre', 'Camina con una sola carga en una mano sin inclinarte.', ['paseo de maleta', 'maleta'], ['cor']);
+  E('overhead-carry', 'Overhead Carry', 'fun', 2, 'Kettlebell, mancuerna o disco', 'Hombro, core', 'Camina con la carga bloqueada arriba y las costillas abajo.', ['paseo overhead', 'paseo con peso arriba']);
+  E('agility-ladder', 'Agility Ladder', 'fun', 1, 'Escalera de agilidad', 'Coordinación, piernas', 'Apoyos rápidos con la parte delantera del pie en cada hueco.', ['escalera de agilidad', 'escalera']);
+  E('skater-jump', 'Skater Jump', 'fun', 1, 'Sin material', 'Glúteos, equilibrio', 'Salta de lado y cae en una pierna, como un patinador.', ['saltos laterales', 'patinador', 'skater'], ['gim']);
+  E('hurdle-hops', 'Hurdle Hops', 'fun', 2, 'Vallas bajas', 'Piernas, potencia', 'Saltos seguidos por encima de vallas bajas con poco tiempo en el suelo.', ['saltos de vallas', 'vallas']);
+  E('tire-flip', 'Tire Flip', 'fun', 3, 'Neumático', 'Todo el cuerpo', 'Pecho contra la rueda; empuja con piernas y cadera y voltéala.', ['volteo de neumático', 'rueda']);
+  E('sledgehammer', 'Sledgehammer Strike', 'fun', 2, 'Maza y neumático', 'Core, hombro', 'Golpe a la rueda con la maza, cambiando de mano en cada golpe.', ['mazazo', 'golpe con maza']);
+
+  /* ---------- Core ---------- */
+  E('knee-plank', 'Knee Plank', 'cor', 1, 'Sin material', 'Abdomen', 'Plancha apoyando antebrazos y rodillas, cuerpo recto de rodillas a hombros.', ['plancha de rodillas']);
+  E('side-plank', 'Side Plank', 'cor', 1, 'Sin material', 'Oblicuos', 'De lado sobre el antebrazo con la cadera alta y el cuerpo en línea.', ['plancha lateral'], ['pmp']);
+  E('copenhagen-plank', 'Copenhagen Plank', 'cor', 3, 'Banco', 'Aductores, oblicuos', 'Plancha lateral con la pierna de arriba apoyada en el banco; levanta la cadera.', ['plancha copenhague']);
+  E('ab-wheel', 'Ab Wheel Rollout', 'cor', 2, 'Rueda abdominal', 'Abdomen, dorsal', 'De rodillas, sal lejos con la rueda sin hundir la zona lumbar y vuelve.', ['rueda abdominal', 'rollout']);
+  E('ring-rollout', 'Ring Rollout', 'cor', 2, 'Anillas', 'Abdomen', 'Como la rueda abdominal pero con las anillas bajas.', ['rollout en anillas']);
+  E('standing-ab-wheel', 'Standing Ab Wheel', 'cor', 4, 'Rueda abdominal', 'Abdomen, dorsal', 'Rueda abdominal desde de pie, con las piernas rectas.', ['rueda abdominal de pie']);
+  E('crunch', 'Crunch', 'cor', 1, 'Esterilla', 'Abdomen', 'Despega los hombros del suelo con el cuello relajado y baja despacio.', ['encogimiento abdominal', 'abdominal corto'], ['pmp']);
+  E('oblique-crunch', 'Oblique Crunch', 'cor', 1, 'Esterilla', 'Oblicuos', 'Crunch girando el hombro hacia la rodilla contraria.', ['crunch oblicuo', 'abdominal oblicuo'], ['pmp']);
+  E('alternating-v-up', 'Alternating V-up', 'cor', 1, 'Esterilla', 'Abdomen', 'Tumbado, sube a la vez el tronco y una pierna recta; alterna.', ['v-up alterno', 'v up alterno']);
+  E('v-up', 'V-up', 'cor', 2, 'Esterilla', 'Abdomen', 'Tumbado, sube a la vez brazos y piernas rectos hasta tocarte los pies.', ['v up', 'abdominal en v']);
+  E('ghd-hip-extension', 'GHD Hip Extension', 'cor', 2, 'GHD', 'Glúteos, lumbares', 'Cadera apoyada en el GHD; baja el tronco y sube hasta quedar recto.', ['extensión de cadera en ghd', 'hiperextensiones']);
+  E('superman', 'Superman', 'cor', 1, 'Sin material', 'Lumbares, glúteos', 'Boca abajo, levanta brazos y piernas a la vez y vuelve.', ['superman']);
+  E('reverse-hyper', 'Reverse Hyperextension', 'cor', 2, 'Banco o máquina', 'Glúteos, lumbares', 'Tronco apoyado y quieto; sube las piernas hasta la horizontal.', ['hiperextensión inversa', 'reverse hyper']);
+  E('windshield-wipers', 'Windshield Wipers', 'cor', 3, 'Barra de dominadas', 'Oblicuos', 'Colgado con las piernas arriba, gíralas de lado a lado.', ['limpiaparabrisas']);
+  E('russian-twist', 'Russian Twist', 'cor', 1, 'Balón o disco', 'Oblicuos', 'Sentado con el tronco atrás, gira de lado a lado desde las costillas.', ['giro ruso', 'giros rusos'], ['pmp']);
+  E('plank-shoulder-taps', 'Plank Shoulder Taps', 'cor', 1, 'Sin material', 'Core', 'En plancha alta con los pies abiertos, toca el hombro contrario sin mover la cadera.', ['toques de hombro en plancha'], ['pmp']);
+  E('cross-crawl', 'Cross Crawl', 'cor', 1, 'Sin material', 'Core', 'En plancha, lleva la rodilla al codo contrario alternando.', ['rodilla al codo en plancha'], ['pmp']);
+
+  /* ---------- Calentamiento y movilidad ---------- */
+  E('scap-push-up', 'Scapular Push-up', 'mov', 1, 'Sin material', 'Serrato, escápulas', 'En plancha con los brazos rectos, junta y separa las escápulas sin doblar los codos.', ['flexión escapular', 'flexiones escapulares']);
+  E('cat-camel', 'Cat-Camel', 'mov', 1, 'Sin material', 'Columna (movilidad)', 'A cuatro patas, redondea y arquea la espalda despacio.', ['gato camello', 'gato vaca']);
+  E('thoracic-rotation', 'Thoracic Rotation', 'mov', 1, 'Sin material', 'Columna dorsal (movilidad)', 'A cuatro patas con una mano detrás de la cabeza, gira abriendo el codo hacia el techo.', ['rotación torácica']);
+  E('squat-sky-reach', 'Squat Sky Reach', 'mov', 1, 'Sin material', 'Cadera, tobillo, hombro', 'Abajo en la sentadilla, levanta un brazo al techo y luego el otro.', ['sentadilla con alcance al cielo']);
+  E('deep-squat-hold', 'Deep Squat Hold', 'mov', 1, 'Sin material', 'Cadera, tobillo (movilidad)', 'Quieto abajo en sentadilla con los talones en el suelo y los codos empujando las rodillas.', ['sentadilla profunda mantenida', 'aguantar abajo']);
+  E('couch-stretch', 'Couch Stretch', 'mov', 1, 'Pared o banco', 'Flexores de cadera, cuádriceps', 'Rodilla de atrás contra la pared y pie hacia arriba; aprieta el glúteo.', ['estiramiento de sofá']);
+  E('pigeon-stretch', 'Pigeon Stretch', 'mov', 1, 'Sin material', 'Glúteo (movilidad)', 'Pierna de delante doblada en el suelo y la de atrás estirada, cadera recta.', ['paloma', 'estiramiento de paloma']);
+  E('ninety-ninety', '90/90 Hip Switch', 'mov', 1, 'Sin material', 'Cadera (movilidad)', 'Sentado con las dos rodillas a 90 grados, gira las piernas de un lado al otro.', ['90 90', 'noventa noventa']);
+  E('wrist-prep', 'Wrist Prep', 'mov', 1, 'Sin material', 'Muñeca (movilidad)', 'A cuatro patas, balancéate en varias direcciones con las manos apoyadas.', ['preparación de muñecas', 'movilidad de muñecas']);
+  E('dead-hang', 'Dead Hang', 'mov', 1, 'Barra de dominadas', 'Hombro, agarre', 'Colgado relajado de la barra 20 a 30 segundos.', ['colgado pasivo', 'colgarse']);
+  E('arch-hang', 'Arch Hang', 'mov', 1, 'Barra de dominadas', 'Dorsal, escápulas', 'Colgado, lleva el pecho hacia la barra con los brazos rectos.', ['colgado en arco'], ['cal']);
+  E('foam-roller', 'Foam Rolling', 'mov', 1, 'Foam roller', 'Varias zonas', 'Pasadas lentas sobre el rodillo, parando en las zonas cargadas.', ['foam roller', 'rodillo', 'automasaje']);
+  E('high-knees', 'High Knees', 'mov', 1, 'Sin material', 'Piernas, cardio', 'Corre en el sitio subiendo las rodillas a la altura de la cadera.', ['rodillas arriba', 'skipping'], ['car']);
+  E('butt-kicks', 'Butt Kicks', 'mov', 1, 'Sin material', 'Piernas', 'Corre en el sitio llevando los talones al glúteo.', ['talones al glúteo', 'patadas de glúteo']);
+
+  /* ---------- dibujos que ya sirven para otro ejercicio ---------- */
+  function samePic(id, from) { var a = byId[id], b = byId[from]; if (!a || !b) return; ['f', 'lab', 'loop', 'm', 'md', 'ti', 'ik'].forEach(function (k) { if (b[k] !== undefined) a[k] = b[k]; }); }
+  samePic('double-under', 'comba'); samePic('crossovers', 'comba'); samePic('triple-under', 'comba');
+  // «double unders» ya tiene su propia ficha
+  if (byId.comba) byId.comba.alias = (byId.comba.alias || []).filter(function (a) { return !/double|doble/i.test(a); }).concat(['single unders', 'saltos simples']);
+  ['clean', 'snatch'].forEach(function (id) { if (byId[id]) byId[id].alias = byId[id].alias.filter(function (x) { return !/de fuerza|colgad/i.test(x); }); });
+  // un «otro nombre» que es el nombre de otro ejercicio se quita (p. ej. «power clean» en Clean): así cada nombre lleva a su ficha
+  (function () {
+    function nk(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+    var names = {}; Fig.LIB.forEach(function (e) { names[nk(e.n)] = e.id; });
+    Fig.LIB.forEach(function (e) { e.alias = (e.alias || []).filter(function (a) { var o = names[nk(a)]; return !o || o === e.id; }); });
+  })();
+
+  /* ---------- progresiones: cada familia va del más fácil al más difícil ---------- */
+  Fig.FAM = [];
+  function F(id, n, steps, esc) { Fig.FAM.push({ id: id, n: n, s: steps.filter(function (x) { return byId[x]; }), esc: esc }); }
+  F('sentadilla', 'Sentadilla', ['sentadilla-asistida', 'sentadilla-a-cajon', 'sentadilla-al-aire', 'sentadilla-con-pausa', 'zancada-bulgara', 'shrimp-squat', 'pistol-asistida', 'pistol-squat'], 'Si no sale, sentadilla a un cajón o agarrado. Para impacto bajo, sin saltos.');
+  F('zancada', 'Zancada', ['zancada-estatica', 'zancada-atras', 'zancada', 'zancada-caminando', 'zancada-con-salto'], 'Si cuesta el equilibrio, zancada estática o agarrado a algo. Sin impacto: sin salto.');
+  F('bisagra', 'Bisagra de cadera', ['glute-bridge', 'puente-una-pierna', 'peso-muerto-una-pierna', 'nordic-curl-goma', 'nordic-curl'], 'El nordic se escala con goma o haciendo solo la bajada.');
+  F('flexion', 'Flexión', ['flexion-pared', 'flexion-inclinada', 'flexion-rodillas', 'flexion', 'hand-release-push-up', 'flexion-diamante', 'pseudo-planche-push-up', 'flexion-arquero', 'flexion-una-mano'], 'Si no sale, manos en un banco o en la pared antes que de rodillas: así el cuerpo trabaja recto.');
+  F('burpee', 'Burpee', ['up-down', 'burpee-paso-atras', 'burpee', 'burpee-sobre-barra', 'bar-facing-burpee', 'burpee-box-jump', 'burpee-dominada'], 'Sin impacto: burpee con paso atrás. Sin flexión: up-down.');
+  F('saltos', 'Saltos', ['salto-vertical', 'box-step-up', 'salto-al-cajon', 'box-jump-over', 'broad-jump', 'tuck-jump'], 'Si no puedes saltar, subidas al cajón (step-ups). Cajón más bajo para empezar.');
+  F('dominada', 'Dominada', ['colgado-activo', 'scap-pull-up', 'ring-row', 'dominada-salto', 'dominada-negativa', 'dominada-goma', 'dominada', 'kip-swing', 'kipping-pull-up', 'chest-to-bar', 'butterfly-pull-up'], 'En clase: dominada con salto o remo en anillas. Material: barra, anillas, gomas y cajón.');
+  F('t2b', 'Toes to bar', ['hanging-knee-raise', 'knees-to-elbows', 't2b-alterno', 'toes-to-bar'], 'Si no sale, rodillas al pecho colgado o V-ups en el suelo.');
+  F('hspu', 'Flexión en pino', ['pike-push-up', 'pike-push-up-cajon', 'hspu-negativa', 'handstand-push-up', 'hspu-kipping', 'hspu-deficit'], 'En clase: flexión pike con pies en cajón. Material: pared lisa y esterilla o AbMat para la cabeza.');
+  F('hsw', 'Caminar en pino', ['wall-walk', 'pino-nariz-pared', 'shoulder-taps-pino', 'freestanding-handstand', 'handstand-walk'], 'En clase: toques de hombro en la pared o wall walks.');
+  F('bmu', 'Muscle-up en barra', ['kip-swing', 'bmu-transicion-baja', 'box-bar-muscle-up', 'bar-muscle-up'], 'Si no sale: dominadas pecho a barra + fondos en barra.');
+  F('rmu', 'Muscle-up en anillas', ['ring-row', 'ring-pull-up', 'false-grip-hang', 'false-grip-ring-row', 'ring-dip', 'low-ring-transition', 'banded-muscle-up', 'ring-muscle-up', 'strict-muscle-up'], 'Antes de empezar, unas 5 dominadas, 5 fondos y 10 flexiones. Si no sale: dominadas en anillas + fondos.');
+  F('cuerda', 'Trepa de cuerda', ['rope-pull-lying', 'rope-foot-lock', 'rope-climb', 'legless-rope-climb'], 'Si no sale: tirones de cuerda desde el suelo. Material: cuerda y colchoneta debajo.');
+  F('fondos', 'Fondos', ['support-hold', 'dip-negativo', 'dip', 'ring-dip', 'bulgarian-ring-dip', 'weighted-dip'], 'Si no sale: fondos con goma, solo la bajada o fondos en banco.');
+  F('front-lever', 'Front lever', ['colgado-activo', 'scap-pull-up', 'tuck-front-lever', 'adv-tuck-front-lever', 'one-leg-front-lever', 'straddle-front-lever', 'front-lever', 'front-lever-row'], 'Sube de paso al aguantar 10 a 20 segundos limpios. Una goma bajo la cadera ayuda.');
+  F('back-lever', 'Back lever', ['skin-the-cat', 'german-hang', 'tuck-back-lever', 'adv-tuck-back-lever', 'straddle-back-lever', 'back-lever'], 'Calienta bien los hombros y los codos; entra poco a poco en el German hang.');
+  F('planche', 'Planche', ['frog-stand', 'planche-lean', 'tuck-planche', 'adv-tuck-planche', 'straddle-planche', 'planche'], 'Calienta las muñecas antes. Una goma bajo la cadera ayuda; las paralettes quitan carga a las muñecas.');
+  F('l-sit', 'L-sit y V-sit', ['tuck-l-sit', 'l-sit', 'v-sit'], 'Si no sale, una pierna estirada y la otra encogida.');
+  F('pino', 'Pino', ['pino-nariz-pared', 'handstand-hold', 'freestanding-handstand', 'press-handstand'], 'Empieza de cara a la pared; para salir, rueda o gira de lado.');
+  F('oap', 'Dominada a una mano', ['dominada-lastre', 'archer-pull-up', 'typewriter-pull-up', 'one-arm-pull-up'], 'Ayúdate con una toalla o una goma en la otra mano.');
+  F('bandera', 'Bandera humana', ['vertical-flag', 'human-flag'], 'Haz solo la bajada con una rodilla doblada antes de la bandera completa.');
+  F('remo-h', 'Remo (tirón horizontal)', ['ring-row', 'inverted-row', 'archer-row', 'tuck-front-lever-row', 'front-lever-row'], 'Cuanto más vertical está el cuerpo, más fácil.');
+  F('arrancada', 'Arrancada', ['burgener-down-and-up', 'muscle-snatch', 'snatch-push-press', 'sentadilla-overhead', 'heaving-snatch-balance', 'drop-snatch', 'snatch-balance', 'hang-snatch', 'power-snatch', 'snatch'], 'Aprende con pica o barra vacía, de arriba abajo: colgado alto, colgado y suelo. Sin movilidad arriba: arrancada con mancuerna.');
+  F('cargada', 'Cargada', ['med-ball-clean', 'sentadilla-frontal', 'romanian-deadlift', 'muscle-clean', 'hang-clean', 'power-clean', 'clean', 'clean-and-jerk'], 'Escalar es bajar carga, empezar desde colgado o recibir en media sentadilla (power).');
+  F('envion', 'Envión', ['press-estricto', 'push-press', 'push-jerk', 'split-jerk'], 'Empieza bajando y aguantando la flexión de piernas antes de empujar.');
+  F('ohs', 'Sentadilla overhead', ['plate-overhead-squat', 'sentadilla-overhead', 'snatch-balance'], 'Empieza con pica o disco; si faltan hombros, sentadilla frontal.');
+  F('sentadilla-carga', 'Sentadilla con carga', ['goblet-squat', 'sentadilla-frontal', 'sentadilla-trasera', 'sentadilla-pausa-barra', 'sentadilla-overhead'], 'Escalar: menos carga o kettlebell en lugar de barra.');
+  F('peso-muerto', 'Peso muerto', ['good-morning', 'kb-deadlift', 'romanian-deadlift', 'peso-muerto', 'deficit-deadlift'], 'Aprende la bisagra con una pica en la espalda antes de cargar.');
+  F('press-v', 'Press vertical', ['db-shoulder-press', 'press-estricto', 'push-press', 'push-jerk'], 'Escalar: mancuernas o menos carga.');
+  F('press-h', 'Press horizontal', ['flexion', 'db-bench-press', 'press-de-banca', 'close-grip-bench'], 'Con barra, siempre con seguros o alguien que ayude.');
+  F('remo-carga', 'Remo con carga', ['ring-row', 'db-row', 'remo-con-barra', 'pendlay-row'], 'Escalar: mancuerna a una mano con apoyo en banco.');
+  F('thruster', 'Thruster', ['sentadilla-frontal', 'push-press', 'dumbbell-thruster', 'thruster', 'cluster'], 'Escalar: mancuernas o balón; menos carga.');
+  F('kb-balanceo', 'Kettlebell: balanceo', ['kb-deadlift', 'kettlebell-swing', 'one-arm-kb-swing', 'american-kb-swing'], 'El balanceo americano se escala al ruso (hasta el pecho).');
+  F('kb-balistico', 'Kettlebell: cargada y arrancada', ['one-arm-kb-swing', 'kb-high-pull', 'kb-clean', 'kb-snatch'], 'La cargada y la arrancada salen del balanceo a una mano: primero que ese salga bien.');
+  F('kb-press', 'Kettlebell: press', ['turkish-get-up', 'kb-press', 'kb-push-press', 'double-kb-clean', 'double-kb-front-squat'], 'El press sale del levantamiento turco; escalar es bajar peso.');
+  F('mancuernas', 'Mancuernas', ['dumbbell-clean', 'db-clean-and-jerk', 'dumbbell-snatch', 'devil-press', 'man-maker'], 'Escalar: menos peso o una sola mancuerna.');
+  F('sandbag', 'Sandbag', ['sandbag-clean', 'sandbag-carry', 'sandbag-lunge', 'sandbag-over-shoulder'], 'Escalar: saco más ligero o kettlebell.');
+  F('comba', 'Comba', ['comba', 'double-under', 'crossovers', 'triple-under'], 'En clase: cada doble se cambia por 2 o 3 saltos simples.');
+  F('hyx-pull', 'Arrastre de trineo', ['seated-rope-pull', 'sled-pull'], 'Sin trineo: arrastra un peso con cuerda o tira de una goma.');
+  F('hyx-bbj', 'Burpee con salto horizontal', ['broad-jump', 'burpee', 'burpee-broad-jump'], 'Primero burpee y salto por separado; luego en tandas de 5.');
+  F('hyx-lunge', 'Zancadas con carga', ['zancada-caminando', 'db-lunge', 'sandbag-lunge'], 'Escalar: saco más ligero o mancuernas.');
+  F('cuerdas', 'Cuerdas de batida', ['battle-rope-waves', 'battle-rope-slams'], 'Escalar: cuerda más fina o tramos más cortos.');
+  F('anti-rotacion', 'Anti-rotación', ['plank-shoulder-taps', 'pallof-press', 'suitcase-carry'], 'Escalar: goma más suave o carga más ligera.');
+  F('transportes', 'Transportes', ['paseo-del-granjero', 'suitcase-carry', 'kb-rack-carry', 'overhead-carry'], 'Escalar: menos peso o tramos más cortos.');
+  F('anti-extension', 'Anti-extensión', ['knee-plank', 'plancha', 'hollow-hold', 'ab-wheel', 'ring-rollout', 'standing-ab-wheel'], 'Escalar: apoyar rodillas o acortar la palanca.');
+  F('extension', 'Extensión de espalda', ['superman', 'ghd-hip-extension', 'reverse-hyper'], 'Empieza sin peso y con poco recorrido.');
+  F('abs-suelo', 'Abdominales en el suelo', ['crunch', 'abdominal', 'alternating-v-up', 'v-up', 'ghd-sit-up'], 'El GHD sit-up se empieza con poco recorrido: puede dar agujetas fuertes.');
+  F('abs-colgado', 'Abdominales colgado', ['hanging-knee-raise', 'hanging-leg-raise', 'toes-to-bar', 'windshield-wipers'], 'Si no sale, rodillas al pecho o V-ups.');
+  F('lateral', 'Core lateral', ['side-plank', 'copenhagen-plank'], 'Escalar: plancha lateral de rodillas.');
+  F('mov-hombro', 'Movilidad de hombro', ['arm-circles', 'pvc-pass-through', 'dead-hang', 'arch-hang'], 'En los pases con pica, acerca las manos poco a poco.');
+  F('mov-cadera', 'Movilidad de cadera', ['squat-sky-reach', 'deep-squat-hold', 'sentadilla-cosaca'], 'Agárrate a algo para bajar más al principio.');
+  F('mov-columna', 'Movilidad de columna', ['cat-camel', 'thoracic-rotation', 'worlds-greatest-stretch'], 'Despacio y sin dolor.');
+})(typeof window !== 'undefined' ? window.Fig : require('./engine.js'));
+
+/* Dibujos del catálogo, tanda 1: los ejercicios más comunes en clase (Cross Training e Hyrox). */
+(function (Fig) {
+  'use strict';
+  var byId = Fig.catById || {};
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function cp(base, o) { var r = clone(base); Object.keys(o || {}).forEach(function (k) { r[k] = clone(o[k]); }); return r; }
+  // pone el dibujo a un ejercicio del catálogo
+  function D(id, d) { var e = byId[id]; if (!e) return; ['f', 'lab', 'loop', 'm', 'md', 'ti', 'ik'].forEach(function (k) { if (d[k] !== undefined) e[k] = d[k]; }); }
+  // copia el dibujo de otro ejercicio, cambiando el material si hace falta
+  function from(id, src, props, extra) {
+    var s = byId[src]; if (!s || !byId[id]) return;
+    function fix(p) { if (!p || typeof p !== 'object' || !props) return p; var q = clone(p); q.P = typeof props === 'function' ? props(q.P || []) : props; return q; }
+    var d = { f: (s.f || []).map(fix), lab: clone(s.lab || []), loop: s.loop, md: s.md, ti: s.ti, ik: s.ik };
+    if (s.m) d.m = s.m.map(function (st) { if (typeof st === 'number') return st; var c = clone(st); if (c.p) c.p = fix(c.p); return c; });
+    D(id, Object.assign(d, extra || {}));
+  }
+  var G = { hip: [0, -89.5], b: 180, L: { t: [0, -4] } };
+  function F(o) { return cp(G, o); }
+  var PB = { k: 'pbar', x: 8, y: -215 };
+  var DB = { k: 'db', at: 'hand', r: 8 };
+  var KB = function (rot) { return { k: 'kb', at: 'hand', rot: rot || 0 }; };
+  var BALL = { k: 'ball', at: 'hand', r: 13 };
+  var BAR = function (r) { return { k: 'bar', at: 'hand', r: r || 18 }; };
+  var HANG = { hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] };
+  var TOP = { hip: [4, -144], b: 180, L: { t: [4, -58], s: 1 }, A: { t: [8, -215], s: -1 }, P: [PB] };
+  function hand(p) { var s = Fig.solve(p); return (s.arms[1] || s.arms[0]).e; }
+
+  /* ---------- dominadas y colgado ---------- */
+  var ARCH = { hip: [-4, -112], b: 172, L: { t: [-36, -36], s: 1 }, ft: -20, A: { t: [8, -214], s: -1 }, P: [PB] };
+  var HOLLOW = { hip: [22, -110], b: 198, L: { t: [50, -40], s: 1 }, ft: 120, A: { t: [8, -214], s: -1 }, P: [PB] };
+  D('kip-swing', { lab: ['Arco', 'Hueco'], f: [ARCH, HOLLOW], loop: true, md: 0.55 });
+  D('kipping-pull-up', { lab: ['Arco', 'Hueco', 'Barbilla arriba'], ti: 2, f: [ARCH, HOLLOW, cp(TOP, { hip: [6, -146], L: { t: [16, -64], s: 1 } })], loop: true, md: 0.42 });
+  D('colgado-activo', { lab: ['Colgado suelto', 'Hombros activos'], f: [cp(HANG, { hip: [8, -103], L: { t: [8, -17], s: 1 } }), cp(HANG, { hip: [8, -110], L: { t: [8, -24], s: 1 } })], md: 0.6 });
+  var BOXL = { k: 'box', x0: -34, x1: 48, h: 22 };
+  D('dominada-salto', { lab: ['De pie en el cajón', 'Barbilla arriba'], f: [{ hip: [6, -111.5], b: 180, L: { t: [6, -26], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB, BOXL] },
+    { hip: [5, -146], b: 180, L: { t: [7, -62], s: 1 }, A: { t: [8, -215], s: -1 }, P: [PB, BOXL] }], md: 0.6 });
+  D('dominada-negativa', { lab: ['Arriba', 'Bajando despacio', 'Colgado'], ti: 1, f: [TOP, cp(TOP, { hip: [6, -126], L: { t: [6, -40], s: 1 } }), HANG], m: [{ i: 0, d: 0.5 }, { i: 1, d: 1.1 }, { i: 2, d: 0.6 }, { i: 2, d: 0.5 }] });
+  D('dominada-goma', { lab: ['Colgado con goma', 'Barbilla arriba'], f: [cp(HANG, { P: [PB, { k: 'ln', a: [4, -212], z: [12, -20] }] }), cp(TOP, { P: [PB, { k: 'ln', a: [4, -212], z: [8, -57] }] })], md: 0.6 });
+  D('hanging-knee-raise', { lab: ['Colgado', 'Rodillas arriba'], f: [HANG, cp(HANG, { hip: [6, -114], L: { t: [40, -82], s: 1 }, ft: 100 })], md: 0.55 });
+  D('dead-hang', { lab: ['Colgado relajado'], f: [cp(HANG, { hip: [8, -103], L: { t: [8, -17], s: 1 } })] });
+  D('arch-hang', { lab: ['Colgado', 'Pecho a la barra'], f: [HANG, cp(HANG, { hip: [-6, -110], b: 170, L: { t: [-24, -28], s: 1 } })], md: 0.6 });
+
+  /* ---------- flexiones y suelo ---------- */
+  var PU_UP = { hip: [-19.8, -38.9], b: 107, L: { t: [-102, -14], s: 1 }, ft: -25, A: { r: [0, 54], s: -1 } };
+  var PU_DN = { hip: [-16, -12], b: 92, L: { t: [-102, -12], s: 1 }, ft: -25, A: { r: [-6, 12], s: -1 } };
+  D('hand-release-push-up', { lab: ['Arriba', 'Pecho al suelo', 'Manos arriba'], ti: 0, f: [PU_UP, PU_DN, cp(PU_DN, { A: { r: [-30, -6], s: -1 } })],
+    m: [{ i: 0, d: 0.5 }, { i: 1, d: 0.3 }, { i: 2, d: 0.35 }, { i: 1, d: 0.45 }] });
+  D('flexion-rodillas', { lab: ['Arriba', 'Abajo'], f: [{ hip: [-20, -36], b: 113, L: { t: [-92, -30], s: 1 }, ft: -40, A: { r: [0, 52], s: -1 } },
+    { hip: [-17, -16], b: 97, L: { t: [-92, -30], s: 1 }, ft: -40, A: { r: [-6, 14], s: -1 } }], md: 0.6 });
+  D('flexion-inclinada', { lab: ['Arriba', 'Abajo'], f: [{ hip: [5, -64.5], b: 134.7, L: { t: [-56, -4], s: 1 }, ft: -10, A: { t: [52, -46], s: -1 }, P: [{ k: 'box', x0: 36, x1: 110, h: 42 }] },
+    { hip: [18.5, -47], b: 120, L: { t: [-56, -4], s: 1 }, ft: -10, A: { t: [52, -46], s: -1 }, P: [{ k: 'box', x0: 36, x1: 110, h: 42 }] }], md: 0.6 });
+  D('flexion-declinada', { lab: ['Arriba', 'Abajo'], f: [{ hip: [-14.4, -53.9], b: 95.3, L: { t: [-100, -46], s: 1 }, ft: -30, A: { t: [38, -3], s: -1 }, P: [{ k: 'box', x0: -140, x1: -86, h: 40 }] },
+    { hip: [-15.3, -31], b: 80, L: { t: [-100, -46], s: 1 }, ft: -30, A: { t: [38, -3], s: -1 }, P: [{ k: 'box', x0: -140, x1: -86, h: 40 }] }], md: 0.6 });
+  var STAND = F({ A: { r: [3, 54], s: -1 } });
+  D('up-down', { lab: ['De pie', 'Manos al suelo', 'Tumbado'], f: [STAND, { hip: [-20, -30], b: 115, L: { t: [0, -8], s: 1 }, ft: 60, A: { t: [36, -3], s: -1 } }, { hip: [-12, -12], b: 92, L: { t: [-96, -10], s: 1 }, ft: -25, A: { t: [30, -3], s: -1 } }], md: 0.45 });
+  var SIDE_PL = { hip: [-30, -22], b: 103, L: { t: [-112, -6], s: 1 }, ft: 0, A: { a: [0, 90] }, A2: { a: [180, 180] } };
+  D('side-plank', { lab: ['Posición'], ti: 0, f: [SIDE_PL] });
+  D('knee-plank', { lab: ['Posición'], ti: 0, f: [{ hip: [-24, -26], b: 102, L: { t: [-94, -32], s: 1 }, ft: -40, A: { t: [46, -5], s: -1 } }] });
+  D('plank-shoulder-taps', { lab: ['Plancha alta', 'Toque de hombro'], loop: true, f: [cp(PU_UP, { L: { t: [-102, -14], s: 1 }, A2: { r: [0, 54], s: -1 } }), cp(PU_UP, { A2: { r: [12, 6], s: 1 } })], md: 0.5 });
+  D('superman', { lab: ['Tumbado', 'Brazos y piernas arriba'], f: [{ hip: [0, -8], b: 90, L: { t: [-86, -6], s: 1 }, ft: -90, A: { t: [104, -8], s: -1 } },
+    { hip: [0, -9], b: 100, L: { t: [-82, -24], s: 1 }, ft: -100, A: { t: [96, -36], s: -1 } }], md: 0.7 });
+  D('crunch', { lab: ['Tumbado', 'Hombros arriba'], f: [{ hip: [0, -8], b: 270, L: { t: [38, -4], s: 1 }, A: { r: [-14, -10], s: 1 } }, { hip: [0, -8], b: 238, L: { t: [38, -4], s: 1 }, A: { r: [-12, -14], s: 1 } }], md: 0.55 });
+  D('v-up', { lab: ['Tumbado', 'En V'], f: [{ hip: [0, -8], b: 270, L: { t: [86, -6], s: 1 }, ft: 0, A: { t: [-106, -8], s: -1 } },
+    { hip: [0, -10], b: 225, L: { t: [60, -64], s: 1 }, ft: 150, A: { t: [42, -72], s: -1 } }], md: 0.55 });
+  D('alternating-v-up', { lab: ['Tumbado', 'Una pierna arriba'], f: [{ hip: [0, -8], b: 270, L: { t: [86, -6], s: 1 }, L2: { t: [86, -6], s: 1 }, ft: 0, ft2: 0, A: { t: [-106, -8], s: -1 } },
+    { hip: [0, -8], b: 228, L: { t: [60, -62], s: 1 }, ft: 150, L2: { t: [86, -6], s: 1 }, ft2: 0, A: { t: [42, -70], s: -1 } }], md: 0.55 });
+  D('russian-twist', { lab: ['A un lado', 'Al otro'], loop: true, f: [{ hip: [0, -10], b: 205, L: { t: [56, -30], s: 1 }, ft: 120, A: { r: [36, 18], s: 1 }, P: [{ k: 'ball', at: 'hand', r: 11 }] },
+    { hip: [0, -10], b: 205, L: { t: [56, -30], s: 1 }, ft: 120, A: { r: [14, 30], s: 1 }, P: [{ k: 'ball', at: 'hand', r: 11 }] }], md: 0.45 });
+
+  /* ---------- piernas y saltos ---------- */
+  D('zancada-atras', { lab: ['De pie', 'Paso atrás'], f: [F({ hip: [36, -89.5], L: { t: [36, -4] }, A: { r: [3, 54], s: -1 } }),
+    { hip: [-6, -60], b: 182, L: { t: [36, -4], s: 1 }, L2: { t: [-52, -14], s: 1 }, ft2: 40, A: { r: [3, 54], s: -1 } }], md: 0.6 });
+  from('zancada-caminando', 'zancada');
+  from('zancada-estatica', 'zancada', null, { m: undefined, f: [{ hip: [-14, -84], b: 180, L: { t: [32, -4], s: 1 }, L2: { t: [-56, -8], s: 1 }, ft2: 50, A: { r: [3, 54], s: -1 } },
+    { hip: [-10, -60], b: 182, L: { t: [32, -4], s: 1 }, L2: { t: [-56, -14], s: 1 }, ft2: 40, A: { r: [3, 54], s: -1 } }] });
+  D('zancada-con-salto', { lab: ['Abajo', 'En el aire', 'Abajo, otra pierna'], loop: true, ti: 1,
+    f: [{ hip: [-6, -60], b: 182, L: { t: [36, -4], s: 1 }, L2: { t: [-52, -14], s: 1 }, ft2: 40, A: { r: [10, 50], s: -1 } },
+      { hip: [-6, -102], b: 180, L: { t: [10, -20], s: 1 }, L2: { t: [-20, -24], s: 1 }, ft: 70, ft2: 40, A: { r: [16, 40], s: -1 } },
+      { hip: [-6, -60], b: 182, L2: { t: [36, -4], s: 1 }, L: { t: [-52, -14], s: 1 }, ft: 40, A: { r: [10, 50], s: -1 } }], md: 0.32 });
+  D('sentadilla-a-cajon', { lab: ['De pie', 'Sentado en el cajón'], f: [F({ A: { r: [3, 54], s: -1 }, P: [{ k: 'box', x0: -78, x1: -16, h: 42 }] }),
+    { hip: [-30, -50], b: 146, L: { t: [0, -4], s: 1 }, A: { r: [50, 6], s: -1 }, P: [{ k: 'box', x0: -78, x1: -16, h: 42 }] }], md: 0.7 });
+  from('sentadilla-con-pausa', 'sentadilla-al-aire', null, { m: [{ i: 0, d: 0.3 }, { i: 0, d: 0.7 }, { i: 1, d: 1.4 }, { i: 1, d: 0.7 }] });
+  from('sentadilla-sumo', 'sentadilla-al-aire');
+  D('salto-vertical', { lab: ['Abajo', 'Salto'], f: [{ hip: [-20, -62], b: 150, L: { t: [0, -4], s: 1 }, A: { r: [-30, 36], s: -1 } }, { hip: [0, -118], b: 180, L: { t: [0, -32], s: 1 }, ft: 30, A: { r: [4, -54], s: -1 } }], md: 0.45 });
+  D('tuck-jump', { lab: ['Abajo', 'Rodillas al pecho'], f: [{ hip: [-20, -62], b: 150, L: { t: [0, -4], s: 1 }, A: { r: [-30, 36], s: -1 } }, { hip: [0, -140], b: 168, L: { t: [10, -108], s: -1 }, ft: 60, A: { r: [36, 24], s: -1 } }], md: 0.4 });
+  D('broad-jump', { lab: ['Preparación', 'En el aire', 'Aterrizaje'], ti: 1, f: [{ hip: [-24, -60], b: 140, L: { t: [0, -4], s: 1 }, A: { r: [-36, 30], s: -1 } },
+    { hip: [56, -112], b: 158, L: { t: [80, -60], s: 1 }, ft: 80, A: { r: [38, -18], s: -1 } }, { hip: [118, -54], b: 140, L: { t: [142, -4], s: 1 }, A: { r: [44, 6], s: -1 } }],
+    m: [{ i: 0, d: 0.55 }, { i: 1, d: 0.3 }, { i: 2, d: 0.7 }, { i: 2, d: 0.05 }] });
+  var BOX = { k: 'box', x0: 36, x1: 122, h: 50 };
+  D('box-jump-over', { lab: ['Preparación', 'Encima del cajón', 'Al otro lado'], ti: 1, f: [{ hip: [-24, -58], b: 138, L: { t: [0, -4], s: 1 }, A: { r: [-32, 30], s: -1 }, P: [BOX] },
+    { hip: [80, -120], b: 168, L: { t: [82, -54], s: 1 }, A: { r: [30, 20], s: -1 }, P: [BOX] }, { hip: [166, -58], b: 140, L: { t: [188, -4], s: 1 }, A: { r: [40, 8], s: -1 }, P: [BOX] }],
+    m: [{ i: 0, d: 0.5 }, { i: 1, d: 0.35 }, { i: 2, d: 0.7 }, { i: 2, d: 0.05 }] });
+  D('jumping-jacks', { lab: ['Cerrado', 'Abierto'], loop: true, f: [F({ A: { r: [3, 54], s: -1 }, A2: { r: [-3, 54], s: -1 } }),
+    { hip: [0, -96], b: 180, L: { t: [10, -10], s: 1 }, L2: { t: [-10, -10], s: 1 }, A: { r: [26, -44], s: -1 }, A2: { r: [-26, -44], s: -1 } }], md: 0.3 });
+
+  /* ---------- mancuernas, kettlebell y barra ---------- */
+  D('db-shoulder-press', { lab: ['Mancuernas en los hombros', 'Arriba'], f: [F({ A: { r: [14, -2], s: 1 }, P: [DB] }), F({ A: { r: [3, -55], s: -1 }, P: [DB] })], md: 0.6 });
+  D('arnold-press', { lab: ['Palmas hacia ti', 'Arriba'], f: [F({ A: { r: [20, 0], s: 1 }, P: [DB] }), F({ A: { r: [3, -55], s: -1 }, P: [DB] })], md: 0.7 });
+  D('dumbbell-clean', { lab: ['Abajo', 'Extensión', 'En los hombros'], f: [{ hip: [-30, -74], b: 130, L: { t: [0, -4], s: 1 }, A: { a: [6, 6] }, P: [DB] },
+    { hip: [0, -92], b: 184, L: { t: [0, -10], s: 1 }, ft: 60, A: { r: [12, 30], s: 1 }, P: [DB] }, { hip: [-12, -76], b: 172, L: { t: [0, -4], s: 1 }, A: { r: [20, 8], s: 1 }, P: [DB] }], md: 0.4 });
+  D('db-clean-and-jerk', { lab: ['En el hombro', 'Flexión', 'Arriba'], f: [F({ A: { r: [20, 8], s: 1 }, P: [DB] }), { hip: [0, -76], b: 180, L: { t: [0, -4], s: 1 }, A: { r: [20, 8], s: 1 }, P: [DB] }, F({ A: { r: [3, -55], s: -1 }, P: [DB] })], md: 0.4 });
+  from('db-lunge', 'zancada', function () { return [DB]; });
+  from('db-row', 'remo-con-barra', function () { return [DB]; });
+  from('kb-row', 'remo-con-barra', function () { return [KB(0)]; });
+  from('peso-muerto-sumo', 'peso-muerto');
+  from('one-arm-kb-swing', 'kettlebell-swing');
+  D('lateral-raise', { lab: ['Abajo', 'Brazos en cruz'], f: [F({ A: { r: [3, 54], s: -1 }, A2: { r: [-3, 54], s: -1 }, P: [DB] }), F({ A: { r: [52, -4], s: -1 }, A2: { r: [-52, -4], s: -1 }, P: [DB] })], md: 0.6 });
+  D('barbell-curl', { lab: ['Abajo', 'Arriba'], f: [F({ A: { r: [8, 52], s: -1 }, P: [BAR(16)] }), F({ A: { r: [24, 18], s: 1 }, P: [BAR(16)] })], md: 0.6 });
+  D('upright-row', { lab: ['Abajo', 'Codos arriba'], f: [F({ A: { r: [8, 52], s: -1 }, P: [BAR(16)] }), F({ A: { r: [10, 6], s: -1 }, P: [BAR(16)] })], md: 0.6 });
+  var HT0 = { hip: [0, -22], b: 243, L: { t: [44, -4], s: 1 }, A: { t: [6, -30], s: 1 }, P: [{ k: 'bench', x0: -110, x1: -36, h: 38 }, { k: 'bar', at: 'hip', o: [4, -14], r: 18 }] };
+  D('hip-thrust', { lab: ['Cadera abajo', 'Cadera arriba'], f: [HT0, cp(HT0, { hip: [0, -50], b: 266, A: { t: [6, -62], s: 1 } })], md: 0.6 });
+
+  /* ---------- Hyrox y cardio ---------- */
+  from('compromised-run', 'correr');
+  D('seated-rope-pull', { lab: ['Brazos estirados', 'Tirón'], loop: true, f: [{ hip: [0, -10], b: 160, L: { t: [70, -8], s: 1 }, ft: 160, A: { r: [44, 18], s: -1 }, P: [{ k: 'sledr', at: 'hand', x: 170 }] },
+    { hip: [0, -10], b: 170, L: { t: [70, -8], s: 1 }, ft: 160, A: { r: [10, 24], s: -1 }, P: [{ k: 'sledr', at: 'hand', x: 166 }] }], md: 0.4 });
+  D('battle-rope-waves', { lab: ['Brazos arriba', 'Brazos abajo'], loop: true, f: [{ hip: [-14, -76], b: 168, L: { t: [0, -4], s: 1 }, A: { r: [46, -8], s: -1 }, P: [{ k: 'ln', a: [30, -118], z: [190, -6] }] },
+    { hip: [-14, -76], b: 168, L: { t: [0, -4], s: 1 }, A: { r: [46, 24], s: -1 }, P: [{ k: 'ln', a: [32, -86], z: [190, -6] }] }], md: 0.22 });
+  D('high-knees', { lab: ['Rodilla arriba', 'Otra rodilla'], loop: true, f: [{ hip: [0, -92], b: 178, L: { t: [30, -60], s: -1 }, ft: 80, L2: { t: [-2, -8], s: 1 }, A: { a: [-30, 60] }, A2: { a: [30, 120] } },
+    { hip: [0, -92], b: 178, L2: { t: [30, -60], s: -1 }, ft2: 80, L: { t: [-2, -8], s: 1 }, A2: { a: [-30, 60] }, A: { a: [30, 120] } }], md: 0.25 });
+  D('butt-kicks', { lab: ['Talón al glúteo', 'Otro talón'], loop: true, f: [{ hip: [0, -90], b: 178, L: { t: [-40, -80], s: 1 }, ft: -10, L2: { t: [2, -6], s: 1 }, A: { a: [-30, 60] }, A2: { a: [30, 120] } },
+    { hip: [0, -90], b: 178, L2: { t: [-40, -80], s: 1 }, ft2: -10, L: { t: [2, -6], s: 1 }, A2: { a: [-30, 60] }, A: { a: [30, 120] } }], md: 0.25 });
+  D('bear-crawl', { lab: ['Paso A', 'Paso B'], loop: true, f: [{ hip: [-20, -46], b: 96, L: { t: [-22, -4], s: -1 }, ft: 90, L2: { t: [-44, -4], s: -1 }, ft2: 90, A: { t: [52, -3], s: -1 }, A2: { t: [30, -3], s: -1 } },
+    { hip: [-20, -46], b: 96, L2: { t: [-22, -4], s: -1 }, ft2: 90, L: { t: [-44, -4], s: -1 }, ft: 90, A2: { t: [52, -3], s: -1 }, A: { t: [30, -3], s: -1 } }], md: 0.4 });
+  D('pallof-press', { lab: ['Manos al pecho', 'Brazos al frente'], f: [F({ A: { r: [14, 12], s: 1 }, P: [{ k: 'ln', a: [-150, -128], z: [12, -133] }] }), F({ A: { r: [52, 14], s: -1 }, P: [{ k: 'ln', a: [-150, -128], z: [52, -126] }] })], md: 0.7 });
+  D('band-pull-apart', { lab: ['Brazos al frente', 'Goma al pecho'], f: [F({ A: { r: [52, 8], s: -1 }, A2: { r: [52, 8], s: -1 } }), F({ A: { r: [16, 12], s: -1 }, A2: { r: [16, 12], s: -1 } })], md: 0.6 });
+})(typeof window !== 'undefined' ? window.Fig : require('./engine.js'));
+
+/* Dibujos del catálogo, tanda 2: gimnásticos, halterofilia, barra, kettlebell, mancuernas, Pump, core y movilidad. */
+(function (Fig) {
+  'use strict';
+  var byId = Fig.catById || {};
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function cp(base, o) { var r = clone(base); Object.keys(o || {}).forEach(function (k) { r[k] = clone(o[k]); }); return r; }
+  function D(id, d) { var e = byId[id]; if (!e) return; ['f', 'lab', 'loop', 'm', 'md', 'ti', 'ik'].forEach(function (k) { if (d[k] !== undefined) e[k] = d[k]; }); }
+  function fr(id, i) { var s = byId[id]; return clone(s && s.f && s.f[i] || {}); }
+  function withP(p, P) { var q = clone(p); q.P = P; return q; }
+  function from(id, src, props, extra) {
+    var s = byId[src]; if (!s || !byId[id]) return;
+    function fix(p) { if (!p || typeof p !== 'object' || !props) return p; var q = clone(p); q.P = typeof props === 'function' ? props(q.P || [], q) : props; return q; }
+    var d = { f: (s.f || []).map(fix), lab: clone(s.lab || []), loop: s.loop, md: s.md, ti: s.ti, ik: s.ik };
+    if (s.m) d.m = s.m.map(function (st) { if (typeof st === 'number') return st; var c = clone(st); if (c.p) c.p = fix(c.p); return c; });
+    D(id, Object.assign(d, extra || {}));
+  }
+  var G = { hip: [0, -89.5], b: 180, L: { t: [0, -4] } };
+  function F(o) { return cp(G, o); }
+  var PB = { k: 'pbar', x: 8, y: -215 };
+  var DB = { k: 'db', at: 'hand', r: 8 };
+  var KB = function (rot) { return { k: 'kb', at: 'hand', rot: rot || 0 }; };
+  var BAR = function (r) { return { k: 'bar', at: 'hand', r: r || 18 }; };
+  var PLATE = function (rot) { return { k: 'plate', at: 'hand', rot: rot || 0, r: 18 }; };
+  var RINGS = { k: 'rings', at: 'hand', x: 8, top: -300 };
+  var HANG = { hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] };
+  var PAUSE = [{ i: 0, d: 0.3 }, { i: 0, d: 0.7 }, { i: 1, d: 1.4 }, { i: 1, d: 0.7 }];
+
+  /* ---------- Gymnastics ---------- */
+  from('t2b-alterno', 'toes-to-bar', null, { lab: ['Colgado', 'Un pie a la barra'] });
+  if (byId['t2b-alterno']) { var tb = byId['t2b-alterno']; tb.f[1].L2 = { t: [10, -40], s: 1 }; tb.f[1].ft2 = 90; tb.f[0].L2 = { t: [8, -21], s: 1 }; }
+  from('butterfly-pull-up', 'kipping-pull-up', null, { md: 0.32, lab: ['Arco', 'Hueco', 'Pecho a la barra'] });
+  D('pike-push-up-cajon', { lab: ['Arriba', 'Cabeza abajo'], f: [{ hip: [-6, -110], b: 20, L: { t: [-58, -48], s: 1 }, ft: 60, A: { t: [28, -3], s: -1 }, P: [{ k: 'box', x0: -96, x1: -40, h: 44 }] },
+    { hip: [-6, -96], b: 8, L: { t: [-58, -48], s: 1 }, ft: 60, A: { t: [28, -3], s: -1 }, P: [{ k: 'box', x0: -96, x1: -40, h: 44 }] }], md: 0.6 });
+  from('hspu-negativa', 'handstand-push-up', null, { lab: ['Arriba', 'Bajando despacio'], m: [{ i: 0, d: 0.5 }, { i: 0, d: 0.3 }, { i: 1, d: 1.3 }, { i: 1, d: 0.6 }] });
+  D('hspu-kipping', { lab: ['Rodillas abajo', 'Patada', 'Arriba'], ti: 2, f: [cp(fr('handstand-push-up', 1), { hip: [-10, -78], L: { t: [-20, -110], s: -1 }, ft: 200 }), cp(fr('handstand-push-up', 1), { hip: [-10, -86], L: { t: [-14, -172], s: 1 } }), fr('handstand-push-up', 0)], md: 0.35 });
+  from('hspu-deficit', 'handstand-push-up', function (P, q) { q.hip = [q.hip[0], q.hip[1] - 18]; q.A = { t: [-2, -20], s: 1 }; if (q.L && q.L.t) q.L.t = [q.L.t[0], q.L.t[1] - 18]; return P.concat([{ k: 'plate', at: [-2, -10], rot: 90, r: 16 }]); });
+  D('pino-nariz-pared', { lab: ['De cara a la pared'], ti: 0, f: [{ fl: 1, hip: [4, -110], b: 0, A: { t: [-4, -2], s: 1 }, L: { t: [10, -196], s: 1 }, ft: 30, P: [{ k: 'wall', x: 22, h: 215, nm: 1 }] }] });
+  D('shoulder-taps-pino', { lab: ['Dos manos', 'Toque de hombro'], loop: true, f: [{ fl: 1, hip: [4, -110], b: 0, A: { t: [-4, -2], s: 1 }, A2: { t: [-4, -2], s: 1 }, L: { t: [10, -196], s: 1 }, ft: 30, P: [{ k: 'wall', x: 22, h: 215, nm: 1 }] },
+    { fl: 1, hip: [4, -110], b: 0, A: { t: [-4, -2], s: 1 }, A2: { r: [-14, -10], s: -1 }, L: { t: [10, -196], s: 1 }, ft: 30, P: [{ k: 'wall', x: 22, h: 215, nm: 1 }] }], md: 0.5 });
+  D('freestanding-handstand', { lab: ['Pino libre'], ti: 0, f: [fr('handstand-hold', 0), fr('handstand-hold', 1)], loop: true, md: 0.9 });
+  D('false-grip-hang', { lab: ['Colgado con agarre falso'], f: [{ hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -210], s: -1 }, P: [RINGS] }] });
+  D('ring-pull-up', { lab: ['Colgado', 'Anillas al pecho'], f: [{ hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -212], s: -1 }, P: [RINGS] }, { hip: [-2, -150], b: 176, L: { t: [4, -64], s: 1 }, A: { t: [8, -186], s: -1 }, P: [RINGS] }], md: 0.6 });
+  from('false-grip-ring-row', 'ring-row', null, { lab: ['Abajo, agarre falso', 'Pecho a las anillas'] });
+  D('low-ring-transition', { lab: ['Pecho a las anillas', 'Pasar por encima', 'Apoyo'], f: [{ hip: [-26, -40], b: 140, L: { t: [-4, -4], s: -1 }, ft: 90, A: { t: [10, -98], s: 1 }, P: [{ k: 'rings', at: 'hand', x: 10, top: -300 }] },
+    { hip: [-12, -58], b: 150, L: { t: [-4, -4], s: -1 }, ft: 90, A: { t: [10, -98], s: -1 }, P: [{ k: 'rings', at: 'hand', x: 10, top: -300 }] },
+    { hip: [2, -78], b: 174, L: { t: [-4, -4], s: -1 }, ft: 90, A: { t: [10, -84], s: -1 }, P: [{ k: 'rings', at: 'hand', x: 10, top: -300 }] }], md: 0.5 });
+  from('banded-muscle-up', 'ring-muscle-up', function (P) { return P.concat([{ k: 'ln', a: [4, -296], z: [12, -60] }]); }, { lab: null });
+  if (byId['banded-muscle-up'] && byId['ring-muscle-up']) byId['banded-muscle-up'].lab = clone(byId['ring-muscle-up'].lab || []);
+  from('strict-muscle-up', 'ring-muscle-up', null, { md: 0.8 });
+  D('rope-pull-lying', { lab: ['Tumbado', 'Tirando de la cuerda'], f: [{ hip: [-40, -8], b: 270, L: { t: [-126, -6], s: 1 }, ft: 0, A: { t: [-86, -40], s: -1 }, P: [{ k: 'crope', x: -84, top: -300 }] },
+    { hip: [-60, -40], b: 230, L: { t: [-130, -6], s: 1 }, ft: 0, A: { t: [-86, -96], s: -1 }, P: [{ k: 'crope', x: -84, top: -300 }] }], md: 0.7 });
+  D('rope-foot-lock', { lab: ['Recoger piernas', 'De pie en la cuerda'], f: [fr('rope-climb', 0), cp(fr('rope-climb', 0), { hip: [6, -120], L: { t: [14, -36], s: 1 }, ft: 69 })], md: 0.6 });
+  D('legless-rope-climb', { lab: ['Mano abajo', 'Mano arriba'], loop: true, f: [{ hip: [10, -150], b: 178, L: { t: [30, -150], s: 1 }, ft: 90, A: { t: [16, -230], s: -1 }, A2: { t: [16, -196], s: -1 }, P: [{ k: 'crope', x: 16, top: -300 }] },
+    { hip: [10, -168], b: 178, L: { t: [30, -168], s: 1 }, ft: 90, A: { t: [16, -214], s: -1 }, A2: { t: [16, -248], s: -1 }, P: [{ k: 'crope', x: 16, top: -300 }] }], md: 0.55 });
+  D('bmu-transicion-baja', { lab: ['Colgado', 'Por encima'], f: [{ hip: [-18, -30], b: 150, L: { t: [28, -4], s: 1 }, A: { t: [10, -92], s: -1 }, P: [{ k: 'ln', a: [-30, -92], z: [60, -92] }, { k: 'ln', a: [54, -92], z: [54, 0] }] },
+    { hip: [-2, -66], b: 170, L: { t: [28, -4], s: 1 }, A: { t: [10, -92], s: -1 }, P: [{ k: 'ln', a: [-30, -92], z: [60, -92] }, { k: 'ln', a: [54, -92], z: [54, 0] }] }], md: 0.6 });
+  from('box-bar-muscle-up', 'bar-muscle-up', function (P) { return P.concat([{ k: 'box', x0: -70, x1: -10, h: 40 }]); });
+  D('support-hold', { lab: ['Apoyo'], ti: 0, f: [fr('dip', 0)] });
+  from('dip-negativo', 'dip', null, { lab: ['Arriba', 'Bajando despacio'], m: [{ i: 0, d: 0.5 }, { i: 1, d: 1.3 }, { i: 1, d: 0.2 }, { i: 0, d: 0.3 }] });
+  from('weighted-dip', 'dip', function (P, q) { return P.concat([{ k: 'plate', at: 'hip', o: [0, 30], rot: 90, r: 14 }]); });
+  D('straight-bar-dip', { lab: ['Arriba', 'Abajo'], f: [{ hip: [0, -130], b: 176, A: { t: [8, -132], s: -1 }, L: { t: [-10, -46], s: 1 }, P: [{ k: 'ln', a: [-30, -132], z: [60, -132] }] }, { hip: [-8, -110], b: 150, A: { t: [8, -132], s: -1 }, L: { t: [-24, -28], s: 1 }, P: [{ k: 'ln', a: [-30, -132], z: [60, -132] }] }], md: 0.6 });
+
+  /* ---------- Weightlifting ---------- */
+  from('snatch-push-press', 'push-press', function (P, q) { if (q.A && q.A.r && q.A.r[1] < 0 && q.A.r[0] > 10) q.A = { r: [-8, -2], s: 1 }; return P; }, { lab: ['Barra en la nuca', 'Arriba'] });
+  from('heaving-snatch-balance', 'snatch-balance', function (P, q) { if (q.hip && q.hip[1] > -60) { q.hip = [-12, -72]; q.b = 168; } return P; }, { lab: ['Barra en la nuca', 'Recepción en media sentadilla'] });
+  from('drop-snatch', 'snatch-balance', null, { md: 0.3 });
+  from('snatch-pull', 'clean-pull');
+  D('snatch-high-pull', { lab: ['Salida', 'Codos altos'], f: [fr('clean-pull', 0), { hip: [2, -94], b: 186, L: { t: [0, -12], s: 1 }, ft: 55, A: { r: [16, 22], s: 1 }, P: [BAR(20)] }], md: 0.5 });
+  from('snatch-deadlift', 'peso-muerto');
+  from('med-ball-clean', 'clean', function () { return [{ k: 'ball', at: 'hand', r: 14 }]; });
+  from('jerk-desde-nuca', 'push-jerk', function (P, q) { if (q.A && q.A.r && q.A.r[0] > 10) q.A = { r: [-8, -2], s: 1 }; return P; });
+  from('block-snatch', 'power-snatch', function (P) { return P.concat([{ k: 'box', x0: -12, x1: 28, h: 36 }]); });
+  from('block-clean', 'power-clean', function (P) { return P.concat([{ k: 'box', x0: -12, x1: 28, h: 36 }]); });
+
+  /* ---------- Barra ---------- */
+  from('sentadilla-pausa-barra', 'sentadilla-trasera', null, { m: PAUSE });
+  from('box-squat-barra', 'sentadilla-trasera', function (P) { return P.concat([{ k: 'box', x0: -84, x1: -22, h: 42 }]); });
+  from('deficit-deadlift', 'peso-muerto', function (P, q) { q.hip = [q.hip[0], q.hip[1] - 8]; if (q.L && q.L.t) q.L.t = [q.L.t[0], q.L.t[1] - 8]; if (q.A && q.A.t) q.A.t = [q.A.t[0], q.A.t[1] - 4]; return P.concat([{ k: 'box', x0: -26, x1: 26, h: 8 }]); });
+  from('close-grip-bench', 'press-de-banca');
+  D('pendlay-row', { lab: ['Barra en el suelo', 'Barra al pecho'], f: [{ hip: [-36, -66], b: 100, L: { t: [0, -4], s: 1 }, A: { t: [8, -21], s: -1 }, P: [BAR(21)] }, { hip: [-36, -66], b: 100, L: { t: [0, -4], s: 1 }, A: { r: [-4, 20], s: -1 }, P: [BAR(21)] }], md: 0.4 });
+  D('cluster', { lab: ['Salida', 'Cargada abajo', 'Arriba'], ti: 1, f: [fr('clean', 0), { hip: [-24, -46], b: 145, L: { t: [0, -4], s: 1 }, A: { r: [18, -4], s: -1 }, P: [BAR(16)] }, F({ A: { r: [3, -54], s: -1 }, P: [BAR(18)] })], md: 0.5 });
+  from('barbell-lunge', 'zancada', function (P, q) { q.A = { r: [-8, -2], s: 1 }; return [BAR(20)]; });
+  from('barbell-overhead-lunge', 'zancada', function (P, q) { q.A = { r: [2, -54], s: -1 }; return [BAR(18)]; });
+  D('barbell-shrug', { lab: ['Hombros abajo', 'Hombros arriba'], f: [F({ A: { r: [8, 52], s: -1 }, P: [BAR(20)] }), F({ hip: [0, -89.5], A: { r: [8, 46], s: -1 }, P: [BAR(20)] })], md: 0.4 });
+  D('skull-crusher', { lab: ['Brazos arriba', 'Barra a la frente'], f: [{ fl: 1, hip: [-12, -50], b: 90, L: { t: [-58, -4], s: -1 }, ft: -93, A: { r: [0, -54], s: 1 }, P: [BAR(14), { k: 'bench', x0: -52, x1: 92, h: 40 }] }, { fl: 1, hip: [-12, -50], b: 90, L: { t: [-58, -4], s: -1 }, ft: -93, A: { r: [20, -10], s: 1 }, P: [BAR(14), { k: 'bench', x0: -52, x1: 92, h: 40 }] }], md: 0.6 });
+
+  /* ---------- Kettlebell, mancuernas y sandbag ---------- */
+  from('kb-push-press', 'push-press', function () { return [KB(-60)]; });
+  from('double-kb-clean', 'kb-clean');
+  D('double-kb-front-squat', { lab: ['De pie', 'Abajo'], f: [F({ A: { r: [14, 10], s: -1 }, P: [KB(-60)] }), { hip: [-24, -48], b: 160, L: { t: [0, -4], s: 1 }, A: { r: [14, 10], s: -1 }, P: [KB(-60)] }], md: 0.7 });
+  from('kb-high-pull', 'sumo-deadlift-high-pull');
+  D('kb-rack-carry', { lab: ['Paso A', 'Paso B'], loop: true, ti: 0, f: [cp(fr('paseo-del-granjero', 0), { A: { r: [14, 10], s: -1 }, P: [KB(-60)] }), cp(fr('paseo-del-granjero', 1), { A: { r: [14, 10], s: -1 }, P: [KB(-60)] })], md: 0.4 });
+  D('suitcase-carry', { lab: ['Paso A', 'Paso B'], loop: true, ti: 0, f: [fr('paseo-del-granjero', 0), fr('paseo-del-granjero', 1)], md: 0.4 });
+  D('overhead-carry', { lab: ['Paso A', 'Paso B'], loop: true, ti: 0, f: [cp(fr('paseo-del-granjero', 0), { A: { r: [3, -54], s: -1 }, P: [KB(180)] }), cp(fr('paseo-del-granjero', 1), { A: { r: [3, -54], s: -1 }, P: [KB(180)] })], md: 0.4 });
+  D('renegade-row', { lab: ['Plancha', 'Remo'], f: [{ hip: [-19.8, -38.9], b: 107, L: { t: [-102, -14], s: 1 }, ft: -25, A: { r: [0, 50], s: -1 }, P: [DB] }, { hip: [-19.8, -40], b: 107, L: { t: [-102, -14], s: 1 }, ft: -25, A: { r: [-8, 18], s: -1 }, P: [DB] }], md: 0.5 });
+  D('man-maker', { lab: ['Flexión', 'Remo', 'Cargada', 'Arriba'], f: [{ hip: [-19.8, -38.9], b: 107, L: { t: [-102, -14], s: 1 }, ft: -25, A: { r: [0, 50], s: -1 }, P: [DB] }, { hip: [-19.8, -40], b: 107, L: { t: [-102, -14], s: 1 }, ft: -25, A: { r: [-8, 18], s: -1 }, P: [DB] },
+    { hip: [-24, -48], b: 150, L: { t: [0, -4], s: 1 }, A: { r: [20, 8], s: 1 }, P: [DB] }, F({ A: { r: [3, -54], s: -1 }, P: [DB] })], md: 0.45 });
+  from('db-bench-press', 'press-de-banca', function (P) { return P.map(function (p) { return p.k === 'bar' ? DB : p; }); });
+  D('sandbag-clean', { lab: ['Saco en el suelo', 'Saco al pecho'], f: [{ hip: [-40, -62], b: 105.7, L: { t: [0, -4], s: 1 }, A: { t: [10, -22], s: -1 }, P: [{ k: 'sbag', at: 'hand', o: [0, 6] }] }, F({ A: { r: [22, 18], s: 1 }, P: [{ k: 'sbag', at: 'hand', o: [2, 0] }] })], md: 0.5 });
+  D('sandbag-carry', { lab: ['Paso A', 'Paso B'], loop: true, ti: 0, f: [cp(fr('paseo-del-granjero', 0), { A: { r: [22, 18], s: 1 }, P: [{ k: 'sbag', at: 'hand', o: [2, 0] }] }), cp(fr('paseo-del-granjero', 1), { A: { r: [22, 18], s: 1 }, P: [{ k: 'sbag', at: 'hand', o: [2, 0] }] })], md: 0.4 });
+  D('sandbag-over-shoulder', { lab: ['Saco en el suelo', 'Al pecho', 'Por encima del hombro'], f: [{ hip: [-40, -62], b: 105.7, L: { t: [0, -4], s: 1 }, A: { t: [10, -22], s: -1 }, P: [{ k: 'sbag', at: 'hand', o: [0, 6] }] },
+    { hip: [-24, -62], b: 150, L: { t: [0, -4], s: 1 }, A: { r: [22, 18], s: 1 }, P: [{ k: 'sbag', at: 'hand', o: [2, 0] }] }, F({ hip: [2, -91], b: 186, A: { r: [-30, -8], s: 1 }, P: [{ k: 'sbag', at: 'hand', o: [-6, -2] }] })], md: 0.5 });
+  D('side-throw', { lab: ['Carga', 'Lanzamiento'], f: [{ hip: [-6, -80], b: 172, L: { t: [8, -4], s: 1 }, L2: { t: [-14, -4], s: 1 }, A: { r: [-30, 30], s: -1 }, P: [{ k: 'ball', at: 'hand', r: 12 }] }, { hip: [4, -84], b: 182, L: { t: [8, -4], s: 1 }, L2: { t: [-14, -4], s: 1 }, A: { r: [50, 6], s: -1 }, P: [{ k: 'ball', at: 'hand', r: 12 }] }], md: 0.35 });
+
+  /* ---------- Pump ---------- */
+  from('pulse-squat', 'sentadilla-trasera', function (P, q) { if (q.hip[1] > -60) { q.hip = [-26, -52]; q.b = 140; } return P; }, { md: 0.25 });
+  D('bottom-half-squat', { lab: ['Abajo', 'Media subida'], f: [fr('sentadilla-trasera', 1), cp(fr('sentadilla-trasera', 1), { hip: [-16, -66], b: 155 })], md: 0.45 });
+  from('dead-row', 'remo-con-barra');
+  D('clean-and-press', { lab: ['Barra abajo', 'En los hombros', 'Arriba'], f: [F({ A: { r: [8, 52], s: -1 }, P: [BAR(16)] }), F({ A: { r: [18, -4], s: -1 }, P: [BAR(16)] }), F({ A: { r: [3, -54], s: -1 }, P: [BAR(16)] })], md: 0.5 });
+  D('wide-fly', { lab: ['Brazos arriba', 'Brazos abiertos'], f: [{ fl: 1, hip: [-12, -50], b: 90, L: { t: [-58, -4], s: -1 }, ft: -93, A: { r: [0, -54], s: 1 }, P: [DB, { k: 'bench', x0: -52, x1: 92, h: 40 }] }, { fl: 1, hip: [-12, -50], b: 90, L: { t: [-58, -4], s: -1 }, ft: -93, A: { r: [6, -16], s: -1 }, P: [DB, { k: 'bench', x0: -52, x1: 92, h: 40 }] }], md: 0.7 });
+  D('overhead-tricep-extension', { lab: ['Disco detrás', 'Brazos arriba'], f: [F({ A: { r: [-10, -26], s: 1 }, P: [PLATE(90)] }), F({ A: { r: [2, -54], s: -1 }, P: [PLATE(90)] })], md: 0.6 });
+  D('tricep-kickback', { lab: ['Codo doblado', 'Brazo estirado'], f: [{ hip: [-30, -78], b: 130, L: { t: [0, -4], s: 1 }, A: { a: [-60, 20] }, P: [DB] }, { hip: [-30, -78], b: 130, L: { t: [0, -4], s: 1 }, A: { a: [-60, -60] }, P: [DB] }], md: 0.5 });
+  D('bench-dip', { lab: ['Arriba', 'Abajo'], f: [{ hip: [2, -46], b: 182, L: { t: [70, -4], s: 1 }, A: { t: [-4, -44], s: 1 }, P: [{ k: 'bench', x0: -70, x1: 2, h: 40 }] }, { hip: [6, -22], b: 186, L: { t: [70, -4], s: 1 }, A: { t: [-4, -44], s: 1 }, P: [{ k: 'bench', x0: -70, x1: 2, h: 40 }] }], md: 0.55 });
+  D('plate-curl', { lab: ['Abajo', 'Arriba'], f: [F({ A: { r: [8, 52], s: -1 }, P: [PLATE(0)] }), F({ A: { r: [24, 18], s: 1 }, P: [PLATE(0)] })], md: 0.6 });
+  from('pulse-lunge', 'zancada', function (P) { return [PLATE(0)]; }, { m: [{ i: 1, d: 0.25 }, { p: cp(fr('zancada', 1), { hip: [-6, -68], P: [PLATE(0)] }), d: 0.25 }] });
+  D('rear-delt-fly', { lab: ['Brazos abajo', 'Brazos abiertos'], f: [{ hip: [-30, -78], b: 120, L: { t: [0, -4], s: 1 }, A: { r: [6, 52], s: -1 }, P: [DB] }, { hip: [-30, -78], b: 120, L: { t: [0, -4], s: 1 }, A: { r: [-8, 20], s: -1 }, P: [DB] }], md: 0.6 });
+
+  /* ---------- Core ---------- */
+  D('ab-wheel', { lab: ['De rodillas', 'Estirado'], f: [{ hip: [-24, -46], b: 112, L: { t: [-78, -6], s: 1 }, ft: -90, A: { t: [26, -10], s: -1 }, P: [{ k: 'plate', at: 'hand', rot: 0, r: 10 }] }, { hip: [-1, -30], b: 100, L: { t: [-79, -6], s: 1 }, ft: -90, A: { t: [98, -10], s: -1 }, P: [{ k: 'plate', at: 'hand', rot: 0, r: 10 }] }], md: 0.7 });
+  D('standing-ab-wheel', { lab: ['De pie', 'Estirado'], f: [{ hip: [-30, -80], b: 50, L: { t: [-40, -4], s: 1 }, A: { t: [14, -10], s: -1 }, P: [{ k: 'plate', at: 'hand', rot: 0, r: 10 }] }, { hip: [-30, -20], b: 92, L: { t: [-116, -6], s: 1 }, ft: -30, A: { t: [76, -10], s: -1 }, P: [{ k: 'plate', at: 'hand', rot: 0, r: 10 }] }], md: 0.8 });
+  D('ring-rollout', { lab: ['De rodillas', 'Estirado'], f: [{ hip: [-24, -46], b: 112, L: { t: [-78, -6], s: 1 }, ft: -90, A: { t: [34, -30], s: -1 }, P: [{ k: 'rings', at: 'hand', x: 60, top: -300 }] }, { hip: [-1, -30], b: 100, L: { t: [-79, -6], s: 1 }, ft: -90, A: { t: [96, -40], s: -1 }, P: [{ k: 'rings', at: 'hand', x: 60, top: -300 }] }], md: 0.7 });
+  from('oblique-crunch', 'crunch');
+  from('cross-crawl', 'escaladores');
+  from('windshield-wipers', 'hanging-leg-raise', null, { lab: ['Piernas arriba', 'A un lado'] });
+  D('ghd-hip-extension', { lab: ['Abajo', 'Recto'], f: [{ fl: 1, hip: [0, -86], b: 10, L: { t: [64, -110], s: -1 }, ft: 150, A: { a: [190, 20] }, P: [{ k: 'ghd', x: 0, y: -80 }] }, { fl: 1, hip: [0, -86], b: 290, L: { t: [64, -110], s: -1 }, ft: 150, A: { a: [290, 290] }, P: [{ k: 'ghd', x: 0, y: -80 }] }], md: 0.7 });
+  D('reverse-hyper', { lab: ['Piernas abajo', 'Piernas arriba'], f: [{ hip: [-10, -86], b: 90, L: { t: [-16, -4], s: 1 }, ft: 90, A: { t: [70, -60], s: -1 }, P: [{ k: 'bench', x0: -14, x1: 80, h: 76 }] },
+    { hip: [-10, -86], b: 90, L: { t: [-94, -92], s: 1 }, ft: 180, A: { t: [70, -60], s: -1 }, P: [{ k: 'bench', x0: -14, x1: 80, h: 76 }] }], md: 0.6 });
+  D('copenhagen-plank', { lab: ['Posición'], ti: 0, f: [{ hip: [-25, -34], b: 83, L: { t: [-109, -44], s: 1 }, ft: 0, A: { t: [52, -4], s: 1 }, P: [{ k: 'bench', x0: -150, x1: -96, h: 40 }] }] });
+
+  /* ---------- Movilidad ---------- */
+  D('scap-push-up', { lab: ['Escápulas juntas', 'Escápulas separadas'], f: [{ hip: [-19.8, -37], b: 107, L: { t: [-102, -14], s: 1 }, ft: -25, A: { t: [36, -3], s: -1 } }, { hip: [-19.8, -42], b: 109, L: { t: [-102, -14], s: 1 }, ft: -25, A: { t: [36, -3], s: -1 } }], md: 0.5 });
+  var QUAD = { hip: [-30, -48], b: 100, L: { t: [-72, -6], s: 1 }, ft: -90, A: { t: [22, -3], s: 1 } };
+  D('cat-camel', { lab: ['Espalda redonda', 'Espalda arqueada'], f: [cp(QUAD, { b: 96, hd: 30 }), cp(QUAD, { b: 104, hd: -24 })], md: 0.9 });
+  D('thoracic-rotation', { lab: ['Codo abajo', 'Codo arriba'], f: [cp(QUAD, { A2: { r: [6, 20], s: -1 } }), cp(QUAD, { A2: { r: [-6, -30], s: -1 } })], md: 0.8 });
+  D('deep-squat-hold', { lab: ['Abajo'], ti: 0, f: [{ hip: [-14, -30], b: 162, L: { t: [0, -4], s: 1 }, A: { r: [34, 26], s: -1 } }] });
+  D('squat-sky-reach', { lab: ['Abajo', 'Brazo al cielo'], f: [{ hip: [-14, -30], b: 162, L: { t: [0, -4], s: 1 }, A: { r: [34, 26], s: -1 } }, { hip: [-14, -30], b: 162, L: { t: [0, -4], s: 1 }, A: { r: [4, -54], s: -1 } }], md: 0.8 });
+  D('couch-stretch', { lab: ['Posición'], ti: 0, f: [{ hip: [-4, -54], b: 176, L: { t: [30, -4], s: 1 }, L2: { t: [-46, -54], s: 1 }, ft2: 180, A: { r: [26, 30], s: -1 }, P: [{ k: 'wall', x: -60, h: 140, nm: 1 }] }] });
+  D('pigeon-stretch', { lab: ['Posición'], ti: 0, f: [{ hip: [-6, -24], b: 135, L: { t: [-4, -8], s: 1 }, ft: -90, L2: { t: [-88, -6], s: 1 }, ft2: -90, A: { t: [36, -4], s: -1 } }] });
+  D('ninety-ninety', { lab: ['Rodillas arriba', 'Rodillas a un lado'], f: [{ hip: [0, -10], b: 176, L: { t: [50, -4], s: 1 }, L2: { t: [46, -4], s: 1 }, A: { t: [-22, -10], s: -1 } }, { hip: [0, -10], b: 180, L: { t: [4, -6], s: 1 }, ft: -90, L2: { t: [-48, -6], s: -1 }, ft2: -90, A: { t: [-22, -10], s: -1 } }], md: 0.9 });
+  D('wrist-prep', { lab: ['Atrás', 'Adelante'], loop: true, f: [cp(QUAD, { hip: [-36, -46], b: 102, L: { t: [-78, -6], s: 1 } }), cp(QUAD, { hip: [-24, -48], b: 92, L: { t: [-66, -6], s: 1 } })], md: 0.7 });
+  D('foam-roller', { lab: ['Arriba', 'Abajo'], loop: true, f: [{ hip: [-20, -24], b: 96, L: { t: [-104, -18], s: 1 }, ft: -30, A: { t: [24, -3], s: -1 }, P: [{ k: 'plate', at: [-62, -10], rot: 90, r: 9 }] }, { hip: [-6, -24], b: 96, L: { t: [-90, -18], s: 1 }, ft: -30, A: { t: [38, -3], s: -1 }, P: [{ k: 'plate', at: [-34, -10], rot: 90, r: 9 }] }], md: 0.8 });
+})(typeof window !== 'undefined' ? window.Fig : require('./engine.js'));
+
+/* Dibujos del catálogo, tanda 3: calistenia, gimnásticos que faltaban, funcional y cardio. */
+(function (Fig) {
+  'use strict';
+  var byId = Fig.catById || {};
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function cp(base, o) { var r = clone(base); Object.keys(o || {}).forEach(function (k) { r[k] = clone(o[k]); }); return r; }
+  function D(id, d) { var e = byId[id]; if (!e) return; ['f', 'lab', 'loop', 'm', 'md', 'ti', 'ik'].forEach(function (k) { if (d[k] !== undefined) e[k] = d[k]; }); }
+  function fr(id, i) { var s = byId[id]; return clone(s && s.f && s.f[i] || {}); }
+  function from(id, src, props, extra) {
+    var s = byId[src]; if (!s || !byId[id]) return;
+    function fix(p) { if (!p || typeof p !== 'object' || !props) return p; var q = clone(p); q.P = typeof props === 'function' ? props(q.P || [], q) : props; return q; }
+    var d = { f: (s.f || []).map(fix), lab: clone(s.lab || []), loop: s.loop, md: s.md, ti: s.ti, ik: s.ik };
+    if (s.m) d.m = s.m.map(function (st) { if (typeof st === 'number') return st; var c = clone(st); if (c.p) c.p = fix(c.p); return c; });
+    D(id, Object.assign(d, extra || {}));
+  }
+  /* mano de una pose (para colocar barras, martillos o gomas que salen de ella) */
+  function hand(p) { var P = Fig.solve(p); return (P.arms[1] || P.arms[0] || { e: P.sh }).e; }
+  function shoulder(p) { return Fig.solve(p).sh; }
+  function addP(p, extra) { var q = clone(p); q.P = (q.P || []).concat(extra); return q; }
+  function shift(p, dx) {
+    var q = clone(p); q.hip = [q.hip[0] + dx, q.hip[1]];
+    ['A', 'A2', 'L', 'L2'].forEach(function (k) { if (q[k] && q[k].t) q[k].t = [q[k].t[0] + dx, q[k].t[1]]; });
+    (q.P || []).forEach(function (pr) {
+      if (pr.k === 'box' || pr.k === 'bench') { pr.x0 += dx; pr.x1 += dx; }
+      if (pr.k === 'pbar' || pr.k === 'rings' || pr.k === 'wall' || pr.k === 'crope') pr.x = (pr.x || 0) + dx;
+      if (pr.k === 'ln') { pr.a = [pr.a[0] + dx, pr.a[1]]; pr.z = [pr.z[0] + dx, pr.z[1]]; }
+      if (Array.isArray(pr.at)) pr.at = [pr.at[0] + dx, pr.at[1]];
+    });
+    return q;
+  }
+  var G = { hip: [0, -89.5], b: 180, L: { t: [0, -4] } };
+  function F(o) { return cp(G, o); }
+  var PB = { k: 'pbar', x: 8, y: -215 };
+  var DB = { k: 'db', at: 'hand', r: 8 };
+  function RING(x) { return { k: 'rings', at: 'hand', x: x, top: -300 }; }
+  function POST(x) { return { k: 'ln', a: [x, 0], z: [x, -210] }; }
+
+  /* ---------- Gimnásticos y sentadillas ---------- */
+  D('sentadilla-asistida', { lab: ['De pie', 'Abajo'], f: [F({ A: { t: [46, -110], s: -1 }, P: [POST(50)] }), { hip: [-26, -50], b: 150, L: { t: [0, -4], s: 1 }, A: { t: [46, -80], s: -1 }, P: [POST(50)] }], md: 0.7 });
+  D('sentadilla-cosaca', { lab: ['Piernas abiertas', 'A un lado'], f: [{ fr: 1, hip: [0, -80], b: 180, L: { t: [36, -4], s: 1 }, L2: { t: [-36, -4], s: -1 }, A: { r: [8, 30], s: 1 }, A2: { r: [-8, 30], s: -1 } },
+    { fr: 1, hip: [-24, -32], b: 172, L: { t: [56, -4], s: 1 }, ft: 0, L2: { t: [-44, -4], s: -1 }, A: { r: [10, 24], s: 1 }, A2: { r: [-6, 26], s: -1 } }], md: 0.8 });
+  D('zancada-bulgara', { lab: ['Arriba', 'Abajo'], f: [{ hip: [-4, -82], b: 180, L: { t: [28, -4], s: 1 }, L2: { t: [-62, -44], s: 1 }, ft2: -90, A: { r: [3, 54], s: -1 }, P: [{ k: 'box', x0: -100, x1: -50, h: 40 }] },
+    { hip: [-10, -52], b: 176, L: { t: [28, -4], s: 1 }, L2: { t: [-62, -44], s: 1 }, ft2: -90, A: { r: [3, 50], s: -1 }, P: [{ k: 'box', x0: -100, x1: -50, h: 40 }] }], md: 0.7 });
+  D('zancada-lateral', { lab: ['De pie', 'Zancada al lado'], f: [{ fr: 1, hip: [0, -89.5], b: 180, L: { t: [8, -4] }, L2: { t: [-8, -4] }, A: { r: [6, 30], s: 1 }, A2: { r: [-6, 30], s: -1 } },
+    { fr: 1, hip: [26, -48], b: 168, L: { t: [50, -4], s: 1 }, ft: 0, L2: { t: [-42, -4], s: -1 }, A: { r: [10, 26], s: 1 }, A2: { r: [-2, 28], s: -1 } }], md: 0.7 });
+  D('puente-una-pierna', { lab: ['Tumbado', 'Cadera arriba'], f: [cp(fr('glute-bridge', 0), { L2: { a: [135, 135] }, ft2: 150 }), cp(fr('glute-bridge', 1), { L2: { a: [122, 122] }, ft2: 140 })], md: 0.7 });
+  D('peso-muerto-una-pierna', { lab: ['De pie', 'Abajo'], f: [F({ L2: { t: [-14, -14], s: 1 }, ft2: 20, A: { r: [3, 54], s: -1 }, P: [DB] }), { hip: [-6, -86], b: 95, L: { t: [0, -4], s: 1 }, L2: { a: [275, 275] }, ft2: 0, A: { r: [0, 52], s: -1 }, P: [DB] }], md: 0.8 });
+  D('flexion-pared', { lab: ['Brazos estirados', 'Pecho a la pared'], f: [{ hip: [23, -78.5], b: 150, L: { t: [-20, -4], s: 1 }, ft: 60, A: { t: [100, -120], s: -1 }, P: [{ k: 'wall', x: 104, h: 215 }] },
+    { hip: [35, -70], b: 140, L: { t: [-20, -4], s: 1 }, ft: 60, A: { t: [100, -120], s: -1 }, P: [{ k: 'wall', x: 104, h: 215 }] }], md: 0.6 });
+  var BUR = [fr('burpee', 0), fr('burpee', 1), fr('burpee', 2), fr('burpee', 3)];
+  D('burpee-paso-atras', { lab: ['De pie', 'Manos al suelo', 'Paso atrás', 'Pecho al suelo', 'De pie'], loop: true, f: [BUR[0], BUR[1], fr('flexion', 0), BUR[2], BUR[0]], md: 0.45 });
+  var BARX = 100, BAR0 = { k: 'bar', at: [BARX, -21], r: 21 };
+  function overBar(lab3) {
+    return { lab: ['Pecho al suelo', 'Manos al suelo', lab3, 'Al otro lado'], loop: true, md: 0.4, f: [
+      addP(BUR[2], [BAR0]), addP(BUR[1], [BAR0]),
+      { hip: [BARX, -124], b: 168, L: { t: [BARX + 8, -66], s: 1 }, ft: 70, A: { r: [30, -12], s: -1 }, P: [BAR0] },
+      { hip: [BARX + 74, -60], b: 140, L: { t: [BARX + 94, -4], s: 1 }, A: { r: [40, 8], s: -1 }, P: [BAR0] }] };
+  }
+  D('bar-facing-burpee', overBar('Salto por encima'));
+  D('burpee-sobre-barra', overBar('Salto lateral'));
+  var BX = { k: 'box', x0: 84, x1: 170, h: 50 };
+  D('burpee-box-jump', { lab: ['Pecho al suelo', 'Manos al suelo', 'Encima del cajón', 'Al otro lado'], loop: true, md: 0.45, f: [addP(BUR[2], [BX]), addP(BUR[1], [BX]),
+    { hip: [126, -120], b: 168, L: { t: [128, -54], s: 1 }, A: { r: [30, 20], s: -1 }, P: [BX] }, { hip: [212, -58], b: 140, L: { t: [234, -4], s: 1 }, A: { r: [40, 8], s: -1 }, P: [BX] }] });
+  D('burpee-dominada', { lab: ['Pecho al suelo', 'Salto a la barra', 'Barbilla arriba'], loop: true, md: 0.45, f: [addP(shift(BUR[2], -64), [PB]),
+    { hip: [2, -120], b: 180, L: { t: [2, -34], s: 1 }, ft: 30, A: { t: [8, -214], s: -1 }, P: [PB] }, fr('dominada', 1)] });
+
+  /* ---------- Cardio ---------- */
+  from('bike-erg', 'air-bike', function (P, q) { q.A = { t: [42, -100], s: -1 }; q.A2 = { t: [42, -100], s: -1 }; return P; });
+  D('shuttle-run', { lab: ['Paso A', 'Paso B', 'Tocar el suelo y girar'], loop: true, f: [fr('correr', 0), fr('correr', 1), { hip: [-20, -50], b: 100, L: { t: [0, -4], s: 1 }, L2: { t: [-30, -4], s: 1 }, A: { t: [32, -6], s: -1 } }], md: 0.3 });
+  from('hill-sprint', 'correr', function (P, q) { q.b = 158; return P; }, { lab: ['Paso A (cuesta arriba)', 'Paso B'] });
+
+  /* ---------- Funcional ---------- */
+  from('trx-row', 'ring-row');
+  var TP0 = { hip: [-19.8, -48], b: 97, L: { t: [-100, -46], s: 1 }, ft: -25, A: { t: [32, -3], s: -1 } };
+  var STRAP = function (x, y) { return { k: 'rings', at: [x, y], x: x + 20, top: -300 }; };
+  D('trx-push-up', { lab: ['Arriba', 'Abajo'], f: [addP(clone(TP0), [STRAP(-100, -46)]), { hip: [-16, -34], b: 88, L: { t: [-100, -46], s: 1 }, ft: -25, A: { t: [26, -3], s: -1 }, P: [STRAP(-100, -46)] }], md: 0.6 });
+  D('trx-squat', { lab: ['De pie', 'Abajo'], f: [F({ A: { t: [46, -110], s: -1 }, P: [RING(60)] }), { hip: [-26, -50], b: 150, L: { t: [0, -4], s: 1 }, A: { t: [46, -80], s: -1 }, P: [RING(60)] }], md: 0.7 });
+  from('trx-pistol', 'pistol-squat', function (P) { return P.concat([RING(66)]); });
+  D('trx-knee-tuck', { lab: ['Plancha', 'Rodillas al pecho'], f: [addP(clone(TP0), [STRAP(-100, -46)]), { hip: [-18, -56], b: 98, L: { t: [-40, -46], s: 1 }, ft: -40, A: { t: [34, -8], s: -1 }, P: [STRAP(-40, -46)] }], md: 0.55 });
+  D('trx-pike', { lab: ['Plancha', 'Cadera arriba'], f: [addP(clone(TP0), [STRAP(-100, -46)]), { hip: [10, -110], b: 20, L: { t: [-50, -52], s: 1 }, ft: -60, A: { t: [32, -6], s: -1 }, P: [STRAP(-50, -52)] }], md: 0.7 });
+  function rope(p) { var h = hand(p); return addP(p, [{ k: 'ln', a: h, z: [190, -6] }]); }
+  D('battle-rope-slams', { lab: ['Brazos arriba', 'Golpe'], loop: true, md: 0.3, f: [rope({ hip: [-6, -86], b: 176, L: { t: [0, -4], s: 1 }, A: { r: [14, -50], s: -1 } }), rope({ hip: [-24, -60], b: 140, L: { t: [0, -4], s: 1 }, A: { r: [36, 34], s: -1 } })] });
+  function landmine(p, anchor) { var h = hand(p); return addP(p, [{ k: 'ln', a: anchor, z: [h[0] - 4, h[1] - 2] }, { k: 'plate', at: [h[0] - 2, h[1]], rot: 90, r: 9 }]); }
+  D('landmine-press', { lab: ['Barra al hombro', 'Arriba y adelante'], f: [landmine(F({ A: { r: [16, 6], s: -1 } }), [170, -4]), landmine(F({ A: { r: [38, -38], s: -1 } }), [170, -4])], md: 0.6 });
+  D('landmine-rotation', { lab: ['A un lado', 'Al otro'], loop: true, md: 0.8, f: [
+    (function () { var p = { fr: 1, hip: [0, -88], b: 184, L: { t: [22, -4] }, L2: { t: [-22, -4] }, A: { t: [-44, -150], s: 1 }, A2: { t: [-44, -150], s: -1 } }; return addP(p, [{ k: 'ln', a: [0, -4], z: [-44, -150] }, { k: 'plate', at: [-44, -152], rot: 90, r: 9 }]); })(),
+    (function () { var p = { fr: 1, hip: [0, -88], b: 176, L: { t: [22, -4] }, L2: { t: [-22, -4] }, A: { t: [44, -150], s: 1 }, A2: { t: [44, -150], s: -1 } }; return addP(p, [{ k: 'ln', a: [0, -4], z: [44, -150] }, { k: 'plate', at: [44, -152], rot: 90, r: 9 }]); })()] });
+  D('landmine-row', { lab: ['Brazos estirados', 'Tirón'], md: 0.55, f: [landmine({ hip: [-34, -74], b: 115, L: { t: [0, -4], s: 1 }, A: { r: [2, 52], s: -1 } }, [-150, -4]), landmine({ hip: [-34, -74], b: 115, L: { t: [0, -4], s: 1 }, A: { r: [-6, 22], s: -1 } }, [-150, -4])] });
+  function band(p, anchor) { var h = hand(p); return addP(p, [{ k: 'ln', a: anchor, z: h }]); }
+  D('face-pull', { lab: ['Brazos estirados', 'A la cara'], md: 0.55, f: [band(F({ A: { r: [54, -8], s: -1 } }), [170, -140]), band(F({ A: { r: [16, -18], s: 1 } }), [170, -140])] });
+  from('agility-ladder', 'high-knees', function (P) { return P.concat([{ k: 'ln', a: [-70, -2], z: [110, -2] }]); }, { lab: ['Pies rápidos', 'Otro pie'], md: 0.2 });
+  D('skater-jump', { lab: ['Apoyo derecho', 'En el aire', 'Apoyo izquierdo'], loop: true, md: 0.4, f: [
+    { fr: 1, hip: [34, -72], b: 168, L: { t: [40, -4], s: 1 }, ft: 0, L2: { t: [6, -18], s: -1 }, ft2: 0, A: { r: [-30, 34], s: -1 }, A2: { r: [-40, 20], s: -1 } },
+    { fr: 1, hip: [0, -104], b: 180, L: { t: [12, -24], s: 1 }, ft: 0, L2: { t: [-12, -24], s: -1 }, ft2: 0, A: { r: [16, 40], s: 1 }, A2: { r: [-16, 40], s: -1 } },
+    { fr: 1, hip: [-34, -72], b: 192, L2: { t: [-40, -4], s: -1 }, ft2: 0, L: { t: [-6, -18], s: 1 }, ft: 0, A: { r: [40, 20], s: 1 }, A2: { r: [30, 34], s: 1 } }] });
+  var HURDLE = [{ k: 'ln', a: [50, 0], z: [50, -30] }, { k: 'ln', a: [42, -30], z: [58, -30] }];
+  D('hurdle-hops', { lab: ['Abajo', 'Por encima', 'Aterrizaje'], loop: true, md: 0.35, f: [addP(fr('salto-vertical', 0), HURDLE),
+    { hip: [50, -118], b: 170, L: { t: [56, -64], s: 1 }, ft: 70, A: { r: [26, 20], s: -1 }, P: HURDLE }, { hip: [94, -62], b: 150, L: { t: [112, -4], s: 1 }, A: { r: [30, 30], s: -1 }, P: HURDLE }] });
+  function tire(th) {
+    var F0 = [120, 0], c = Math.cos(th * Math.PI / 180), s = Math.sin(th * Math.PI / 180), N = [F0[0] - 90 * c, F0[1] - 90 * s], n = [s * 24, -c * 24];
+    var Nt = [N[0] + n[0], N[1] + n[1]], Ft = [F0[0] + n[0], F0[1] + n[1]];
+    return [{ k: 'ln', a: N, z: F0 }, { k: 'ln', a: F0, z: Ft }, { k: 'ln', a: Ft, z: Nt }, { k: 'ln', a: Nt, z: N }];
+  }
+  D('tire-flip', { lab: ['Manos bajo la rueda', 'Levantar', 'Empujar'], md: 0.6, f: [
+    { hip: [-20, -50], b: 110, L: { t: [-10, -4], s: 1 }, A: { t: [32, -12], s: -1 }, P: tire(0) },
+    { hip: [6, -76], b: 140, L: { t: [-2, -4], s: 1 }, A: { t: [46, -58], s: -1 }, P: tire(35) },
+    { hip: [40, -86], b: 160, L: { t: [28, -4], s: 1 }, L2: { t: [70, -4], s: 1 }, A: { t: [96, -106], s: -1 }, P: tire(75) }] });
+  function hammer(p, th) {
+    var h = hand(p), e = [h[0] + 64 * Math.sin(th * Math.PI / 180), h[1] + 64 * Math.cos(th * Math.PI / 180)];
+    return addP(p, [{ k: 'ln', a: h, z: e }, { k: 'plate', at: e, rot: th + 90, r: 10 }, { k: 'box', x0: 70, x1: 160, h: 24 }]);
+  }
+  D('sledgehammer', { lab: ['Martillo arriba', 'Golpe a la rueda'], loop: true, md: 0.45, f: [hammer(F({ hip: [-6, -88], b: 186, L: { t: [-4, -4], s: 1 }, A: { r: [-14, -50], s: -1 } }), 240), hammer({ hip: [-14, -70], b: 140, L: { t: [-4, -4], s: 1 }, A: { r: [32, 38], s: -1 } }, 62)] });
+
+  /* ---------- Calistenia: piernas ---------- */
+  D('shrimp-squat', { lab: ['De pie', 'Rodilla al suelo'], f: [F({ L2: { t: [-30, -68], s: 1 }, ft2: -90, A: { r: [48, 2], s: -1 } }), { hip: [-20, -46], b: 145, L: { t: [0, -4], s: 1 }, L2: { t: [-62, -10], s: 1 }, ft2: -90, A: { r: [50, 4], s: -1 } }], md: 0.8 });
+  from('pistol-asistida', 'pistol-squat', function (P) { return P.concat([POST(60)]); });
+  var NOR0 = { hip: [0, -48], b: 180, L: { t: [-42, -6], s: 1 }, ft: -90, A: { r: [12, 30], s: -1 }, P: [{ k: 'ln', a: [-54, -16], z: [-32, -16] }] };
+  var NOR1 = { hip: [36, -29.2], b: 125, L: { t: [-42, -6], s: 1 }, ft: -90, A: { r: [40, 30], s: -1 }, P: [{ k: 'ln', a: [-54, -16], z: [-32, -16] }] };
+  D('nordic-curl', { lab: ['De rodillas', 'Bajando despacio'], f: [NOR0, NOR1], m: [{ i: 0, d: 0.5 }, { i: 1, d: 1.6 }, { i: 1, d: 0.3 }, { i: 0, d: 0.6 }] });
+  D('nordic-curl-goma', { lab: ['De rodillas', 'Bajando con goma'], f: [addP(clone(NOR0), [{ k: 'ln', a: shoulder(NOR0), z: [-120, -170] }]), addP(clone(NOR1), [{ k: 'ln', a: shoulder(NOR1), z: [-120, -170] }])], m: [{ i: 0, d: 0.5 }, { i: 1, d: 1.4 }, { i: 1, d: 0.3 }, { i: 0, d: 0.6 }] });
+
+  /* ---------- Calistenia: empuje ---------- */
+  from('flexion-diamante', 'flexion');
+  D('pseudo-planche-push-up', { lab: ['Arriba', 'Abajo'], f: [{ hip: [-19.8, -38.9], b: 107, L: { t: [-102, -14], s: 1 }, ft: -25, A: { t: [16, -4], s: -1 } }, { hip: [-14, -18], b: 92, L: { t: [-102, -14], s: 1 }, ft: -25, A: { t: [16, -4], s: -1 } }], md: 0.6 });
+  D('flexion-arquero', { lab: ['Arriba', 'Abajo hacia un brazo'], f: [cp(fr('flexion', 0), { A2: { r: [0, 54], s: -1 } }), cp(fr('flexion', 1), { A2: { t: [89, -4], s: -1 } })], md: 0.6 });
+  D('flexion-una-mano', { lab: ['Arriba', 'Abajo'], f: [cp(fr('flexion', 0), { A2: { t: [-12, -50], s: 1 } }), cp(fr('flexion', 1), { A2: { t: [-12, -28], s: 1 } })], md: 0.7 });
+  D('planche-lean', { lab: ['Hombros adelante'], ti: 0, f: [{ hip: [-19.8, -38.9], b: 107, L: { t: [-102, -14], s: 1 }, ft: -25, A: { t: [6, -6], s: -1 } }] });
+  D('frog-stand', { lab: ['Rodillas en los codos'], ti: 0, f: [{ hip: [-4, -66], b: 55, hd: 20, L: { t: [-8, -60], s: 1 }, ft: -60, A: { t: [30, -3], s: 1 } }] });
+  var PL = { hip: [-6, -60], b: 94, A: { t: [40, -8], s: -1 } };
+  D('tuck-planche', { lab: ['Rodillas al pecho'], ti: 0, f: [cp(PL, { L: { t: [-8, -46], s: 1 }, ft: -90 })] });
+  D('adv-tuck-planche', { lab: ['Espalda plana'], ti: 0, f: [cp(PL, { L: { t: [-70, -22], s: 1 }, ft: -90 })] });
+  var PLS = { hip: [-10, -62], b: 92, L: { t: [-96, -60], s: 1 }, ft: -90, A: { t: [40, -8], s: -1 } };
+  D('straddle-planche', { lab: ['Piernas abiertas'], ti: 0, f: [PLS] });
+  D('planche', { lab: ['Cuerpo recto'], ti: 0, f: [PLS] });
+  D('press-handstand', { lab: ['Manos en el suelo', 'Cadera arriba', 'Pino'], md: 0.8, f: [{ hip: [-23, -98], b: 40, L: { t: [-26, -14], s: 1 }, ft: 30, A: { t: [10, -3], s: -1 } },
+    { hip: [4, -112], b: 5, L: { t: [-80, -112], s: 1 }, ft: -90, A: { t: [10, -4], s: -1 } }, fr('handstand-hold', 0)] });
+  D('dragon-flag', { lab: ['Arriba', 'Bajando'], md: 0.9, f: [{ hip: [36.8, -86.8], b: 315, hd: -30, L: { t: [97, -147], s: 1 }, ft: 135, A: { t: [-36, -42], s: -1 }, P: [{ k: 'bench', x0: -60, x1: 60, h: 40 }] },
+    { hip: [50.2, -63.5], b: 285, hd: -30, L: { t: [133, -85], s: 1 }, ft: 105, A: { t: [-36, -42], s: -1 }, P: [{ k: 'bench', x0: -60, x1: 60, h: 40 }] }] });
+  from('bulgarian-ring-dip', 'ring-dip');
+
+  /* ---------- Calistenia: tirón ---------- */
+  from('dominada-lastre', 'dominada', function (P) { return P.concat([{ k: 'plate', at: 'hip', o: [0, 30], rot: 90, r: 14 }]); });
+  D('arch-hold', { lab: ['Posición'], ti: 0, f: [fr('superman', 1)] });
+  from('archer-row', 'ring-row');
+  var HANGR = { hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -212], s: -1 }, P: [RING(8)] };
+  var GERM = { fl: 1, hip: [-6, -108], b: 176, L: { t: [-8, -24], s: 1 }, A: { t: [8, -212], s: 1 }, P: [RING(8)] };
+  D('skin-the-cat', { lab: ['Colgado', 'Boca abajo', 'Colgado de espaldas'], md: 0.9, f: [HANGR, { hip: [0, -206], b: 0, L: { t: [-6, -290], s: 1 }, ft: 180, A: { t: [6, -208], s: -1 }, P: [RING(6)] }, GERM] });
+  D('german-hang', { lab: ['Colgado de espaldas'], ti: 0, f: [GERM] });
+  var FL = { fl: 1, hip: [-62, -164], b: 90, hd: 0, A: { t: [8, -215], s: 1 }, P: [PB] };
+  var FLT = cp(FL, { L: { t: [-62, -150], s: 1 }, ft: 0 });
+  var FLA = cp(FL, { L: { t: [-104, -120], s: -1 }, ft: -90 });
+  var FLS = cp(FL, { L: { t: [-148, -166], s: 1 }, ft: -132 });
+  D('tuck-front-lever', { lab: ['Rodillas al pecho'], ti: 0, f: [FLT] });
+  D('adv-tuck-front-lever', { lab: ['Espalda plana'], ti: 0, f: [FLA] });
+  D('one-leg-front-lever', { lab: ['Una pierna estirada'], ti: 0, f: [cp(FLS, { L2: { t: [-62, -150], s: 1 }, ft2: 0 })] });
+  D('straddle-front-lever', { lab: ['Piernas abiertas'], ti: 0, f: [FLS] });
+  var ROWUP = { hip: [-52, -200], b: 90, hd: 0, fl: 1, A: { t: [8, -215], s: 1 }, P: [PB] };
+  D('tuck-front-lever-row', { lab: ['Brazos estirados', 'Pecho a la barra'], md: 0.7, f: [FLT, cp(ROWUP, { L: { t: [-52, -186], s: 1 }, ft: 0 })] });
+  D('front-lever-row', { lab: ['Brazos estirados', 'Pecho a la barra'], md: 0.7, f: [FLS, cp(ROWUP, { L: { t: [-138, -202], s: 1 }, ft: -132 })] });
+  var BL = { hip: [-22, -170], b: 90, A: { t: [8, -215], s: -1 }, P: [PB] };
+  D('tuck-back-lever', { lab: ['Rodillas al pecho'], ti: 0, f: [cp(BL, { L: { t: [-22, -156], s: 1 }, ft: 0 })] });
+  D('adv-tuck-back-lever', { lab: ['Espalda plana'], ti: 0, f: [cp(BL, { L: { t: [-64, -126], s: 1 }, ft: -90 })] });
+  D('straddle-back-lever', { lab: ['Piernas abiertas'], ti: 0, f: [cp(BL, { L: { t: [-108, -172], s: 1 }, ft: -90 })] });
+  D('back-lever', { lab: ['Cuerpo recto'], ti: 0, f: [cp(BL, { L: { t: [-108, -172], s: 1 }, ft: -90 })] });
+  D('tuck-l-sit', { lab: ['Sentado', 'Rodillas arriba'], f: [fr('l-sit', 0), { hip: [0, -28], b: 180, L: { t: [40, -17], s: 1 }, ft: 120, A: { t: [0, -26], s: -1 }, P: [{ k: 'pbars', x: 0, y: -24, w: 12 }] }], md: 0.7 });
+  D('v-sit', { lab: ['Sentado', 'Piernas en V'], f: [fr('l-sit', 0), { hip: [0, -28], b: 190, L: { t: [60, -88], s: 1 }, ft: 150, A: { t: [0, -26], s: -1 }, P: [{ k: 'pbars', x: 0, y: -24, w: 12 }] }], md: 0.8 });
+  var LB = { k: 'ln', a: [-70, -215], z: [70, -215] };
+  D('archer-pull-up', { lab: ['Colgado', 'Hacia un brazo'], md: 0.7, f: [{ fr: 1, hip: [3, -112], b: 180, L: { t: [8, -26], s: 1 }, L2: { t: [-2, -26], s: 1 }, A: { t: [30, -213], s: -1 }, A2: { t: [-24, -213], s: 1 }, P: [LB] },
+    { fr: 1, hip: [26, -150], b: 180, L: { t: [30, -66], s: 1 }, L2: { t: [22, -66], s: 1 }, A: { t: [30, -213], s: 1 }, A2: { t: [-24, -213], s: 1 }, P: [LB] }] });
+  D('typewriter-pull-up', { lab: ['A un lado', 'Al otro'], loop: true, md: 0.9, f: [{ fr: 1, hip: [24, -150], b: 180, L: { t: [28, -66], s: 1 }, L2: { t: [20, -66], s: 1 }, A: { t: [30, -213], s: 1 }, A2: { t: [-30, -213], s: 1 }, P: [LB] },
+    { fr: 1, hip: [-24, -150], b: 180, L: { t: [-20, -66], s: -1 }, L2: { t: [-28, -66], s: -1 }, A: { t: [30, -213], s: -1 }, A2: { t: [-30, -213], s: -1 }, P: [LB] }] });
+  D('l-sit-pull-up', { lab: ['Colgado en L', 'Barbilla arriba'], md: 0.7, f: [{ hip: [8, -107], b: 180, L: { t: [94, -110], s: 1 }, ft: 175, A: { t: [8, -214], s: -1 }, P: [PB] }, { hip: [4, -144], b: 180, L: { t: [90, -146], s: 1 }, ft: 175, A: { t: [8, -215], s: -1 }, P: [PB] }] });
+  D('one-arm-pull-up', { lab: ['Colgado', 'Barbilla arriba'], md: 0.8, f: [cp(fr('dominada', 0), { A2: { r: [12, 24], s: 1 } }), cp(fr('dominada', 1), { A2: { r: [12, 24], s: 1 } })] });
+  var POLE = { k: 'ln', a: [0, 0], z: [0, -260] };
+  D('human-flag', { lab: ['Bandera'], ti: 0, f: [{ fr: 1, hip: [76, -150], b: 270, L: { t: [162, -150], s: 1 }, ft: 90, L2: { t: [161, -158], s: 1 }, ft2: 90, A: { t: [0, -200], s: -1 }, A2: { t: [0, -100], s: 1 }, P: [POLE] }] });
+  D('vertical-flag', { lab: ['Bandera vertical'], ti: 0, f: [{ fr: 1, hip: [26, -142], b: 0, L: { t: [26, -227], s: 1 }, ft: 180, A: { t: [0, -130], s: -1 }, A2: { t: [0, -50], s: 1 }, P: [POLE] }] });
+})(typeof window !== 'undefined' ? window.Fig : require('./engine.js'));
+
 </script>
 <script>
 /* Wodia · Box Training: diario de entrenos del box con sesiones, bloques, ejercicios y dibujos animados. */
@@ -3075,7 +4004,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 
   /* ---------- datos ---------- */
   var QUICK = ['Calentamiento', 'Fuerza', 'Técnica', 'WOD', 'Accesorios', 'Vuelta a la calma', 'Otro'];
-  var S = { view: 'hoy', sessions: [], custom: [], marcas: {}, loaded: false, fresh: false, slow: false, lib: null, cat: 'all', q: '', editing: null, touched: false, timer: 0, idx: null, day: null, dayRet: 'ses', editRet: 'ses', wkN: 6, moN: 4, us: {}, pos: {} };
+  var S = { view: 'hoy', sessions: [], custom: [], marcas: {}, loaded: false, fresh: false, slow: false, lib: null, cat: 'all', q: '', editing: null, touched: false, timer: 0, idx: null, day: null, dayRet: 'ses', editRet: 'ses', wkN: 6, moN: 4, us: {}, pos: {}, favs: {} };
 
   function normSes(id, d) {
     d = d && typeof d === 'object' ? d : {};
@@ -3167,7 +4096,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
       });
       if (best < 9) res.push([best, e]);
     });
-    res.sort(function (a, b) { return a[0] - b[0]; });  // a igualdad, el orden de la biblioteca (los más habituales primero)
+    res.sort(function (a, b) { return a[0] - b[0] || (isFav(b[1].id) ? 1 : 0) - (isFav(a[1].id) ? 1 : 0); });  // a igualdad, tus favoritos y luego el orden de la biblioteca
     return res.slice(0, max || 8).map(function (r) { return r[1]; });
   }
   // Recomendados según el bloque: calentamiento, fuerza o WOD (por el nombre del bloque; si no, por su tipo)
@@ -3197,6 +4126,33 @@ nav.tabs.t7 button svg{width:22px;height:22px}
   function thumbHTML(ex) { return figHTML(ex, tIdx(ex)); }
   function figHTML(ex, i) { try { return Fig.svgKey(ex, i, { cls: 'fig', label: ex.n }); } catch (e) { return ''; } }
   function hasPic(ex) { return !!(ex && ex.f && ex.f.length); }
+
+  /* ---------- favoritos, más usados y progresiones ---------- */
+  var NV = ['', 'Básico', 'Intermedio', 'Avanzado', 'Élite'];
+  function isFav(id) { return !!(S.favs && S.favs[id]); }
+  function nFavs() { return Object.keys(S.favs || {}).length; }
+  function favToggle(ex) {
+    var on = !isFav(ex.id);
+    S.favs = Object.assign({}, S.favs || {});
+    if (on) S.favs[ex.id] = Date.now(); else delete S.favs[ex.id];
+    (on ? Store.set('favoritos', ex.id, { t: Date.now() }) : Store.del('favoritos', ex.id)).catch(function () { toast('No se pudo guardar'); });
+    toast(on ? '★ Añadido a tus favoritos' : 'Quitado de tus favoritos');
+    return on;
+  }
+  // los favoritos primero, sin cambiar el orden de los demás
+  function favFirst(arr) { return arr.filter(function (e) { return isFav(e.id); }).concat(arr.filter(function (e) { return !isFav(e.id); })); }
+  function favList(skip) { return lib().list.filter(function (e) { return isFav(e.id) && !(skip && skip(e)); }); }
+  // cuántas veces sale cada ejercicio en tus entrenos (el diario de cada uno)
+  function exUso() {
+    var c = {};
+    (S.sessions || []).forEach(function (s) { (s.bloques || []).forEach(function (b) { (b.ejercicios || []).forEach(function (x) { var ex = findEx(x.nombre); if (ex) c[ex.id] = (c[ex.id] || 0) + 1; }); }); });
+    return c;
+  }
+  function masUsados(max) {
+    var c = exUso();
+    return lib().list.filter(function (e) { return c[e.id] >= 2; }).sort(function (a, b) { return c[b.id] - c[a.id]; }).slice(0, max || 10).map(function (e) { return { ex: e, n: c[e.id] }; });
+  }
+  function exFams(ex) { return (Fig.FAM || []).filter(function (f) { return f.s.indexOf(ex.id) >= 0; }); }
 
   /* ---------- animación del detalle ---------- */
   var anim = { raf: 0, ex: null, host: null, t: 0, prev: 0, playing: false, speed: 1 };
@@ -3281,8 +4237,11 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 
   function openDetail(ex) {
     var stage = h('div', { class: 'stage' });
+    var star = h('button', { class: 'x ex-star', type: 'button', 'aria-pressed': isFav(ex.id) ? 'true' : 'false', 'aria-label': isFav(ex.id) ? 'Quitar de favoritos' : 'Añadir a favoritos', text: isFav(ex.id) ? '★' : '☆' });
+    star.onclick = function () { var on = favToggle(ex); star.textContent = on ? '★' : '☆'; star.setAttribute('aria-pressed', on ? 'true' : 'false'); star.setAttribute('aria-label', on ? 'Quitar de favoritos' : 'Añadir a favoritos'); };
     var kids = [
       h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
+      star,
       h('h3', { text: ex.n }), h('div', { class: 'muted small', text: catName(ex.cat) })
     ];
     if (hasPic(ex)) {
@@ -3311,7 +4270,26 @@ nav.tabs.t7 button svg{width:22px;height:22px}
     } else {
       kids.push(h('div', { class: 'nodraw' }, 'Todavía no tiene dibujo. Pídele a Claude que dibuje «' + ex.n + '» y aparecerá aquí.'));
     }
-    if (ex.tip) kids.push(h('p', { class: 'tip', text: ex.tip }));
+    // progresión: de más fácil a más difícil, con el escalado
+    exFams(ex).slice(0, 3).forEach(function (f) {
+      var i = f.s.indexOf(ex.id), prev = i > 0 ? exById(f.s[i - 1]) : null, next = i < f.s.length - 1 ? exById(f.s[i + 1]) : null;
+      kids.push(h('section', { class: 'ex-prog', 'aria-label': 'Progresión: ' + f.n }, [
+        h('div', { class: 'ex-prog-h' }, [h('b', { text: 'Progresión · ' + f.n }), h('span', { class: 'muted small', text: 'Paso ' + (i + 1) + ' de ' + f.s.length })]),
+        h('ol', { class: 'ex-lad' }, f.s.map(function (id, k) {
+          var e2 = exById(id); if (!e2) return null;
+          return h('li', { class: k === i ? 'on' : '' }, k === i ? h('span', { class: 'ex-step', 'aria-current': 'step', text: e2.n }) : h('button', { class: 'ex-step', type: 'button', text: e2.n, onclick: function () { openDetail(e2); } }));
+        })),
+        prev || next ? h('div', { class: 'ex-pn' }, [
+          prev ? h('button', { class: 'btn sm', type: 'button', onclick: function () { openDetail(prev); } }, [h('span', { text: '‹ Más fácil' }), h('i', { text: prev.n })]) : h('span'),
+          next ? h('button', { class: 'btn sm', type: 'button', onclick: function () { openDetail(next); } }, [h('span', { text: 'Más difícil ›' }), h('i', { text: next.n })]) : null]) : null,
+        f.esc ? h('p', { class: 'ex-esc' }, [h('b', { text: 'Escalado: ' }), f.esc]) : null
+      ]));
+    });
+    if (ex.mat) kids.push(h('p', { class: 'ex-mat' }, [h('b', { text: 'Material: ' }), ex.mat]));
+    if (ex.tip || ex.mus || ex.nv) kids.push(h('details', { class: 'ex-info' }, [h('summary', { text: 'Información' }), h('dl', null, [
+      ex.nv ? h('div', null, [h('dt', { text: 'Nivel' }), h('dd', null, h('span', { class: 'ex-nv nv' + ex.nv, text: NV[ex.nv] }))]) : null,
+      ex.tip ? h('div', null, [h('dt', { text: 'Cómo se hace' }), h('dd', { text: ex.tip })]) : null,
+      ex.mus ? h('div', null, [h('dt', { text: 'Músculos' }), h('dd', { text: ex.mus })]) : null])]));
     // relación calentamiento ↔ ejercicio de fuerza
     var L0 = lib().list, byId = {}; L0.forEach(function (e) { byId[e.id] = e; });
     var rel = ex.para ? ex.para.map(function (id) { return byId[id]; }).filter(Boolean) : L0.filter(function (w) { return w.para && w.para.indexOf(ex.id) >= 0; });
@@ -3330,8 +4308,8 @@ nav.tabs.t7 button svg{width:22px;height:22px}
         }
       })));
     }
-    var sheet = h('div', { class: 'sheet' }, kids);
-    openModal(sheet);
+    var sheet = h('div', { class: 'sheet ex-sheet' }, kids);
+    openModal(sheet, function () { if (S.view === 'ex') rerender(false); });
     if (typeof willAnim !== 'undefined' && willAnim) {
       anim.ex = ex; anim.host = stage; anim.t = 0; anim.speed = 1;
       if (!reduce) startAnim();
@@ -3803,9 +4781,17 @@ nav.tabs.t7 button svg{width:22px;height:22px}
     var wrap = h('div');
     var q = h('input', { class: 'i', type: 'search', placeholder: 'Buscar ejercicio (thruster, pull-up, sentadilla…)', value: S.q, 'aria-label': 'Buscar ejercicio', autocomplete: 'off' });
     var catsEl = h('div', { class: 'cats' });
-    var grid = h('div', { class: 'lib' });
+    var grid = h('div', { class: 'lib' }), topEl = h('div', { class: 'ex-top' });
+    function card(e, sub) {
+      return h('button', { class: 'lc', type: 'button', 'aria-label': e.n + (isFav(e.id) ? ' (favorito)' : ''), onclick: function () { openDetail(e); } }, [
+        h('div', { class: 'pic', html: hasPic(e) ? thumbHTML(e) : '<span class="nopic">sin dibujo</span>' }),
+        isFav(e.id) ? h('span', { class: 'lc-fav', 'aria-hidden': 'true', text: '★' }) : null,
+        h('div', { class: 'n', text: e.n }), sub ? h('div', { class: 'lc-sub', text: sub }) : null
+      ]);
+    }
     function cats() {
-      var items = [['all', 'Todos']].concat(Fig.CATS);
+      if (S.cat === 'fav' && !nFavs()) S.cat = 'all';
+      var items = [['all', 'Todos']].concat(nFavs() ? [['fav', '★ Favoritos']] : []).concat(Fig.CATS);
       if (lib().list.some(function (e) { return e.cat === 'otr'; })) items.push(['otr', 'Mis ejercicios']);
       catsEl.textContent = '';
       items.forEach(function (c) {
@@ -3814,23 +4800,27 @@ nav.tabs.t7 button svg{width:22px;height:22px}
     }
     function paint() {
       var n = norm(q.value), L = lib().list.filter(function (e) {
-        if (S.cat !== 'all' && e.cat !== S.cat && (e.also || []).indexOf(S.cat) < 0) return false;
+        if (S.cat === 'fav') { if (!isFav(e.id)) return false; }
+        else if (S.cat !== 'all' && e.cat !== S.cat && (e.also || []).indexOf(S.cat) < 0) return false;
         if (!n) return true;
         return [e.n].concat(e.alias || []).some(function (x) { return norm(x).indexOf(n) >= 0; });
       });
-      grid.textContent = '';
+      L = favFirst(L);
+      grid.textContent = ''; topEl.textContent = '';
+      if (!n && S.cat === 'all') {
+        var mu = masUsados(10);
+        if (mu.length) {
+          topEl.appendChild(h('div', { class: 'rk-h', text: 'Tus más usados' }));
+          topEl.appendChild(h('div', { class: 'ex-top-l' }, mu.map(function (x) { return card(x.ex, plural(x.n, 'vez', 'veces')); })));
+        }
+      }
       if (!L.length) {
         grid.style.display = 'block';
         grid.appendChild(h('div', { class: 'empty' }, ['No hay ningún ejercicio con ese nombre. ', h('br'), h('button', { class: 'btn sm', type: 'button', style: 'margin-top:10px', text: 'Añadir «' + (q.value.trim() || 'ejercicio') + '»', onclick: function () { openAddEx(q.value.trim()); } })]));
         return;
       }
       grid.style.display = '';
-      L.forEach(function (e) {
-        grid.appendChild(h('button', { class: 'lc', type: 'button', 'aria-label': e.n, onclick: function () { openDetail(e); } }, [
-          h('div', { class: 'pic', html: hasPic(e) ? thumbHTML(e) : '<span class="nopic">sin dibujo</span>' }),
-          h('div', { class: 'n', text: e.n })
-        ]));
-      });
+      L.forEach(function (e) { grid.appendChild(card(e)); });
     }
     q.addEventListener('input', function () { S.q = q.value; paint(); });
     wrap.appendChild(h('div', { class: 'bar', style: 'margin-top:18px' }, [
@@ -3838,6 +4828,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
       h('button', { class: 'btn', type: 'button', text: '+ Añadir', onclick: function () { openAddEx(''); } })
     ]));
     wrap.appendChild(h('div', { class: 'search' }, [q, catsEl]));
+    wrap.appendChild(topEl);
     wrap.appendChild(grid);
     cats(); paint();
     return wrap;
@@ -3846,7 +4837,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
   function buildBackup() {
     return JSON.stringify({
       app: 'crossfit-entrenos', version: 1, exportado: new Date().toISOString(),
-      sesiones: S.sessions, ejercicios: S.custom, marcas: Object.keys(S.marcas).map(function (k) { return S.marcas[k]; })
+      sesiones: S.sessions, ejercicios: S.custom, marcas: Object.keys(S.marcas).map(function (k) { return S.marcas[k]; }), favoritos: Object.keys(S.favs || {})
     }, null, 1);
   }
   function restore(text) {
@@ -3860,6 +4851,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
       ses.forEach(function (d) { var id = okId(d && d.id) ? d.id : uid(); var n = normSes(id, d); jobs.push(['sesiones', id, serialize(n)]); });
       exs.forEach(function (d) { var id = okId(d && d.id) ? d.id : slug(d && d.nombre); var n = normCustom(id, d); var doc = { nombre: n.nombre, cat: n.cat, tip: n.tip, loop: n.loop, alias: n.alias, lab: n.lab, f: n.f, m: n.m, ik: n.ik, creado: Date.now() }; if (n.md) doc.md = n.md; if (n.ti != null) doc.ti = n.ti; jobs.push(['ejercicios', id, doc]); });
       mks.forEach(function (d) { if (!d || !okId(d.id)) return; var n = normMarca(d.id, d); if (n.kg > 0) jobs.push(['marcas', d.id, { kg: n.kg, fecha: n.fecha, nombre: n.nombre, hist: n.hist }]); });
+      (Array.isArray(o.favoritos) ? o.favoritos.slice(0, 500) : []).forEach(function (id) { if (okId(id)) jobs.push(['favoritos', id, { t: Date.now() }]); });
       var done = 0;
       (function next() {
         if (!jobs.length) { toast('Copia restaurada (' + done + ')'); return; }
@@ -4038,7 +5030,10 @@ nav.tabs.t7 button svg{width:22px;height:22px}
       if (!q) {
         var kind = blkKind(b), have = {};
         b.ejercicios.forEach(function (x) { if (x.nombre) have[norm(x.nombre)] = 1; });
-        var recs = kindRecs(kind).filter(function (ex) { return !have[norm(ex.n)]; }).slice(0, 8);
+        var fv = favList(function (ex) { return have[norm(ex.n)]; }).slice(0, 8), fvIds = {};
+        fv.forEach(function (ex) { fvIds[ex.id] = 1; });
+        if (fv.length) { sugg.appendChild(h('div', { class: 'sg-h', text: '★ Tus favoritos' })); sugg.appendChild(h('div', { class: 'sg-grid' }, fv.map(function (ex) { return pickBtn(ex, 'sg-c'); }))); }
+        var recs = kindRecs(kind).filter(function (ex) { return !have[norm(ex.n)] && !fvIds[ex.id]; }).slice(0, 8);
         sugg.appendChild(h('div', { class: 'sg-h', text: 'Recomendados para ' + KIND[kind].n }));
         sugg.appendChild(h('div', { class: 'sg-grid' }, recs.map(function (ex) { return pickBtn(ex, 'sg-c'); })));
       } else {
@@ -4118,10 +5113,12 @@ nav.tabs.t7 button svg{width:22px;height:22px}
         var r = suggest(txt, 60);
         if (r.length) sec('Resultados', r); else list.appendChild(h('p', { class: 'muted', style: 'padding:14px 4px', text: 'No hay ninguno con «' + txt + '». Prueba con otra palabra o en inglés.' }));
       } else if (tab === 'todos') {
+        sec('★ Tus favoritos', favList());
         Fig.CATS.concat([['otr', 'Mis ejercicios']]).forEach(function (c) { sec(c[1], all.filter(function (ex) { return (ex.cat || 'otr') === c[0] || (c[0] === 'otr' && !Fig.CATS.some(function (x) { return x[0] === ex.cat; })); })); });
       } else {
-        var K = KIND[tab], recs = kindRecs(tab);
-        recs.forEach(function (ex) { shown[ex.id] = 1; });
+        var K = KIND[tab], fv = favList(), recs = kindRecs(tab).filter(function (ex) { return !isFav(ex.id); });
+        sec('★ Tus favoritos', fv);
+        fv.concat(recs).forEach(function (ex) { shown[ex.id] = 1; });
         sec('Típicos ' + K.de, recs);
         K.cats.forEach(function (c) { sec('Más de ' + catName(c).toLowerCase(), all.filter(function (ex) { return !shown[ex.id] && (ex.cat === c || (ex.also || []).indexOf(c) >= 0) && (shown[ex.id] = 1); })); });
       }
@@ -4616,7 +5613,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
   /* ---------- Box conectado: cuenta, diario en la nube, WOD del box y ranking (Supabase) ---------- */
   var CLOUD = window.CF_APP && window.WODIA_CLOUD && window.WODIA_CLOUD.url && window.WODIA_CLOUD.key ? window.WODIA_CLOUD : null;
   var NB = { s: null, pend: {}, err: '', flushT: 0, flushing: false, pulling: false, lastPull: 0, applying: false };
-  var NB_COLS = { sesiones: 1, ejercicios: 1, marcas: 1 };
+  var NB_COLS = { sesiones: 1, ejercicios: 1, marcas: 1, favoritos: 1 };
   var NB_MSG = {
     codigo_no_existe: 'Ese código de box no existe. Revísalo con tu coach.', codigo_ocupado: 'Ese código ya lo usa otro box. Elige otro.',
     codigo_no_valido: 'El código del box tiene que tener de 5 a 20 letras o números.', nombre_box_corto: 'Pon el nombre del box.',
@@ -9290,6 +10287,12 @@ nav.tabs.t7 button svg{width:22px;height:22px}
         if (docs === null) return;
         var m = {}; docs.forEach(function (d) { if (okId(d.id)) m[d.id] = normMarca(d.id, d); });
         S.marcas = m;
+        if (S.view !== 'edit' && !modalEl) render();
+      });
+      Store.sub('favoritos', function (docs) {
+        if (docs === null) return;
+        var f = {}; docs.forEach(function (d) { if (okId(d.id)) f[d.id] = toNum(d.t, 1) || 1; });
+        S.favs = f;
         if (S.view !== 'edit' && !modalEl) render();
       });
       Store.sub('ejercicios', function (docs) {

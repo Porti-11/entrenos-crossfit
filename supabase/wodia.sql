@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 24)
+--  WODIA · Box conectado — instalación en Supabase (versión 25)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -93,12 +93,15 @@ alter table public.resultados add column if not exists det jsonb check (det is n
 drop table if exists public.diario;
 create table if not exists public.entrenos (
   user_id      uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  col          text not null check (col in ('sesiones', 'ejercicios', 'marcas')),
+  col          text not null check (col in ('sesiones', 'ejercicios', 'marcas', 'favoritos')),
   id           text not null check (char_length(id) between 1 and 120),
   data         jsonb not null check (pg_column_size(data) < 200000),
   actualizado  timestamptz not null default now(),
   primary key (user_id, col, id)
 );
+-- v25: también los ejercicios favoritos de cada uno
+alter table public.entrenos drop constraint if exists entrenos_col_check;
+alter table public.entrenos add constraint entrenos_col_check check (col in ('sesiones', 'ejercicios', 'marcas', 'favoritos'));
 
 -- Perfil de cada uno: nombre, apellidos, sexo (para separar el ranking) y foto pequeña.
 -- Los compañeros del box ven «Nombre I.» y la foto; los apellidos completos solo los ve su coach.
