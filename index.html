@@ -1626,6 +1626,31 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 .bx-pausa{border-style:dashed}
 .adm-top>.btn{flex:none;white-space:nowrap}
 
+/* ---------- Tutorial de bienvenida ---------- */
+.sheet.tut{max-width:430px;text-align:center;padding-top:22px}
+.tut-body{touch-action:pan-y;user-select:none;-webkit-user-select:none;min-height:300px;display:flex;flex-direction:column;align-items:center}
+.tut-ill{height:132px;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 8px}
+.tut-ico{width:96px;height:96px;border-radius:28px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--acc) 14%,var(--card));color:var(--acc);flex:none}
+.tut-ico svg{width:52px;height:52px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tut-ill.con-fig .tut-ico{width:72px;height:72px;border-radius:22px}
+.tut-ill.con-fig .tut-ico svg{width:38px;height:38px}
+.tut-figs{display:flex;gap:4px}
+.tut-fig{width:62px;height:96px;display:flex;align-items:center;justify-content:center}
+.tut-fig svg{width:100%;height:100%}
+.tut-brand{display:flex;align-items:center;gap:10px;font-size:30px;transform:scale(1.5)}
+.tut-n{margin:0 0 2px;letter-spacing:.06em}
+.sheet .tut-t{margin:0 0 8px;font-size:28px}
+.tut-p{margin:0;font-size:16px;line-height:1.5;max-width:34ch}
+.tut-dots{display:flex;justify-content:center;gap:2px;margin:16px 0 4px}
+.tut-dot{width:26px;height:26px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.tut-dot::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--line);transition:width .2s,background .2s}
+.tut-dot.on::before{width:22px;border-radius:5px;background:var(--acc)}
+.tut-dot:focus-visible{outline:2px solid var(--acc);outline-offset:1px;border-radius:6px}
+.tut-bar{margin-top:10px}
+.tut-bar [hidden]{display:none}
+.pf-tut .btn{margin-top:2px}
+@media (prefers-reduced-motion:reduce){.tut-dot::before{transition:none}}
+
 </style>
 </head>
 <body>
@@ -4990,6 +5015,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
       h('details', null, [h('summary', { text: 'O pegar el texto' }), paste, h('div', { class: 'bar', style: 'margin-top:8px' }, h('button', { class: 'btn sm', type: 'button', text: 'Restaurar', onclick: function () { if (paste.value.trim()) restore(paste.value); } }))])]);
     wrap.appendChild(c3);
     wrap.appendChild(h('div', { class: 'card' }, [h('h4', { text: 'Cómo se usa' }),
+      h('div', { class: 'bar', style: 'margin:2px 0 10px' }, h('button', { class: 'btn', type: 'button', text: 'Ver el tutorial', onclick: function () { openTutorial(tutRole() || 'libre'); } })),
       h('p', { text: 'En «Semanas» ves cada semana en una línea. Pulsa un día para ver su entreno o apuntar uno nuevo. En «Meses» tienes el calendario de todos los meses.' }),
       h('p', { text: 'En cada entreno pon sus clases con hora de inicio y de fin. Si una clase cambia algo, usa «Separar una clase».' }),
       h('p', { text: 'Para la tele del box: pulsa «Proyectar» en un entreno, o abre la página en la tele, pulsa «Usar este dispositivo como pantalla (TV)» y desde el móvil pulsa «Enviar a la pantalla».' }),
@@ -5362,6 +5388,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
     markOverflow();
     window.scrollTo(0, sy);
     if (ltDirty() && !ltShown() && !modalEl) setTimeout(function () { if (ltDirty() && !ltShown() && !modalEl) ltAsk(function () {}); }, 0);
+    tutMaybe();
   }
 
   /* ---------- Pantalla: el entreno proyectado, esquemático y con los dibujos en movimiento ---------- */
@@ -5942,6 +5969,7 @@ nav.tabs.t7 button svg{width:22px;height:22px}
     ]));
     var mb = admMode() ? null : myBoxCard(); if (mb) wrap.appendChild(mb);
     var av = admMode() ? null : avisosCard(); if (av) wrap.appendChild(av);
+    wrap.appendChild(tutCard());
     wrap.appendChild(h('div', { class: 'card pf-acc' }, [
       h('h3', { class: 'bx-h3', text: 'Cuenta' }),
       h('p', { class: 'muted small', style: 'margin:0 0 4px', text: 'Correo: ' + nbUser().email }),
@@ -5964,6 +5992,122 @@ nav.tabs.t7 button svg{width:22px;height:22px}
       ]);
     }), [h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: '+ Añadir otra cuenta', onclick: addAccount })])));
     return wrap;
+  }
+  /* ---------- Tutorial de bienvenida: unas tarjetas para cada tipo de cuenta; se ve una vez y se repite desde Mi perfil ---------- */
+  function tutRole() {
+    if (!CLOUD) return 'libre';
+    if (!nbOn() || !BX.loaded) return null;
+    if (admMode()) return 'admin';
+    var r = BX.me && BX.me.rol;
+    if (BX.cur && (r === 'pendiente' || r === 'pausa' || !r)) return null;
+    if (r === 'coach') return 'coach';
+    if (r === 'alumno') return 'alumno';
+    return BX.cur ? null : 'libre';
+  }
+  function tutKey(r) { var u = CLOUD && nbOn() ? nbUser() : null; return 'cf_tut_' + r + '_' + (u ? u.id : 'local'); }
+  function tutSeen(r) { try { return localStorage.getItem(tutKey(r)) === '1'; } catch (e) { return true; } }
+  function tutMark(r) { try { localStorage.setItem(tutKey(r), '1'); } catch (e) {} }
+  function tutEx(ids) { return ids.map(function (id) { var e = Fig.catById && Fig.catById[id]; return e && hasPic(e) ? '<span class="tut-fig">' + thumbHTML(e) + '</span>' : ''; }).join(''); }
+  function tutCards(r) {
+    var on = CLOUD && nbOn(), box = BX.cur ? BX.cur.nombre : 'tu box';
+    var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 300 ejercicios con su dibujo, cómo se hacen, qué músculos trabajan y cómo ir progresando de fácil a difícil. Toca la ☆ de los que más uses y te saldrán arriba.' };
+    var FIN = { ico: 'compes', t: on ? 'Tribu y tu perfil' : 'Copia de tus entrenos', p: on ? 'En Tribu tienes competiciones y tiendas recomendadas. Arriba a la derecha está tu perfil: tu foto, tus avisos y el botón para volver a ver este tutorial.' : 'En Copia puedes descargar una copia de todos tus entrenos y recuperarla cuando quieras. Desde ahí también puedes volver a ver este tutorial.' };
+    var C = {
+      alumno: [
+        { brand: 1, t: 'Bienvenido a Wodia', p: 'Aquí tienes los entrenos de ' + box + ', tus clases y tu progreso. Te enseñamos lo básico en un minuto.' },
+        { ico: 'hoy', t: 'Hoy', p: 'El entreno del día y las clases que hay. Toca una clase para apuntarte; si está llena, entras en la lista de espera y te avisamos si queda sitio.' },
+        { ico: 'cal', t: 'Calendario', p: 'Los entrenos y las clases de cualquier día. Reserva con antelación y bórrate si al final no puedes ir.' },
+        { ico: 'rm', t: 'Resultados y marcas', p: 'Después de entrenar apunta tu resultado y compárate con los de tu box. En Marcas guardas tus pesos máximos (1RM) y la app te calcula los kilos de cada porcentaje.' },
+        EJ,
+        { ico: 'chat', t: 'Mi box, chat y avisos', p: 'En Mi box ves los anuncios de tus coaches y tu asistencia. Con el bocadillo de arriba escribes a tus coaches y la campana te avisa de lo importante.' },
+        FIN
+      ],
+      coach: [
+        { brand: 1, t: 'Bienvenido, coach', p: 'Desde aquí publicas los entrenos de ' + box + ', llevas las clases y hablas con tus alumnos. Te lo enseñamos en un minuto.' },
+        { ico: 'box', t: 'Box', p: 'Escribe el entreno de cada día: se queda en borrador hasta que lo publicas. Aquí también montas el horario de clases y aceptas a los alumnos que piden entrar con el código del box.' },
+        { ico: 'hoy', t: 'Hoy y pasar lista', p: 'Las clases del día y quién va a cada una. Desde una hora antes de la clase puedes pasar lista y guardarla con un botón.' },
+        { ico: 'mega', t: 'Anuncios y chat', p: 'Manda anuncios a todo el box, al momento o programados, y contesta a tus alumnos por el chat. La campana te avisa de lo que tienes pendiente.' },
+        { ico: 'tv', t: 'Seguimiento y tele', p: 'Ves la asistencia y el progreso de cada alumno, y te avisamos de quién lleva tiempo sin venir. Con «Proyectar» pones el entreno en la tele del box.' },
+        { ico: 'diario', t: 'Mi diario', p: 'Tus propios entrenos, aparte de los del box. Al escribir cualquier entreno, tus ejercicios favoritos te salen los primeros.' },
+        EJ,
+        FIN
+      ],
+      libre: [
+        { brand: 1, t: 'Bienvenido a Wodia', p: 'Tu diario de entrenos: apuntas lo que haces, ves cómo mejoras y aprendes cada ejercicio. Te lo enseñamos en un minuto.' },
+        { ico: 'diario', t: 'Mi diario', p: 'Apunta cada entreno por bloques: calentamiento, fuerza, WOD… Elige el tipo (AMRAP, EMOM, For Time, series…) y la app calcula los minutos y guarda tu resultado.' },
+        { ico: 'hoy', t: 'Hoy', p: 'El entreno que te toca hoy y cómo llevas la semana.' },
+        EJ,
+        { ico: 'rm', t: 'Marcas', p: 'Guarda tus pesos máximos (1RM) y mira cómo suben. La app te calcula los kilos de cada porcentaje para tus entrenos.' },
+        on ? { ico: 'box', t: '¿Tu box usa Wodia?', p: 'En Box pon el código que te den en tu gimnasio y verás sus entrenos, sus clases y podrás reservar.' } : null,
+        FIN
+      ],
+      admin: [
+        { brand: 1, t: 'Tu panel de Wodia', p: 'Esta cuenta es para gestionar la app, no para entrenar. Así está organizada.' },
+        { ico: 'admin', t: 'Resumen', p: 'Cuánta gente abre Wodia cada día y cada semana, las altas nuevas y cuántas cuentas y boxes hay.' },
+        { ico: 'abox', t: 'Boxes', p: 'Da de alta los gimnasios y sus coaches. Si hace falta, pon un box en pausa o dalo de baja.' },
+        { ico: 'acta', t: 'Cuentas', p: 'Busca a cualquier persona, mira cuándo entró por última vez y, si te lo piden, borra su cuenta.' },
+        { ico: 'compes', t: 'Tribu', p: 'Publica competiciones y tiendas para toda la gente de Wodia.' }
+      ]
+    };
+    return (C[r] || C.libre).filter(Boolean);
+  }
+  function openTutorial(r) {
+    var cards = tutCards(r), i = 0, n = cards.length;
+    var ill = h('div', { class: 'tut-ill', 'aria-hidden': 'true' }), tt = h('h3', { class: 'tut-t', id: 'tut-t' }), pp = h('p', { class: 'tut-p' });
+    var step = h('p', { class: 'muted small tut-n' }), dots = h('div', { class: 'tut-dots' });
+    var prev = h('button', { class: 'btn ghost', type: 'button', text: '‹ Anterior' }), next = h('button', { class: 'btn pri grow', type: 'button' });
+    var skip = h('button', { class: 'btn ghost tut-skip', type: 'button', text: 'Saltar' });
+    var body = h('div', { class: 'tut-body', 'aria-live': 'polite' }, [ill, step, tt, pp]);
+    function paint() {
+      var c = cards[i];
+      ill.innerHTML = c.brand ? '<span class="tut-brand brand">' + brandHTML() + '</span>' : '<span class="tut-ico">' + (ICON[c.ico] || '') + '</span>' + (c.fig ? '<span class="tut-figs">' + tutEx(c.fig) + '</span>' : '');
+      ill.className = 'tut-ill' + (c.fig ? ' con-fig' : '');
+      tt.textContent = c.t; pp.textContent = c.p; step.textContent = (i + 1) + ' de ' + n;
+      prev.hidden = i === 0; skip.hidden = i === n - 1;
+      next.textContent = i === n - 1 ? '¡Empezar!' : 'Siguiente ›';
+      dots.textContent = '';
+      cards.forEach(function (x, k) { dots.appendChild(h('button', { class: 'tut-dot' + (k === i ? ' on' : ''), type: 'button', 'aria-label': 'Ir a la tarjeta ' + (k + 1) + ' de ' + n + ': ' + x.t, 'aria-current': k === i ? 'step' : null, onclick: function () { go(k); } })); });
+    }
+    function go(k) { if (k < 0 || k >= n) return; i = k; paint(); }
+    prev.onclick = function () { go(i - 1); };
+    next.onclick = function () { if (i === n - 1) closeModal(); else go(i + 1); };
+    skip.onclick = closeModal;
+    var sheet = h('div', { class: 'sheet tut', 'aria-labelledby': 'tut-t' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar el tutorial', text: '✕', onclick: closeModal }),
+      body, dots, h('div', { class: 'bar tut-bar' }, [skip, prev, next])]);
+    // flechas del teclado mientras esté abierto (aunque se haya tocado fuera de los botones)
+    function onKey(ev) {
+      if (!document.body.contains(sheet)) { document.removeEventListener('keydown', onKey); return; }
+      if (ev.target && /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return;
+      if (ev.key === 'ArrowRight') { ev.preventDefault(); go(i + 1); } else if (ev.key === 'ArrowLeft') { ev.preventDefault(); go(i - 1); }
+    }
+    document.addEventListener('keydown', onKey);
+    // deslizar con el dedo para pasar de tarjeta
+    var x0 = null, y0 = 0;
+    body.addEventListener('pointerdown', function (ev) { x0 = ev.clientX; y0 = ev.clientY; });
+    body.addEventListener('pointerup', function (ev) {
+      if (x0 === null) return; var dx = ev.clientX - x0, dy = ev.clientY - y0; x0 = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? i + 1 : i - 1);
+    });
+    body.addEventListener('pointercancel', function () { x0 = null; });
+    paint();
+    tutMark(r);
+    openModal(sheet, function () { document.removeEventListener('keydown', onKey); });
+    next.focus();
+  }
+  // La primera vez que alguien entra (o cambia de tipo de cuenta) le sale solo. Las pruebas automáticas no lo ven salvo que lo pidan.
+  function tutMaybe() {
+    if (modalEl || S.view === 'edit' || ltDirty()) return;
+    try { if (navigator.webdriver && localStorage.getItem('cf_tut_test') !== '1') return; } catch (e) { return; }
+    var r = tutRole();
+    if (!r || tutSeen(r)) return;
+    setTimeout(function () { if (!modalEl && S.view !== 'edit' && tutRole() === r && !tutSeen(r)) openTutorial(r); }, 700);
+  }
+  function tutCard() {
+    return h('div', { class: 'card pf-tut' }, [
+      h('h3', { class: 'bx-h3', text: 'Cómo funciona Wodia' }),
+      h('p', { class: 'muted small', style: 'margin:0 0 10px', text: 'Un repaso rápido de todo lo que puedes hacer en la app.' }),
+      h('button', { class: 'btn', type: 'button', text: 'Ver el tutorial', onclick: function () { openTutorial(tutRole() || 'libre'); } })]);
   }
   function openPerfil() { if (S.view !== 'perfil') S.perfilRet = S.view; S.view = 'perfil'; render(); window.scrollTo(0, 0); }
   /* Correo y contraseña */

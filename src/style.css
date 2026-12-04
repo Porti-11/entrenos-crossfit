@@ -1605,3 +1605,28 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 .adm-ctd .bar{margin-top:8px}
 .bx-pausa{border-style:dashed}
 .adm-top>.btn{flex:none;white-space:nowrap}
+
+/* ---------- Tutorial de bienvenida ---------- */
+.sheet.tut{max-width:430px;text-align:center;padding-top:22px}
+.tut-body{touch-action:pan-y;user-select:none;-webkit-user-select:none;min-height:300px;display:flex;flex-direction:column;align-items:center}
+.tut-ill{height:132px;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 8px}
+.tut-ico{width:96px;height:96px;border-radius:28px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--acc) 14%,var(--card));color:var(--acc);flex:none}
+.tut-ico svg{width:52px;height:52px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tut-ill.con-fig .tut-ico{width:72px;height:72px;border-radius:22px}
+.tut-ill.con-fig .tut-ico svg{width:38px;height:38px}
+.tut-figs{display:flex;gap:4px}
+.tut-fig{width:62px;height:96px;display:flex;align-items:center;justify-content:center}
+.tut-fig svg{width:100%;height:100%}
+.tut-brand{display:flex;align-items:center;gap:10px;font-size:30px;transform:scale(1.5)}
+.tut-n{margin:0 0 2px;letter-spacing:.06em}
+.sheet .tut-t{margin:0 0 8px;font-size:28px}
+.tut-p{margin:0;font-size:16px;line-height:1.5;max-width:34ch}
+.tut-dots{display:flex;justify-content:center;gap:2px;margin:16px 0 4px}
+.tut-dot{width:26px;height:26px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.tut-dot::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--line);transition:width .2s,background .2s}
+.tut-dot.on::before{width:22px;border-radius:5px;background:var(--acc)}
+.tut-dot:focus-visible{outline:2px solid var(--acc);outline-offset:1px;border-radius:6px}
+.tut-bar{margin-top:10px}
+.tut-bar [hidden]{display:none}
+.pf-tut .btn{margin-top:2px}
+@media (prefers-reduced-motion:reduce){.tut-dot::before{transition:none}}
