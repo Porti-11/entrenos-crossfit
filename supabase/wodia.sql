@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 26)
+--  WODIA · Box conectado — instalación en Supabase (versión 27)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -1382,6 +1382,7 @@ begin
         'semana', (select count(distinct v.user_id) from vis v where v.dia > hoy - 7),
         'mes', (select count(distinct v.user_id) from vis v where v.dia > hoy - 30)),
     'actividad_desde', (select min(dia) from public.actividad),
+    'dudas_sin_leer', (select count(*) from public.dudas d where d.leida is null),
     'libres_total', (select count(*) from libre),
     'libres_activos', (select count(*) from libre where ultima >= corte),
     'ultimas_altas', (select coalesce(json_agg(y order by y.alta desc), '[]'::json) from (
@@ -2072,6 +2073,82 @@ begin
   return true;
 end $$;
 
+-- ---------- 19. Dudas: lo que la gente pregunta desde «Preguntas frecuentes» y le llega al administrador ----------
+create table if not exists public.dudas (
+  id         bigserial primary key,
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  rol        text not null default 'libre' check (rol in ('alumno', 'coach', 'libre')),
+  box_id     uuid references public.boxes(id) on delete set null,
+  texto      text not null check (char_length(texto) between 3 and 1000),
+  creado     timestamptz not null default now(),
+  leida      timestamptz,
+  respuesta  text check (respuesta is null or char_length(respuesta) between 1 and 2000),
+  respondida timestamptz
+);
+create index if not exists dudas_user on public.dudas (user_id, creado desc);
+create index if not exists dudas_creado on public.dudas (creado desc);
+alter table public.dudas enable row level security;
+revoke all on public.dudas from anon, authenticated;
+-- Mandar una duda (máximo 5 al día por persona). Le llega al administrador en su campana.
+create or replace function public.duda_enviar(p_texto text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare t text := btrim(coalesce(p_texto, '')); r text := 'libre'; bx uuid; nid bigint; quien text;
+begin
+  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  if char_length(t) < 3 or char_length(t) > 1000 then raise exception 'duda_no_valida'; end if;
+  if (select count(*) from public.dudas d where d.user_id = auth.uid() and d.creado > now() - interval '1 day') >= 5 then raise exception 'demasiadas_dudas'; end if;
+  select m.rol, m.box_id into r, bx from public.miembros m where m.user_id = auth.uid() and m.rol in ('coach', 'alumno')
+    order by (m.rol = 'coach') desc, m.creado limit 1;
+  insert into public.dudas (user_id, rol, box_id, texto) values (auth.uid(), coalesce(r, 'libre'), bx, t) returning id into nid;
+  select coalesce(nullif(btrim(coalesce(p.nombre, '') || ' ' || coalesce(p.apellidos, '')), ''), lower(u.email)) into quien
+    from auth.users u left join public.perfiles p on p.user_id = u.id where u.id = auth.uid();
+  insert into public.notificaciones (user_id, tipo, titulo, texto)
+  select u.id, 'duda', 'Nueva duda', quien || ': ' || left(t, 200) from auth.users u join public.admins a on a.email = lower(u.email);
+  return nid;
+end $$;
+-- Las dudas que he mandado yo, con su respuesta
+create or replace function public.mis_dudas() returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(x order by x.creado desc), '[]'::json) from (
+    select d.id, d.texto, d.creado, d.respuesta, d.respondida from public.dudas d where d.user_id = auth.uid() order by d.creado desc limit 20) x;
+$$;
+-- El administrador: todas las dudas, las sin leer primero
+create or replace function public.admin_dudas() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  return (select coalesce(json_agg(x order by (x.leida is null) desc, x.creado desc), '[]'::json) from (
+    select d.id, d.texto, d.creado, d.leida, d.respuesta, d.respondida, d.rol, lower(u.email) as email, b.nombre as box,
+      nullif(btrim(coalesce(p.nombre, '') || ' ' || coalesce(p.apellidos, '')), '') as nombre
+    from public.dudas d join auth.users u on u.id = d.user_id left join public.perfiles p on p.user_id = d.user_id left join public.boxes b on b.id = d.box_id
+    order by d.creado desc limit 300) x);
+end $$;
+create or replace function public.admin_duda_leida(p_id bigint, p_leida boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  update public.dudas set leida = case when coalesce(p_leida, true) then coalesce(leida, now()) else null end where id = p_id;
+  if not found then raise exception 'duda_no_existe'; end if;
+end $$;
+-- Responder: la respuesta le llega a esa persona en su campana
+create or replace function public.admin_duda_responder(p_id bigint, p_texto text) returns void
+language plpgsql security definer set search_path = public as $$
+declare t text := btrim(coalesce(p_texto, '')); d public.dudas;
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  if char_length(t) < 1 or char_length(t) > 2000 then raise exception 'respuesta_no_valida'; end if;
+  update public.dudas set respuesta = t, respondida = now(), leida = coalesce(leida, now()) where id = p_id returning * into d;
+  if not found then raise exception 'duda_no_existe'; end if;
+  insert into public.notificaciones (user_id, tipo, titulo, texto) values (d.user_id, 'duda_resp', 'Respuesta a tu duda', left(t, 300));
+end $$;
+create or replace function public.admin_duda_borrar(p_id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  delete from public.dudas where id = p_id;
+  if not found then raise exception 'duda_no_existe'; end if;
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -2093,7 +2170,8 @@ begin
     'public.comp_guardar(uuid, text, date, date, boolean, text, text[], text, text, text, text, boolean)', 'public.comp_borrar(uuid)', 'public.comp_clic(uuid)', 'public.comp_stats()',
     'public.tienda_guardar(uuid, text, text, text, boolean, text, text, boolean)', 'public.tienda_destacar(uuid, boolean)', 'public.tienda_borrar(uuid)', 'public.tienda_clic(uuid)', 'public.tienda_stats()',
     'public.lista_ver(uuid, uuid, date)', 'public.lista_marcar(uuid, uuid, date, uuid, boolean)', 'public.lista_guardar(uuid, uuid, date, jsonb)', 'public.lista_todos(uuid, uuid, date)', 'public.inactivos(uuid)', 'public.progreso(uuid, uuid)',
-    'public.box_activo(uuid)', 'public.admin_cuentas()', 'public.admin_borrar_cuenta(uuid, text)', 'public.admin_pausar_box(uuid, boolean)', 'public.admin_borrar_box(uuid, text)'
+    'public.box_activo(uuid)', 'public.admin_cuentas()', 'public.admin_borrar_cuenta(uuid, text)', 'public.admin_pausar_box(uuid, boolean)', 'public.admin_borrar_box(uuid, text)',
+    'public.duda_enviar(text)', 'public.mis_dudas()', 'public.admin_dudas()', 'public.admin_duda_leida(bigint, boolean)', 'public.admin_duda_responder(bigint, text)', 'public.admin_duda_borrar(bigint)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';
