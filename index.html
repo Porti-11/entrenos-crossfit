@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Wodia">
-<script>window.CF_APP = true; window.WODIA_CLOUD = {"url": "https://wzbizgyojrubztqngzen.supabase.co", "key": "sb_publishable_OpLqjkMA-zuRdo5y800zwg_XKa37zz6", "vapid": "BMPnOYNnO5tnkZYipgjxNgNQUh6peVZUYWo8wbrFMzVkJah9mXknBAL4FwlgYBNlKP8AdoJNgYTJHMrinDZNnzQ"};
+<script>window.CF_APP = true; window.WODIA_CLOUD = {"url": "https://wzbizgyojrubztqngzen.supabase.co", "key": "sb_publishable_OpLqjkMA-zuRdo5y800zwg_XKa37zz6", "vapid": "BMPnOYNnO5tnkZYipgjxNgNQUh6peVZUYWo8wbrFMzVkJah9mXknBAL4FwlgYBNlKP8AdoJNgYTJHMrinDZNnzQ"}; if (navigator.standalone === true) document.documentElement.classList.add('ios-pwa');
 try { var t0 = localStorage.getItem('cf_theme') || 'dark'; document.documentElement.classList.add(t0 === 'light' ? 'light' : 'dark'); } catch (e) { document.documentElement.classList.add('dark'); }</script>
 <title>Wodia · Box Training</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1697,7 +1697,8 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .app.in-chat>main>.cm-conv{flex:1 0 auto;width:100%;min-height:0}
 .app>main:has(.savebar){padding-bottom:0}
 /* iPhone (app en la pantalla de inicio): estirar hasta el borde real de abajo cuando el sistema se queda corto */
-.app,.modal,.splash{bottom:auto;height:var(--fullh,100%)}
+@media (display-mode:standalone){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}}
+html.ios-pwa{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
 .app>nav.tabs{padding-bottom:max(0px,calc(env(safe-area-inset-bottom) - 10px))}
 
 </style>
@@ -5425,31 +5426,25 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
     var de = document.documentElement, b = document.body;
     if (window.scrollY || window.scrollX || de.scrollTop || (b && b.scrollTop)) { window.scrollTo(0, 0); de.scrollTop = 0; if (b) b.scrollTop = 0; }
   }
-  /* iPhone con Wodia en la pantalla de inicio: el sistema calcula la pantalla más corta de lo que es
-     (le resta la zona de la hora) y la app se queda despegada del borde de abajo. Se mide la pantalla real y se estira. */
-  var fhProbe = null, fhLast = '';
-  function fullHeightFix() {
-    if (navigator.standalone !== true || !document.body) return;
-    if (!fhProbe) { fhProbe = document.createElement('div'); fhProbe.setAttribute('aria-hidden', 'true'); fhProbe.style.cssText = 'position:fixed;top:0;bottom:0;left:0;width:0;visibility:hidden;pointer-events:none'; document.body.appendChild(fhProbe); }
-    if (vpTyping()) return;
-    var sw = screen.width, sh = screen.height, land = window.innerWidth > window.innerHeight;
-    var W = land ? Math.max(sw, sh) : Math.min(sw, sh), H = land ? Math.min(sw, sh) : Math.max(sw, sh);
-    var got = fhProbe.offsetHeight, gap = H - got, v = '';
-    if (Math.abs(window.innerWidth - W) > 1) v = '';          // ventana partida (iPad): no se toca
-    else if (gap > 1 && gap <= 100) v = H + 'px';             // falta justo la franja de arriba: se estira
-    else if (gap > 100) return;                               // algo raro (teclado…): se deja como estaba
-    if (v === fhLast) return; fhLast = v;
-    if (v) document.documentElement.style.setProperty('--fullh', v); else document.documentElement.style.removeProperty('--fullh');
+  /* iPhone con Wodia en la pantalla de inicio (iOS 26): mientras la página es más corta que la pantalla, el sistema
+     solo dibuja hasta unos 59 px antes del borde de abajo. Con la clase ios-pwa la página mide lo mismo que la pantalla
+     (ver style.css) y el sistema le da la pantalla entera. Además, si tras cerrar el teclado se queda encogida, se recoloca. */
+  if (navigator.standalone === true) document.documentElement.classList.add('ios-pwa');
+  var vpMax = window.innerHeight;
+  function vpRestore() {
+    vpMax = Math.max(vpMax, window.innerHeight);
+    if (vpTyping() || vpMax - window.innerHeight <= 4) return;
+    var a = document.getElementById('app'); if (!a) return;
+    var y = scrY(); a.style.display = 'none'; void a.offsetHeight; a.style.display = ''; scrTo(y);
   }
   var vpT = 0;
-  function vpSoon() { clearTimeout(vpT); vpT = setTimeout(function () { vpHeal(); fullHeightFix(); }, 120); }
-  document.addEventListener('focusout', function () { vpSoon(); setTimeout(vpHeal, 500); });
+  function vpSoon() { clearTimeout(vpT); vpT = setTimeout(vpHeal, 120); }
+  document.addEventListener('focusout', function () { vpSoon(); setTimeout(vpRestore, 140); setTimeout(function () { vpHeal(); vpRestore(); }, 500); });
   window.addEventListener('scroll', vpSoon, { passive: true });
   if (window.visualViewport) window.visualViewport.addEventListener('resize', vpSoon);
   window.addEventListener('pageshow', vpSoon);
-  window.addEventListener('resize', vpSoon);
-  window.addEventListener('orientationchange', function () { setTimeout(fullHeightFix, 350); });
-  if (document.body) fullHeightFix(); else document.addEventListener('DOMContentLoaded', fullHeightFix);
+  window.addEventListener('resize', function () { if (!vpTyping()) vpMax = Math.max(vpMax, window.innerHeight); });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { vpMax = window.innerHeight; }, 400); });
   var rzT = 0;
   window.addEventListener('resize', function () { clearTimeout(rzT); rzT = setTimeout(markOverflow, 150); });
   function render() {
