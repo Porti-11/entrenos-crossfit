@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 27)
+--  WODIA · Box conectado — instalación en Supabase (versión 28)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -1383,6 +1383,7 @@ begin
         'mes', (select count(distinct v.user_id) from vis v where v.dia > hoy - 30)),
     'actividad_desde', (select min(dia) from public.actividad),
     'dudas_sin_leer', (select count(*) from public.dudas d where d.leida is null),
+    'ej_nuevos', (select count(*) from public.ej_nuevos e where e.estado = 'nuevo'),
     'libres_total', (select count(*) from libre),
     'libres_activos', (select count(*) from libre where ultima >= corte),
     'ultimas_altas', (select coalesce(json_agg(y order by y.alta desc), '[]'::json) from (
@@ -2149,6 +2150,138 @@ begin
   if not found then raise exception 'duda_no_existe'; end if;
 end $$;
 
+-- ---------- 20. Ejercicios nuevos: los que la gente crea o escribe y no están en Wodia. Le llegan al administrador ----------
+-- Clave para no repetir el mismo ejercicio escrito de otra forma (mayúsculas, tildes, espacios, plural)
+create or replace function public.ej_clave(t text) returns text
+language sql immutable set search_path = public as $$
+  select regexp_replace(regexp_replace(translate(lower(coalesce(t, '')), 'áàäâãéèëêíìïîóòöôõúùüûñç', 'aaaaaeeeeiiiiooooouuuunc'), 's\M', '', 'g'), '[^a-z0-9]+', '', 'g');
+$$;
+create table if not exists public.ej_nuevos (
+  id       bigserial primary key,
+  clave    text not null unique check (char_length(clave) between 2 and 80),
+  nombre   text not null check (char_length(nombre) between 3 and 80),
+  cat      text check (cat is null or char_length(cat) <= 12),
+  tip      text check (tip is null or char_length(tip) <= 600),
+  estado   text not null default 'nuevo' check (estado in ('nuevo', 'anadir', 'anadido', 'descartado')),
+  ex_id    text check (ex_id is null or char_length(ex_id) <= 80),
+  creado   timestamptz not null default now(),
+  ultimo   timestamptz not null default now(),
+  resuelto timestamptz
+);
+create index if not exists ej_nuevos_estado on public.ej_nuevos (estado, ultimo desc);
+alter table public.ej_nuevos enable row level security;
+revoke all on public.ej_nuevos from anon, authenticated;
+-- Quién lo usa (una fila por persona), desde qué box y dónde lo puso
+create table if not exists public.ej_nuevos_uso (
+  ej_id   bigint not null references public.ej_nuevos(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  box_id  uuid references public.boxes(id) on delete set null,
+  origen  text not null default 'entreno' check (origen in ('lista', 'entreno', 'box')),
+  creado  timestamptz not null default now(),
+  primary key (ej_id, user_id)
+);
+create index if not exists ej_nuevos_uso_user on public.ej_nuevos_uso (user_id, creado desc);
+alter table public.ej_nuevos_uso enable row level security;
+revoke all on public.ej_nuevos_uso from anon, authenticated;
+-- La campanita puede llevar a un ejercicio
+alter table public.notificaciones add column if not exists ex_id text;
+-- Alguien crea o escribe ejercicios que no están en Wodia (máximo 30 por vez y 40 al día por persona).
+-- Si alguno es la primera vez que aparece, al administrador le llega un aviso a la campana.
+create or replace function public.ej_nuevo_avisar(p_items jsonb, p_origen text default 'entreno', p_box uuid default null) returns integer
+language plpgsql security definer set search_path = public as $$
+declare it jsonb; nm text; k text; c text; tp text; eid bigint; n integer := 0; o text; bx uuid; bxn text; quien text; usados integer; nuevos text[] := '{}';
+begin
+  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  if public.es_admin() then return 0; end if;
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 30 then raise exception 'ejercicios_no_validos'; end if;
+  o := case when p_origen in ('lista', 'entreno', 'box') then p_origen else 'entreno' end;
+  if p_box is not null and public.es_miembro(p_box) then bx := p_box;
+  else
+    select m.box_id into bx from public.miembros m where m.user_id = auth.uid() and m.rol in ('coach', 'alumno')
+      order by (m.rol = 'coach') desc, m.creado limit 1;
+  end if;
+  select b.nombre into bxn from public.boxes b where b.id = bx;
+  select count(*) into usados from public.ej_nuevos_uso u where u.user_id = auth.uid() and u.creado > now() - interval '1 day';
+  for it in select * from jsonb_array_elements(p_items) loop
+    exit when usados >= 40;
+    if jsonb_typeof(it) <> 'object' then continue; end if;
+    nm := btrim(regexp_replace(coalesce(it->>'n', ''), '\s+', ' ', 'g'));
+    k := public.ej_clave(nm);
+    if char_length(nm) < 3 or char_length(nm) > 80 or char_length(k) < 2 or k !~ '[a-z]' then continue; end if;
+    c := nullif(left(btrim(coalesce(it->>'cat', '')), 12), '');
+    tp := nullif(left(btrim(coalesce(it->>'tip', '')), 600), '');
+    eid := null;
+    insert into public.ej_nuevos (clave, nombre, cat, tip) values (k, nm, c, tp) on conflict (clave) do nothing returning id into eid;
+    if eid is not null then
+      nuevos := nuevos || nm;
+    else
+      select e.id into eid from public.ej_nuevos e where e.clave = k;
+      update public.ej_nuevos set cat = coalesce(cat, c), tip = coalesce(tip, tp)
+        where id = eid and ((cat is null and c is not null) or (tip is null and tp is not null));
+    end if;
+    insert into public.ej_nuevos_uso (ej_id, user_id, box_id, origen) values (eid, auth.uid(), bx, o) on conflict (ej_id, user_id) do nothing;
+    if found then
+      n := n + 1; usados := usados + 1;
+      update public.ej_nuevos set ultimo = now() where id = eid;
+    end if;
+  end loop;
+  if array_length(nuevos, 1) > 0 then
+    select coalesce(nullif(btrim(coalesce(p.nombre, '') || ' ' || coalesce(p.apellidos, '')), ''), lower(u.email)) into quien
+      from auth.users u left join public.perfiles p on p.user_id = u.id where u.id = auth.uid();
+    insert into public.notificaciones (user_id, tipo, titulo, texto)
+    select u.id, 'ej_nuevo', case when array_length(nuevos, 1) = 1 then 'Ejercicio nuevo' else array_length(nuevos, 1) || ' ejercicios nuevos' end,
+      left(quien || ' ha añadido «' || array_to_string(nuevos, '», «') || '»' || coalesce(' · ' || bxn, ''), 300)
+    from auth.users u join public.admins a on a.email = lower(u.email);
+  end if;
+  return n;
+end $$;
+-- El administrador: todos, primero los nuevos, con cuánta gente los usa y desde qué boxes
+create or replace function public.admin_ej_nuevos() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  return (select coalesce(json_agg(x order by x.orden, x.ultimo desc), '[]'::json) from (
+    select e.id, e.nombre, e.cat, e.tip, e.estado, e.ex_id, e.creado, e.ultimo, e.resuelto,
+      case e.estado when 'nuevo' then 0 when 'anadir' then 1 when 'anadido' then 2 else 3 end as orden,
+      (select count(*) from public.ej_nuevos_uso u where u.ej_id = e.id) as personas,
+      (select coalesce(json_agg(distinct b.nombre), '[]'::json) from public.ej_nuevos_uso u join public.boxes b on b.id = u.box_id where u.ej_id = e.id) as boxes,
+      (select coalesce(json_agg(distinct u.origen), '[]'::json) from public.ej_nuevos_uso u where u.ej_id = e.id) as origenes,
+      (select coalesce(nullif(btrim(coalesce(p.nombre, '') || ' ' || coalesce(p.apellidos, '')), ''), lower(us.email))
+         from public.ej_nuevos_uso u join auth.users us on us.id = u.user_id left join public.perfiles p on p.user_id = u.user_id
+         where u.ej_id = e.id order by u.creado limit 1) as quien
+    from public.ej_nuevos e order by orden, e.ultimo desc limit 500) x);
+end $$;
+-- Apuntarlo para añadir, descartarlo o devolverlo a «nuevos»
+create or replace function public.admin_ej_estado(p_id bigint, p_estado text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  if p_estado is null or p_estado not in ('nuevo', 'anadir', 'descartado') then raise exception 'estado_no_valido'; end if;
+  update public.ej_nuevos set estado = p_estado, resuelto = case when p_estado = 'descartado' then now() end where id = p_id and estado <> 'anadido';
+  if not found then raise exception 'ej_no_existe'; end if;
+end $$;
+-- Ya está en Wodia con su dibujo: se marca y a quien lo usa le llega un aviso. Solo el servidor y el administrador.
+create or replace function public.ej_publicar(p_id bigint, p_ex text) returns integer
+language plpgsql security definer set search_path = public as $$
+declare e public.ej_nuevos; n integer;
+begin
+  if coalesce(btrim(p_ex), '') = '' or char_length(p_ex) > 80 then raise exception 'ej_no_valido'; end if;
+  update public.ej_nuevos set estado = 'anadido', ex_id = btrim(p_ex), resuelto = now() where id = p_id and estado <> 'anadido' returning * into e;
+  if not found then return 0; end if;
+  insert into public.notificaciones (user_id, tipo, titulo, texto, ex_id)
+  select u.user_id, 'ej_listo', 'Ejercicio añadido', '«' || e.nombre || '» ya está en Wodia con su dibujo.', e.ex_id
+    from public.ej_nuevos_uso u where u.ej_id = e.id;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public.ej_publicar(bigint, text) from public, anon, authenticated;
+create or replace function public.admin_ej_anadido(p_id bigint, p_ex text) returns integer
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  return public.ej_publicar(p_id, p_ex);
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -2171,7 +2304,8 @@ begin
     'public.tienda_guardar(uuid, text, text, text, boolean, text, text, boolean)', 'public.tienda_destacar(uuid, boolean)', 'public.tienda_borrar(uuid)', 'public.tienda_clic(uuid)', 'public.tienda_stats()',
     'public.lista_ver(uuid, uuid, date)', 'public.lista_marcar(uuid, uuid, date, uuid, boolean)', 'public.lista_guardar(uuid, uuid, date, jsonb)', 'public.lista_todos(uuid, uuid, date)', 'public.inactivos(uuid)', 'public.progreso(uuid, uuid)',
     'public.box_activo(uuid)', 'public.admin_cuentas()', 'public.admin_borrar_cuenta(uuid, text)', 'public.admin_pausar_box(uuid, boolean)', 'public.admin_borrar_box(uuid, text)',
-    'public.duda_enviar(text)', 'public.mis_dudas()', 'public.admin_dudas()', 'public.admin_duda_leida(bigint, boolean)', 'public.admin_duda_responder(bigint, text)', 'public.admin_duda_borrar(bigint)'
+    'public.duda_enviar(text)', 'public.mis_dudas()', 'public.admin_dudas()', 'public.admin_duda_leida(bigint, boolean)', 'public.admin_duda_responder(bigint, text)', 'public.admin_duda_borrar(bigint)',
+    'public.ej_clave(text)', 'public.ej_nuevo_avisar(jsonb, text, uuid)', 'public.admin_ej_nuevos()', 'public.admin_ej_estado(bigint, text)', 'public.admin_ej_anadido(bigint, text)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';

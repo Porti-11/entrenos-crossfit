@@ -1680,3 +1680,11 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 @media (display-mode:standalone){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}}
 html.ios-pwa{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
 .app>nav.tabs{padding-bottom:max(0px,calc(env(safe-area-inset-bottom) - 10px))}
+/* ---------- Administrador: ejercicios nuevos ---------- */
+.adm-ejnota{margin-top:12px;border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 7%,var(--card))}
+.adm-ejnota b{display:block;color:var(--acc)}
+.adm-ejnota p{margin:4px 0 0}
+.chip.adm-ejp{flex:none;background:color-mix(in srgb,#e0a800 18%,var(--card));color:var(--ink);border-color:transparent}
+.chip.adm-ejok{flex:none;background:color-mix(in srgb,#2fa36b 20%,var(--card));color:var(--ink);border-color:transparent}
+.adm-ejo{margin:6px 0 0}
+.adm-ej .adm-dut{margin:8px 0 0}

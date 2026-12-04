@@ -391,6 +391,44 @@
     var k = norm(name); if (!k) return null;
     var L = lib(); return L.idx[k] || L.idx[k.replace(/s$/, '')] || null;
   }
+  // Solo el catálogo de Wodia (sin los ejercicios propios de cada uno)
+  var OFFI = null;
+  function offEx(name) {
+    if (!OFFI) { OFFI = {}; (Fig.LIB || []).forEach(function (e) { [e.n].concat(e.alias || []).forEach(function (a) { var k = norm(a); if (k && !OFFI[k]) OFFI[k] = e; }); }); }
+    var k = norm(name); if (!k) return null;
+    return OFFI[k] || OFFI[k.replace(/s$/, '')] || null;
+  }
+  /* Ejercicios que alguien crea o escribe y no están en Wodia: le llegan al administrador (una vez por nombre y persona) */
+  function ejAvisar(items, origen, box) {
+    if (!CLOUD || !nbOn() || admMode()) return;
+    var u = nbUser(); if (!u || !u.id) return;
+    var key = 'cf_ejav_' + u.id, seen = {}, out = [], ks = [];
+    try { seen = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {}
+    (items || []).forEach(function (it) {
+      var nm = String(it && it.n || '').replace(/\s+/g, ' ').trim(), k = norm(nm);
+      if (nm.length < 3 || nm.length > 80 || !/[a-z]/.test(k) || offEx(nm) || seen[k] || ks.indexOf(k) >= 0) return;
+      ks.push(k); out.push({ n: nm, cat: it.cat || '', tip: it.tip || '' });
+    });
+    if (!out.length) return;
+    nbRpc('ej_nuevo_avisar', { p_items: out.slice(0, 30), p_origen: origen || 'entreno', p_box: box || null }).then(function () {
+      try {
+        var s2 = JSON.parse(localStorage.getItem(key) || '{}') || {};
+        ks.slice(0, 30).forEach(function (k) { s2[k] = 1; });
+        var all = Object.keys(s2); if (all.length > 400) { var s3 = {}; all.slice(-300).forEach(function (k) { s3[k] = 1; }); s2 = s3; }
+        localStorage.setItem(key, JSON.stringify(s2));
+      } catch (e) {}
+    }, function () {});
+  }
+  function ejAvisarSes(s, origen, box) {
+    if (!s || !s.bloques) return;
+    var items = [];
+    s.bloques.forEach(function (b) { (b.ejercicios || []).forEach(function (x) {
+      if (!x || !x.nombre) return;
+      var c = (S.custom || []).filter(function (c) { return norm(c.nombre) === norm(x.nombre); })[0];
+      items.push({ n: x.nombre, cat: c ? c.cat : '', tip: c ? c.tip : '' });
+    }); });
+    ejAvisar(items, origen, box);
+  }
   function suggest(q, max) {
     var n = norm(q); if (!n) return [];
     var words = n.split(' '), res = [];
@@ -648,6 +686,7 @@
             var id = slug(nm);
             Store.set('ejercicios', id, { nombre: nm, cat: cat.value, tip: tip.value.trim(), alias: [], creado: Date.now() }).then(function () {
               closeModal(); toast('Ejercicio guardado');
+              ejAvisar([{ n: nm, cat: cat.value, tip: tip.value.trim() }], 'lista');
             }, function () { toast('No se pudo guardar'); });
           }
         }),
@@ -683,7 +722,7 @@
     if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
     S.touched = true; s.mod = Date.now(); setStatus('Guardando…');
     var btn = $('#savebtn'); if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
-    flushSave(s).then(function () { toast('Sesión guardada ✓'); backFromEditor(); checkNewRm(s); if (boxCoach() && BX.pubNext === s.id && !BX.pub[s.id]) { BX.pubNext = null; boxPublish(s, false); } }, function () {
+    flushSave(s).then(function () { toast('Sesión guardada ✓'); backFromEditor(); checkNewRm(s); ejAvisarSes(s, 'entreno'); if (boxCoach() && BX.pubNext === s.id && !BX.pub[s.id]) { BX.pubNext = null; boxPublish(s, false); } }, function () {
       if (btn) { btn.disabled = false; btn.textContent = 'Guardar sesión'; }
       toast('No se pudo guardar. Revisa la conexión y vuelve a pulsar «Guardar sesión».');
     });
@@ -724,6 +763,7 @@
     ses: '<svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="2"/><path d="M8.8 7v10M15.2 7v10"/></svg>',
     mes: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h0M12 14h0M16 14h0M8 17.5h0M12 17.5h0"/></svg>',
     ex: '<svg viewBox="0 0 24 24"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg>',
+    anuevos: '<svg viewBox="0 0 24 24"><path d="M5.5 10v8M2.5 12.5v3M14.5 10v8M17.5 12.5v3M5.5 14h9"/><path d="M19 2.5v6M16 5.5h6"/></svg>',
     cp: '<svg viewBox="0 0 24 24"><path d="M12 4v11M8 11.5l4 4 4-4M5 20h14"/></svg>',
     sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
@@ -774,11 +814,11 @@
     var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' && !adm ? 'box' : S.view === 'chat' ? S.chatRet : S.view === 'prog' ? (PG.ret || 'box') : S.view;
     if (cur === 'ses' || cur === 'mes') cur = 'diario';
     function tb(id, label) {
-      return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id && ltGuard(function () { var b = document.querySelector('nav.tabs button[data-tab="' + id + '"]'); if (b) b.click(); })) return; if (id === 'compes' && S.view !== 'compes') cpEnter(); if (ADM_TABS[id] && S.view !== id) { if (Date.now() - (BX.admAt || 0) > 60000) admForget(); if (id === 'abox') { BX.admOpen = {}; BX.admQ = ''; } if (id === 'acta') { BX.actQ = ''; BX.actMore = false; } if (id === 'adudas') BX.duF = ''; } if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); scrTo(0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: (id === 'compes' ? ICON.tribu : ICON[id]) + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') + (id === 'adudas' && admDudN() ? '<b class="tab-n" aria-hidden="true">' + (admDudN() > 9 ? '9+' : admDudN()) + '</b>' : '') });
+      return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id && ltGuard(function () { var b = document.querySelector('nav.tabs button[data-tab="' + id + '"]'); if (b) b.click(); })) return; if (id === 'compes' && S.view !== 'compes') cpEnter(); if (ADM_TABS[id] && S.view !== id) { if (Date.now() - (BX.admAt || 0) > 60000) admForget(); if (id === 'abox') { BX.admOpen = {}; BX.admQ = ''; } if (id === 'acta') { BX.actQ = ''; BX.actMore = false; } if (id === 'adudas') BX.duF = ''; if (id === 'anuevos') BX.ejF = ''; } if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); scrTo(0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: (id === 'compes' ? ICON.tribu : ICON[id]) + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') + (id === 'adudas' && admDudN() ? '<b class="tab-n" aria-hidden="true">' + (admDudN() > 9 ? '9+' : admDudN()) + '</b>' : '') + (id === 'anuevos' && admEjN() ? '<b class="tab-n" aria-hidden="true">' + (admEjN() > 9 ? '9+' : admEjN()) + '</b>' : '') });
     }
     var stu = CLOUD && !adm && stuMode();
     var cps = CLOUD && nbOn() ? tb('compes', 'Tribu') : null;
-    var items = adm ? [tb('admin', 'Resumen'), tb('abox', 'Boxes'), tb('acta', 'Cuentas'), tb('adudas', 'Dudas'), tb('ex', 'Ejercicios'), cps] : stu ? [tb('hoy', 'Hoy'), tb('cal', 'Calendario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('box', 'Mi box'), tb('cp', 'Copia')]
+    var items = adm ? [tb('admin', 'Resumen'), tb('abox', 'Boxes'), tb('acta', 'Cuentas'), tb('adudas', 'Dudas'), tb('anuevos', 'Nuevos'), tb('ex', 'Ejercicios'), cps] : stu ? [tb('hoy', 'Hoy'), tb('cal', 'Calendario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('box', 'Mi box'), tb('cp', 'Copia')]
       : [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null, tb('diario', 'Mi diario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('cp', 'Copia')];
     return h('nav', { class: 'tabs' + (cps ? ' t7' : ''), 'aria-label': 'Secciones' }, h('div', { class: 'in' }, items));
   }
@@ -1658,7 +1698,7 @@
     if (stu && (S.view === 'ses' || S.view === 'mes')) { calSet(S.view === 'ses' ? 'semana' : 'mes'); S.view = 'cal'; }
     if (!stu && !adm && S.view === 'cal') S.view = diarioVista() === 'mes' ? 'mes' : 'ses';
     if (!stu && (S.view === 'ses' || S.view === 'mes')) diarioSet(S.view === 'mes' ? 'mes' : 'semana');
-    var v = S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    var v = S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     app.appendChild(h('main', null, v));
     var conv = chInConv(); app.classList.toggle('in-chat', conv);
     if (!conv) app.appendChild(tabs());
@@ -2331,6 +2371,7 @@
         { ico: 'abox', t: 'Boxes', p: 'Da de alta los gimnasios y sus coaches. Si hace falta, pon un box en pausa o dalo de baja.' },
         { ico: 'acta', t: 'Cuentas', p: 'Busca a cualquier persona, mira cuándo entró por última vez y, si te lo piden, borra su cuenta.' },
         { ico: 'adudas', t: 'Dudas', p: 'Las preguntas que la gente te manda desde «Preguntas frecuentes». Tu respuesta les llega a su campana.' },
+        { ico: 'anuevos', t: 'Ejercicios nuevos', p: 'Cuando alguien crea o escribe un ejercicio que no está en Wodia, te llega aquí. Elige cuáles añadir y pídele a Claude que los dibuje.' },
         { ico: 'compes', t: 'Tribu', p: 'Publica competiciones y tiendas para toda la gente de Wodia.' }
       ]
     };
@@ -2572,6 +2613,68 @@
             ask({ title: 'Borrar esta duda', text: 'Se borra de tu lista. A la persona no le llega nada.', ok: 'Borrar', danger: true }).then(function (ok) { if (ok) act('admin_duda_borrar', { p_id: d.id }, 'Duda borrada')(); });
           } })
         ])
+      ]));
+    });
+    return wrap;
+  }
+  // ---- Ejercicios nuevos: los que la gente crea o escribe y no están en Wodia
+  var EJ_EST = { nuevo: 'Nuevos', anadir: 'Para añadir', anadido: 'Añadidos', descartado: 'Descartados' };
+  var EJ_ORI = { lista: 'lo creó en su lista', entreno: 'lo escribió en un entreno', box: 'en un entreno del box' };
+  function admEjN() {
+    if (BX.admEj) return BX.admEj.filter(function (e) { return e.estado === 'nuevo'; }).length;
+    return BX.admRes ? +BX.admRes.ej_nuevos || 0 : 0;
+  }
+  function ejCatName(c) { if (!c) return ''; var f = (Fig.CATS || []).filter(function (x) { return x[0] === c; })[0]; return f ? f[1] : c === 'otr' ? 'Otros' : ''; }
+  function viewAdmNuevos() {
+    var wrap = h('div', { class: 'bx adm' });
+    wrap.appendChild(admHead('Ejercicios nuevos' + (BX.admEj ? ' (' + BX.admEj.length + ')' : ''), 'Los que la gente crea o escribe en sus entrenos y no están en Wodia. Tú eliges cuáles se añaden con su dibujo.'));
+    if (admSolo(wrap) || admEnsure(wrap, { ej: 1 })) return wrap;
+    var er = admErrEl(); if (er) wrap.appendChild(er);
+    var L = BX.admEj || [];
+    // Los que ya están en Wodia con su dibujo se marcan solos y a quien los usa le llega un aviso
+    var listos = L.filter(function (e) { return (e.estado === 'nuevo' || e.estado === 'anadir') && offEx(e.nombre); });
+    if (listos.length && !BX.ejSync) {
+      BX.ejSync = true;
+      Promise.all(listos.map(function (e) { return nbRpc('admin_ej_anadido', { p_id: e.id, p_ex: offEx(e.nombre).id }); })).then(function () {
+        BX.admEj = null; BX.admRes = null; if (S.view === 'anuevos') render();
+        toast(listos.length === 1 ? '«' + listos[0].nombre + '» ya está en Wodia ✓ Se ha avisado a quien lo usa' : listos.length + ' ejercicios ya están en Wodia ✓ Se ha avisado a quien los usa');
+        setTimeout(function () { BX.ejSync = false; }, 1500);
+      }, function () {});
+    }
+    var cnt = { nuevo: 0, anadir: 0, anadido: 0, descartado: 0 };
+    L.forEach(function (e) { if (cnt[e.estado] != null) cnt[e.estado]++; });
+    if (!BX.ejF) BX.ejF = cnt.nuevo ? 'nuevo' : cnt.anadir ? 'anadir' : 'nuevo';
+    wrap.appendChild(h('div', { class: 'cats adm-fs', role: 'group', 'aria-label': 'Filtrar ejercicios nuevos' }, ['nuevo', 'anadir', 'anadido', 'descartado'].map(function (k) {
+      return h('button', { class: 'cat' + (BX.ejF === k ? ' on' : ''), type: 'button', 'aria-pressed': BX.ejF === k ? 'true' : 'false', text: EJ_EST[k] + ' · ' + cnt[k], onclick: function () { BX.ejF = k; render(); } });
+    })));
+    if (cnt.anadir && BX.ejF !== 'anadido' && BX.ejF !== 'descartado') wrap.appendChild(h('div', { class: 'card adm-ejnota' }, [
+      h('b', { text: plural(cnt.anadir, 'ejercicio para añadir', 'ejercicios para añadir') }),
+      h('p', { class: 'small', text: 'Los dibujos los hace Claude. Dile «añade los ejercicios pendientes de Wodia» y los dibujará y los meterá en la app. Cuando estén, a quien los usa le llega un aviso.' })]));
+    var M = L.filter(function (e) { return e.estado === BX.ejF; });
+    if (!M.length) {
+      wrap.appendChild(h('p', { class: 'muted', style: 'margin-top:14px', text: !L.length ? 'Todavía nadie ha creado ni escrito un ejercicio que no esté en Wodia. Cuando pase, te llegará un aviso y saldrá aquí.'
+        : BX.ejF === 'nuevo' ? 'No hay ejercicios nuevos por revisar.' : BX.ejF === 'anadir' ? 'No tienes ninguno apuntado para añadir.' : BX.ejF === 'anadido' ? 'Todavía no se ha añadido ninguno.' : 'No has descartado ninguno.' }));
+      return wrap;
+    }
+    function act(est, msg) { return function (e) { return function () { nbRpc('admin_ej_estado', { p_id: e.id, p_estado: est }).then(function () { BX.admEj = null; BX.admRes = null; render(); if (msg) toast(msg); }, function (x) { toast(nbMsg(x)); }); }; }; }
+    var anadir = act('anadir', 'Apuntado ✓ Pídele a Claude que lo dibuje'), descartar = act('descartado', 'Descartado'), volver = act('nuevo', 'Vuelve a «Nuevos»');
+    M.forEach(function (e) {
+      var meta = plural(+e.personas || 0, 'persona', 'personas') + ' · ' + (e.boxes && e.boxes.length ? e.boxes.join(', ') : 'sin box');
+      var ori = (e.origenes || []).map(function (o) { return EJ_ORI[o]; }).filter(Boolean).join(' · ');
+      var desc = [ejCatName(e.cat), e.tip].filter(Boolean).join(' · ');
+      var off = e.estado === 'anadido' ? (exById(e.ex_id) || offEx(e.nombre)) : null;
+      var btns = e.estado === 'nuevo' ? [h('button', { class: 'btn sm pri', type: 'button', text: 'Añadir a Wodia', onclick: anadir(e) }), h('button', { class: 'btn sm', type: 'button', text: 'Descartar', onclick: descartar(e) })]
+        : e.estado === 'anadir' ? [h('button', { class: 'btn sm', type: 'button', text: 'Ya no añadir', onclick: volver(e) }), h('button', { class: 'btn sm', type: 'button', text: 'Descartar', onclick: descartar(e) })]
+        : e.estado === 'descartado' ? [h('button', { class: 'btn sm', type: 'button', text: 'Recuperar', onclick: volver(e) })]
+        : off ? [h('button', { class: 'btn sm', type: 'button', text: 'Ver en Wodia', onclick: function () { openDetail(off); } })] : [];
+      wrap.appendChild(h('div', { class: 'card adm-du adm-ej' + (e.estado === 'nuevo' ? ' nueva' : '') }, [
+        h('div', { class: 'adm-duh' }, [
+          h('span', { class: 'adm-un' }, [h('b', { text: e.nombre }), h('span', { class: 'muted small', text: meta }),
+            h('span', { class: 'adm-dn small', text: (e.quien ? 'El primero: ' + e.quien + ' · ' : '') + agoText(e.creado) })]),
+          e.estado === 'nuevo' ? h('span', { class: 'chip adm-pz', text: 'Nuevo' }) : e.estado === 'anadir' ? h('span', { class: 'chip adm-ejp', text: 'Por dibujar' }) : e.estado === 'anadido' ? h('span', { class: 'chip adm-ejok', text: 'En Wodia' }) : null]),
+        desc ? h('p', { class: 'adm-dut', text: desc }) : null,
+        ori ? h('p', { class: 'muted small adm-ejo', text: 'Dónde: ' + ori }) : null,
+        btns.length ? h('div', { class: 'bar' }, btns) : null
       ]));
     });
     return wrap;
@@ -3363,7 +3466,7 @@
     if (!CLOUD || !nbOn() || NB.nfLoading) return Promise.resolve();
     NB.nfLoading = true;
     var uid = nbUser().id;
-    return nbSelect('notificaciones', 'select=id,tipo,titulo,texto,fecha,creado,leida,anuncio_id,individual_id&tipo=neq.chat&order=creado.desc&limit=30').then(function (r) {
+    return nbSelect('notificaciones', 'select=id,tipo,titulo,texto,fecha,creado,leida,anuncio_id,individual_id,ex_id&tipo=neq.chat&order=creado.desc&limit=30').then(function (r) {
       NB.nfLoading = false;
       if (!nbOn() || nbUser().id !== uid) return;
       NB.notif = { uid: uid, list: r };
@@ -3410,9 +3513,11 @@
         else if (x.tipo === 'inactivos') goInact();
         else if (x.tipo === 'duda') { BX.admDu = null; BX.duF = 'sin'; S.view = 'adudas'; render(); scrTo(0); }
         else if (x.tipo === 'duda_resp') goFaq();
+        else if (x.tipo === 'ej_nuevo') { BX.admEj = null; BX.ejF = 'nuevo'; S.view = 'anuevos'; render(); scrTo(0); }
+        else if (x.tipo === 'ej_listo') { var ex = (x.ex_id && exById(x.ex_id)) || null; S.view = 'ex'; render(); scrTo(0); if (ex) openDetail(ex); }
         else if (x.fecha) goDay(x.fecha);
       } }, [
-        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : x.tipo === 'duda' || x.tipo === 'duda_resp' ? ICON.adudas : ICON.bell }),
+        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : x.tipo === 'duda' || x.tipo === 'duda_resp' ? ICON.adudas : x.tipo === 'ej_nuevo' ? ICON.anuevos : x.tipo === 'ej_listo' ? ICON.ex : ICON.bell }),
         h('span', { class: 'nf-m' }, [h('b', { text: x.titulo }), h('span', { text: x.texto }), h('i', { text: agoText(x.creado) })])]);
     })));
     wrap.appendChild(h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: 'Elegir cómo me llegan los avisos', onclick: openPerfil }));
@@ -4764,6 +4869,7 @@
   function bxPublish() {
     var e = S.bxEd, s = S.editing; if (!e || !s) return;
     var btn = $('#savebtn');
+    ejAvisarSes(s, 'box', BX.cur && BX.cur.id);
     if (e.kind === 'ind') {
       bxSave().then(function () {
         var c = JSON.parse(JSON.stringify(s)); delete c._bx;
@@ -6265,15 +6371,15 @@
   window.addEventListener('resize', function () { clearTimeout(chRz); chRz = setTimeout(function () { if (S.view === 'admin') drawAdminCharts(); }, 150); });
   /* ---------- Administración de Wodia: la cuenta de administrador es solo para gestionar ---------- */
   // Pestañas del administrador: Resumen (visitas y altas), Boxes, Cuentas, Ejercicios y Tribu. Nada de entrenos propios.
-  var ADM_VIEWS = { admin: 1, abox: 1, acta: 1, adudas: 1, ex: 1, compes: 1, perfil: 1, avisos: 1 };
-  var ADM_TABS = { admin: 1, abox: 1, acta: 1, adudas: 1 };
+  var ADM_VIEWS = { admin: 1, abox: 1, acta: 1, adudas: 1, anuevos: 1, ex: 1, compes: 1, perfil: 1, avisos: 1 };
+  var ADM_TABS = { admin: 1, abox: 1, acta: 1, adudas: 1, anuevos: 1 };
   function admCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_admin') === u.id; } catch (e) { return false; } }
   function admMode() { if (!CLOUD || !nbOn()) return false; if (!BX.loaded) return admCached(); return !!BX.admin; }
   function admRemember() { try { var u = nbUser(); if (!u) return; if (BX.admin) localStorage.setItem('cf_admin', u.id); else if (localStorage.getItem('cf_admin') === u.id) localStorage.removeItem('cf_admin'); } catch (e) {} }
-  function admForget() { BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admDu = null; }
+  function admForget() { BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admDu = null; BX.admEj = null; }
   // Carga lo que necesita cada pantalla; mientras, «Cargando…»
   function admEnsure(wrap, need) {
-    var falta = (need.res && !BX.admRes) || (need.box && !BX.adm) || (need.ct && !BX.admCt) || (need.du && !BX.admDu);
+    var falta = (need.res && !BX.admRes) || (need.box && !BX.adm) || (need.ct && !BX.admCt) || (need.du && !BX.admDu) || (need.ej && !BX.admEj);
     if (!falta) return false;
     wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' }));
     if (!BX.admLd) {
@@ -6283,12 +6389,14 @@
       if (need.box && !BX.adm) p.push(nbRpc('admin_boxes').then(function (j) { BX.adm = Array.isArray(j) ? j : []; }));
       if (need.ct && !BX.admCt) p.push(nbRpc('admin_cuentas').then(function (j) { BX.admCt = Array.isArray(j) ? j : []; }));
       if (need.du && !BX.admDu) p.push(nbRpc('admin_dudas').then(function (j) { BX.admDu = Array.isArray(j) ? j : []; }));
+      if (need.ej && !BX.admEj) p.push(nbRpc('admin_ej_nuevos').then(function (j) { BX.admEj = Array.isArray(j) ? j : []; }));
       Promise.all(p).catch(function (e) { BX.admErr = nbMsg(e); }).then(function () {
         BX.admLd = false; BX.admAt = Date.now();
         if (need.res && !BX.admRes) BX.admRes = {};
         if (need.box && !BX.adm) BX.adm = [];
         if (need.ct && !BX.admCt) BX.admCt = [];
         if (need.du && !BX.admDu) BX.admDu = [];
+        if (need.ej && !BX.admEj) BX.admEj = [];
         if (ADM_TABS[S.view]) rerender(true);
       });
     }
