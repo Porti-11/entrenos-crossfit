@@ -1662,3 +1662,17 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 .adm-du .bar{margin-top:10px}
 @media (prefers-reduced-motion:reduce){.faq-it>summary::after{transition:none}}
 .faq .ed-top>.btn{flex:none;white-space:nowrap}
+/* ---------- Armazón fijo: cabecera arriba y barra de secciones abajo siempre clavadas; solo se desplaza el contenido ---------- */
+:root{--aw:680px;--pl:max(14px,env(safe-area-inset-left));--pr:max(14px,env(safe-area-inset-right))}
+@media (min-width:900px){:root{--aw:1060px}}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+.app{position:fixed;top:0;left:0;right:0;bottom:0;max-width:none;margin:0;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.app>.top{position:relative;top:auto;flex:none;width:calc(min(100%,var(--aw)) - var(--pl) - var(--pr));margin:0 auto}
+.app>main{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  padding:0 calc(max(0px,(100% - var(--aw)) / 2) + var(--pr)) 28px calc(max(0px,(100% - var(--aw)) / 2) + var(--pl))}
+.app>nav.tabs{position:relative;flex:none}
+.app>main .search{top:0}
+@media (min-width:900px){.app>main .hoy-side{top:14px}}
+.app.in-chat>main{display:flex;flex-direction:column;padding-bottom:0}
+.app.in-chat>main>.cm-conv{flex:1 0 auto;width:100%;min-height:0}
+.app>main:has(.savebar){padding-bottom:0}
