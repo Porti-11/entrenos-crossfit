@@ -1676,3 +1676,6 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .app.in-chat>main{display:flex;flex-direction:column;padding-bottom:0}
 .app.in-chat>main>.cm-conv{flex:1 0 auto;width:100%;min-height:0}
 .app>main:has(.savebar){padding-bottom:0}
+/* iPhone (app en la pantalla de inicio): estirar hasta el borde real de abajo cuando el sistema se queda corto */
+.app,.modal,.splash{bottom:auto;height:var(--fullh,100%)}
+.app>nav.tabs{padding-bottom:max(0px,calc(env(safe-area-inset-bottom) - 10px))}

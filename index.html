@@ -1696,6 +1696,9 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .app.in-chat>main{display:flex;flex-direction:column;padding-bottom:0}
 .app.in-chat>main>.cm-conv{flex:1 0 auto;width:100%;min-height:0}
 .app>main:has(.savebar){padding-bottom:0}
+/* iPhone (app en la pantalla de inicio): estirar hasta el borde real de abajo cuando el sistema se queda corto */
+.app,.modal,.splash{bottom:auto;height:var(--fullh,100%)}
+.app>nav.tabs{padding-bottom:max(0px,calc(env(safe-area-inset-bottom) - 10px))}
 
 </style>
 </head>
@@ -5422,12 +5425,31 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
     var de = document.documentElement, b = document.body;
     if (window.scrollY || window.scrollX || de.scrollTop || (b && b.scrollTop)) { window.scrollTo(0, 0); de.scrollTop = 0; if (b) b.scrollTop = 0; }
   }
+  /* iPhone con Wodia en la pantalla de inicio: el sistema calcula la pantalla más corta de lo que es
+     (le resta la zona de la hora) y la app se queda despegada del borde de abajo. Se mide la pantalla real y se estira. */
+  var fhProbe = null, fhLast = '';
+  function fullHeightFix() {
+    if (navigator.standalone !== true || !document.body) return;
+    if (!fhProbe) { fhProbe = document.createElement('div'); fhProbe.setAttribute('aria-hidden', 'true'); fhProbe.style.cssText = 'position:fixed;top:0;bottom:0;left:0;width:0;visibility:hidden;pointer-events:none'; document.body.appendChild(fhProbe); }
+    if (vpTyping()) return;
+    var sw = screen.width, sh = screen.height, land = window.innerWidth > window.innerHeight;
+    var W = land ? Math.max(sw, sh) : Math.min(sw, sh), H = land ? Math.min(sw, sh) : Math.max(sw, sh);
+    var got = fhProbe.offsetHeight, gap = H - got, v = '';
+    if (Math.abs(window.innerWidth - W) > 1) v = '';          // ventana partida (iPad): no se toca
+    else if (gap > 1 && gap <= 100) v = H + 'px';             // falta justo la franja de arriba: se estira
+    else if (gap > 100) return;                               // algo raro (teclado…): se deja como estaba
+    if (v === fhLast) return; fhLast = v;
+    if (v) document.documentElement.style.setProperty('--fullh', v); else document.documentElement.style.removeProperty('--fullh');
+  }
   var vpT = 0;
-  function vpSoon() { clearTimeout(vpT); vpT = setTimeout(vpHeal, 120); }
+  function vpSoon() { clearTimeout(vpT); vpT = setTimeout(function () { vpHeal(); fullHeightFix(); }, 120); }
   document.addEventListener('focusout', function () { vpSoon(); setTimeout(vpHeal, 500); });
   window.addEventListener('scroll', vpSoon, { passive: true });
   if (window.visualViewport) window.visualViewport.addEventListener('resize', vpSoon);
   window.addEventListener('pageshow', vpSoon);
+  window.addEventListener('resize', vpSoon);
+  window.addEventListener('orientationchange', function () { setTimeout(fullHeightFix, 350); });
+  if (document.body) fullHeightFix(); else document.addEventListener('DOMContentLoaded', fullHeightFix);
   var rzT = 0;
   window.addEventListener('resize', function () { clearTimeout(rzT); rzT = setTimeout(markOverflow, 150); });
   function render() {
