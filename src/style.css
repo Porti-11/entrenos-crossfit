@@ -1695,3 +1695,11 @@ html.ios-pwa{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
 .ex-vb:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .lc .pic{position:relative}
 .lc-2v{position:absolute;left:6px;bottom:6px;font:700 10.5px/1 var(--body);color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 7px}
+/* ---------- Al entrar por primera vez: se espera a saber qué cuenta es ---------- */
+.boot-load{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:55vh;text-align:center}
+.boot-spin{width:34px;height:34px;border-radius:50%;border:3.5px solid var(--line);border-top-color:var(--acc);animation:bootspin .8s linear infinite}
+@keyframes bootspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.boot-spin{animation-duration:2.4s}}
+/* Hoy: aviso del box sin entreno, solicitud pendiente o box en pausa */
+.bx-ban.bx-ban-w{border-style:dashed;border-color:var(--line2,var(--line));background:var(--card)}
+.bx-ban.bx-ban-w b{font-size:17px}

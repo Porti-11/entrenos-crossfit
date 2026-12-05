@@ -560,6 +560,8 @@
     if (modalEl) { modalEl.remove(); modalEl = null; }
     if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
     var cb = modalEnd; modalEnd = null; if (cb) cb();
+    // si mientras estaba abierta llegaron datos nuevos (por ejemplo, el box), se repinta al cerrarla
+    if (S.rrPend) setTimeout(function () { if (!modalEl && S.rrPend) { S.rrPend = false; rerender(true); } }, 0);
   }
   // onEnd: se llama al cerrar la ventana, se cierre como se cierre
   function openModal(sheet, onEnd) {
@@ -1334,13 +1336,11 @@
       h('div', { class: 'bar' }, [h('button', { class: 'btn', type: 'button', text: 'Elegir archivo', onclick: function () { file.click(); } }), file]),
       h('details', null, [h('summary', { text: 'O pegar el texto' }), paste, h('div', { class: 'bar', style: 'margin-top:8px' }, h('button', { class: 'btn sm', type: 'button', text: 'Restaurar', onclick: function () { if (paste.value.trim()) restore(paste.value); } }))])]);
     wrap.appendChild(c3);
-    wrap.appendChild(h('div', { class: 'card' }, [h('h4', { text: 'Cómo se usa' }),
-      h('div', { class: 'bar', style: 'margin:2px 0 10px' }, h('button', { class: 'btn', type: 'button', text: 'Ver el tutorial', onclick: function () { openTutorial(tutRole() || 'libre'); } })),
-      h('p', { text: 'En «Semanas» ves cada semana en una línea. Pulsa un día para ver su entreno o apuntar uno nuevo. En «Meses» tienes el calendario de todos los meses.' }),
-      h('p', { text: 'En cada entreno pon sus clases con hora de inicio y de fin. Si una clase cambia algo, usa «Separar una clase».' }),
-      h('p', { text: 'Para la tele del box: pulsa «Proyectar» en un entreno, o abre la página en la tele, pulsa «Usar este dispositivo como pantalla (TV)» y desde el móvil pulsa «Enviar a la pantalla».' }),
-      h('p', { text: 'Cada bloque tiene un tipo (AMRAP, EMOM, For Time, Series × reps, Buscar RM…) y la página pide los datos de ese tipo, calcula los minutos y guarda el resultado. Al escribir un ejercicio aparece su dibujo.' }),
-      h('p', { text: '¿Falta algún ejercicio o quieres ver otro dibujo? Añádelo en «Ejercicios» y pídele a Claude que lo dibuje.' })]));
+    wrap.appendChild(h('div', { class: 'card' }, [h('h4', { text: '¿Dudas?' }),
+      h('p', { text: 'En el tutorial tienes un repaso rápido de todo lo que puedes hacer en Wodia' + (CLOUD && !admMode() ? ', y en las preguntas frecuentes, las dudas más comunes.' : '.') }),
+      h('div', { class: 'bar', style: 'margin-top:10px' }, [
+        h('button', { class: 'btn', type: 'button', text: 'Ver el tutorial', onclick: function () { openTutorial(tutRole() || 'libre'); } }),
+        CLOUD && !admMode() ? h('button', { class: 'btn', type: 'button', text: 'Preguntas frecuentes', onclick: function () { goFaq(); } }) : null])]));
     return wrap;
   }
 
@@ -1722,6 +1722,11 @@
     app.textContent = '';
     app.appendChild(topbar());
     if (CLOUD && !nbOn()) { app.appendChild(h('main', null, viewLogin())); scrTo(0); return; }
+    if (roleUnknown()) {
+      if (!BX.loading) boxLoad();
+      app.appendChild(h('main', null, h('div', { class: 'boot-load', role: 'status' }, [h('span', { class: 'boot-spin', 'aria-hidden': 'true' }), h('p', { class: 'muted', text: 'Preparando tu Wodia…' })])));
+      return;
+    }
     var adm = admMode();
     if (adm && !ADM_VIEWS[S.view]) S.view = 'admin';
     if (!adm && (ADM_TABS[S.view]) && BX.loaded) S.view = 'hoy';
@@ -2027,15 +2032,16 @@
     var pb = perfBan(); if (pb) main.appendChild(pb);
     var ban = boxHoyBanner(today); if (ban) main.appendChild(ban);
     // 2) entreno de hoy
-    main.appendChild(h('div', { class: 'hoy-sec' }, [h('h3', { text: list.length > 1 ? 'Entrenos de hoy' : 'Entreno de hoy' })]));
+    var coach = boxCoach();  // el diario del coach es suyo: el entreno del box sale arriba
+    main.appendChild(h('div', { class: 'hoy-sec' }, [h('h3', { text: coach ? 'En tu diario hoy' : list.length > 1 ? 'Entrenos de hoy' : 'Entreno de hoy' })]));
     var asis = asisCard(today); if (asis) main.insertBefore(asis, main.lastChild);
     if (list.length) { var op = wodNow(today, list.map(function (s) { return { s: s }; })).map(function (x) { return x.s; }); list.forEach(function (s) { main.appendChild(foldCard(hoySession(s), s, 'h:' + today + ':' + s.id, op.indexOf(s) >= 0)); }); }
     else {
       var last = lastSessionBefore(today);
       main.appendChild(h('div', { class: 'hoy-empty' }, [
-        h('p', { text: 'Hoy todavía no hay ningún entreno apuntado.' }),
+        h('p', { text: coach ? 'Hoy no tienes nada apuntado en tu diario.' : 'Hoy todavía no hay ningún entreno apuntado.' }),
         h('div', { class: 'bar' }, [
-          h('button', { class: 'btn pri', type: 'button', text: '+ Apuntar entreno de hoy', onclick: function () { openEditor(newSession(today), true); } }),
+          h('button', { class: 'btn ' + (coach ? '' : 'pri'), type: 'button', text: coach ? '+ Apuntar en mi diario' : '+ Apuntar entreno de hoy', onclick: function () { openEditor(newSession(today), true); } }),
           last ? h('button', { class: 'btn', type: 'button', text: 'Repetir el último (' + fmtDate(last.fecha) + ')', onclick: repeatLast }) : null
         ])
       ]));
@@ -2924,6 +2930,12 @@
   }
   function stuRemember() {
     try { if (BX.cur && BX.me && BX.me.rol === 'alumno') localStorage.setItem('cf_alumno', nbUser().id); else localStorage.removeItem('cf_alumno'); } catch (e) {}
+    try { localStorage.setItem('cf_rolok', nbUser().id); } catch (e) {}
+  }
+  // La primera vez que se entra en este móvil todavía no se sabe qué tipo de cuenta es: se espera a saberlo
+  function roleUnknown() {
+    if (!CLOUD || !nbOn() || BX.loaded || BX.err) return false;
+    try { return localStorage.getItem('cf_rolok') !== nbUser().id; } catch (e) { return false; }
   }
   function boxOpenDay(d) { BX.tab = 'dia'; if (stuMode()) S.view = 'hoy'; boxGo(d); scrTo(0); }
   function boxCoach() { return !!(nbOn() && BX.cur && BX.me && BX.me.rol === 'coach'); }
@@ -2931,6 +2943,7 @@
   function boxMembers() { return BX.mem.filter(function (m) { return m.rol !== 'pendiente'; }); }
   function boxPending() { return BX.mem.filter(function (m) { return m.rol === 'pendiente'; }); }
   function rerender(force) {
+    if (modalEl && S.view !== 'edit') S.rrPend = true;
     if (S.view === 'edit' || modalEl || TM.plan) return;
     var a = document.activeElement;
     if (!force && a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && $('#app').contains(a)) return;
@@ -2959,8 +2972,9 @@
       if (BX.cur.pausado) { BX.mem = []; BX.me = { rol: 'pausa' }; return; }
       if (BX.mine[BX.cur.id] === 'pendiente') { BX.mem = []; BX.me = { rol: 'pendiente' }; return; }
       return boxLoadCur();
-    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); chSum(); cpCheck(); inactLoad(); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); });
+    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); chSum(); cpCheck(); inactLoad(); anAfterBox(); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); anAfterBox(); });
   }
+  function anAfterBox() { if (NB.anWait) { NB.anWait = false; setTimeout(anCheck, 300); } }
   function boxLoadCur() {
     var id = BX.cur.id, u = nbUser();
     return Promise.all([
@@ -3606,6 +3620,7 @@
   // Al abrir la app: los anuncios en vigor que no ha leído salen en una ventana, uno detrás de otro
   function anCheck() {
     if (!CLOUD || !nbOn() || NB.anBusy || modalEl || S.view === 'edit' || TM.plan) return;
+    if (!BX.loaded && !BX.err) { NB.anWait = true; return; }
     var uid = nbUser().id; NB.anBusy = true;
     Promise.all([
       nbSelect('anuncios', 'select=id,box_id,titulo,texto,hasta,creado,publicado,autor,tam&estado=eq.publicado&hasta=gte.' + todayStr() + '&order=publicado.asc&limit=20'),
@@ -6852,8 +6867,24 @@
   }
   /* En «Hoy»: aviso del WOD publicado en el box */
   function boxHoyBanner(today) {
-    if (!boxIn() || boxCoach()) return null;  // el coach no necesita el aviso de apuntar el resultado
+    var goBox = function () { BX.date = today; BX.tab = 'dia'; S.view = 'box'; render(); scrTo(0); };
+    if (nbOn() && BX.loaded && BX.cur && BX.me && (BX.me.rol === 'pendiente' || BX.me.rol === 'pausa')) {
+      var pend = BX.me.rol === 'pendiente';
+      return h('button', { class: 'bx-ban bx-ban-w', type: 'button', onclick: function () { S.view = 'box'; render(); scrTo(0); } }, [
+        h('span', { class: 'bx-ban-l', text: pend ? 'Has pedido entrar en ' + BX.cur.nombre : BX.cur.nombre + ' está en pausa' }),
+        h('b', { text: pend ? 'Esperando a que tu coach te acepte' : 'Ahora no puedes ver sus entrenos' }),
+        h('span', { class: 'bx-ban-go', text: pend ? 'Cuando te acepte, aquí verás los entrenos del box ›' : 'Ver en Box ›' })]);
+    }
+    if (!boxIn()) return null;
     var l = BX.wods[today];
+    if (boxCoach()) {
+      if (!l) return null;
+      var t0 = l.length ? (l[0].s.titulo || tagOf(l[0].s) || 'Entreno del día') : '';
+      return h('button', { class: 'bx-ban' + (l.length ? '' : ' bx-ban-w'), type: 'button', onclick: goBox }, [
+        h('span', { class: 'bx-ban-l', text: 'Hoy en ' + BX.cur.nombre }),
+        h('b', { text: l.length ? t0 + (l.length > 1 ? ' (+' + (l.length - 1) + ')' : '') : 'Todavía no hay entreno publicado' }),
+        h('span', { class: 'bx-ban-go', text: l.length ? 'Ver en el box ›' : 'Añadir en el box ›' })]);
+    }
     if (!l || !l.length) return null;
     var w = l[0], t = w.s.titulo || tagOf(w.s) || 'Entreno del día';
     return h('button', { class: 'bx-ban', type: 'button', onclick: function () { BX.date = today; S.view = 'box'; render(); scrTo(0); } }, [
