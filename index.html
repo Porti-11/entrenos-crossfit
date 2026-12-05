@@ -6382,23 +6382,33 @@ html.ios-pwa{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
   function tutSeen(r) { try { return localStorage.getItem(tutKey(r)) === '1'; } catch (e) { return true; } }
   function tutMark(r) { try { localStorage.setItem(tutKey(r), '1'); } catch (e) {} novMark(); }
   /* Novedades: una sola vez, para quien ya había visto el tutorial antes de que existieran.
-     Al añadir novedades nuevas, se cambia NOV y se ponen sus tarjetas en novCards. */
-  var NOV = 'ej2v';
-  function novKey() { var u = CLOUD && nbOn() ? nbUser() : null; return 'cf_nov_' + NOV + '_' + (u ? u.id : 'local'); }
-  function novSeen() { try { return localStorage.getItem(novKey()) === '1'; } catch (e) { return true; } }
-  function novMark() { try { localStorage.setItem(novKey(), '1'); } catch (e) {} }
-  function novCards(r) {
-    var escribe = r === 'coach' || r === 'libre';
-    return [
-      { ico: 'ex', fig: ['sentadilla-sumo', 'sentadilla-sumo:2'], t: 'Novedad: ejercicios de frente', p: 'Los ejercicios con la marca «2 vistas» se ven también de frente o desde arriba: ábrelo en Ejercicios y pulsa el botón que hay encima del dibujo. Con «Lento» lo ves más despacio.' },
-      CLOUD ? { ico: 'anuevos', t: '¿Falta algún ejercicio?', p: 'Créalo en Ejercicios con «+ Añadir»' + (escribe ? ' o escríbelo en tu entreno' : '') + '. Nos llega a nosotros y, si lo añadimos a Wodia con su dibujo, te avisamos en la campana.' } : null
-    ].filter(Boolean);
-  }
+     Al añadir novedades nuevas, se pone otra entrada en NOVS (con su clave y, si es solo para algunos, sus tipos de cuenta).
+     Quien hace el tutorial completo las da todas por vistas (ya van dentro). */
+  var NOVS = [
+    { k: 'ej2v', cards: function (r) {
+      var escribe = r === 'coach' || r === 'libre';
+      return [
+        { ico: 'ex', fig: ['sentadilla-sumo', 'sentadilla-sumo:2'], t: 'Novedad: ejercicios de frente', p: 'Los ejercicios con la marca «2 vistas» se ven también de frente o desde arriba: ábrelo en Ejercicios y pulsa el botón que hay encima del dibujo. Con «Lento» lo ves más despacio.' },
+        CLOUD ? { ico: 'anuevos', t: '¿Falta algún ejercicio?', p: 'Créalo en Ejercicios con «+ Añadir»' + (escribe ? ' o escríbelo en tu entreno' : '') + '. Nos llega a nosotros y, si lo añadimos a Wodia con su dibujo, te avisamos en la campana.' } : null
+      ];
+    } },
+    { k: 'priv', roles: ['alumno'], cards: function () {
+      return CLOUD ? [
+        { ico: 'eyeOff', t: 'Novedad: tu privacidad', p: 'Ahora puedes elegir que tus compañeros no vean tu nombre en «quién va» de las clases: en tu perfil, en «Privacidad». Saldrás como «Un compañero»; tu plaza cuenta igual y tus coaches siempre ven quién va.' },
+        { ico: 'cp', t: 'La copia, en tu perfil', p: 'La pestaña «Copia» ya no está abajo: la tienes en tu perfil (arriba a la derecha), en «Copia de seguridad».' }
+      ] : [];
+    } }
+  ];
+  function novKey(k) { var u = CLOUD && nbOn() ? nbUser() : null; return 'cf_nov_' + k + '_' + (u ? u.id : 'local'); }
+  function novSeen(k) { try { return localStorage.getItem(novKey(k)) === '1'; } catch (e) { return true; } }
+  function novPend(r) { return NOVS.filter(function (n) { return (!n.roles || n.roles.indexOf(r) >= 0) && !novSeen(n.k); }); }
+  function novMark() { try { NOVS.forEach(function (n) { localStorage.setItem(novKey(n.k), '1'); }); } catch (e) {} }
+  function novCards(r) { var out = []; novPend(r).forEach(function (n) { out = out.concat(n.cards(r).filter(Boolean)); }); return out; }
   function tutEx(ids) { return ids.map(function (id) { var p = String(id).split(':'), e = Fig.catById && Fig.catById[p[0]]; if (e && p[1] === '2') e = exV2(e); return e && hasPic(e) ? '<span class="tut-fig">' + thumbHTML(e) + '</span>' : ''; }).join(''); }
   function tutCards(r) {
     var on = CLOUD && nbOn(), box = BX.cur ? BX.cur.nombre : 'tu box';
     var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 300 ejercicios con su dibujo en movimiento, cómo se hacen y cómo ir progresando. Los que llevan «2 vistas» se ven también de frente o desde arriba. Toca la ☆ de los que más uses y te saldrán arriba.' };
-    var FIN = { ico: 'compes', t: on ? 'Tribu y tu perfil' : 'Copia de tus entrenos', p: on ? 'En Tribu tienes competiciones y tiendas recomendadas. Arriba a la derecha está tu perfil: tu foto, tus avisos y el botón para volver a ver este tutorial.' : 'En Copia puedes descargar una copia de todos tus entrenos y recuperarla cuando quieras. Desde ahí también puedes volver a ver este tutorial.' };
+    var FIN = { ico: 'compes', t: on ? 'Tribu y tu perfil' : 'Copia de tus entrenos', p: on ? 'En Tribu tienes competiciones y tiendas recomendadas. Arriba a la derecha está tu perfil: tu foto, tus avisos' + (r === 'alumno' ? ', tu privacidad, la copia de seguridad' : '') + ' y el botón para volver a ver este tutorial.' : 'En Copia puedes descargar una copia de todos tus entrenos y recuperarla cuando quieras. Desde ahí también puedes volver a ver este tutorial.' };
     var C = {
       alumno: [
         { brand: 1, t: 'Bienvenido a Wodia', p: 'Aquí tienes los entrenos de ' + box + ', tus clases y tu progreso. Te enseñamos lo básico en un minuto.' },
@@ -6493,7 +6503,7 @@ html.ios-pwa{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
     if (!r) return;
     if (!tutSeen(r)) { setTimeout(function () { if (!modalEl && S.view !== 'edit' && tutRole() === r && !tutSeen(r)) openTutorial(r); }, 700); return; }
     // ya vio el tutorial: lo nuevo, una sola vez (el administrador no)
-    if (r !== 'admin' && !novSeen()) setTimeout(function () { if (!modalEl && S.view !== 'edit' && tutRole() === r && !novSeen()) openTutorial(r, { cards: novCards(r), fin: '¡Entendido!', nov: 1 }); }, 700);
+    if (r !== 'admin' && novCards(r).length) setTimeout(function () { if (!modalEl && S.view !== 'edit' && tutRole() === r && novCards(r).length) openTutorial(r, { cards: novCards(r), fin: '¡Entendido!', nov: 1 }); }, 700);
   }
   // Alumno: la copia de seguridad vive en Mi perfil (no tiene pestaña propia)
   function copiaCard() {
