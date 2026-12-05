@@ -28,6 +28,8 @@
   }
   function limb(O, spec, l1, l2) {
     if (!spec || typeof spec !== 'object') return null;
+    // k: escala el brazo o la pierna (vista de frente o desde arriba: un miembro que apunta hacia quien mira se ve más corto)
+    var kk = spec.k != null ? Math.max(0.1, Math.min(1.2, num(spec.k, 1))) : 1; l1 *= kk; l2 *= kk;
     if (spec.a) {
       var j = add(O, dir(num(spec.a[0])), l1);
       return { j: j, e: add(j, dir(num(spec.a[1])), l2), gap: 0 };
@@ -35,15 +37,21 @@
     var T = spec.r ? add(O, pt(spec.r)) : pt(spec.t);
     return ik(O, T, l1, l2, num(spec.s, 1));
   }
+  /* Puntos de enganche. fw: cuerpo visto de frente o desde arriba (hombros y cadera con anchura);
+     tl / hl: largo del tronco y del cuello tal como se ven (más cortos si se inclinan hacia quien mira). */
+  function anchors(hip, b, f) {
+    var tl = f.tl != null ? Math.max(0, num(f.tl)) : LEN.T, hl = f.hl != null ? Math.max(0, num(f.hl)) : LEN.H;
+    var sh = add(hip, dir(b), tl), head = add(sh, dir(b + num(f.hd)), hl);
+    var sw = f.fw ? num(f.sw, 11) : 0, hw = f.fw ? num(f.hw, 7) : 0, sv = dir(b - 90);
+    return { sh: sh, head: head, shL: add(sh, sv, -sw), shR: add(sh, sv, sw), hipL: add(hip, sv, -hw), hipR: add(hip, sv, hw), fw: !!f.fw };
+  }
   function solve(f) {
-    var hip = pt(f.hip), b = num(f.b, 180);
-    var sh = add(hip, dir(b), LEN.T);
-    var head = add(sh, dir(b + num(f.hd)), LEN.H);
-    var arms = [limb(sh, f.A2, LEN.UA, LEN.FA), limb(sh, f.A, LEN.UA, LEN.FA)];
-    var legs = [limb(hip, f.L2, LEN.TH, LEN.SH), limb(hip, f.L, LEN.TH, LEN.SH)];
-    var ft = num(f.ft, 90), ft2 = num(f.ft2, ft);
-    var toes = [legs[0] && add(legs[0].e, dir(ft2), LEN.FT), legs[1] && add(legs[1].e, dir(ft), LEN.FT)];
-    return { hip: hip, sh: sh, head: head, b: b, arms: arms, legs: legs, toes: toes, props: Array.isArray(f.P) ? f.P : [] };
+    var hip = pt(f.hip), b = num(f.b, 180), K = anchors(hip, b, f), sh = K.sh;
+    var arms = [limb(K.shL, f.A2, LEN.UA, LEN.FA), limb(K.shR, f.A, LEN.UA, LEN.FA)];
+    var legs = [limb(K.hipL, f.L2, LEN.TH, LEN.SH), limb(K.hipR, f.L, LEN.TH, LEN.SH)];
+    var ft = num(f.ft, 90), ft2 = num(f.ft2, ft), fl = LEN.FT * (f.fk != null ? Math.max(0, num(f.fk, 1)) : 1);
+    var toes = [legs[0] && add(legs[0].e, dir(ft2), fl), legs[1] && add(legs[1].e, dir(ft), fl)];
+    return { hip: hip, sh: sh, head: K.head, b: b, arms: arms, legs: legs, toes: toes, K: K, props: Array.isArray(f.P) ? f.P : [] };
   }
   function attach(p, P) {
     var a = p.at, base;
@@ -178,6 +186,26 @@
       var pro = num(p.rot, 0), pu = dir(pro), pv = dir(pro + 90), pl = Math.max(8, Math.min(30, num(p.r, 20)));
       out += quad(c, pu, pv, pl, 4.5) + quad(c, pu, pv, 5, 7.5);
       pts.push([c[0], c[1], pl + 2]);
+    } else if (k === 'barF' || k === 'band' || k === 'ropeF') {
+      // vistos de frente: barra (o palo) que pasa por las dos manos, goma entre las manos o comba que pasa por debajo o por encima
+      var hR = attach({ at: 'hand' }, P), hL = attach({ at: 'hand2' }, P);
+      if (k === 'barF') {
+        var mx = (hR[0] + hL[0]) / 2 + num(p.dx), my = (hR[1] + hL[1]) / 2 + num(p.dy), hl = Math.max(10, num(p.l, 72)), pr = Math.max(4, num(p.r, 21));
+        out += ln(mx - hl - (p.np ? 0 : 12), my, mx + hl + (p.np ? 0 : 12), my, 'e', p.np ? 4 : 3);
+        if (!p.np) [-1, 1].forEach(function (sg) { var x = mx + sg * hl; out += '<rect class="ef" stroke-width="2.5" x="' + n1(x - 4.5) + '" y="' + n1(my - pr) + '" width="9" height="' + n1(2 * pr) + '" rx="2"/>'; });
+        pts.push([mx - hl - 13, my - (p.np ? 3 : pr), 2], [mx + hl + 13, my + (p.np ? 3 : pr), 2]);
+      } else if (k === 'band') {
+        var bz = Array.isArray(p.to) ? pt(p.to) : hL;
+        out += ln(hR[0], hR[1], bz[0], bz[1], 'e', num(p.w, 2.5)); pts.push([bz[0], bz[1], 2]);
+      } else {
+        var under = p.m !== 'over', cy0 = under ? num(p.y, 8) : num(p.y, -232), qy = 2 * cy0 - (hR[1] + hL[1]) / 2;
+        out += '<path class="e" stroke-width="2.2" d="M' + n1(hR[0]) + ' ' + n1(hR[1]) + ' Q' + n1((hR[0] + hL[0]) / 2) + ' ' + n1(qy) + ' ' + n1(hL[0]) + ' ' + n1(hL[1]) + '"/>';
+        pts.push([(hR[0] + hL[0]) / 2, cy0, 2]);
+      }
+    } else if (k === 'rect') {
+      var rx1 = num(p.x), ry1 = num(p.y), rw = Math.max(1, num(p.w, 40)), rh = Math.max(1, num(p.h, 10));
+      out += '<rect class="ef" stroke-width="2.5" x="' + n1(rx1) + '" y="' + n1(ry1) + '" width="' + n1(rw) + '" height="' + n1(rh) + '" rx="' + n1(num(p.rx, 3)) + '"/>';
+      pts.push([rx1, ry1, 2], [rx1 + rw, ry1 + rh, 2]);
     } else if (k === 'ln') {
       var a = pt(p.a), z = pt(p.z);
       out += ln(a[0], a[1], z[0], z[1], 'e', 3); pts.push([a[0], a[1], 2], [z[0], z[1], 2]);
@@ -195,16 +223,21 @@
       if (diag && l.gap > 0.5) diag.push('no llega ' + n1(l.gap));
       return seg(hipOrSh, l.j, cls, w) + seg(l.j, l.e, cls, w);
     }
-    // lejanos primero
-    out += limbSvg(P.legs[0], P.hip, 'f', 5.5);
-    if (P.legs[0]) { out += seg(P.legs[0].e, P.toes[0], 'f', 4.5); pts.push([P.toes[0][0], P.toes[0][1], 2]); }
-    out += limbSvg(P.arms[0], P.sh, 'f', 5);
-    if (P.arms[0]) out += circ(P.arms[0].e[0], P.arms[0].e[1], 3, 'fh');
-    // tronco
+    // lo que va detrás de la figura (bg: un banco visto desde arriba, un disco detrás de la cabeza)
+    var pr = P.props;
+    for (i = 0; i < pr.length && i < 8; i++) if (pr[i] && pr[i].bg) out += drawProp(pr[i], P, pts);
+    // lejanos primero (de frente o desde arriba los dos lados se ven igual de cerca)
+    var K = P.K, far = K.fw ? 's' : 'f', farH = K.fw ? 'h' : 'fh';
+    out += limbSvg(P.legs[0], K.hipL, far, 5.5);
+    if (P.legs[0]) { out += seg(P.legs[0].e, P.toes[0], far, 4.5); pts.push([P.toes[0][0], P.toes[0][1], 2]); }
+    out += limbSvg(P.arms[0], K.shL, far, 5);
+    if (P.arms[0]) out += circ(P.arms[0].e[0], P.arms[0].e[1], 3, farH);
+    // tronco (de frente: con la línea de los hombros y la de la cadera)
     out += seg(P.hip, P.sh, 's', 7);
-    out += limbSvg(P.legs[1], P.hip, 's', 5.5);
+    if (K.fw) { out += seg(K.shL, K.shR, 's', 6) + seg(K.hipL, K.hipR, 's', 6); pts.push([K.shL[0], K.shL[1], 3], [K.shR[0], K.shR[1], 3]); }
+    out += limbSvg(P.legs[1], K.hipR, 's', 5.5);
     if (P.legs[1]) { out += seg(P.legs[1].e, P.toes[1], 's', 4.5); pts.push([P.toes[1][0], P.toes[1][1], 2]); }
-    out += limbSvg(P.arms[1], P.sh, 's', 5);
+    out += limbSvg(P.arms[1], K.shR, 's', 5);
     if (P.arms[1]) out += circ(P.arms[1].e[0], P.arms[1].e[1], 3, 'h');
     out += seg(P.sh, P.head, 's', 4) + circ(P.head[0], P.head[1], 10, 'h');
     // nariz: marca hacia dónde mira la cara (delante del cuerpo)
@@ -212,8 +245,7 @@
     var hb = P.b + num(f && f.hd), fw = dir(hb + (f && f.fl ? 90 : -90)), up = dir(hb), nb = add(P.head, fw, 8);
     if (!(f && f.fr)) out += '<polygon class="h" points="' + [add(nb, up, 3.8), add(add(P.head, fw, 15), up, -1.5), add(nb, up, -3.2)].map(function (z) { return n1(z[0]) + ',' + n1(z[1]); }).join(' ') + '"/>';
     pts.push([P.hip[0], P.hip[1], 4], [P.sh[0], P.sh[1], 4], [P.head[0], P.head[1], 10]);
-    var pr = P.props;
-    for (i = 0; i < pr.length && i < 8; i++) out += drawProp(pr[i], P, pts);
+    for (i = 0; i < pr.length && i < 8; i++) if (!(pr[i] && pr[i].bg)) out += drawProp(pr[i], P, pts);
     return { svg: out, pts: pts, pose: P };
   }
 
@@ -250,24 +282,31 @@
     o.b = lerpA(A.b, B.b, t);
     o.hd = lerp(num(fa.hd), num(fb.hd), t);
     if (fa.fr || fb.fr) o.fr = t < 0.5 ? fa.fr : fb.fr;
+    if (fa.fw || fb.fw) { o.fw = 1; o.sw = lerp(fa.fw ? num(fa.sw, 11) : 0, fb.fw ? num(fb.sw, 11) : 0, t); o.hw = lerp(fa.fw ? num(fa.hw, 7) : 0, fb.fw ? num(fb.hw, 7) : 0, t); }
+    if (fa.tl != null || fb.tl != null) o.tl = lerp(fa.tl != null ? num(fa.tl) : LEN.T, fb.tl != null ? num(fb.tl) : LEN.T, t);
+    if (fa.hl != null || fb.hl != null) o.hl = lerp(fa.hl != null ? num(fa.hl) : LEN.H, fb.hl != null ? num(fb.hl) : LEN.H, t);
+    if (fa.fk != null || fb.fk != null) o.fk = lerp(fa.fk != null ? num(fa.fk) : 1, fb.fk != null ? num(fb.fk) : 1, t);
     if (fa.fl || fb.fl) o.fl = t < 0.5 ? fa.fl : fb.fl; // la figura mira hacia el otro lado (vista desde el otro costado)
     var fta = num(fa.ft, 90), ftb = num(fb.ft, 90);
     o.ft = lerpA(fta, ftb, t);
     o.ft2 = lerpA(num(fa.ft2, fta), num(fb.ft2, ftb), t);
+    var KO = anchors(o.hip, o.b, o);
     LIMBS.forEach(function (L) {
       var la = A[L[1]][L[2]], lb = B[L[1]][L[2]];
+      var sa = fa[L[0]], sb = fb[L[0]], ka = sa && sa.k != null ? num(sa.k, 1) : 1, kb = sb && sb.k != null ? num(sb.k, 1) : 1, kk = lerp(ka, kb, t);
       if (!la && !lb) return;
       if (!la || !lb) { var src = t < 0.5 ? fa[L[0]] : fb[L[0]]; if (src) o[L[0]] = src; return; }
-      var Oa = A[L[3]], Ob = B[L[3]], dx = la.e[0] - lb.e[0], dy = la.e[1] - lb.e[1];
+      var ak = L[3] === 'hip' ? (L[2] ? 'hipR' : 'hipL') : (L[2] ? 'shR' : 'shL'), Oa = A.K[ak], Ob = B.K[ak], dx = la.e[0] - lb.e[0], dy = la.e[1] - lb.e[1];
       if (dx * dx + dy * dy < 16 || (Array.isArray(ikList) && ikList.indexOf(L[0]) >= 0)) {
         // la articulación (rodilla o codo) sigue el camino entre sus dos posiciones: se elige el lado más cercano
-        var O = L[3] === 'hip' ? o.hip : add(o.hip, dir(o.b), LEN.T), T = lerpP(la.e, lb.e, t), want = lerpP(la.j, lb.j, t);
-        var l1 = L[1] === 'arms' ? LEN.UA : LEN.TH, l2 = L[1] === 'arms' ? LEN.FA : LEN.SH;
+        var O = L[3] === 'hip' ? (L[2] ? KO.hipR : KO.hipL) : (L[2] ? KO.shR : KO.shL), T = lerpP(la.e, lb.e, t), want = lerpP(la.j, lb.j, t);
+        var l1 = (L[1] === 'arms' ? LEN.UA : LEN.TH) * kk, l2 = (L[1] === 'arms' ? LEN.FA : LEN.SH) * kk;
         var jp = ik(O, T, l1, l2, 1).j, jn = ik(O, T, l1, l2, -1).j;
         var dp = (jp[0] - want[0]) * (jp[0] - want[0]) + (jp[1] - want[1]) * (jp[1] - want[1]), dn = (jn[0] - want[0]) * (jn[0] - want[0]) + (jn[1] - want[1]) * (jn[1] - want[1]);
         o[L[0]] = { t: T, s: dp <= dn ? 1 : -1 };
       }
       else o[L[0]] = { a: [lerpA(angOf(Oa, la.j), angOf(Ob, lb.j), t), lerpA(angOf(la.j, la.e), angOf(lb.j, lb.e), t)] };
+      if (kk !== 1 && o[L[0]]) o[L[0]].k = kk;
     });
     var pa = Array.isArray(fa.P) ? fa.P : [], pb = Array.isArray(fb.P) ? fb.P : [], same = pa.length === pb.length;
     for (var i = 0; same && i < pa.length; i++) same = !!(pa[i] && pb[i] && pa[i].k === pb[i].k);
@@ -348,7 +387,7 @@
       }
     }
     if (!isFinite(x0)) { x0 = -60; x1 = 60; y0 = -180; y1 = 4; }
-    y1 = Math.max(y1, 6);
+    if (!ex.ng) y1 = Math.max(y1, 6);
     var pad = 14; x0 -= pad; x1 += pad; y0 -= pad; y1 += 4;
     var w = x1 - x0, h = y1 - y0;
     if (w < 110) { x0 -= (110 - w) / 2; w = 110; }
@@ -358,7 +397,7 @@
   /* SVG completo de una pose ya calculada (f) con el encuadre de la figura. */
   function svgFrame(ex, f, opts) {
     opts = opts || {};
-    var v = view(ex), d = draw(f), ground = ln(v.x + 4, 0, v.x + v.w - 4, 0, 'g', 2.5);
+    var v = view(ex), d = draw(f), ground = ex && ex.ng ? '' : ln(v.x + 4, 0, v.x + v.w - 4, 0, 'g', 2.5);
     var head = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + n1(v.x) + ' ' + n1(v.y) + ' ' + n1(v.w) + ' ' + n1(v.h) + '"' +
       (opts.cls ? ' class="' + esc(opts.cls) + '"' : '') + ' role="img" aria-label="' + esc(opts.label || 'Ejercicio') + '">';
     var style = opts.style ? '<style>' + opts.style + '</style>' : '';

@@ -4,7 +4,7 @@ t = open('appsrc/app.html').read()
 def put(tag, fn):
     global t
     t = t.replace('/*%s*/' % tag, '\n'.join(open(f).read() for f in (fn if isinstance(fn, list) else [fn])).replace('</script', '<\\/script'))
-for tag, fn in [('CSS', 'style.css'), ('ENGINE', 'engine.js'), ('EX', ['ex.js', 'catalogo.js', 'dib1.js', 'dib2.js', 'dib3.js']), ('APP', 'app.js')]: put(tag, fn)
+for tag, fn in [('CSS', 'style.css'), ('ENGINE', 'engine.js'), ('EX', ['ex.js', 'catalogo.js', 'dib1.js', 'dib2.js', 'dib3.js', 'dib4.js']), ('APP', 'app.js')]: put(tag, fn)
 # Servicio en internet (Supabase): dirección y clave pública. Sin esto la app funciona igual, sin la pestaña «Box».
 import json
 cloud = None

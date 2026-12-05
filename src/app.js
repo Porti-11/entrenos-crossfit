@@ -373,7 +373,8 @@
         lab: c.lab.length ? c.lab : (base ? base.lab : []), f: hasF ? c.f : (base ? base.f : []),
         loop: hasF ? c.loop : !!(base && base.loop), custom: true, also: base ? base.also : undefined, para: base ? base.para : undefined,
         m: hasF ? (c.m.length ? c.m : undefined) : (base ? base.m : undefined), md: hasF ? (c.md || undefined) : (base ? base.md : undefined),
-        ti: hasF ? (c.ti == null ? undefined : c.ti) : (base ? base.ti : undefined), ik: hasF ? (c.ik.length ? c.ik : undefined) : (base ? base.ik : undefined)
+        ti: hasF ? (c.ti == null ? undefined : c.ti) : (base ? base.ti : undefined), ik: hasF ? (c.ik.length ? c.ik : undefined) : (base ? base.ik : undefined),
+        v2: hasF ? undefined : (base ? base.v2 : undefined)
       };
       if (!base) order.push(c.id);
       map[c.id] = o;
@@ -583,8 +584,19 @@
     });
   }
 
+  // La otra vista de un ejercicio (de frente o desde arriba), con sus propios fotogramas y su ritmo
+  function exV2(ex) {
+    if (!ex || !ex.v2 || !ex.v2.f || !ex.v2.f.length) return ex;
+    if (!ex._v2) {
+      var o = {}, k; for (k in ex) if (k !== '_v2') o[k] = ex[k];
+      ['f', 'lab', 'loop', 'm', 'md', 'ti', 'ik', 'ng'].forEach(function (k2) { o[k2] = ex.v2[k2]; });
+      o.v2 = null; ex._v2 = o;
+    }
+    return ex._v2;
+  }
   function openDetail(ex) {
-    var stage = h('div', { class: 'stage' });
+    stopAnim(); anim.ex = null; anim.speed = 1;
+    var stage = null;
     var star = h('button', { class: 'x ex-star', type: 'button', 'aria-pressed': isFav(ex.id) ? 'true' : 'false', 'aria-label': isFav(ex.id) ? 'Quitar de favoritos' : 'Añadir a favoritos', text: isFav(ex.id) ? '★' : '☆' });
     star.onclick = function () { var on = favToggle(ex); star.textContent = on ? '★' : '☆'; star.setAttribute('aria-pressed', on ? 'true' : 'false'); star.setAttribute('aria-label', on ? 'Quitar de favoritos' : 'Añadir a favoritos'); };
     var kids = [
@@ -592,29 +604,52 @@
       star,
       h('h3', { text: ex.n }), h('div', { class: 'muted small', text: catName(ex.cat) })
     ];
+    var picBox = null, paintPic = null;
     if (hasPic(ex)) {
-      kids.push(stage);
-      if (Fig.period(ex) > 0) {
-        stage.innerHTML = Fig.svgFrame(ex, Fig.pose(ex, 0), { cls: 'fig', label: ex.n });
-        var willAnim = true;
-        var pb = h('button', { class: 'btn sm', type: 'button', text: reduce ? 'Reproducir' : 'Pausar' });
-        pb.addEventListener('click', function () {
-          if (anim.playing) { stopAnim(); pb.textContent = 'Reproducir'; } else { startAnim(); pb.textContent = 'Pausar'; }
+      picBox = h('div', { class: 'ex-pic' });
+      // dibujo animado, botones y pasos de una vista (la de siempre o la otra: de frente o desde arriba)
+      paintPic = function (e2, live) {
+        stopAnim(); anim.ex = null; picBox.textContent = '';
+        var st = h('div', { class: 'stage' }); picBox.appendChild(st); stage = st;
+        if (Fig.period(e2) > 0) {
+          st.innerHTML = Fig.svgFrame(e2, Fig.pose(e2, 0), { cls: 'fig', label: e2.n });
+          var pb = h('button', { class: 'btn sm', type: 'button', text: reduce ? 'Reproducir' : 'Pausar' });
+          pb.addEventListener('click', function () {
+            if (anim.playing) { stopAnim(); pb.textContent = 'Reproducir'; } else { startAnim(); pb.textContent = 'Pausar'; }
+          });
+          var slow = anim.speed !== 1, sb = h('button', { class: 'btn sm', type: 'button', 'aria-pressed': slow ? 'true' : 'false', text: slow ? 'Velocidad normal' : 'Lento' });
+          sb.addEventListener('click', function () {
+            anim.speed = anim.speed === 1 ? 0.4 : 1;
+            sb.setAttribute('aria-pressed', anim.speed === 1 ? 'false' : 'true');
+            sb.textContent = anim.speed === 1 ? 'Lento' : 'Velocidad normal';
+            if (!anim.playing) { startAnim(); pb.textContent = 'Pausar'; }
+          });
+          picBox.appendChild(h('div', { class: 'bar' }, [pb, sb]));
+          anim.ex = e2; anim.host = st; anim.t = 0;
+          if (live && !reduce) startAnim();
+        } else st.innerHTML = figHTML(e2, 0);
+        var fr = h('div', { class: 'frames' });
+        e2.f.forEach(function (_, i) {
+          fr.appendChild(h('figure', null, [h('div', { html: figHTML(e2, i) }), h('figcaption', { text: (i + 1) + (e2.lab && e2.lab[i] ? ' · ' + e2.lab[i] : '') })]));
         });
-        var sb = h('button', { class: 'btn sm', type: 'button', 'aria-pressed': 'false', text: 'Lento' });
-        sb.addEventListener('click', function () {
-          anim.speed = anim.speed === 1 ? 0.4 : 1;
-          sb.setAttribute('aria-pressed', anim.speed === 1 ? 'false' : 'true');
-          sb.textContent = anim.speed === 1 ? 'Lento' : 'Velocidad normal';
-          if (!anim.playing) { startAnim(); pb.textContent = 'Pausar'; }
-        });
-        kids.push(h('div', { class: 'bar' }, [pb, sb]));
-      } else stage.innerHTML = figHTML(ex, 0);
-      var fr = h('div', { class: 'frames' });
-      ex.f.forEach(function (_, i) {
-        fr.appendChild(h('figure', null, [h('div', { html: figHTML(ex, i) }), h('figcaption', { text: (i + 1) + (ex.lab && ex.lab[i] ? ' · ' + ex.lab[i] : '') })]));
-      });
-      kids.push(fr);
+        picBox.appendChild(fr);
+      };
+      var v2 = exV2(ex);
+      if (v2 !== ex) {
+        var vbs = [];
+        var vw = h('div', { class: 'ex-vw', role: 'group', 'aria-label': 'Vista del dibujo' }, [[ex.vista || 'De lado', ex], [ex.v2.vista || 'De frente', v2]].map(function (o, k) {
+          var b = h('button', { class: 'ex-vb' + (k ? '' : ' on'), type: 'button', 'aria-pressed': k ? 'false' : 'true', text: o[0] });
+          b.addEventListener('click', function () {
+            if (b.classList.contains('on')) return;
+            vbs.forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+            paintPic(o[1], true);
+          });
+          vbs.push(b); return b;
+        }));
+        kids.push(vw);
+      }
+      kids.push(picBox);
+      paintPic(ex, false);
     } else {
       kids.push(h('div', { class: 'nodraw' }, 'Todavía no tiene dibujo. Pídele a Claude que dibuje «' + ex.n + '» y aparecerá aquí.'));
     }
@@ -658,10 +693,7 @@
     }
     var sheet = h('div', { class: 'sheet ex-sheet' }, kids);
     openModal(sheet, function () { if (S.view === 'ex') rerender(false); });
-    if (typeof willAnim !== 'undefined' && willAnim) {
-      anim.ex = ex; anim.host = stage; anim.t = 0; anim.speed = 1;
-      if (!reduce) startAnim();
-    }
+    if (anim.ex && !reduce) startAnim();
   }
 
   function openAddEx(prefill) {
@@ -1144,8 +1176,8 @@
       var st = h('button', { class: 'lc-star', type: 'button', 'data-id': e.id, 'aria-pressed': fav ? 'true' : 'false', 'aria-label': (fav ? 'Quitar de favoritos: ' : 'Añadir a favoritos: ') + e.n, text: fav ? '★' : '☆' });
       st.addEventListener('click', function (ev) { ev.stopPropagation(); starTap(e, st); });
       return h('div', { class: 'lcw' }, [
-        h('button', { class: 'lc', type: 'button', 'data-id': e.id, 'aria-label': e.n + (fav ? ' (favorito)' : ''), onclick: function () { openDetail(e); } }, [
-          h('div', { class: 'pic', html: hasPic(e) ? thumbHTML(e) : '<span class="nopic">sin dibujo</span>' }),
+        h('button', { class: 'lc', type: 'button', 'data-id': e.id, 'aria-label': e.n + (fav ? ' (favorito)' : '') + (exV2(e) !== e ? ', se puede ver ' + (e.v2.vista || 'de frente').toLowerCase() : ''), onclick: function () { openDetail(e); } }, [
+          h('div', { class: 'pic', html: (hasPic(e) ? thumbHTML(e) : '<span class="nopic">sin dibujo</span>') + (exV2(e) !== e ? '<span class="lc-2v" aria-hidden="true">2 vistas</span>' : '') }),
           h('div', { class: 'n', text: e.n }), sub ? h('div', { class: 'lc-sub', text: sub }) : null
         ]), st]);
     }
