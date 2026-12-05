@@ -4534,17 +4534,28 @@
     var cline = !compact && boxCoach() && rsReady(d) ? h('button', { class: 'cc-line cc-set', type: 'button', onclick: function () { pickCoach(c, d); } }, [cu ? coachChip(cu) : h('span', { class: 'cc-chip none', text: 'Sin coach' }), sub ? h('span', { class: 'cc-sub', text: 'Solo este día' }) : null, h('span', { class: 'cc-chg', text: 'Cambiar' })]) : null;
     return h('div', { class: 'cls-w' }, [top, cline, compact ? null : rsLine(d, c)]);
   }
+  // Si no caben, se deslizan de lado: la elegida se pone a la vista y un difuminado avisa de que hay más
+  function tabsFit(el) {
+    function upd() { var m = el.scrollWidth - el.clientWidth; el.classList.toggle('ml', el.scrollLeft > 2); el.classList.toggle('mr', m > 2 && el.scrollLeft < m - 2); }
+    el.addEventListener('scroll', upd, { passive: true });
+    requestAnimationFrame(function () {
+      var a = el.querySelector('[aria-pressed="true"]');
+      if (a && el.scrollWidth > el.clientWidth) el.scrollLeft = Math.max(0, Math.min(el.scrollWidth - el.clientWidth, a.offsetLeft - (el.clientWidth - a.offsetWidth) / 2));
+      upd();
+    });
+    return el;
+  }
   function boxTabs() {
     var opts = [['dia', 'Día'], ['cal', 'Calendario']];
     if (boxCoach()) opts.push(['horario', 'Horario'], ['anuncios', 'Anuncios'], ['ind', 'Individuales']);
-    return h('div', { class: 'seg seg-w bx-tabs', role: 'tablist' }, opts.map(function (o) {
+    return tabsFit(h('div', { class: 'seg seg-w bx-tabs', role: 'tablist' }, opts.map(function (o) {
       return h('button', { type: 'button', role: 'tab', 'aria-pressed': (BX.tab || 'dia') === o[0] ? 'true' : 'false', text: o[1], onclick: function () {
         BX.tab = o[0]; render();
         if (o[0] === 'anuncios') anLoadBox(true).then(function () { rerender(false); }, function () {});
         if (o[0] === 'ind') indLoad(true).then(function () { rerender(false); }, function () {});
         if (o[0] === 'dia' || o[0] === 'ind') drLoad(true).then(function () { rerender(false); }, function () {});
       } });
-    }));
+    })));
   }
   /* ---------- Calendario del box: semana o mes ---------- */
   function calVista() { var v = null; try { v = localStorage.getItem('cf_cal'); } catch (e) {} return v === 'mes' ? 'mes' : 'semana'; }
