@@ -59,6 +59,7 @@
     else if (a === 'sh') base = P.sh;
     else if (a === 'hip') base = P.hip;
     else if (a === 'hand2') base = (P.arms[0] || P.arms[1] || { e: P.sh }).e;
+    else if (a === 'mid') { var m1 = (P.arms[1] || P.arms[0] || { e: P.sh }).e, m2 = (P.arms[0] || P.arms[1] || { e: P.sh }).e; base = [(m1[0] + m2[0]) / 2, (m1[1] + m2[1]) / 2]; }
     else base = (P.arms[1] || P.arms[0] || { e: P.sh }).e;
     var r = add(base, pt(p.o)), w = Math.max(0, Math.min(1, num(p.w)));
     if (w > 0 && Array.isArray(p.abs)) r = lerpP(r, pt(p.abs), w);
@@ -91,6 +92,11 @@
       var rot = num(p.rot, 0), dv = dir(rot), pv = dir(rot + 90);
       var bc = add(c, dv, 16);
       var t1 = add(add(bc, dv, -7), pv, 6.5), t2 = add(add(bc, dv, -7), pv, -6.5);
+      if (p.at === 'mid' && P.arms[0] && P.arms[1]) {
+        // sujeta con las dos manos: el asa va de una mano a la otra
+        var ha = P.arms[1].e, hb = P.arms[0].e, ta = ha[0] >= hb[0] ? t2 : t1, tb = ha[0] >= hb[0] ? t1 : t2;
+        out += ln(ha[0], ha[1], hb[0], hb[1], 'e', 3) + ln(ta[0], ta[1], ha[0], ha[1], 'e', 3) + ln(tb[0], tb[1], hb[0], hb[1], 'e', 3) + circ(bc[0], bc[1], 12.5, 'ef', 2.5);
+      } else
       out += ln(t1[0], t1[1], c[0], c[1], 'e', 3) + ln(t2[0], t2[1], c[0], c[1], 'e', 3) + circ(bc[0], bc[1], 12.5, 'ef', 2.5);
       pts.push([bc[0], bc[1], 14], [c[0], c[1], 3]);
     } else if (k === 'pbar') {

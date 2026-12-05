@@ -51,13 +51,14 @@
   var SDL0 = FR({ hip: [0, -50], tl: 27, hl: 13, L: { t: [42, -4], s: 1 }, L2: { t: [-42, -4], s: -1 }, ft: 65, ft2: 295, fk: 0.6, A: { t: [13, -21], s: 1 }, A2: { t: [-13, -21], s: -1 }, P: [{ k: 'barF', l: 72, r: 21 }] });
   var SDL1 = FR({ hip: [0, -83], L: { t: [40, -4], s: 1 }, L2: { t: [-40, -4], s: -1 }, ft: 65, ft2: 295, fk: 0.6, A: { t: [13, -79], s: 1 }, A2: { t: [-13, -79], s: -1 }, P: [{ k: 'barF', l: 72, r: 21 }] });
   V('peso-muerto-sumo', 'De frente', { lab: ['Salida', 'Arriba'], f: [SDL0, SDL1], m: [{ i: 0, d: 0.3 }, { i: 0, d: 0.8 }, { i: 1, d: 0.35 }, { i: 1, d: 0.9 }] });
-  V('sumo-deadlift-high-pull', 'De frente', { lab: ['Abajo', 'Tirón alto'], md: 0.6, f: [
-    FR({ hip: [0, -64], tl: 27, hl: 13, L: { t: [42, -4], s: 1 }, L2: { t: [-42, -4], s: -1 }, ft: 65, ft2: 295, fk: 0.6, A: { t: [3, -36], s: 1 }, A2: { t: [-3, -36], s: -1 }, P: [KB] }),
-    FR({ hip: [0, -84], L: { t: [38, -4], s: 1 }, L2: { t: [-38, -4], s: -1 }, ft: 65, ft2: 295, fk: 0.6, A: { t: [4, -142], s: -1 }, A2: { t: [-4, -142], s: 1 }, P: [KB] })] });
+  var KBC = { k: 'kb', at: 'mid', rot: 0 };
+  V('sumo-deadlift-high-pull', 'De frente', { lab: ['Abajo', 'Tirón alto'], md: 0.6, ik: ['A', 'A2'], f: [
+    FR({ hip: [0, -64], tl: 27, hl: 13, L: { t: [42, -4], s: 1 }, L2: { t: [-42, -4], s: -1 }, ft: 65, ft2: 295, fk: 0.6, A: { t: [9, -36], s: 1 }, A2: { t: [-9, -36], s: -1 }, P: [KBC] }),
+    FR({ hip: [0, -84], L: { t: [38, -4], s: 1 }, L2: { t: [-38, -4], s: -1 }, ft: 65, ft2: 295, fk: 0.6, A: { t: [9, -142], s: -1 }, A2: { t: [-9, -142], s: 1 }, P: [KBC] })] });
   V('sentadilla-overhead', 'De frente', { lab: ['De pie', 'Abajo'], md: 0.85, f: [
     FR({ hip: [0, -88], L: { t: [20, -4], s: 1 }, L2: { t: [-20, -4], s: -1 }, ft: 70, ft2: 290, A: { t: [44.7, -184.2], s: -1 }, A2: { t: [-44.7, -184.2], s: 1 }, P: [{ k: 'barF', l: 70, r: 18 }] }),
     FR({ hip: [0, -40], tl: 50, L: { t: [22, -4], s: 1 }, L2: { t: [-22, -4], s: -1 }, ft: 70, ft2: 290, A: { t: [45.1, -133.9], s: -1 }, A2: { t: [-45.1, -133.9], s: 1 }, P: [{ k: 'barF', l: 70, r: 18 }] })] });
-  V('upright-row', 'De frente', { lab: ['Abajo', 'Codos arriba'], md: 0.6, f: [
+  V('upright-row', 'De frente', { lab: ['Abajo', 'Codos arriba'], md: 0.6, ik: ['A', 'A2'], f: [
     FR({ A: { t: [13, -86], s: 1 }, A2: { t: [-13, -86], s: -1 }, P: [{ k: 'barF', l: 58, r: 16 }] }),
     FR({ A: { t: [16, -134], s: 1 }, A2: { t: [-16, -134], s: -1 }, P: [{ k: 'barF', l: 58, r: 16 }] })] });
   V('pvc-pass-through', 'De frente', { lab: ['Delante', 'Arriba', 'Detrás'], md: 0.55, f: [
@@ -87,7 +88,7 @@
   var SC1 = cp(SC0, { L: { t: [9, -12], s: 1, k: 0.93 }, ft: 70, L2: { t: [-9, -4], s: -1 }, ft2: 280 });
   V('suitcase-carry', 'De frente', { lab: ['Paso A', 'Paso B'], loop: true, md: 0.4, f: [SC0, SC1] });
   var WALL = { k: 'ln', a: [112, 0], z: [112, -215] };
-  V('side-throw', 'De frente', { lab: ['Carga', 'Lanzamiento'], md: 0.35, f: [
+  V('side-throw', 'De frente', { lab: ['Carga', 'Lanzamiento'], md: 0.35, ik: ['A', 'A2'], f: [
     FR({ hip: [-4, -82], b: 186, L: { t: [14, -4], s: 1 }, L2: { t: [-22, -4], s: -1 }, A: { t: [-28, -100], s: 1 }, A2: { t: [-36, -104], s: -1 }, P: [{ k: 'ball', at: 'hand', o: [-6, -2], r: 12 }, WALL] }),
     FR({ hip: [6, -87], b: 174, L: { t: [22, -4], s: 1 }, L2: { t: [-12, -4], s: -1 }, A: { t: [66, -136], s: -1 }, A2: { t: [56, -140], s: 1 }, P: [{ k: 'ball', at: [92, -136], r: 12 }, WALL] })] });
 
@@ -109,7 +110,7 @@
 
   /* ---------- Sentado y tumbado de lado (de frente) ---------- */
   var RT0 = { fr: 1, fw: 1, hip: [0, -14], b: 180, tl: 40, hl: 16, L: { t: [32, -24], s: 1, k: 0.6 }, L2: { t: [-32, -24], s: -1, k: 0.6 }, ft: 100, ft2: 260, fk: 0.4, A: { t: [34, -36], s: 1 }, A2: { t: [26, -38], s: -1 }, P: [{ k: 'ball', at: 'hand', o: [4, -4], r: 11 }] };
-  V('russian-twist', 'De frente', { lab: ['A un lado', 'Al otro'], loop: true, md: 0.45, f: [RT0, mirror(RT0)] });
+  V('russian-twist', 'De frente', { lab: ['A un lado', 'Al otro'], loop: true, md: 0.45, ik: ['A', 'A2'], f: [RT0, mirror(RT0)] });
   V('copenhagen-plank', 'De frente', { lab: ['Posición'], f: [
     { fr: 1, fw: 1, hip: [6, -40], b: 90, hd: 0, L: { t: [-80, -42], s: 1 }, L2: { t: [-76, -22], s: -1 }, ft: 270, ft2: 270, fk: 0.4,
       A: { a: [0, 0], k: 0.52 }, A2: { a: [180, 180] }, P: [{ k: 'box', bg: 1, x0: -112, x1: -74, h: 40 }] }] });
