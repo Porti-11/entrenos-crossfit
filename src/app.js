@@ -604,12 +604,12 @@
       star,
       h('h3', { text: ex.n }), h('div', { class: 'muted small', text: catName(ex.cat) })
     ];
-    var picBox = null, paintPic = null;
+    var picBox = null, paintPic = null, cur = null;
     if (hasPic(ex)) {
       picBox = h('div', { class: 'ex-pic' });
       // dibujo animado, botones y pasos de una vista (la de siempre o la otra: de frente o desde arriba)
       paintPic = function (e2, live) {
-        stopAnim(); anim.ex = null; picBox.textContent = '';
+        stopAnim(); anim.ex = null; cur = null; picBox.textContent = '';
         var st = h('div', { class: 'stage' }); picBox.appendChild(st); stage = st;
         if (Fig.period(e2) > 0) {
           st.innerHTML = Fig.svgFrame(e2, Fig.pose(e2, 0), { cls: 'fig', label: e2.n });
@@ -625,7 +625,7 @@
             if (!anim.playing) { startAnim(); pb.textContent = 'Pausar'; }
           });
           picBox.appendChild(h('div', { class: 'bar' }, [pb, sb]));
-          anim.ex = e2; anim.host = st; anim.t = 0;
+          anim.ex = e2; anim.host = st; anim.t = 0; cur = { e: e2, st: st };
           if (live && !reduce) startAnim();
         } else st.innerHTML = figHTML(e2, 0);
         var fr = h('div', { class: 'frames' });
@@ -693,7 +693,7 @@
     }
     var sheet = h('div', { class: 'sheet ex-sheet' }, kids);
     openModal(sheet, function () { if (S.view === 'ex') rerender(false); });
-    if (anim.ex && !reduce) startAnim();
+    if (cur) { anim.ex = cur.e; anim.host = cur.st; anim.t = 0; if (!reduce) startAnim(); }
   }
 
   function openAddEx(prefill) {
