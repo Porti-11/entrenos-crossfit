@@ -2362,11 +2362,24 @@
   }
   function tutKey(r) { var u = CLOUD && nbOn() ? nbUser() : null; return 'cf_tut_' + r + '_' + (u ? u.id : 'local'); }
   function tutSeen(r) { try { return localStorage.getItem(tutKey(r)) === '1'; } catch (e) { return true; } }
-  function tutMark(r) { try { localStorage.setItem(tutKey(r), '1'); } catch (e) {} }
-  function tutEx(ids) { return ids.map(function (id) { var e = Fig.catById && Fig.catById[id]; return e && hasPic(e) ? '<span class="tut-fig">' + thumbHTML(e) + '</span>' : ''; }).join(''); }
+  function tutMark(r) { try { localStorage.setItem(tutKey(r), '1'); } catch (e) {} novMark(); }
+  /* Novedades: una sola vez, para quien ya había visto el tutorial antes de que existieran.
+     Al añadir novedades nuevas, se cambia NOV y se ponen sus tarjetas en novCards. */
+  var NOV = 'ej2v';
+  function novKey() { var u = CLOUD && nbOn() ? nbUser() : null; return 'cf_nov_' + NOV + '_' + (u ? u.id : 'local'); }
+  function novSeen() { try { return localStorage.getItem(novKey()) === '1'; } catch (e) { return true; } }
+  function novMark() { try { localStorage.setItem(novKey(), '1'); } catch (e) {} }
+  function novCards(r) {
+    var escribe = r === 'coach' || r === 'libre';
+    return [
+      { ico: 'ex', fig: ['sentadilla-sumo', 'sentadilla-sumo:2'], t: 'Novedad: ejercicios de frente', p: 'Los ejercicios con la marca «2 vistas» se ven también de frente o desde arriba: ábrelo en Ejercicios y pulsa el botón que hay encima del dibujo. Con «Lento» lo ves más despacio.' },
+      CLOUD ? { ico: 'anuevos', t: '¿Falta algún ejercicio?', p: 'Créalo en Ejercicios con «+ Añadir»' + (escribe ? ' o escríbelo en tu entreno' : '') + '. Nos llega a nosotros y, si lo añadimos a Wodia con su dibujo, te avisamos en la campana.' } : null
+    ].filter(Boolean);
+  }
+  function tutEx(ids) { return ids.map(function (id) { var p = String(id).split(':'), e = Fig.catById && Fig.catById[p[0]]; if (e && p[1] === '2') e = exV2(e); return e && hasPic(e) ? '<span class="tut-fig">' + thumbHTML(e) + '</span>' : ''; }).join(''); }
   function tutCards(r) {
     var on = CLOUD && nbOn(), box = BX.cur ? BX.cur.nombre : 'tu box';
-    var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 300 ejercicios con su dibujo, cómo se hacen, qué músculos trabajan y cómo ir progresando de fácil a difícil. Toca la ☆ de los que más uses y te saldrán arriba.' };
+    var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 300 ejercicios con su dibujo en movimiento, cómo se hacen y cómo ir progresando. Los que llevan «2 vistas» se ven también de frente o desde arriba. Toca la ☆ de los que más uses y te saldrán arriba.' };
     var FIN = { ico: 'compes', t: on ? 'Tribu y tu perfil' : 'Copia de tus entrenos', p: on ? 'En Tribu tienes competiciones y tiendas recomendadas. Arriba a la derecha está tu perfil: tu foto, tus avisos y el botón para volver a ver este tutorial.' : 'En Copia puedes descargar una copia de todos tus entrenos y recuperarla cuando quieras. Desde ahí también puedes volver a ver este tutorial.' };
     var C = {
       alumno: [
@@ -2409,8 +2422,9 @@
     };
     return (C[r] || C.libre).filter(Boolean);
   }
-  function openTutorial(r) {
-    var cards = tutCards(r), i = 0, n = cards.length;
+  function openTutorial(r, opt) {
+    opt = opt || {};
+    var cards = opt.cards || tutCards(r), i = 0, n = cards.length;
     var ill = h('div', { class: 'tut-ill', 'aria-hidden': 'true' }), tt = h('h3', { class: 'tut-t', id: 'tut-t' }), pp = h('p', { class: 'tut-p' });
     var step = h('p', { class: 'muted small tut-n' }), dots = h('div', { class: 'tut-dots' });
     var prev = h('button', { class: 'btn ghost', type: 'button', text: '‹ Anterior' }), next = h('button', { class: 'btn pri grow', type: 'button' });
@@ -2422,7 +2436,7 @@
       ill.className = 'tut-ill' + (c.fig ? ' con-fig' : '');
       tt.textContent = c.t; pp.textContent = c.p; step.textContent = (i + 1) + ' de ' + n;
       prev.hidden = i === 0; skip.hidden = i === n - 1;
-      next.textContent = i === n - 1 ? '¡Empezar!' : 'Siguiente ›';
+      next.textContent = i === n - 1 ? (opt.fin || '¡Empezar!') : 'Siguiente ›';
       dots.textContent = '';
       cards.forEach(function (x, k) { dots.appendChild(h('button', { class: 'tut-dot' + (k === i ? ' on' : ''), type: 'button', 'aria-label': 'Ir a la tarjeta ' + (k + 1) + ' de ' + n + ': ' + x.t, 'aria-current': k === i ? 'step' : null, onclick: function () { go(k); } })); });
     }
@@ -2449,7 +2463,7 @@
     });
     body.addEventListener('pointercancel', function () { x0 = null; });
     paint();
-    tutMark(r);
+    if (opt.nov) novMark(); else tutMark(r);
     openModal(sheet, function () { document.removeEventListener('keydown', onKey); });
     next.focus();
   }
@@ -2458,8 +2472,10 @@
     if (modalEl || S.view === 'edit' || ltDirty()) return;
     try { if (navigator.webdriver && localStorage.getItem('cf_tut_test') !== '1') return; } catch (e) { return; }
     var r = tutRole();
-    if (!r || tutSeen(r)) return;
-    setTimeout(function () { if (!modalEl && S.view !== 'edit' && tutRole() === r && !tutSeen(r)) openTutorial(r); }, 700);
+    if (!r) return;
+    if (!tutSeen(r)) { setTimeout(function () { if (!modalEl && S.view !== 'edit' && tutRole() === r && !tutSeen(r)) openTutorial(r); }, 700); return; }
+    // ya vio el tutorial: lo nuevo, una sola vez (el administrador no)
+    if (r !== 'admin' && !novSeen()) setTimeout(function () { if (!modalEl && S.view !== 'edit' && tutRole() === r && !novSeen()) openTutorial(r, { cards: novCards(r), fin: '¡Entendido!', nov: 1 }); }, 700);
   }
   function tutCard() {
     return h('div', { class: 'card pf-tut' }, [
@@ -2499,9 +2515,14 @@
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo contesto a mis alumnos?', a: 'Con el bocadillo de arriba ves todas las conversaciones; las que esperan respuesta salen primero.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Mis alumnos ven mi diario?', a: 'No. Mi diario es solo tuyo; ellos solo ven lo que publicas en Box.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo apunto un entreno?', a: 'En Mi diario pulsa el día y añade el entreno por bloques. Elige el tipo de cada bloque (AMRAP, EMOM, For Time…) y la app calcula los minutos y guarda tu resultado.' },
-    { g: 'Tu diario', r: ['libre', 'coach'], q: '¿Puedo añadir un ejercicio que no está?', a: 'Sí: en Ejercicios pulsa «+ Añadir».' },
     { g: 'Tu diario', r: ['libre'], q: '¿Puedo guardar una copia de mis entrenos?', a: 'Sí: en Copia, «Descargar copia». La puedes recuperar cuando quieras.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo me uno a mi box?', a: 'Pide el código a tu coach y ponlo en Box. Cuando te acepte, verás sus entrenos y sus clases.' },
+    { g: 'Ejercicios', q: '¿Cómo veo bien cómo se hace un ejercicio?', a: 'Ábrelo en Ejercicios: el dibujo se mueve solo, con «Lento» lo ves más despacio y debajo tienes los pasos uno a uno. En «Información» pone cómo se hace y qué músculos trabaja.' },
+    { g: 'Ejercicios', q: '¿Qué significa «2 vistas»?', a: 'Que ese ejercicio también se puede ver de frente o desde arriba. Ábrelo y pulsa «De frente» o «Desde arriba» encima del dibujo; para volver, «De lado».' },
+    { g: 'Ejercicios', q: '¿Cómo marco un ejercicio como favorito?', a: 'En Ejercicios, toca la ☆ de su tarjeta. Te sale arriba, en «Mis favoritos».' },
+    { g: 'Ejercicios', q: '¿Puedo añadir un ejercicio que no está?', a: CLOUD ? 'Sí: en Ejercicios pulsa «+ Añadir». Se guarda en tu lista sin dibujo y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos en la campana y ya te sale dibujado.' : 'Sí: en Ejercicios pulsa «+ Añadir». Se guarda en tu lista, sin dibujo.' },
+    { g: 'Ejercicios', r: ['coach', 'libre'], q: '¿Y si escribo en un entreno un ejercicio que no está?', a: CLOUD ? 'Se guarda tal cual lo escribes y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos y en tus entrenos ya sale dibujado.' : 'Se guarda tal cual lo escribes, sin dibujo.' },
+    { g: 'Ejercicios', q: '¿Por qué un ejercicio pone «sin dibujo»?', a: CLOUD ? 'Porque lo ha creado alguien y todavía no está en Wodia. Si lo añadimos con su dibujo, te avisamos en la campana.' : 'Porque lo has creado tú y no está en la lista de Wodia.' },
     { g: 'Tu cuenta', q: '¿Cómo cambio mi nombre o mi foto?', a: 'En Mi perfil, arriba del todo. Cuando termines, pulsa «Guardar».' },
     { g: 'Tu cuenta', q: '¿Cómo cambio mi contraseña?', a: 'En Mi perfil, en «Cuenta», pulsa «Cambiar contraseña».' },
     { g: 'Tu cuenta', q: 'He olvidado mi contraseña', a: 'En la pantalla de entrar, pulsa «¿Has olvidado la contraseña?» y te mandamos un correo para poner una nueva.' },
@@ -2510,7 +2531,6 @@
     { g: 'Tu cuenta', q: '¿Cómo borro mi cuenta?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», y la borramos con todos tus datos.' },
     { g: 'La app', q: '¿Cómo pongo Wodia en el móvil como una app?', a: 'Abre Wodia en el navegador y añádela a la pantalla de inicio. En iPhone: Compartir → «Añadir a pantalla de inicio». En Android: menú ⋮ → «Instalar aplicación».' },
     { g: 'La app', r: ['alumno', 'coach'], q: '¿Cómo hago que me lleguen los avisos al móvil?', a: 'En Mi perfil, en «Avisos», actívalos. En iPhone, antes tienes que añadir Wodia a la pantalla de inicio.' },
-    { g: 'La app', q: '¿Cómo marco un ejercicio como favorito?', a: 'En Ejercicios, toca la ☆ de su tarjeta. Te sale arriba, en «Mis favoritos».' },
     { g: 'La app', q: '¿Puedo volver a ver el tutorial?', a: 'Sí: en Mi perfil, pulsa «Ver el tutorial».' }
   ];
   function faqRole() { var r = tutRole(); return r === 'admin' ? 'coach' : r || 'libre'; }
