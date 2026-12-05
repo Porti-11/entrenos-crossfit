@@ -950,6 +950,9 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .as-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .as-p{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px}
 .as-p span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av.av-anon{background:var(--soft);color:var(--mute)}
+.av.av-anon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+.as-anon span:last-child{color:var(--mute)}
 .as-p.wait{color:var(--mute)}
 .as-n{font-style:normal;font-size:12px;font-weight:700;width:18px;text-align:center;color:var(--mute)}
 .as-go{margin-top:12px}

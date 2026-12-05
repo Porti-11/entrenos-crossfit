@@ -852,7 +852,7 @@
     }
     var stu = CLOUD && !adm && stuMode();
     var cps = CLOUD && nbOn() ? tb('compes', 'Tribu') : null;
-    var items = adm ? [tb('admin', 'Resumen'), tb('abox', 'Boxes'), tb('acta', 'Cuentas'), tb('adudas', 'Dudas'), tb('anuevos', 'Nuevos'), tb('ex', 'Ejercicios'), cps] : stu ? [tb('hoy', 'Hoy'), tb('cal', 'Calendario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('box', 'Mi box'), tb('cp', 'Copia')]
+    var items = adm ? [tb('admin', 'Resumen'), tb('abox', 'Boxes'), tb('acta', 'Cuentas'), tb('adudas', 'Dudas'), tb('anuevos', 'Nuevos'), tb('ex', 'Ejercicios'), cps] : stu ? [tb('hoy', 'Hoy'), tb('cal', 'Calendario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('box', 'Mi box')]
       : [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null, tb('diario', 'Mi diario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('cp', 'Copia')];
     return h('nav', { class: 'tabs' + (cps ? ' t7' : ''), 'aria-label': 'Secciones' }, h('div', { class: 'in' }, items));
   }
@@ -1302,7 +1302,8 @@
       window.CF_APP ? 'Tus entrenos se guardan en este dispositivo. Guarda una copia de vez en cuando: si borras la app o cambias de tablet, con ella lo recuperas todo.' :
       'Ahora mismo los entrenos solo se guardan en este navegador. Si abres la página desde Claude se guardarán en tu cuenta.';
     var lastB = 0; try { lastB = +localStorage.getItem('cf_lastbackup') || 0; } catch (e) {}
-    wrap.appendChild(h('h2', { class: 'h', text: 'Copia de seguridad' }));
+    var fromPf = CLOUD && S.cpRet === 'perfil' && nbOn() && !admMode() && stuMode();
+    wrap.appendChild(fromPf ? h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Copia de seguridad' }), h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: function () { S.cpRet = null; S.view = 'perfil'; render(); scrTo(0); } })]) : h('h2', { class: 'h', text: 'Copia de seguridad' }));
     var c1 = h('div', { class: 'card' }, [h('h4', { text: 'Dónde está todo' }), h('p', { text: where }),
       h('p', { class: 'muted small', text: S.sessions.length + ' sesiones · ' + S.custom.length + ' ejercicios propios' + (window.CF_APP ? ' · Última copia: ' + (lastB ? fmtDate(dStr(lastB - new Date(lastB).getTimezoneOffset() * 60000)) : 'nunca') : '') })]);
     wrap.appendChild(c1);
@@ -1336,7 +1337,7 @@
       h('div', { class: 'bar' }, [h('button', { class: 'btn', type: 'button', text: 'Elegir archivo', onclick: function () { file.click(); } }), file]),
       h('details', null, [h('summary', { text: 'O pegar el texto' }), paste, h('div', { class: 'bar', style: 'margin-top:8px' }, h('button', { class: 'btn sm', type: 'button', text: 'Restaurar', onclick: function () { if (paste.value.trim()) restore(paste.value); } }))])]);
     wrap.appendChild(c3);
-    wrap.appendChild(h('div', { class: 'card' }, [h('h4', { text: '¿Dudas?' }),
+    if (!fromPf) wrap.appendChild(h('div', { class: 'card' }, [h('h4', { text: '¿Dudas?' }),
       h('p', { text: 'En el tutorial tienes un repaso rápido de todo lo que puedes hacer en Wodia' + (CLOUD && !admMode() ? ', y en las preguntas frecuentes, las dudas más comunes.' : '.') }),
       h('div', { class: 'bar', style: 'margin-top:10px' }, [
         h('button', { class: 'btn', type: 'button', text: 'Ver el tutorial', onclick: function () { openTutorial(tutRole() || 'libre'); } }),
@@ -2329,7 +2330,9 @@
       h('div', { style: 'margin-top:14px' }, save)
     ]));
     var mb = admMode() ? null : myBoxCard(); if (mb) wrap.appendChild(mb);
-    var av = admMode() ? null : avisosCard(); if (av) wrap.appendChild(av);
+    var avc = admMode() ? null : avisosCard(); if (avc) wrap.appendChild(avc);  // (otro nombre: «av» es la foto de arriba)
+    var pv = !admMode() && stuMode() ? privCard() : null; if (pv) wrap.appendChild(pv);
+    if (!admMode() && stuMode()) wrap.appendChild(copiaCard());
     wrap.appendChild(tutCard());
     if (!admMode()) wrap.appendChild(faqCard());
     wrap.appendChild(h('div', { class: 'card pf-acc' }, [
@@ -2483,6 +2486,13 @@
     // ya vio el tutorial: lo nuevo, una sola vez (el administrador no)
     if (r !== 'admin' && !novSeen()) setTimeout(function () { if (!modalEl && S.view !== 'edit' && tutRole() === r && !novSeen()) openTutorial(r, { cards: novCards(r), fin: '¡Entendido!', nov: 1 }); }, 700);
   }
+  // Alumno: la copia de seguridad vive en Mi perfil (no tiene pestaña propia)
+  function copiaCard() {
+    return h('div', { class: 'card pf-cp' }, [
+      h('h3', { class: 'bx-h3', text: 'Copia de seguridad' }),
+      h('p', { class: 'muted small', style: 'margin:0 0 10px', text: 'Lo tuyo se guarda en tu cuenta de Wodia. Si quieres, guarda también una copia en tu móvil.' }),
+      h('button', { class: 'btn', type: 'button', text: 'Abrir copia de seguridad', onclick: function () { S.cpRet = 'perfil'; S.view = 'cp'; render(); scrTo(0); } })]);
+  }
   function tutCard() {
     return h('div', { class: 'card pf-tut' }, [
       h('h3', { class: 'bx-h3', text: 'Cómo funciona Wodia' }),
@@ -2496,6 +2506,7 @@
     { g: 'Clases y reservas', r: ['alumno'], q: 'La clase está llena, ¿qué hago?', a: 'Pulsa «Apuntarme a la lista de espera». Si alguien se borra, la plaza pasa a ti automáticamente y te avisamos.' },
     { g: 'Clases y reservas', r: ['alumno'], q: '¿Cómo me borro de una clase?', a: 'Toca la clase y pulsa «Borrarme». Tu box decide hasta cuántas horas antes se puede; si ya no te deja, habla con tu coach.' },
     { g: 'Clases y reservas', r: ['alumno'], q: '¿Me podéis recordar mis clases?', a: 'Sí. En Mi perfil, en «Avisos», elige con cuánto tiempo antes quieres el recordatorio.' },
+    { g: 'Clases y reservas', r: ['alumno'], q: '¿Mis compañeros ven a qué clases voy?', a: 'Sí, en «Ver quién va». Si prefieres que no vean tu nombre, en Mi perfil, en «Privacidad», elige «No»: saldrás como «Un compañero». Tu plaza cuenta igual y tus coaches siempre ven quién va.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Dónde veo el entreno de mañana?', a: 'En Hoy, toca el día en la tira de arriba, o entra en Calendario. Si pone que no está publicado, tu coach todavía no lo ha subido.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Cómo apunto mi resultado?', a: 'Abre el entreno del día, rellena tu resultado en el WOD y pulsa «Guardar resultado». Tu coach lo ve y sales en el ranking del box.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Por qué salgo así en el ranking?', a: 'El ranking separa chicos y chicas: pon tu sexo en Mi perfil. Ahí también ves cómo sale tu nombre.' },
@@ -2532,6 +2543,7 @@
     { g: 'Tu cuenta', q: '¿Cómo cambio mi nombre o mi foto?', a: 'En Mi perfil, arriba del todo. Cuando termines, pulsa «Guardar».' },
     { g: 'Tu cuenta', q: '¿Cómo cambio mi contraseña?', a: 'En Mi perfil, en «Cuenta», pulsa «Cambiar contraseña».' },
     { g: 'Tu cuenta', q: 'He olvidado mi contraseña', a: 'En la pantalla de entrar, pulsa «¿Has olvidado la contraseña?» y te mandamos un correo para poner una nueva.' },
+    { g: 'Tu cuenta', r: ['alumno'], q: '¿Dónde está la copia de seguridad?', a: 'En Mi perfil, en «Copia de seguridad». Lo tuyo ya se guarda en tu cuenta de Wodia; la copia es por si quieres tenerlo también en tu móvil.' },
     { g: 'Tu cuenta', q: 'Si cambio de móvil, ¿pierdo mis cosas?', a: 'No. Todo se guarda en tu cuenta: entra con tu correo en el móvil nuevo y lo tendrás igual.' },
     { g: 'Tu cuenta', q: '¿Puedo tener varias cuentas en el mismo móvil?', a: 'Sí: en Mi perfil, en «Cuentas en este aparato», pulsa «+ Añadir otra cuenta». Pasas de una a otra sin cerrar sesión.' },
     { g: 'Tu cuenta', q: '¿Cómo borro mi cuenta?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», y la borramos con todos tus datos.' },
@@ -2737,7 +2749,7 @@
     });
     return wrap;
   }
-  function openPerfil() { if (S.view !== 'perfil') S.perfilRet = S.view; S.view = 'perfil'; render(); scrTo(0); }
+  function openPerfil() { if (S.view !== 'perfil' && !(S.view === 'cp' && S.cpRet === 'perfil')) S.perfilRet = S.view; S.view = 'perfil'; render(); scrTo(0); }
   /* Correo y contraseña */
   function nbRedirect() { return '?redirect_to=' + qv(location.origin + location.pathname); }
   function nbAfterLoginSoft() {
@@ -3467,8 +3479,12 @@
     if (aj && aj.uid === u.id) return aj;
     if (!NB.ajLoading) {
       NB.ajLoading = true;
-      nbSelect('ajustes', 'select=aviso_plaza,recordatorio_h,por_correo&user_id=eq.' + u.id).then(function (r) {
-        NB.ajustes = { uid: u.id, aviso_plaza: !r[0] || r[0].aviso_plaza !== false, recordatorio_h: r[0] && r[0].recordatorio_h ? +r[0].recordatorio_h : null, por_correo: !r[0] || r[0].por_correo !== false };
+      // (si la base aún no tiene «oculto_clases», se pide sin ella y no se ofrece la opción de privacidad)
+      nbSelect('ajustes', 'select=aviso_plaza,recordatorio_h,por_correo' + (NB.privOld ? '' : ',oculto_clases') + '&user_id=eq.' + u.id).catch(function (e) {
+        if (NB.privOld || !e || e.status !== 400) throw e;
+        NB.privOld = true; return nbSelect('ajustes', 'select=aviso_plaza,recordatorio_h,por_correo&user_id=eq.' + u.id);
+      }).then(function (r) {
+        NB.ajustes = { uid: u.id, aviso_plaza: !r[0] || r[0].aviso_plaza !== false, recordatorio_h: r[0] && r[0].recordatorio_h ? +r[0].recordatorio_h : null, por_correo: !r[0] || r[0].por_correo !== false, oculto_clases: !!(r[0] && r[0].oculto_clases) };
         NB.ajLoading = false; rerender(false);
       }, function () { NB.ajustes = { uid: u.id, err: true }; NB.ajLoading = false; rerender(false); });
     }
@@ -3875,6 +3891,29 @@
       nbRpc('anuncio_borrar', { p_id: a.id }).then(function () { if (BX.anDraft && BX.anDraft.id === a.id) BX.anDraft = null; return anAfter('Anuncio borrado'); }, function (e) { toast(nbMsg(e)); });
     });
   }
+  function ajSave(patch) {
+    var prev = Object.assign({}, NB.ajustes);
+    Object.assign(NB.ajustes, patch); render();
+    var row = { aviso_plaza: NB.ajustes.aviso_plaza, recordatorio_h: NB.ajustes.recordatorio_h, por_correo: NB.ajustes.por_correo !== false };
+    if (!NB.privOld) row.oculto_clases = NB.ajustes.oculto_clases === true;
+    nbUpsert('ajustes', [row]).then(function () { toast('Guardado ✓'); }, function (e) { NB.ajustes = prev; render(); toast(nbMsg(e)); });
+  }
+  function ajYesNo(label, on, set) {
+    return h('div', { class: 'av-row' }, [h('span', { class: 'av-l', text: label }),
+      h('div', { class: 'seg', role: 'group', 'aria-label': label }, [
+        h('button', { type: 'button', 'aria-pressed': on ? 'true' : 'false', text: 'Sí', onclick: function () { if (!on) set(true); } }),
+        h('button', { type: 'button', 'aria-pressed': on ? 'false' : 'true', text: 'No', onclick: function () { if (on) set(false); } })])]);
+  }
+  // Alumno: si quiere salir con su nombre en «quién va» de las clases
+  function privCard() {
+    if (!CLOUD || !nbOn()) return null;
+    var aj = ajLoad();
+    if (!aj || aj.err || NB.privOld) return null;
+    var on = !aj.oculto_clases;
+    return h('div', { class: 'card pf-priv' }, [h('h3', { class: 'bx-h3', text: 'Privacidad' }),
+      ajYesNo('Que mis compañeros vean mi nombre en «quién va» de las clases', on, function (v) { ajSave({ oculto_clases: !v }); }),
+      h('p', { class: 'muted small', style: 'margin:8px 0 0', text: on ? 'Si eliges «No», en la lista de la clase saldrás como «Un compañero». Tu plaza cuenta igual y tus coaches siempre ven quién va.' : 'En la lista de la clase sales como «Un compañero». Tu plaza cuenta igual y tus coaches siempre ven quién va.' })]);
+  }
   function avisosCard() {
     if (!CLOUD || !nbOn()) return null;
     var u = nbUser(), aj = ajLoad();
@@ -3882,17 +3921,7 @@
       return h('div', { class: 'card pf-avisos' }, [h('h3', { class: 'bx-h3', text: 'Avisos' }), h('p', { class: 'muted small', text: 'Cargando…' })]);
     }
     if (aj.err) return null;
-    function save(patch) {
-      var prev = Object.assign({}, NB.ajustes);
-      Object.assign(NB.ajustes, patch); render();
-      nbUpsert('ajustes', [{ aviso_plaza: NB.ajustes.aviso_plaza, recordatorio_h: NB.ajustes.recordatorio_h, por_correo: NB.ajustes.por_correo !== false }]).then(function () { toast('Guardado ✓'); }, function (e) { NB.ajustes = prev; render(); toast(nbMsg(e)); });
-    }
-    function yesNo(label, on, set) {
-      return h('div', { class: 'av-row' }, [h('span', { class: 'av-l', text: label }),
-        h('div', { class: 'seg', role: 'group', 'aria-label': label }, [
-          h('button', { type: 'button', 'aria-pressed': on ? 'true' : 'false', text: 'Sí', onclick: function () { if (!on) set(true); } }),
-          h('button', { type: 'button', 'aria-pressed': on ? 'false' : 'true', text: 'No', onclick: function () { if (on) set(false); } })])]);
-    }
+    var save = ajSave, yesNo = ajYesNo;
     var rec = aj.recordatorio_h, kids = [h('h3', { class: 'bx-h3', text: 'Avisos' }),
       h('div', { class: 'rk-h av-sec', text: 'Qué te avisamos' }),
       yesNo('Avisarme cuando salga de la lista de espera y tenga plaza', aj.aviso_plaza, function (v) { save({ aviso_plaza: v }); }),
@@ -4150,7 +4179,9 @@
     var u = clsCoach(c, d), kids = [];
     kids.push(h('div', { class: 'rk-h', text: 'Coach' }), u ? h('div', { class: 'as-p cc-coach' }, [memAvatar(u, 'sm'), h('span', { text: memName(u) + (u === me ? ' (tú)' : '') })]) : h('p', { class: 'muted', style: 'margin:4px 0 0', text: 'Sin asignar todavía.' }));
     kids.push(h('div', { class: 'rk-h', style: 'margin-top:14px', text: 'Quién va · ' + pl.length + (rsCap(c) ? ' de ' + rsCap(c) : '') }));
-    kids.push(pl.length ? h('div', { class: 'as-list' }, pl.map(function (r) { return h('div', { class: 'as-p' + (r.user_id === me ? ' me' : '') }, [memAvatar(r.user_id, 'sm'), h('span', { text: memName(r.user_id) + (r.user_id === me ? ' (tú)' : '') })]); }))
+    var hid = pl.filter(function (r) { return !r.user_id; }).length, vis = pl.filter(function (r) { return r.user_id; });
+    kids.push(pl.length ? h('div', { class: 'as-list' }, vis.map(function (r) { return h('div', { class: 'as-p' + (r.user_id === me ? ' me' : '') }, [memAvatar(r.user_id, 'sm'), h('span', { text: memName(r.user_id) + (r.user_id === me ? ' (tú)' : '') })]); })
+      .concat(hid ? [h('div', { class: 'as-p as-anon' }, [h('span', { class: 'av sm av-anon', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/></svg>' }), h('span', { text: hid > 1 ? hid + ' compañeros más' : 'Un compañero' })])] : []))
       : h('p', { class: 'muted', style: 'margin:4px 0 0', text: 'Todavía no se ha apuntado nadie.' }));
     if (es.length) kids.push(h('p', { class: 'muted small', style: 'margin:10px 0 0', text: '+ ' + plural(es.length, 'persona', 'personas') + ' en lista de espera' }));
     return h('div', { class: 'who' }, kids);
@@ -4231,6 +4262,7 @@
       var nx2 = r3 && r4 ? stuNext() : null;
       classesOf(d).forEach(function (c) {
         var r = rsMine(c, d); if (!r || (nx2 && nx2.d === d && nx2.c.id === c.id)) return;
+        if (d === today && Date.now() >= rsTime(d, c.fin)) return;  // la de hoy que ya terminó no se queda arriba (su entreno sigue abierto más abajo)
         var esp = r.estado === 'espera', pos = 0;
         if (esp) rsList(c, d).filter(function (x) { return x.estado === 'espera'; }).forEach(function (x, i) { if (x.user_id === r.user_id) pos = i + 1; });
         var dia = d === today ? 'Tu clase de hoy' : d === addDays(today, 1) ? 'Tu clase de mañana' : 'Tu clase del ' + DLF[wd(d)].toLowerCase() + ' ' + dayNum(d);
@@ -4396,7 +4428,7 @@
     if (!BX.cur || (!force && BX.resvLd[k])) return Promise.resolve();
     BX.resvLd[k] = BX.resvLd[k] || 'p';
     return Promise.all([
-      nbSelect('reservas', 'select=clase_id,fecha,user_id,estado,creado&box_id=eq.' + BX.cur.id + '&fecha=gte.' + from + '&fecha=lte.' + to + '&order=creado'),
+      rsFetch(BX.cur.id, from, to),
       nbSelect('clase_coach', 'select=clase_id,fecha,coach_id&box_id=eq.' + BX.cur.id + '&fecha=gte.' + from + '&fecha=lte.' + to).catch(function () { return null; })
     ]).then(function (res) {
       var rs = res[0], cc = res[1];
@@ -4405,6 +4437,12 @@
       if (cc) { BX.cc = BX.cc || {}; Object.keys(BX.cc).forEach(function (key) { var f = key.slice(key.indexOf('|') + 1); if (f >= from && f <= to) delete BX.cc[key]; }); cc.forEach(function (x) { BX.cc[x.clase_id + '|' + x.fecha] = x.coach_id; }); }
       BX.resvLd[k] = 'ok';
     }, function (e) { delete BX.resvLd[k]; throw e; });
+  }
+  // Reservas de unos días: todas cuentan, pero quien ha elegido no salir llega sin nombre (user_id vacío) salvo para él y sus coaches
+  function rsFetch(box, from, to) {
+    function old() { return nbSelect('reservas', 'select=clase_id,fecha,user_id,estado,creado&box_id=eq.' + box + '&fecha=gte.' + from + '&fecha=lte.' + to + '&order=creado'); }
+    if (NB.rsOld) return old();
+    return nbRpc('reservas_box', { p_box: box, p_desde: from, p_hasta: to }).then(function (r) { return r || []; }, function (e) { if (e && (e.status === 404 || /PGRST202|reservas_box/.test(e.message || ''))) { NB.rsOld = true; return old(); } throw e; });
   }
   function boxWeekResv(d, force) { var m = monday(d); return boxLoadResv(m, addDays(m, 6), force); }
   // devuelve true si ya están cargadas las reservas de esa semana; si no, las pide

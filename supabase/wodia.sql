@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 28)
+--  WODIA · Box conectado — instalación en Supabase (versión 29)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -465,6 +465,8 @@ revoke all on public.avisos from anon, authenticated;
 alter table public.avisos add column if not exists peticion_push bigint;
 -- Por dónde quiere cada uno los avisos (la campanita de la app siempre)
 alter table public.ajustes add column if not exists por_correo boolean not null default true;
+-- v29: el alumno puede no salir con su nombre en «quién va» de las clases (sale como «Un compañero»; su coach sí lo ve)
+alter table public.ajustes add column if not exists oculto_clases boolean not null default false;
 -- Móviles con las notificaciones activadas (una fila por aparato)
 create table if not exists public.push_subs (
   endpoint    text primary key check (endpoint like 'https://%' and char_length(endpoint) < 1000),
@@ -773,9 +775,34 @@ alter table public.reservas enable row level security;
 revoke all on public.reservas from anon;
 revoke all on public.reservas from authenticated;
 grant select on public.reservas to authenticated;
--- Los del box ven quién va a cada clase; apuntarse y borrarse solo con las acciones de abajo
+-- ¿Ha elegido no salir con su nombre en las clases?
+create or replace function public.oculto_clases(u uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select a.oculto_clases from public.ajustes a where a.user_id = u), false);
+$$;
+-- Los del box ven quién va a cada clase (menos a quien ha elegido no salir; sus coaches sí lo ven);
+-- apuntarse y borrarse solo con las acciones de abajo
 drop policy if exists reservas_ver on public.reservas;
-create policy reservas_ver on public.reservas for select to authenticated using (public.es_miembro(box_id));
+create policy reservas_ver on public.reservas for select to authenticated
+  using (public.es_miembro(box_id) and (user_id = auth.uid() or public.es_coach(box_id) or not public.oculto_clases(user_id)));
+-- v29: las reservas de unos días para la app: están todas (para contar plazas y la lista de espera),
+-- pero sin decir quién es el que ha elegido no salir (salvo para él mismo y para los coaches del box)
+create or replace function public.reservas_box(p_box uuid, p_desde date, p_hasta date)
+returns table (clase_id uuid, fecha date, user_id uuid, estado text, creado timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+declare co boolean;
+begin
+  if not public.es_miembro(p_box) then raise exception 'no_miembro'; end if;
+  if p_hasta < p_desde or p_hasta - p_desde > 62 then raise exception 'fechas'; end if;
+  co := public.es_coach(p_box);
+  return query
+    select r.clase_id, r.fecha,
+           case when r.user_id = auth.uid() or co or not public.oculto_clases(r.user_id) then r.user_id end,
+           r.estado, r.creado
+      from public.reservas r
+     where r.box_id = p_box and r.fecha between p_desde and p_hasta
+     order by r.creado;
+end $$;
 
 -- Las reservas de la semana se abren el domingo anterior a las 20:00 (hora de España)
 create or replace function public.reserva_apertura(p_fecha date) returns timestamptz
@@ -2305,7 +2332,8 @@ begin
     'public.lista_ver(uuid, uuid, date)', 'public.lista_marcar(uuid, uuid, date, uuid, boolean)', 'public.lista_guardar(uuid, uuid, date, jsonb)', 'public.lista_todos(uuid, uuid, date)', 'public.inactivos(uuid)', 'public.progreso(uuid, uuid)',
     'public.box_activo(uuid)', 'public.admin_cuentas()', 'public.admin_borrar_cuenta(uuid, text)', 'public.admin_pausar_box(uuid, boolean)', 'public.admin_borrar_box(uuid, text)',
     'public.duda_enviar(text)', 'public.mis_dudas()', 'public.admin_dudas()', 'public.admin_duda_leida(bigint, boolean)', 'public.admin_duda_responder(bigint, text)', 'public.admin_duda_borrar(bigint)',
-    'public.ej_clave(text)', 'public.ej_nuevo_avisar(jsonb, text, uuid)', 'public.admin_ej_nuevos()', 'public.admin_ej_estado(bigint, text)', 'public.admin_ej_anadido(bigint, text)'
+    'public.ej_clave(text)', 'public.ej_nuevo_avisar(jsonb, text, uuid)', 'public.admin_ej_nuevos()', 'public.admin_ej_estado(bigint, text)', 'public.admin_ej_anadido(bigint, text)',
+    'public.oculto_clases(uuid)', 'public.reservas_box(uuid, date, date)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';
