@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 30)
+--  WODIA · Box conectado — instalación en Supabase (versión 31)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -418,6 +418,31 @@ begin
   update public.boxes set direccion = nullif(btrim(p_direccion), ''), telefono = nullif(btrim(p_telefono), ''), whatsapp = nullif(btrim(p_whatsapp), ''),
          instagram = nullif(btrim(p_instagram), ''), web = nullif(btrim(p_web), ''), normas = nullif(btrim(p_normas), '')
   where id = p_box returning * into b;
+  return b;
+end $$;
+
+-- v31: colores y logo del box (los elige su coach o el administrador). Principal: lo que se pulsa y los títulos;
+-- secundario (opcional): cabecera, tarjeta del box y pantalla de la tele. Vacío = los colores de Wodia.
+alter table public.boxes add column if not exists color1 text;
+alter table public.boxes add column if not exists color2 text;
+alter table public.boxes add column if not exists logo text;
+alter table public.boxes drop constraint if exists boxes_color1_check;
+alter table public.boxes add constraint boxes_color1_check check (color1 is null or color1 ~ '^#[0-9a-f]{6}$');
+alter table public.boxes drop constraint if exists boxes_color2_check;
+alter table public.boxes add constraint boxes_color2_check check (color2 is null or color2 ~ '^#[0-9a-f]{6}$');
+alter table public.boxes drop constraint if exists boxes_logo_check;
+alter table public.boxes add constraint boxes_logo_check check (logo is null or (char_length(logo) < 60000 and logo ~ '^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$'));
+create or replace function public.box_colores(p_box uuid, p_color1 text, p_color2 text, p_logo text)
+returns public.boxes language plpgsql security definer set search_path = public as $$
+declare b public.boxes; c1 text := lower(nullif(btrim(coalesce(p_color1, '')), '')); c2 text := lower(nullif(btrim(coalesce(p_color2, '')), ''));
+  lg text := nullif(btrim(coalesce(p_logo, '')), '');
+begin
+  if not (public.es_coach(p_box) or public.es_admin()) then raise exception 'solo_coach'; end if;
+  if (c1 is not null and c1 !~ '^#[0-9a-f]{6}$') or (c2 is not null and c2 !~ '^#[0-9a-f]{6}$') then raise exception 'color_no_valido'; end if;
+  if c2 is not null and c1 is null then raise exception 'color_no_valido'; end if;
+  if lg is not null and (char_length(lg) >= 60000 or lg !~ '^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$') then raise exception 'logo_no_valido'; end if;
+  update public.boxes set color1 = c1, color2 = c2, logo = lg where id = p_box returning * into b;
+  if not found then raise exception 'box_no_existe'; end if;
   return b;
 end $$;
 
@@ -2437,6 +2462,7 @@ begin
     'public.duda_enviar(text)', 'public.mis_dudas()', 'public.admin_dudas()', 'public.admin_duda_leida(bigint, boolean)', 'public.admin_duda_responder(bigint, text)', 'public.admin_duda_borrar(bigint)',
     'public.ej_clave(text)', 'public.ej_nuevo_avisar(jsonb, text, uuid)', 'public.admin_ej_nuevos()', 'public.admin_ej_estado(bigint, text)', 'public.admin_ej_anadido(bigint, text)',
     'public.oculto_clases(uuid)', 'public.reservas_box(uuid, date, date)',
+    'public.box_colores(uuid, text, text, text)',
     'public.peticion_enviar(text, text, text, text, text)', 'public.mis_peticiones()', 'public.admin_peticiones()', 'public.admin_peticion_atendida(bigint, boolean)', 'public.admin_peticion_borrar(bigint)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';

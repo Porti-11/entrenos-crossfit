@@ -832,11 +832,99 @@
     try { localStorage.setItem('cf_theme', t); } catch (e) {}
     applyTheme(t); render();
   }
+  /* Colores de cada box (los elige su coach): principal = lo que se pulsa y los títulos;
+     secundario (opcional) = cabecera, tarjeta del box y la tele. Sin colores = los de Wodia. */
+  function hx2rgb(x) { x = String(x || '').replace('#', ''); return [parseInt(x.slice(0, 2), 16), parseInt(x.slice(2, 4), 16), parseInt(x.slice(4, 6), 16)]; }
+  function rgb2hx(c) { return '#' + c.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
+  function cLum(x) { var k = [0.2126, 0.7152, 0.0722]; return hx2rgb(x).reduce(function (a, v, i) { v /= 255; return a + k[i] * (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); }, 0); }
+  function cCon(a, b) { var x = cLum(a), y = cLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function cInk(x) { return cCon(x, '#16120c') >= cCon(x, '#ffffff') ? '#16120c' : '#ffffff'; }
+  function cMix(a, b, t) { var p = hx2rgb(a), q = hx2rgb(b); return rgb2hx(p.map(function (v, i) { return v + (q[i] - v) * t; })); }
+  // el color para textos sobre un fondo: se aclara u oscurece lo justo para que se lea (4,5 a 1)
+  function cText(x, bg) { var to = cLum(bg) < 0.2 ? '#ffffff' : '#000000'; for (var t = 0; t <= 1.001; t += 0.05) { var c = cMix(x, to, t); if (cCon(c, bg) >= 4.5) return c; } return to; }
+  function cHsl(x) {
+    var c = hx2rgb(x).map(function (v) { return v / 255; }), mx = Math.max.apply(null, c), mn = Math.min.apply(null, c), l = (mx + mn) / 2, d = mx - mn, hh = 0, sa = 0;
+    if (d) { sa = d / (1 - Math.abs(2 * l - 1)); hh = mx === c[0] ? ((c[1] - c[2]) / d + 6) % 6 : mx === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4; hh *= 60; }
+    return [hh, sa, l];
+  }
+  // ¿se parece al rojo de los avisos o al verde de «hecho» de la app?
+  function cKind(x) { var q = cHsl(x); if (q[1] < 0.35 || q[2] < 0.2 || q[2] > 0.82) return ''; if (q[0] >= 345 || q[0] <= 14) return 'rojo'; if (q[0] >= 95 && q[0] <= 165) return 'verde'; return ''; }
+  function cDist(a, b) { var p = hx2rgb(a), q = hx2rgb(b); return Math.sqrt(p.reduce(function (t, v, i) { return t + (v - q[i]) * (v - q[i]); }, 0)); }
+  var BXT = null;
+  function boxThemeBox() { return CLOUD && nbOn() && !admMode() && BX.cur && BX.me && BX.me.rol !== 'pausa' && BX.me.rol !== 'pendiente' ? BX.cur : null; }
+  function boxTheme() {
+    var b = boxThemeBox(), c1 = b && b.color1 || '', c2 = c1 && b.color2 || '', k = c1 + c2;
+    if (k === BXT) return; BXT = k;
+    var st = document.documentElement.style;
+    ['--acc', '--accink', '--bxa', '--bxai', '--bxat-l', '--bxat-d', '--c2', '--c2ink'].forEach(function (x) { st.removeProperty(x); });
+    if (!c1) return;
+    var ink = cInk(c1);
+    st.setProperty('--acc', c1); st.setProperty('--accink', ink); st.setProperty('--bxa', c1); st.setProperty('--bxai', ink);
+    st.setProperty('--bxat-l', ['#ffffff', '#faf7f2', '#f0ece4'].reduce(function (c, bg) { return cText(c, bg); }, c1));
+    st.setProperty('--bxat-d', ['#16181b', '#1f2125', '#272a2f'].reduce(function (c, bg) { return cText(c, bg); }, c1));
+    if (c2) { st.setProperty('--c2', c2); st.setProperty('--c2ink', cInk(c2)); }
+  }
+  function boxIni(n) { return String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
+  function boxLogoEl(b, cls, c1) {
+    if (b.logo && /^data:image\/(png|jpeg|webp);base64,/.test(b.logo)) { var im = h('img', { class: 'bxl ' + (cls || ''), alt: '' }); im.src = b.logo; return im; }
+    return h('span', { class: 'bxl bxl-i ' + (cls || ''), 'aria-hidden': 'true', style: c1 ? 'background:' + c1 + ';color:' + cInk(c1) : '', text: boxIni(b.nombre) });
+  }
+  // Logo del box: pequeño (hasta 256 px); si es PNG con fondo transparente se mantiene
+  function boxLogoFile(file) {
+    return new Promise(function (res, rej) {
+      if (!file || !/^image\//.test(file.type || '')) { rej(new Error('no_imagen')); return; }
+      var url = URL.createObjectURL(file), img = new Image(), png = /png|webp|svg|gif/.test(file.type || '');
+      img.onload = function () {
+        try {
+          for (var m = 256; m >= 80; m = Math.round(m * 0.8)) {
+            var w = img.naturalWidth || 256, hh = img.naturalHeight || 256, k = Math.min(1, m / Math.max(w, hh));
+            var cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(hh * k));
+            var g = cv.getContext('2d');
+            if (!png) { g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); }
+            g.drawImage(img, 0, 0, cv.width, cv.height);
+            var d = png ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.88);
+            if (d.length >= 58000 && png) { g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); d = cv.toDataURL('image/jpeg', 0.88); }
+            if (d.length < 58000) { URL.revokeObjectURL(url); res(d); return; }
+          }
+          throw new Error('logo_grande');
+        } catch (e) { URL.revokeObjectURL(url); rej(e); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('no_imagen')); };
+      img.src = url;
+    });
+  }
+  // Los colores principales de un logo (hasta 4, distintos entre sí)
+  function logoColors(src) {
+    return new Promise(function (res, rej) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var n = 48, cv = document.createElement('canvas'); cv.width = n; cv.height = n;
+          var g = cv.getContext('2d'); g.drawImage(img, 0, 0, n, n);
+          var d = g.getImageData(0, 0, n, n).data, B = {};
+          for (var i = 0; i < d.length; i += 4) {
+            if (d[i + 3] < 160) continue;
+            var k = (d[i] >> 5) + '-' + (d[i + 1] >> 5) + '-' + (d[i + 2] >> 5), x = B[k] || (B[k] = { n: 0, r: 0, g: 0, b: 0 });
+            x.n++; x.r += d[i]; x.g += d[i + 1]; x.b += d[i + 2];
+          }
+          var L = Object.keys(B).map(function (k) { var x = B[k], c = rgb2hx([x.r / x.n, x.g / x.n, x.b / x.n]), q = cHsl(c); return { n: x.n, c: c, w: x.n * (0.35 + q[1]) * (q[2] > 0.94 || q[2] < 0.06 ? 0.25 : 1) }; });
+          L.sort(function (a, b) { return b.w - a.w; });
+          var out = [];
+          L.forEach(function (x) { if (out.length < 4 && x.n >= 6 && out.every(function (o) { return cDist(o, x.c) > 70; })) out.push(x.c); });
+          res(out);
+        } catch (e) { rej(e); }
+      };
+      img.onerror = function () { rej(new Error('no_imagen')); };
+      img.src = src;
+    });
+  }
   function topbar() {
     var dark = themeNow() === 'dark';
     var me = CLOUD && nbOn() ? myPerfil() : null;
     var adm = me && admMode();
-    return h('header', { class: 'top' }, [h('div', { class: 'brand', html: brandHTML() }), h('div', { class: 'tops' }, [chip(),
+    var bb = boxThemeBox(), idt = bb && (bb.logo || bb.color1);
+    var brand = idt ? h('div', { class: 'brand bxb' }, [boxLogoEl(bb, 'sm', bb.color1), h('div', { class: 'bxb-t' }, [h('span', { class: 'bxb-n', text: bb.nombre }), h('span', { class: 'bxb-s', text: 'con Wodia' })])]) : h('div', { class: 'brand', html: brandHTML() });
+    return h('header', { class: 'top' + (bb && bb.color1 && bb.color2 ? ' bxh' : '') }, [brand, h('div', { class: 'tops' }, [chip(),
       adm ? null : h('button', { class: 'thm', type: 'button', 'aria-label': 'Cronómetro', title: 'Cronómetro', onclick: openTimerSetup, html: ICON.timer }),
       h('button', { class: 'thm', type: 'button', 'aria-label': dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', title: dark ? 'Modo claro' : 'Modo oscuro', onclick: toggleTheme, html: dark ? ICON.sun : ICON.moon }),
       me ? chatBtn() : null,
@@ -1743,6 +1831,7 @@
   window.addEventListener('resize', function () { clearTimeout(rzT); rzT = setTimeout(markOverflow, 150); });
   function render() {
     if (S.view === 'edit') return;
+    boxTheme();
     var app = $('#app'), sy = scrY();
     app.textContent = '';
     app.appendChild(topbar());
@@ -1799,6 +1888,7 @@
     if (f < -1) f = n - 1; if (f > n - 1) f = -1;
     PJ.focus = f; drawProj();
   }
+  function pjBx() { var b = boxThemeBox(); return b && b.color1 && b.color2 ? ' bxp' : ''; }
   function openProj(id, tv) {
     PJ.sesId = id || null; PJ.tv = !!tv; PJ.focus = -1; PJ.lastJson = '';
     if (!PJ.el) {
@@ -1880,10 +1970,10 @@
     el.textContent = '';
     if (!s) {
       var today = todayStr(), list = (byDay()[today] || []);
-      el.className = 'proj wait' + (el.classList.contains('idle') ? ' idle' : '');
+      el.className = 'proj wait' + (el.classList.contains('idle') ? ' idle' : '') + pjBx();
       el.appendChild(pjControls(null, 0));
       el.appendChild(h('div', { class: 'pj-wait' }, [
-        h('div', { class: 'pj-logo', html: brandHTML() }),
+        pjBx() || (boxThemeBox() && boxThemeBox().logo) ? h('div', { class: 'pj-logo pj-bx' }, [boxLogoEl(boxThemeBox(), 'lg', boxThemeBox().color1), h('span', { text: boxThemeBox().nombre })]) : h('div', { class: 'pj-logo', html: brandHTML() }),
         h('h1', { text: PJ.tv ? 'Pantalla lista' : 'Este entreno ya no existe' }),
         PJ.tv ? h('p', { text: Store.db ? 'Desde el móvil, abre un entreno y pulsa «Enviar a la pantalla». O elige uno de hoy:' : 'Elige un entreno de hoy:' }) : null,
         PJ.tv && list.length ? h('div', { class: 'pj-pick' }, list.map(function (x) {
@@ -1896,7 +1986,7 @@
     var blocks = projBlocks(s);
     if (PJ.focus >= blocks.length) PJ.focus = -1;
     var shown = PJ.focus < 0 ? blocks : [blocks[PJ.focus]];
-    el.className = 'proj' + (PJ.focus >= 0 || shown.length === 1 ? ' one' : '') + (el.classList.contains('idle') ? ' idle' : '');
+    el.className = 'proj' + (PJ.focus >= 0 || shown.length === 1 ? ' one' : '') + (el.classList.contains('idle') ? ' idle' : '') + pjBx();
     el.style.cssText = dvar(s.disc);
     var meta = [longD(s.fecha)].concat(s.horas.map(fmtH)), tm = totalMin(s);
     if (tm) meta.push(tm + ' min');
@@ -2100,6 +2190,7 @@
   var NB = { s: null, pend: {}, err: '', flushT: 0, flushing: false, pulling: false, lastPull: 0, applying: false };
   var NB_COLS = { sesiones: 1, ejercicios: 1, marcas: 1, favoritos: 1 };
   var NB_MSG = {
+    color_no_valido: 'Ese color no es válido. Elige otro.', logo_no_valido: 'Ese logo no se puede usar. Prueba con otra imagen (PNG o JPG).',
     peticion_no_valida: 'Revisa los datos: falta el nombre del box, la ciudad o cómo contactarte.', demasiadas_peticiones: 'Ya has enviado 3 hoy. Si quieres mandar otra, prueba mañana.',
     codigo_no_existe: 'Ese código de box no existe. Revísalo con tu coach.', codigo_ocupado: 'Ese código ya lo usa otro box. Elige otro.',
     codigo_no_valido: 'El código del box tiene que tener de 5 a 20 letras o números.', nombre_box_corto: 'Pon el nombre del box.',
@@ -2411,6 +2502,9 @@
     { k: 'pet', roles: ['libre'], cards: function () {
       return CLOUD ? [{ ico: 'box', t: 'Novedad: Wodia en tu box', p: '¿Te gustaría que tu gimnasio use Wodia? En Box, pulsa «Quiero Wodia en mi box», dinos cuál es y nos pondremos en contacto.' }] : [];
     } },
+    { k: 'colores', roles: ['coach'], cards: function () {
+      return CLOUD ? [{ ico: 'box', t: 'Novedad: los colores de tu box', p: 'Pon tu logo y los colores de tu box para que tus alumnos vean Wodia a tu estilo. En Box, arriba, pulsa «Colores del box». El segundo color es opcional: toca la «i» para ver cómo queda.' }] : [];
+    } },
     { k: 'priv', roles: ['alumno'], cards: function () {
       return CLOUD ? [
         { ico: 'eyeOff', t: 'Novedad: tu privacidad', p: 'Ahora puedes elegir que tus compañeros no vean tu nombre en «quién va» de las clases: en tu perfil, en «Privacidad». Saldrás como «Un compañero»; tu plaza cuenta igual y tus coaches siempre ven quién va.' },
@@ -2440,7 +2534,7 @@
       ],
       coach: [
         { brand: 1, t: 'Bienvenido, coach', p: 'Desde aquí publicas los entrenos de ' + box + ', llevas las clases y hablas con tus alumnos. Te lo enseñamos en un minuto.' },
-        { ico: 'box', t: 'Box', p: 'Escribe el entreno de cada día: se queda en borrador hasta que lo publicas. Aquí también montas el horario de clases y aceptas a los alumnos que piden entrar con el código del box.' },
+        { ico: 'box', t: 'Box', p: 'Escribe el entreno de cada día: se queda en borrador hasta que lo publicas. Aquí también montas el horario de clases y aceptas a los alumnos que piden entrar con el código del box. Con «Colores del box» pones tu logo y tus colores.' },
         { ico: 'hoy', t: 'Hoy y pasar lista', p: 'Las clases del día y quién va a cada una. Desde una hora antes de la clase puedes pasar lista y guardarla con un botón.' },
         { ico: 'mega', t: 'Anuncios y chat', p: 'Manda anuncios a todo el box, al momento o programados, y contesta a tus alumnos por el chat. La campana te avisa de lo que tienes pendiente.' },
         { ico: 'tv', t: 'Seguimiento y tele', p: 'Ves la asistencia y el progreso de cada alumno, y te avisamos de quién lleva tiempo sin venir. Con «Proyectar» pones el entreno en la tele del box.' },
@@ -2552,6 +2646,7 @@
     { g: 'Entrenos y resultados', r: ['alumno', 'libre'], q: '¿Para qué sirven las Marcas?', a: 'Guardas tus pesos máximos (1RM) de cada ejercicio. Cuando un entreno diga «al 70 %», la app te calcula los kilos.' },
     { g: 'Tu box', r: ['alumno'], q: '¿Cómo hablo con mi coach?', a: 'Con el bocadillo de arriba. Tu coach te contesta ahí mismo y te llega un aviso.' },
     { g: 'Tu box', r: ['alumno'], q: '¿Dónde veo los anuncios del box?', a: 'En Mi box y en la campana de avisos.' },
+    { g: 'Tu box', r: ['alumno'], q: '¿Por qué la app tiene otros colores?', a: 'Porque tu box ha puesto sus colores y su logo. Los ves mientras estás en tu box; si sales, vuelve el naranja de Wodia.' },
     { g: 'Tu box', r: ['alumno'], q: '¿Cómo salgo de mi box o me cambio a otro?', a: 'En Mi box, abajo del todo, pulsa «Salir del box». Para entrar en otro, pide su código y ponlo en Box.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo publico el entreno del día?', a: 'En Box elige el día y escribe el entreno. Se guarda solo como borrador (lo ven los demás coaches, no los alumnos) hasta que pulses «Publicar».' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Y si cambio un entreno ya publicado?', a: 'Los alumnos siguen viendo el de antes hasta que pulses «Publicar cambios».' },
@@ -2569,6 +2664,7 @@
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo mando un anuncio?', a: 'En Box, en «Anuncios»: escríbelo y publícalo al momento o prográmalo para otro día y hora.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo contesto a mis alumnos?', a: 'Con el bocadillo de arriba ves todas las conversaciones; las que esperan respuesta salen primero.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Mis alumnos ven mi diario?', a: 'No. Mi diario es solo tuyo; ellos solo ven lo que publicas en Box.' },
+    { g: 'Comunicación', r: ['coach'], q: '¿Puedo poner Wodia con los colores de mi box?', a: 'Sí. En Box, arriba, pulsa «Colores del box». Sube tu logo y elige el color principal: de la lista, con «Otro color» (el que quieras) o uno sacado de tu logo. El color secundario es opcional: sale en la cabecera, en la tarjeta del box y en la tele; toca la «i» para ver cómo queda con uno o con dos colores. Lo verán todos los de tu box. El verde de «hecho», el rojo de los avisos y los colores de cada tipo de clase no cambian nunca.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo apunto un entreno?', a: 'En Mi diario pulsa el día y añade el entreno por bloques. Elige el tipo de cada bloque (AMRAP, EMOM, For Time…) y la app calcula los minutos y guarda tu resultado.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Puedo guardar una copia de mis entrenos?', a: 'Sí: en Copia, «Descargar copia». La puedes recuperar cuando quieras.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo me uno a mi box?', a: 'Pide el código a tu coach y ponlo en Box. Cuando te acepte, verás sus entrenos y sus clases.' },
@@ -4390,6 +4486,7 @@
     var pend = boxPending();
     var info = [h('span', { text: plural(boxMembers().length, 'miembro', 'miembros') })];
     if (boxCoach() && pend.length) info.push(h('button', { class: 'btn pri sm', type: 'button', text: plural(pend.length, 'solicitud nueva', 'solicitudes nuevas'), onclick: function () { var d = $('.bx-mems'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } } }));
+    if (boxCoach()) info.push(h('button', { class: 'btn sm bx-colb', type: 'button', onclick: function () { boxColores(BX.cur, function () { return boxLoad(); }); } }, [h('span', { class: 'bx-cold', 'aria-hidden': 'true', style: 'background:' + (BX.cur.color1 || 'var(--acc)') + (BX.cur.color2 ? ';box-shadow:6px 0 0 ' + BX.cur.color2 : '') }), 'Colores del box']));
     if (boxCoach()) info.push(h('span', { class: 'bx-codew' }, ['Código para tus alumnos: ', h('b', { class: 'bx-code-v', text: BX.cur.codigo })]), h('button', { class: 'btn sm', type: 'button', text: 'Invitar', onclick: shareCode }));
     if (BX.boxes.length > 1) info.push(h('select', { class: 'i bx-sel', 'aria-label': 'Cambiar de box', onchange: function (ev) {
       try { localStorage.setItem('cf_box', ev.target.value); } catch (e) {}
@@ -4417,6 +4514,7 @@
     memKids.push(h('div', { class: 'bar', style: 'margin-top:10px' }, [
       h('button', { class: 'btn sm', type: 'button', text: 'Mi perfil', onclick: openPerfil }),
       boxCoach() ? h('button', { class: 'btn sm', type: 'button', text: 'Editar box', onclick: function () { editBox(BX.cur, function () { return boxLoad(); }); } }) : null,
+      boxCoach() ? h('button', { class: 'btn sm', type: 'button', text: 'Colores del box', onclick: function () { boxColores(BX.cur, function () { return boxLoad(); }); } }) : null,
       h('button', { class: 'btn sm', type: 'button', text: 'Unirme a otro box', onclick: function () {
         askText({ title: 'Unirme a otro box', text: 'Tu coach tendrá que aceptarte.', fields: [{ label: 'Código del box', ph: 'BOXNORTE26', max: '20', upper: true }] }).then(function (v) {
           if (v) nbRpc('unirse_box', { p_codigo: v[0], p_mi_nombre: myName() }).then(function (b) { try { localStorage.setItem('cf_box', b.id); } catch (e) {} BX.wods = {}; BX.res = {}; return boxLoad(); }).then(function () { toast('Solicitud enviada ✓'); }, function (e) { toast(nbMsg(e)); });
@@ -4846,6 +4944,110 @@
       h('div', { style: 'margin-top:12px' }, add)
     ]));
   }
+  /* Colores del box: principal (de la lista, con «Otro color» o sacado del logo) y, si se quiere, uno secundario */
+  function boxColores(b, after) {
+    // la lista del administrador no trae los colores ni el logo: se leen antes de abrir
+    if (!b || !('color1' in b) || !('logo' in b)) {
+      nbSelect('boxes', 'select=id,nombre,color1,color2,logo&id=eq.' + b.id).then(function (r) {
+        if (!r || !r[0]) throw new Error('box_no_existe');
+        boxColores(Object.assign({}, b, r[0]), after);
+      }).catch(function (e) { toast(nbMsg(e)); });
+      return;
+    }
+    var st = { c1: b.color1 || '', c2: b.color2 || '', lg: b.logo || '', slot: 'c1', info: false, pal: null };
+    var PAL = ['#e8540f', '#e0373b', '#d6336c', '#8b5cf6', '#2f6fe4', '#0ea5b7', '#1f9d55', '#f5c518', '#22252b'];
+    var body = h('div', { class: 'bc-body' }), dark = themeNow() === 'dark';
+    function setC(v) {
+      v = String(v || '').toLowerCase(); if (!/^#[0-9a-f]{6}$/.test(v)) return;
+      if (st.slot === 'c2' && !st.c1) st.c1 = v; else st[st.slot] = v;
+      draw();
+    }
+    function logoCols() {
+      if (!st.lg) { st.pal = null; return; }
+      var lg = st.lg;
+      logoColors(lg).then(function (cs) { if (st.lg === lg) { st.pal = cs; draw(); } }, function () { if (st.lg === lg) { st.pal = []; draw(); } });
+    }
+    function sw(c) { return h('button', { type: 'button', class: 'bc-sw' + (c === st[st.slot] ? ' on' : ''), style: 'background:' + c, 'aria-label': 'Poner ' + c.toUpperCase(), onclick: function () { setC(c); } }); }
+    function pickIn(slot) {
+      var inp = h('input', { type: 'color', value: st[slot] || (slot === 'c1' ? '#e8540f' : '#22252b'), 'aria-label': slot === 'c1' ? 'Otro color principal' : 'Otro color secundario' });
+      inp.addEventListener('change', function () { st.slot = slot; setC(inp.value); });
+      return inp;
+    }
+    function row(slot) {
+      var c = st[slot], on = st.slot === slot;
+      return h('div', { class: 'bc-row' + (on ? ' on' : '') }, [
+        h('div', { class: 'bc-top' }, [
+          h('button', { type: 'button', class: 'bc-sel', 'aria-pressed': on ? 'true' : 'false', onclick: function () { st.slot = slot; draw(); } }, [
+            h('span', { class: 'bc-dot' + (c || slot === 'c1' ? '' : ' vacio'), style: 'background:' + (c || (slot === 'c1' ? '#e8540f' : '')) }),
+            h('span', { class: 'bc-tx' }, [h('b', { text: slot === 'c1' ? 'Principal' : 'Secundario (opcional)' }),
+              h('span', { class: 'muted small', text: c ? c.toUpperCase() + ' · ' + (slot === 'c1' ? 'botones, día elegido y títulos' : 'cabecera, tarjeta del box y la tele') : (slot === 'c1' ? 'Ahora: el naranja de Wodia' : 'Sin secundario') })])]),
+          slot === 'c2' ? h('button', { type: 'button', class: 'bc-i', 'aria-label': 'Cómo se ve con dos colores', 'aria-expanded': st.info ? 'true' : 'false', text: 'i', onclick: function () { st.info = !st.info; draw(); } }) : null]),
+        h('div', { class: 'bc-acts' }, [
+          h('label', { class: 'btn sm bc-other' }, ['Otro color', pickIn(slot)]),
+          slot === 'c2' && c ? h('button', { type: 'button', class: 'btn sm ghost', text: 'Quitar el secundario', onclick: function () { st.c2 = ''; st.slot = 'c1'; draw(); } }) : null])
+      ]);
+    }
+    function prevEl(c1, c2, lb) {
+      var p = c1 || '#e8540f', tx = cText(p, dark ? '#1f2125' : '#ffffff'), ink = cInk(p);
+      return h('div', { class: 'bc-prev' }, [h('div', { class: 'bc-pl muted small', text: lb }),
+        h('div', { class: 'bc-ph' }, [
+          h('div', { class: 'bc-hd', style: c2 ? 'background:' + c2 + ';color:' + cInk(c2) + ';border-color:transparent' : '' }, [boxLogoEl({ nombre: b.nombre, logo: st.lg }, 'sm', p), h('b', { text: b.nombre })]),
+          h('div', { class: 'bc-bd' }, [
+            h('div', { class: 'bc-days' }, ['L', 'M', 'X', 'J'].map(function (d, i) { return h('span', { style: i === 1 ? 'background:' + p + ';color:' + ink : '', text: d }); })),
+            h('span', { class: 'bc-t', style: 'color:' + tx, text: 'TU PRÓXIMA CLASE' }),
+            h('div', { class: 'bc-r' }, [h('span', { class: 'small', text: 'Martes · 18:00' }), h('span', { class: 'bc-b', style: 'background:' + p + ';color:' + ink, text: 'Reservar' })])])])]);
+    }
+    function warns() {
+      var w = [], k1 = st.c1 && cKind(st.c1), k2 = st.c2 && cKind(st.c2);
+      function uso(k) { return k === 'rojo' ? 'los avisos («Llena», borrar…)' : 'lo que ya está hecho («✓ Dentro», «Fuiste»)'; }
+      if (k1) w.push('Tu color principal se parece al ' + k1 + ' que usa la app para ' + uso(k1) + '. Se puede usar, pero algún alumno podría confundirlo.');
+      if (k2) w.push('El secundario se parece al ' + k2 + ' que usa la app para ' + uso(k2) + '. En la cabecera queda bien, pero te recomendamos otro.');
+      if (st.c1 && st.c2 && cDist(st.c1, st.c2) < 60) w.push('El secundario es casi igual que el principal: no se notará la diferencia.');
+      return w;
+    }
+    function draw() {
+      body.textContent = '';
+      var file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/svg+xml', 'aria-label': st.lg ? 'Cambiar logo' : 'Subir logo' });
+      file.addEventListener('change', function () {
+        var f = file.files && file.files[0]; if (!f) return;
+        boxLogoFile(f).then(function (d) { st.lg = d; st.pal = null; draw(); logoCols(); }, function (e) { toast(e && e.message === 'logo_grande' ? 'Ese logo es demasiado grande. Prueba con uno más sencillo.' : 'No se ha podido leer esa imagen.'); });
+      });
+      body.appendChild(h('div', { class: 'bc-logo' }, [boxLogoEl({ nombre: b.nombre, logo: st.lg }, 'lg', st.c1 || '#e8540f'), h('div', { class: 'bc-lgt' }, [h('b', { text: 'Logo' }),
+        h('div', { class: 'bc-acts' }, [h('label', { class: 'btn sm bc-other' }, [st.lg ? 'Cambiar logo' : 'Subir logo', file]),
+          st.lg ? h('button', { class: 'btn sm ghost', type: 'button', text: 'Quitar', onclick: function () { st.lg = ''; st.pal = null; draw(); } }) : null])])]));
+      if (st.lg) body.appendChild(h('div', { class: 'bc-pal bc-pal-lg' }, [h('span', { class: 'muted small', text: st.pal == null ? 'Sacando los colores de tu logo…' : st.pal.length ? 'Colores de tu logo · toca uno para ponerlo en «' + (st.slot === 'c1' ? 'Principal' : 'Secundario') + '»' : 'No hemos encontrado colores en tu logo.' })].concat((st.pal || []).map(sw))));
+      body.appendChild(row('c1'));
+      body.appendChild(row('c2'));
+      if (st.info) {
+        var ej = st.c2 || (st.pal || []).filter(function (c) { return !st.c1 || cDist(c, st.c1) > 70; })[0] || '#22252b';
+        body.appendChild(h('div', { class: 'bc-info', role: 'region', 'aria-label': 'Cómo se ve con dos colores' }, [h('b', { text: 'Con uno o con dos colores' }),
+          h('p', { class: 'small', text: 'El secundario es opcional. Si lo pones, sale en la cabecera de arriba, en la tarjeta de tu box y en la pantalla de la tele. Nunca en botones ni en avisos, para que no se confunda con el verde, el rojo y el ámbar de la app.' }),
+          h('div', { class: 'bc-two' }, [prevEl(st.c1, '', 'Con un color'), prevEl(st.c1, ej, 'Con dos colores' + (st.c2 ? '' : ' (ejemplo)'))])]));
+      }
+      body.appendChild(h('div', { class: 'bc-pal' }, [h('span', { class: 'muted small', text: 'Más colores · toca uno para ponerlo en «' + (st.slot === 'c1' ? 'Principal' : 'Secundario') + '»' })].concat(PAL.map(sw))));
+      warns().forEach(function (t) { body.appendChild(h('p', { class: 'bc-warn', role: 'note', text: '⚠ ' + t })); });
+      if (st.c1 && cCon(st.c1, '#1f2125') < 1.5) body.appendChild(h('p', { class: 'muted small', text: 'Con un color tan oscuro, quien use el modo oscuro verá los botones menos marcados. Los textos se aclaran solos para que se lean.' }));
+      if (st.c1 && cInk(st.c1) !== '#ffffff') body.appendChild(h('p', { class: 'muted small', text: 'Con un color tan claro, la letra de los botones se pone oscura para que se lea bien.' }));
+      body.appendChild(prevEl(st.c1, st.c2, 'Así lo verán tus alumnos'));
+    }
+    var sv = h('button', { class: 'btn pri', type: 'button', text: 'Guardar' });
+    sv.onclick = function () {
+      busy(sv, 'Guardando…');
+      nbRpc('box_colores', { p_box: b.id, p_color1: st.c1 || null, p_color2: st.c1 && st.c2 || null, p_logo: st.lg || null })
+        .then(function () { closeModal(); return after(); })
+        .then(function () { toast('Colores del box guardados ✓'); render(); }, function (e) { unbusy(sv); toast(nbMsg(e)); });
+    };
+    draw(); logoCols();
+    openModal(h('div', { class: 'sheet bc-sh' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
+      h('h3', { text: 'Colores del box' }),
+      h('p', { class: 'muted small', style: 'margin:0 0 8px', text: 'Tus coaches y alumnos verán Wodia con estos colores y tu logo. Quien no es de tu box sigue viendo los de Wodia.' }),
+      body,
+      h('div', { class: 'bar', style: 'margin-top:14px' }, [sv,
+        h('button', { class: 'btn ghost', type: 'button', text: 'Volver a los colores de Wodia', onclick: function () { st.c1 = ''; st.c2 = ''; st.slot = 'c1'; draw(); } }),
+        h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: closeModal })])
+    ]));
+  }
   function editBox(b, after) {
     function inp(label, val, ph, max, type) { var i = h('input', { class: 'i', value: val || '', placeholder: ph || '', maxlength: max, 'aria-label': label, autocomplete: 'off' }); if (type) i.setAttribute('type', type); return i; }
     var fn = inp('Nombre del box', b.nombre, '', '60'), fc = inp('Código para los alumnos', b.codigo, '', '20');
@@ -4926,7 +5128,9 @@
     }
     wrap.appendChild(as);
     // información del box
-    var inf = h('div', { class: 'card mb-c' }, [h('div', { class: 'mb-h' }, [h('span', { class: 'an-ic', 'aria-hidden': 'true', html: ICON.box }), h('h3', { class: 'bx-h3', text: 'Información' })])]);
+    var inf = h('div', { class: 'card mb-c mb-inf', style: b.color1 && b.color2 ? 'border-top:6px solid ' + b.color2 : '' }, [
+      h('div', { class: 'mb-id' }, [boxLogoEl(b, 'md', b.color1), h('div', null, [h('b', { text: b.nombre }), h('span', { class: 'muted small', text: plural(boxMembers().length, 'miembro', 'miembros') })])]),
+      h('div', { class: 'mb-h' }, [h('span', { class: 'an-ic', 'aria-hidden': 'true', html: ICON.box }), h('h3', { class: 'bx-h3', text: 'Información' })])]);
     if (b.direccion) inf.appendChild(h('a', { class: 'mb-dir', href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.direccion), target: '_blank', rel: 'noopener' }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.pin }), h('span', { text: b.direccion }), h('span', { class: 'bx-ban-go', text: '›' })]));
     var links = [];
     if (b.telefono) links.push(['tel:' + b.telefono.replace(/[^\d+]/g, ''), ICON.phone, 'Llamar']);
@@ -6830,6 +7034,7 @@
               });
             } }),
             h('button', { class: 'btn sm', type: 'button', text: 'Editar', onclick: function () { editBox(b, reload); } }),
+            h('button', { class: 'btn sm', type: 'button', text: 'Colores', onclick: function () { boxColores(b, reload); } }),
             h('button', { class: 'btn sm', type: 'button', text: 'Ver su gente', onclick: function () { BX.actQ = b.nombre; BX.actF = 'todas'; S.view = 'acta'; render(); scrTo(0); } })
           ]),
           h('div', { class: 'bar adm-bdz' }, [pausa, baja])
