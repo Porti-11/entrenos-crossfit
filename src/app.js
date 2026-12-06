@@ -1167,6 +1167,8 @@
     return wrap;
   }
 
+  var EXIO = null;
+  function exLazyOff() { if (EXIO) { EXIO.disconnect(); EXIO = null; } }
   function viewEx() {
     var wrap = h('div');
     var q = h('input', { class: 'i', type: 'search', placeholder: 'Buscar ejercicio (thruster, pull-up, sentadilla…)', value: S.q, 'aria-label': 'Buscar ejercicio', autocomplete: 'off' });
@@ -1222,6 +1224,7 @@
       });
       // los favoritos ya salen en su bloque de arriba: la lista no se reordena al marcar uno
       grid.textContent = ''; topEl.textContent = '';
+      exLazyOff(); wrap.querySelectorAll('.ex-more').forEach(function (x) { x.remove(); });
       paintFavs();
       if (!n && S.cat === 'all') {
         var mu = masUsados(10);
@@ -1236,7 +1239,28 @@
         return;
       }
       grid.style.display = '';
-      L.forEach(function (e) { grid.appendChild(card(e)); });
+      // Se dibujan por tandas según bajas (más de 300 dibujos de golpe hacen lenta la pantalla en móviles normales).
+      // Si se vuelve a un filtro que ya se había bajado (o se repinta al cerrar una ficha), se dibujan al menos los que ya había.
+      if (!S.exShow) S.exShow = {};
+      var key = n + '|' + S.cat, i = 0, min = S.exShow[key] || 0, B = 30;
+      exLazyOff();
+      function more() {
+        var end = Math.min(L.length, Math.max(i + B, min)), frag = document.createDocumentFragment(); min = 0;
+        for (; i < end; i++) frag.appendChild(card(L[i]));
+        grid.appendChild(frag); S.exShow[key] = i;
+        if (i >= L.length) { sent.remove(); exLazyOff(); return; }
+        if (!sent.parentNode) grid.parentNode ? grid.parentNode.insertBefore(sent, grid.nextSibling) : wrap.appendChild(sent);
+        requestAnimationFrame(watch);
+      }
+      var sent = h('div', { class: 'ex-more muted small', role: 'status', text: 'Cargando más ejercicios…' });
+      function watch() {
+        if (!sent.isConnected) return;
+        if (!('IntersectionObserver' in window)) { while (i < L.length) more(); return; }
+        exLazyOff();
+        EXIO = new IntersectionObserver(function (en) { if (en.some(function (x) { return x.isIntersecting; })) { exLazyOff(); more(); } }, { root: sent.closest('main'), rootMargin: '0px 0px 900px 0px' });
+        EXIO.observe(sent);
+      }
+      more();
     }
     q.addEventListener('input', function () { S.q = q.value; paint(); });
     wrap.appendChild(h('div', { class: 'bar', style: 'margin-top:18px' }, [
@@ -1335,7 +1359,7 @@
     var paste = h('textarea', { class: 'i', placeholder: 'Pega aquí el texto de la copia', 'aria-label': 'Texto de la copia' });
     var c3 = h('div', { class: 'card' }, [h('h4', { text: 'Recuperar una copia' }),
       h('div', { class: 'bar' }, [h('button', { class: 'btn', type: 'button', text: 'Elegir archivo', onclick: function () { file.click(); } }), file]),
-      h('details', null, [h('summary', { text: 'O pegar el texto' }), paste, h('div', { class: 'bar', style: 'margin-top:8px' }, h('button', { class: 'btn sm', type: 'button', text: 'Restaurar', onclick: function () { if (paste.value.trim()) restore(paste.value); } }))])]);
+      h('details', { class: 'cp-paste' }, [h('summary', { text: 'O pegar el texto' }), paste, h('div', { class: 'bar', style: 'margin-top:8px' }, h('button', { class: 'btn sm', type: 'button', text: 'Restaurar', onclick: function () { if (paste.value.trim()) restore(paste.value); } }))])]);
     wrap.appendChild(c3);
     if (!fromPf) wrap.appendChild(h('div', { class: 'card' }, [h('h4', { text: '¿Dudas?' }),
       h('p', { text: 'En el tutorial tienes un repaso rápido de todo lo que puedes hacer en Wodia' + (CLOUD && !admMode() ? ', y en las preguntas frecuentes, las dudas más comunes.' : '.') }),

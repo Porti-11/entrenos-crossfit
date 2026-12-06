@@ -1761,6 +1761,24 @@ html.ios-pwa{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
 .adm-uso{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--soft)}
 .adm-uso .rk-h{margin:0 0 6px}
 .adm-ur{display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;padding:3px 0;align-items:baseline}
+/* Bloque 5: Ejercicios se dibuja por tandas al bajar */
+.ex-more{text-align:center;padding:18px 0 8px}
+/* Bloque 5: zona de toque más grande (unos 44 px) sin cambiar cómo se ven los botones y enlaces pequeños */
+.lnk,.stu-lnk,.stu-wl,.cc-who,.grp-tg,.dt .dn,.chip.cp-f,.ch-tb summary,.cp-paste>summary{position:relative}
+.lnk::after,.stu-lnk::after,.ch-tb summary::after,.cp-paste>summary::after{content:'';position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
+.stu-wl::after{content:'';position:absolute;left:-4px;right:-4px;top:-12px;bottom:-4px}
+.stu-lnk.cc-who::after,.cc-who::after{content:'';position:absolute;left:-4px;right:-4px;top:-4px;bottom:-12px;height:auto;transform:none}
+.cc-who[disabled]::after{display:none}
+.stu-m .cc-line{margin-top:8px}
+.grp-tg::after{content:'';position:absolute;inset:-9px}
+.dt .dn::after{content:'';position:absolute;inset:-6px -8px}
+.pw-eye::after{content:'';position:absolute;inset:-10px -6px}
+.cp-fl{row-gap:10px}
+.chip.cp-f::after{content:'';position:absolute;left:-3px;right:-3px;top:-5px;bottom:-5px}
+.chip.cp-f{padding:9px 12px}
+button.cls-st{min-height:44px}
+.bx-mk summary,.bx-mems summary{min-height:44px}
+.adm-pt-ok>summary{min-height:44px;display:flex;align-items:center}
 
 </style>
 </head>
@@ -5211,6 +5229,8 @@ html.ios-pwa{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
     return wrap;
   }
 
+  var EXIO = null;
+  function exLazyOff() { if (EXIO) { EXIO.disconnect(); EXIO = null; } }
   function viewEx() {
     var wrap = h('div');
     var q = h('input', { class: 'i', type: 'search', placeholder: 'Buscar ejercicio (thruster, pull-up, sentadilla…)', value: S.q, 'aria-label': 'Buscar ejercicio', autocomplete: 'off' });
@@ -5266,6 +5286,7 @@ html.ios-pwa{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
       });
       // los favoritos ya salen en su bloque de arriba: la lista no se reordena al marcar uno
       grid.textContent = ''; topEl.textContent = '';
+      exLazyOff(); wrap.querySelectorAll('.ex-more').forEach(function (x) { x.remove(); });
       paintFavs();
       if (!n && S.cat === 'all') {
         var mu = masUsados(10);
@@ -5280,7 +5301,28 @@ html.ios-pwa{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
         return;
       }
       grid.style.display = '';
-      L.forEach(function (e) { grid.appendChild(card(e)); });
+      // Se dibujan por tandas según bajas (más de 300 dibujos de golpe hacen lenta la pantalla en móviles normales).
+      // Si se vuelve a un filtro que ya se había bajado (o se repinta al cerrar una ficha), se dibujan al menos los que ya había.
+      if (!S.exShow) S.exShow = {};
+      var key = n + '|' + S.cat, i = 0, min = S.exShow[key] || 0, B = 30;
+      exLazyOff();
+      function more() {
+        var end = Math.min(L.length, Math.max(i + B, min)), frag = document.createDocumentFragment(); min = 0;
+        for (; i < end; i++) frag.appendChild(card(L[i]));
+        grid.appendChild(frag); S.exShow[key] = i;
+        if (i >= L.length) { sent.remove(); exLazyOff(); return; }
+        if (!sent.parentNode) grid.parentNode ? grid.parentNode.insertBefore(sent, grid.nextSibling) : wrap.appendChild(sent);
+        requestAnimationFrame(watch);
+      }
+      var sent = h('div', { class: 'ex-more muted small', role: 'status', text: 'Cargando más ejercicios…' });
+      function watch() {
+        if (!sent.isConnected) return;
+        if (!('IntersectionObserver' in window)) { while (i < L.length) more(); return; }
+        exLazyOff();
+        EXIO = new IntersectionObserver(function (en) { if (en.some(function (x) { return x.isIntersecting; })) { exLazyOff(); more(); } }, { root: sent.closest('main'), rootMargin: '0px 0px 900px 0px' });
+        EXIO.observe(sent);
+      }
+      more();
     }
     q.addEventListener('input', function () { S.q = q.value; paint(); });
     wrap.appendChild(h('div', { class: 'bar', style: 'margin-top:18px' }, [
@@ -5379,7 +5421,7 @@ html.ios-pwa{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
     var paste = h('textarea', { class: 'i', placeholder: 'Pega aquí el texto de la copia', 'aria-label': 'Texto de la copia' });
     var c3 = h('div', { class: 'card' }, [h('h4', { text: 'Recuperar una copia' }),
       h('div', { class: 'bar' }, [h('button', { class: 'btn', type: 'button', text: 'Elegir archivo', onclick: function () { file.click(); } }), file]),
-      h('details', null, [h('summary', { text: 'O pegar el texto' }), paste, h('div', { class: 'bar', style: 'margin-top:8px' }, h('button', { class: 'btn sm', type: 'button', text: 'Restaurar', onclick: function () { if (paste.value.trim()) restore(paste.value); } }))])]);
+      h('details', { class: 'cp-paste' }, [h('summary', { text: 'O pegar el texto' }), paste, h('div', { class: 'bar', style: 'margin-top:8px' }, h('button', { class: 'btn sm', type: 'button', text: 'Restaurar', onclick: function () { if (paste.value.trim()) restore(paste.value); } }))])]);
     wrap.appendChild(c3);
     if (!fromPf) wrap.appendChild(h('div', { class: 'card' }, [h('h4', { text: '¿Dudas?' }),
       h('p', { text: 'En el tutorial tienes un repaso rápido de todo lo que puedes hacer en Wodia' + (CLOUD && !admMode() ? ', y en las preguntas frecuentes, las dudas más comunes.' : '.') }),

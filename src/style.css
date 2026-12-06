@@ -1741,3 +1741,21 @@ html.ios-pwa{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
 .adm-uso{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--soft)}
 .adm-uso .rk-h{margin:0 0 6px}
 .adm-ur{display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;padding:3px 0;align-items:baseline}
+/* Bloque 5: Ejercicios se dibuja por tandas al bajar */
+.ex-more{text-align:center;padding:18px 0 8px}
+/* Bloque 5: zona de toque más grande (unos 44 px) sin cambiar cómo se ven los botones y enlaces pequeños */
+.lnk,.stu-lnk,.stu-wl,.cc-who,.grp-tg,.dt .dn,.chip.cp-f,.ch-tb summary,.cp-paste>summary{position:relative}
+.lnk::after,.stu-lnk::after,.ch-tb summary::after,.cp-paste>summary::after{content:'';position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
+.stu-wl::after{content:'';position:absolute;left:-4px;right:-4px;top:-12px;bottom:-4px}
+.stu-lnk.cc-who::after,.cc-who::after{content:'';position:absolute;left:-4px;right:-4px;top:-4px;bottom:-12px;height:auto;transform:none}
+.cc-who[disabled]::after{display:none}
+.stu-m .cc-line{margin-top:8px}
+.grp-tg::after{content:'';position:absolute;inset:-9px}
+.dt .dn::after{content:'';position:absolute;inset:-6px -8px}
+.pw-eye::after{content:'';position:absolute;inset:-10px -6px}
+.cp-fl{row-gap:10px}
+.chip.cp-f::after{content:'';position:absolute;left:-3px;right:-3px;top:-5px;bottom:-5px}
+.chip.cp-f{padding:9px 12px}
+button.cls-st{min-height:44px}
+.bx-mk summary,.bx-mems summary{min-height:44px}
+.adm-pt-ok>summary{min-height:44px;display:flex;align-items:center}
