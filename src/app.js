@@ -869,8 +869,7 @@
     if (k === BXT) return; BXT = k;
     var r = document.documentElement, st = r.style;
     r.classList.toggle('dz', on);
-    ['--bxa-l', '--bxai-l', '--bxat-l', '--bxa-d', '--bxai-d', '--bxat-d', '--xs-l', '--xst-l', '--xg-l', '--xs-d', '--xst-d', '--xg-d', '--xlogo', '--c2', '--c2ink'].forEach(function (x) { st.removeProperty(x); });
-    if (lg) st.setProperty('--xlogo', 'url("' + lg + '")'); else if (c1) st.setProperty('--xlogo', 'none');
+    ['--bxa-l', '--bxai-l', '--bxat-l', '--bxa-d', '--bxai-d', '--bxat-d', '--xs-l', '--xst-l', '--xg-l', '--xs-d', '--xst-d', '--xg-d', '--c2', '--c2ink'].forEach(function (x) { st.removeProperty(x); });
     if (!c1) return;
     var q = boxPal(c1, c2);
     st.setProperty('--bxa-l', q.p); st.setProperty('--bxai-l', q.pi); st.setProperty('--bxat-l', q.pt);
@@ -878,6 +877,13 @@
     st.setProperty('--xs-l', q.s); st.setProperty('--xst-l', q.st); st.setProperty('--xg-l', cRgba(q.s, 0.26));
     st.setProperty('--xs-d', q.sn); st.setProperty('--xst-d', q.snt); st.setProperty('--xg-d', cRgba(q.sn, 0.16));
     if (c2) { st.setProperty('--c2', c2); st.setProperty('--c2ink', cInk(c2)); }
+  }
+  // logo de fondo: el del box si tiene; si no tiene colores, el de Wodia (el grande, el de la pantalla de inicio)
+  function dzLogo() {
+    var b = boxThemeBox();
+    if (b && b.logo && /^data:image\/(png|jpeg|webp);base64,/.test(b.logo)) { var im = h('img', { alt: '' }); im.src = b.logo; return h('span', { class: 'dz-lg' }, [im]); }
+    if (b && b.color1) return null;
+    return h('span', { class: 'dz-lg dz-wd', html: logoSVG(true, 'lg', true) });
   }
   function boxIni(n) { return String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
   function boxLogoEl(b, cls, c1) {
@@ -1866,7 +1872,7 @@
     if (!stu && (S.view === 'ses' || S.view === 'mes')) diarioSet(S.view === 'mes' ? 'mes' : 'semana');
     var v = S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     var conv = chInConv();
-    app.appendChild(h('main', null, conv ? v : [h('div', { class: 'dz-bg', 'aria-hidden': 'true' }, [h('i')]), v]));
+    app.appendChild(h('main', null, conv ? v : [h('div', { class: 'dz-bg', 'aria-hidden': 'true' }, [h('i'), dzLogo()]), v]));
     app.classList.toggle('in-chat', conv);
     if (!conv) app.appendChild(tabs());
     Array.prototype.forEach.call(app.querySelectorAll('.wk-strip'), function (el) {

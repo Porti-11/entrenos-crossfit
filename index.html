@@ -20,7 +20,7 @@ try { var t0 = localStorage.getItem('cf_theme') || 'dark'; document.documentElem
 <style>
 :root{
   --d-crossfit:#e8540f;--d-hyrox:#0f41cc;--d-funcional:#109462;--d-pump:#fd6db4;--d-calistenia:#28b6f0;--d-weightlifting:#96046e;--d-gymnastics:#975ffa;
-  --bg:#faf7f2;--card:#ffffff;--line:#e2ddd3;--ink:#1b1c1e;--mute:#6a6a70;--acc:var(--bxa-l,#e8540f);--accink:var(--bxai-l,#fff);--acct:var(--bxat-l,var(--acc));--xs:var(--xs-l,#1b1c1e);--xst:var(--xst-l,#1b1c1e);--xg:var(--xg-l,rgba(27,28,30,.05));--xlogo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M18 64 A32 32 0 0 1 82 64 Z' fill='%23FF6A2B'/%3E%3Cpath d='M37 64 A13 13 0 0 1 63 64 Z' fill='%23DAD6CD'/%3E%3Cg fill='none' stroke='%23808080' stroke-width='5' stroke-linecap='round'%3E%3Cline x1='8' y1='64' x2='92' y2='64'/%3E%3Cline x1='50' y1='24' x2='50' y2='14'/%3E%3Cline x1='22' y1='36' x2='15' y2='29'/%3E%3Cline x1='78' y1='36' x2='85' y2='29'/%3E%3Cline x1='30' y1='76' x2='70' y2='76' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E");--soft:#f0ece4;--danger:#c4301c;
+  --bg:#faf7f2;--card:#ffffff;--line:#e2ddd3;--ink:#1b1c1e;--mute:#6a6a70;--acc:var(--bxa-l,#e8540f);--accink:var(--bxai-l,#fff);--acct:var(--bxat-l,var(--acc));--xs:var(--xs-l,#1b1c1e);--xst:var(--xst-l,#1b1c1e);--xg:var(--xg-l,rgba(27,28,30,.05));--soft:#f0ece4;--danger:#c4301c;
   --fig:#232427;--far:#8b8b90;--eq:#e8540f;--eqf:rgba(232,84,15,.16);--gr:#b3b0a8;--shadow:0 1px 2px rgba(0,0,0,.06),0 6px 20px rgba(0,0,0,.05);
   --disp:"Barlow Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;--body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
@@ -1848,10 +1848,12 @@ button.cls-st{min-height:44px}
 .dz-bg{display:none}
 :root.dz .dz-bg{display:block;position:relative;height:0;pointer-events:none}
 :root.dz .dz-bg>i{position:absolute;z-index:-1;top:0;left:-100vw;right:-100vw;height:330px;background:linear-gradient(180deg,var(--xg),transparent)}
-:root.dz .dz-bg::after{content:'';position:absolute;z-index:-1;top:-30px;right:-70px;width:280px;height:280px;background:var(--xlogo) center/contain no-repeat;opacity:.15;transform:rotate(-12deg)}
-:root.dz.dark .dz-bg::after{opacity:.12}
-@media (prefers-color-scheme:dark){:root.dz:not(.light) .dz-bg::after{opacity:.12}}
-@media (min-width:900px){:root.dz .dz-bg::after{right:10px}}
+:root.dz .dz-lg{position:absolute;z-index:-1;top:-30px;right:-70px;width:280px;height:280px;opacity:.15;transform:rotate(-12deg);color:var(--ink)}
+:root.dz .dz-lg img,:root.dz .dz-lg svg{display:block;width:100%;height:100%;object-fit:contain}
+:root.dz .dz-wd{top:-46px;right:-62px;opacity:.13}
+:root.dz.dark .dz-lg{opacity:.12}
+@media (prefers-color-scheme:dark){:root.dz:not(.light) .dz-lg{opacity:.12}}
+@media (min-width:900px){:root.dz .dz-lg{right:10px}}
 :root.dz main h2.h,:root.dz main h3.cp-mes{color:var(--xst)}
 :root.dz main h2.h::after{content:'';display:block;width:48px;height:5px;margin-top:9px;border-radius:3px;background:linear-gradient(90deg,var(--xs) 0 32px,transparent 32px 38px,var(--acc) 38px)}
 :root.dz main .rk-h:not(.ex-favs-h){display:flex;align-items:center;gap:8px}
@@ -5015,8 +5017,7 @@ button.cls-st{min-height:44px}
     if (k === BXT) return; BXT = k;
     var r = document.documentElement, st = r.style;
     r.classList.toggle('dz', on);
-    ['--bxa-l', '--bxai-l', '--bxat-l', '--bxa-d', '--bxai-d', '--bxat-d', '--xs-l', '--xst-l', '--xg-l', '--xs-d', '--xst-d', '--xg-d', '--xlogo', '--c2', '--c2ink'].forEach(function (x) { st.removeProperty(x); });
-    if (lg) st.setProperty('--xlogo', 'url("' + lg + '")'); else if (c1) st.setProperty('--xlogo', 'none');
+    ['--bxa-l', '--bxai-l', '--bxat-l', '--bxa-d', '--bxai-d', '--bxat-d', '--xs-l', '--xst-l', '--xg-l', '--xs-d', '--xst-d', '--xg-d', '--c2', '--c2ink'].forEach(function (x) { st.removeProperty(x); });
     if (!c1) return;
     var q = boxPal(c1, c2);
     st.setProperty('--bxa-l', q.p); st.setProperty('--bxai-l', q.pi); st.setProperty('--bxat-l', q.pt);
@@ -5024,6 +5025,13 @@ button.cls-st{min-height:44px}
     st.setProperty('--xs-l', q.s); st.setProperty('--xst-l', q.st); st.setProperty('--xg-l', cRgba(q.s, 0.26));
     st.setProperty('--xs-d', q.sn); st.setProperty('--xst-d', q.snt); st.setProperty('--xg-d', cRgba(q.sn, 0.16));
     if (c2) { st.setProperty('--c2', c2); st.setProperty('--c2ink', cInk(c2)); }
+  }
+  // logo de fondo: el del box si tiene; si no tiene colores, el de Wodia (el grande, el de la pantalla de inicio)
+  function dzLogo() {
+    var b = boxThemeBox();
+    if (b && b.logo && /^data:image\/(png|jpeg|webp);base64,/.test(b.logo)) { var im = h('img', { alt: '' }); im.src = b.logo; return h('span', { class: 'dz-lg' }, [im]); }
+    if (b && b.color1) return null;
+    return h('span', { class: 'dz-lg dz-wd', html: logoSVG(true, 'lg', true) });
   }
   function boxIni(n) { return String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
   function boxLogoEl(b, cls, c1) {
@@ -6012,7 +6020,7 @@ button.cls-st{min-height:44px}
     if (!stu && (S.view === 'ses' || S.view === 'mes')) diarioSet(S.view === 'mes' ? 'mes' : 'semana');
     var v = S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     var conv = chInConv();
-    app.appendChild(h('main', null, conv ? v : [h('div', { class: 'dz-bg', 'aria-hidden': 'true' }, [h('i')]), v]));
+    app.appendChild(h('main', null, conv ? v : [h('div', { class: 'dz-bg', 'aria-hidden': 'true' }, [h('i'), dzLogo()]), v]));
     app.classList.toggle('in-chat', conv);
     if (!conv) app.appendChild(tabs());
     Array.prototype.forEach.call(app.querySelectorAll('.wk-strip'), function (el) {
