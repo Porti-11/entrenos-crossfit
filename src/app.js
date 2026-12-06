@@ -833,7 +833,7 @@
     applyTheme(t); render();
   }
   /* Colores de cada box (los elige su coach): principal = lo que se pulsa y los títulos;
-     secundario (opcional) = cabecera, tarjeta del box y la tele. Sin colores = los de Wodia. */
+     secundario (opcional) = títulos, firma, bordes, fondo de arriba y tele. Sin colores = naranja y negro de Wodia. */
   function hx2rgb(x) { x = String(x || '').replace('#', ''); return [parseInt(x.slice(0, 2), 16), parseInt(x.slice(2, 4), 16), parseInt(x.slice(4, 6), 16)]; }
   function rgb2hx(c) { return '#' + c.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
   function cLum(x) { var k = [0.2126, 0.7152, 0.0722]; return hx2rgb(x).reduce(function (a, v, i) { v /= 255; return a + k[i] * (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); }, 0); }
@@ -852,16 +852,31 @@
   function cDist(a, b) { var p = hx2rgb(a), q = hx2rgb(b); return Math.sqrt(p.reduce(function (t, v, i) { return t + (v - q[i]) * (v - q[i]); }, 0)); }
   var BXT = null;
   function boxThemeBox() { return CLOUD && nbOn() && !admMode() && BX.cur && BX.me && BX.me.rol !== 'pausa' && BX.me.rol !== 'pendiente' ? BX.cur : null; }
+  // de noche, un color muy oscuro se aclara lo justo para que se vea sobre el fondo
+  function cNight(c) { for (var t = 0; t <= 1.001; t += 0.05) { var m = cMix(c, '#ffffff', t); if (cCon(m, '#1f2125') >= 2.4) return m; } return '#ffffff'; }
+  function cTx(c, bgs) { return bgs.reduce(function (x, bg) { return cText(x, bg); }, c); }
+  function cRgba(c, a) { return 'rgba(' + hx2rgb(c).join(',') + ',' + a + ')'; }
+  var BG_L = ['#ffffff', '#faf7f2', '#f0ece4'], BG_D = ['#16181b', '#1f2125', '#272a2f'];
+  // Reparto: el principal (botones, día elegido, iconos y tus datos) y el secundario (títulos, firma, bordes,
+  // fondo de arriba). Sin secundario, todo va con el principal. Sin colores: naranja y negro de Wodia.
+  function boxPal(c1, c2) {
+    var n1 = cCon(c1, '#1f2125') >= 2.4 ? c1 : cNight(c1), s = c2 || c1, sn = c2 && cCon(c2, '#1f2125') >= 2.4 ? c2 : n1;
+    return { p: c1, pi: cInk(c1), pt: cTx(c1, BG_L), pn: n1, pni: cInk(n1), pnt: cTx(n1, BG_D), s: s, st: cTx(s, BG_L), sn: sn, snt: cTx(sn, BG_D) };
+  }
   function boxTheme() {
-    var b = boxThemeBox(), c1 = b && b.color1 || '', c2 = c1 && b.color2 || '', k = c1 + c2;
+    var on = !admMode() && (!CLOUD || nbOn()), b = on ? boxThemeBox() : null, c1 = b && b.color1 || '', c2 = c1 && b.color2 || '', lg = b && b.logo || '';
+    var k = (on ? '1' : '0') + c1 + c2 + lg.length + lg.slice(-16);
     if (k === BXT) return; BXT = k;
-    var st = document.documentElement.style;
-    ['--acc', '--accink', '--bxa', '--bxai', '--bxat-l', '--bxat-d', '--c2', '--c2ink'].forEach(function (x) { st.removeProperty(x); });
+    var r = document.documentElement, st = r.style;
+    r.classList.toggle('dz', on);
+    ['--bxa-l', '--bxai-l', '--bxat-l', '--bxa-d', '--bxai-d', '--bxat-d', '--xs-l', '--xst-l', '--xg-l', '--xs-d', '--xst-d', '--xg-d', '--xlogo', '--c2', '--c2ink'].forEach(function (x) { st.removeProperty(x); });
+    if (lg) st.setProperty('--xlogo', 'url("' + lg + '")'); else if (c1) st.setProperty('--xlogo', 'none');
     if (!c1) return;
-    var ink = cInk(c1);
-    st.setProperty('--acc', c1); st.setProperty('--accink', ink); st.setProperty('--bxa', c1); st.setProperty('--bxai', ink);
-    st.setProperty('--bxat-l', ['#ffffff', '#faf7f2', '#f0ece4'].reduce(function (c, bg) { return cText(c, bg); }, c1));
-    st.setProperty('--bxat-d', ['#16181b', '#1f2125', '#272a2f'].reduce(function (c, bg) { return cText(c, bg); }, c1));
+    var q = boxPal(c1, c2);
+    st.setProperty('--bxa-l', q.p); st.setProperty('--bxai-l', q.pi); st.setProperty('--bxat-l', q.pt);
+    st.setProperty('--bxa-d', q.pn); st.setProperty('--bxai-d', q.pni); st.setProperty('--bxat-d', q.pnt);
+    st.setProperty('--xs-l', q.s); st.setProperty('--xst-l', q.st); st.setProperty('--xg-l', cRgba(q.s, 0.26));
+    st.setProperty('--xs-d', q.sn); st.setProperty('--xst-d', q.snt); st.setProperty('--xg-d', cRgba(q.sn, 0.16));
     if (c2) { st.setProperty('--c2', c2); st.setProperty('--c2ink', cInk(c2)); }
   }
   function boxIni(n) { return String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
@@ -924,7 +939,7 @@
     var adm = me && admMode();
     var bb = boxThemeBox(), idt = bb && (bb.logo || bb.color1);
     var brand = idt ? h('div', { class: 'brand bxb' }, [boxLogoEl(bb, 'sm', bb.color1), h('div', { class: 'bxb-t' }, [h('span', { class: 'bxb-n', text: bb.nombre }), h('span', { class: 'bxb-s', text: 'con Wodia' })])]) : h('div', { class: 'brand', html: brandHTML() });
-    return h('header', { class: 'top' + (bb && bb.color1 && bb.color2 ? ' bxh' : '') }, [brand, h('div', { class: 'tops' }, [chip(),
+    return h('header', { class: 'top' }, [brand, h('div', { class: 'tops' }, [chip(),
       adm ? null : h('button', { class: 'thm', type: 'button', 'aria-label': 'Cronómetro', title: 'Cronómetro', onclick: openTimerSetup, html: ICON.timer }),
       h('button', { class: 'thm', type: 'button', 'aria-label': dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', title: dark ? 'Modo claro' : 'Modo oscuro', onclick: toggleTheme, html: dark ? ICON.sun : ICON.moon }),
       me ? chatBtn() : null,
@@ -1850,8 +1865,9 @@
     if (!stu && !adm && S.view === 'cal') S.view = diarioVista() === 'mes' ? 'mes' : 'ses';
     if (!stu && (S.view === 'ses' || S.view === 'mes')) diarioSet(S.view === 'mes' ? 'mes' : 'semana');
     var v = S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
-    app.appendChild(h('main', null, v));
-    var conv = chInConv(); app.classList.toggle('in-chat', conv);
+    var conv = chInConv();
+    app.appendChild(h('main', null, conv ? v : [h('div', { class: 'dz-bg', 'aria-hidden': 'true' }, [h('i')]), v]));
+    app.classList.toggle('in-chat', conv);
     if (!conv) app.appendChild(tabs());
     Array.prototype.forEach.call(app.querySelectorAll('.wk-strip'), function (el) {
       var w = el.getAttribute('data-w');
@@ -2664,7 +2680,7 @@
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo mando un anuncio?', a: 'En Box, en «Anuncios»: escríbelo y publícalo al momento o prográmalo para otro día y hora.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo contesto a mis alumnos?', a: 'Con el bocadillo de arriba ves todas las conversaciones; las que esperan respuesta salen primero.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Mis alumnos ven mi diario?', a: 'No. Mi diario es solo tuyo; ellos solo ven lo que publicas en Box.' },
-    { g: 'Comunicación', r: ['coach'], q: '¿Puedo poner Wodia con los colores de mi box?', a: 'Sí. En Box, arriba, pulsa «Colores del box». Sube tu logo y elige el color principal: de la lista, con «Otro color» (el que quieras) o uno sacado de tu logo. El color secundario es opcional: sale en la cabecera, en la tarjeta del box y en la tele; toca la «i» para ver cómo queda con uno o con dos colores. Lo verán todos los de tu box. El verde de «hecho», el rojo de los avisos y los colores de cada tipo de clase no cambian nunca.' },
+    { g: 'Comunicación', r: ['coach'], q: '¿Puedo poner Wodia con los colores de mi box?', a: 'Sí. En Box, arriba, pulsa «Colores del box». Sube tu logo y elige el color principal: de la lista, con «Otro color» (el que quieras) o uno sacado de tu logo. El principal va en los botones, el día elegido, los iconos y los números; el secundario, que es opcional, en los títulos, los bordes de las tarjetas y el fondo de arriba. Toca la «i» para ver cómo queda con uno o con dos colores. Lo verán todos los de tu box. El verde de «hecho», el rojo de los avisos y los colores de cada tipo de clase no cambian nunca.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo apunto un entreno?', a: 'En Mi diario pulsa el día y añade el entreno por bloques. Elige el tipo de cada bloque (AMRAP, EMOM, For Time…) y la app calcula los minutos y guarda tu resultado.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Puedo guardar una copia de mis entrenos?', a: 'Sí: en Copia, «Descargar copia». La puedes recuperar cuando quieras.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo me uno a mi box?', a: 'Pide el código a tu coach y ponlo en Box. Cuando te acepte, verás sus entrenos y sus clases.' },
@@ -4980,28 +4996,36 @@
           h('button', { type: 'button', class: 'bc-sel', 'aria-pressed': on ? 'true' : 'false', onclick: function () { st.slot = slot; draw(); } }, [
             h('span', { class: 'bc-dot' + (c || slot === 'c1' ? '' : ' vacio'), style: 'background:' + (c || (slot === 'c1' ? '#e8540f' : '')) }),
             h('span', { class: 'bc-tx' }, [h('b', { text: slot === 'c1' ? 'Principal' : 'Secundario (opcional)' }),
-              h('span', { class: 'muted small', text: c ? c.toUpperCase() + ' · ' + (slot === 'c1' ? 'botones, día elegido y títulos' : 'cabecera, tarjeta del box y la tele') : (slot === 'c1' ? 'Ahora: el naranja de Wodia' : 'Sin secundario') })])]),
+              h('span', { class: 'muted small', text: c ? c.toUpperCase() + ' · ' + (slot === 'c1' ? 'botones, día elegido, iconos y tus números' : 'títulos, firma, bordes y fondo de arriba') : (slot === 'c1' ? 'Ahora: el naranja de Wodia' : 'Sin secundario: todo va con el principal') })])]),
           slot === 'c2' ? h('button', { type: 'button', class: 'bc-i', 'aria-label': 'Cómo se ve con dos colores', 'aria-expanded': st.info ? 'true' : 'false', text: 'i', onclick: function () { st.info = !st.info; draw(); } }) : null]),
         h('div', { class: 'bc-acts' }, [
           h('label', { class: 'btn sm bc-other' }, ['Otro color', pickIn(slot)]),
           slot === 'c2' && c ? h('button', { type: 'button', class: 'btn sm ghost', text: 'Quitar el secundario', onclick: function () { st.c2 = ''; st.slot = 'c1'; draw(); } }) : null])
       ]);
     }
-    function prevEl(c1, c2, lb) {
-      var p = c1 || '#e8540f', tx = cText(p, dark ? '#1f2125' : '#ffffff'), ink = cInk(p);
+    // vista previa con el diseño de la app: como se ve ahora (claro u oscuro)
+    function prevEl(c1, c2, lb, real) {
+      var wod = real && !c1 && !c2;  // sin colores: el naranja y el negro de Wodia
+      var q = !wod ? boxPal(c1 || '#e8540f', c2) : { p: '#e8540f', pi: '#ffffff', pn: '#ff6a2b', pni: '#1a0e07', s: '#1b1c1e', st: '#1b1c1e', sn: '#f1efe9', snt: '#f1efe9' };
+      var P = dark ? q.pn : q.p, PI = dark ? q.pni : q.pi, S2 = dark ? q.sn : q.s, ST = dark ? q.snt : q.st;
+      var bg = dark ? '#16181b' : '#faf7f2', cd = dark ? '#1f2125' : '#ffffff', ln = dark ? '#2e3136' : '#e2ddd3', mu = dark ? '#9b9ba1' : '#6a6a70', ik = dark ? '#f1efe9' : '#1b1c1e';
+      var wash = cRgba(S2, wod ? (dark ? 0.035 : 0.05) : (dark ? 0.16 : 0.26));
       return h('div', { class: 'bc-prev' }, [h('div', { class: 'bc-pl muted small', text: lb }),
-        h('div', { class: 'bc-ph' }, [
-          h('div', { class: 'bc-hd', style: c2 ? 'background:' + c2 + ';color:' + cInk(c2) + ';border-color:transparent' : '' }, [boxLogoEl({ nombre: b.nombre, logo: st.lg }, 'sm', p), h('b', { text: b.nombre })]),
+        h('div', { class: 'bc-ph', style: 'background:linear-gradient(180deg,' + wash + ',transparent 70%),' + bg + ';color:' + ik + ';border-color:' + ln }, [
+          h('div', { class: 'bc-hd', style: 'border-color:' + ln }, [boxLogoEl({ nombre: b.nombre, logo: st.lg }, 'sm', P), h('b', { text: b.nombre })]),
           h('div', { class: 'bc-bd' }, [
-            h('div', { class: 'bc-days' }, ['L', 'M', 'X', 'J'].map(function (d, i) { return h('span', { style: i === 1 ? 'background:' + p + ';color:' + ink : '', text: d }); })),
-            h('span', { class: 'bc-t', style: 'color:' + tx, text: 'TU PRÓXIMA CLASE' }),
-            h('div', { class: 'bc-r' }, [h('span', { class: 'small', text: 'Martes · 18:00' }), h('span', { class: 'bc-b', style: 'background:' + p + ';color:' + ink, text: 'Reservar' })])])])]);
+            h('div', null, [h('div', { class: 'bc-ti', style: 'color:' + ST, text: b.nombre }), h('i', { class: 'bc-fi', style: 'background:linear-gradient(90deg,' + S2 + ' 0 22px,transparent 22px 26px,' + P + ' 26px)' })]),
+            h('div', { class: 'bc-days' }, ['L', 'M', 'X', 'J'].map(function (d, i) { return h('span', { style: i === 1 ? 'background:' + P + ';color:' + PI : 'color:' + mu, text: d }); })),
+            h('div', { class: 'bc-t', style: 'color:' + mu }, [h('i', { style: 'background:' + S2 }), 'TU PRÓXIMA CLASE', h('i', { class: 'ln', style: 'background:' + S2 })]),
+            h('div', { class: 'bc-c', style: 'background:' + cd + ';border-color:' + ln + ';border-top-color:' + S2 }, [
+              h('span', { class: 'bc-ic', style: 'background:' + P + ';color:' + PI, html: ICON.cal }),
+              h('span', { class: 'small', text: 'Mar 18:00' }), h('span', { class: 'bc-b', style: 'background:' + P + ';color:' + PI, text: 'Reservar' })])])])]);
     }
     function warns() {
       var w = [], k1 = st.c1 && cKind(st.c1), k2 = st.c2 && cKind(st.c2);
       function uso(k) { return k === 'rojo' ? 'los avisos («Llena», borrar…)' : 'lo que ya está hecho («✓ Dentro», «Fuiste»)'; }
       if (k1) w.push('Tu color principal se parece al ' + k1 + ' que usa la app para ' + uso(k1) + '. Se puede usar, pero algún alumno podría confundirlo.');
-      if (k2) w.push('El secundario se parece al ' + k2 + ' que usa la app para ' + uso(k2) + '. En la cabecera queda bien, pero te recomendamos otro.');
+      if (k2) w.push('El secundario se parece al ' + k2 + ' que usa la app para ' + uso(k2) + '. Como solo va en títulos y bordes se puede usar, pero te recomendamos otro.');
       if (st.c1 && st.c2 && cDist(st.c1, st.c2) < 60) w.push('El secundario es casi igual que el principal: no se notará la diferencia.');
       return w;
     }
@@ -5021,14 +5045,15 @@
       if (st.info) {
         var ej = st.c2 || (st.pal || []).filter(function (c) { return !st.c1 || cDist(c, st.c1) > 70; })[0] || '#22252b';
         body.appendChild(h('div', { class: 'bc-info', role: 'region', 'aria-label': 'Cómo se ve con dos colores' }, [h('b', { text: 'Con uno o con dos colores' }),
-          h('p', { class: 'small', text: 'El secundario es opcional. Si lo pones, sale en la cabecera de arriba, en la tarjeta de tu box y en la pantalla de la tele. Nunca en botones ni en avisos, para que no se confunda con el verde, el rojo y el ámbar de la app.' }),
+          h('p', { class: 'small', text: 'El secundario es opcional. Si lo pones, va en los títulos, en la firma de debajo del título, en el borde de las tarjetas, en el fondo de arriba y en la tele. Si no lo pones, todo eso va con el principal. Nunca va en botones ni en avisos, para que no se confunda con el verde, el rojo y el ámbar de la app.' }),
           h('div', { class: 'bc-two' }, [prevEl(st.c1, '', 'Con un color'), prevEl(st.c1, ej, 'Con dos colores' + (st.c2 ? '' : ' (ejemplo)'))])]));
       }
       body.appendChild(h('div', { class: 'bc-pal' }, [h('span', { class: 'muted small', text: 'Más colores · toca uno para ponerlo en «' + (st.slot === 'c1' ? 'Principal' : 'Secundario') + '»' })].concat(PAL.map(sw))));
       warns().forEach(function (t) { body.appendChild(h('p', { class: 'bc-warn', role: 'note', text: '⚠ ' + t })); });
-      if (st.c1 && cCon(st.c1, '#1f2125') < 1.5) body.appendChild(h('p', { class: 'muted small', text: 'Con un color tan oscuro, quien use el modo oscuro verá los botones menos marcados. Los textos se aclaran solos para que se lean.' }));
+      if (st.c1 && cCon(st.c1, '#1f2125') < 2.4) body.appendChild(h('p', { class: 'muted small', text: 'Tu principal es muy oscuro: de noche la app lo aclara un poco para que se vea.' }));
+      if (st.c1 && st.c2 && cCon(st.c2, '#1f2125') < 2.4) body.appendChild(h('p', { class: 'muted small', text: 'Tu secundario es muy oscuro: de noche se usará el principal en su lugar para que se vea.' }));
       if (st.c1 && cInk(st.c1) !== '#ffffff') body.appendChild(h('p', { class: 'muted small', text: 'Con un color tan claro, la letra de los botones se pone oscura para que se lea bien.' }));
-      body.appendChild(prevEl(st.c1, st.c2, 'Así lo verán tus alumnos'));
+      body.appendChild(prevEl(st.c1, st.c2, 'Así lo verán tus alumnos', true));
     }
     var sv = h('button', { class: 'btn pri', type: 'button', text: 'Guardar' });
     sv.onclick = function () {
@@ -5128,7 +5153,7 @@
     }
     wrap.appendChild(as);
     // información del box
-    var inf = h('div', { class: 'card mb-c mb-inf', style: b.color1 && b.color2 ? 'border-top:6px solid ' + b.color2 : '' }, [
+    var inf = h('div', { class: 'card mb-c mb-inf' }, [
       h('div', { class: 'mb-id' }, [boxLogoEl(b, 'md', b.color1), h('div', null, [h('b', { text: b.nombre }), h('span', { class: 'muted small', text: plural(boxMembers().length, 'miembro', 'miembros') })])]),
       h('div', { class: 'mb-h' }, [h('span', { class: 'an-ic', 'aria-hidden': 'true', html: ICON.box }), h('h3', { class: 'bx-h3', text: 'Información' })])]);
     if (b.direccion) inf.appendChild(h('a', { class: 'mb-dir', href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.direccion), target: '_blank', rel: 'noopener' }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.pin }), h('span', { text: b.direccion }), h('span', { class: 'bx-ban-go', text: '›' })]));
