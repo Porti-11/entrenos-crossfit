@@ -848,7 +848,7 @@
     var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' && !adm ? 'box' : S.view === 'chat' ? S.chatRet : S.view === 'prog' ? (PG.ret || 'box') : S.view;
     if (cur === 'ses' || cur === 'mes') cur = 'diario';
     function tb(id, label) {
-      return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id && ltGuard(function () { var b = document.querySelector('nav.tabs button[data-tab="' + id + '"]'); if (b) b.click(); })) return; if (id === 'compes' && S.view !== 'compes') cpEnter(); if (ADM_TABS[id] && S.view !== id) { if (Date.now() - (BX.admAt || 0) > 60000) admForget(); if (id === 'abox') { BX.admOpen = {}; BX.admQ = ''; } if (id === 'acta') { BX.actQ = ''; BX.actMore = false; } if (id === 'adudas') BX.duF = ''; if (id === 'anuevos') BX.ejF = ''; } if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); scrTo(0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: (id === 'compes' ? ICON.tribu : ICON[id]) + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') + (id === 'adudas' && admDudN() ? '<b class="tab-n" aria-hidden="true">' + (admDudN() > 9 ? '9+' : admDudN()) + '</b>' : '') + (id === 'anuevos' && admEjN() ? '<b class="tab-n" aria-hidden="true">' + (admEjN() > 9 ? '9+' : admEjN()) + '</b>' : '') });
+      return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id && ltGuard(function () { var b = document.querySelector('nav.tabs button[data-tab="' + id + '"]'); if (b) b.click(); })) return; if (id === 'compes' && S.view !== 'compes') cpEnter(); if (ADM_TABS[id] && S.view !== id) { if (Date.now() - (BX.admAt || 0) > 60000) admForget(); if (id === 'abox') { BX.admOpen = {}; BX.admQ = ''; } if (id === 'acta') { BX.actQ = ''; BX.actMore = false; } if (id === 'adudas') BX.duF = ''; if (id === 'anuevos') BX.ejF = ''; } if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); scrTo(0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: (id === 'compes' ? ICON.tribu : ICON[id]) + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') + (id === 'adudas' && admDudN() ? '<b class="tab-n" aria-hidden="true">' + (admDudN() > 9 ? '9+' : admDudN()) + '</b>' : '') + (id === 'anuevos' && admEjN() ? '<b class="tab-n" aria-hidden="true">' + (admEjN() > 9 ? '9+' : admEjN()) + '</b>' : '') + (id === 'abox' && admPetN() ? '<b class="tab-n" aria-hidden="true">' + (admPetN() > 9 ? '9+' : admPetN()) + '</b>' : '') });
     }
     var stu = CLOUD && !adm && stuMode();
     var cps = CLOUD && nbOn() ? tb('compes', 'Tribu') : null;
@@ -2076,6 +2076,7 @@
   var NB = { s: null, pend: {}, err: '', flushT: 0, flushing: false, pulling: false, lastPull: 0, applying: false };
   var NB_COLS = { sesiones: 1, ejercicios: 1, marcas: 1, favoritos: 1 };
   var NB_MSG = {
+    peticion_no_valida: 'Revisa los datos: falta el nombre del box, la ciudad o cómo contactarte.', demasiadas_peticiones: 'Ya has enviado 3 hoy. Si quieres mandar otra, prueba mañana.',
     codigo_no_existe: 'Ese código de box no existe. Revísalo con tu coach.', codigo_ocupado: 'Ese código ya lo usa otro box. Elige otro.',
     codigo_no_valido: 'El código del box tiene que tener de 5 a 20 letras o números.', nombre_box_corto: 'Pon el nombre del box.',
     reserva_no_abierta: 'Las reservas de esa semana se abren el domingo anterior a las 20:00.', clase_empezada: 'Esa clase ya ha empezado.',
@@ -2383,6 +2384,9 @@
         CLOUD ? { ico: 'anuevos', t: '¿Falta algún ejercicio?', p: 'Créalo en Ejercicios con «+ Añadir»' + (escribe ? ' o escríbelo en tu entreno' : '') + '. Nos llega a nosotros y, si lo añadimos a Wodia con su dibujo, te avisamos en la campana.' } : null
       ];
     } },
+    { k: 'pet', roles: ['libre'], cards: function () {
+      return CLOUD ? [{ ico: 'box', t: 'Novedad: Wodia en tu box', p: '¿Te gustaría que tu gimnasio use Wodia? En Box, pulsa «Quiero Wodia en mi box», dinos cuál es y nos pondremos en contacto.' }] : [];
+    } },
     { k: 'priv', roles: ['alumno'], cards: function () {
       return CLOUD ? [
         { ico: 'eyeOff', t: 'Novedad: tu privacidad', p: 'Ahora puedes elegir que tus compañeros no vean tu nombre en «quién va» de las clases: en tu perfil, en «Privacidad». Saldrás como «Un compañero»; tu plaza cuenta igual y tus coaches siempre ven quién va.' },
@@ -2426,13 +2430,13 @@
         { ico: 'hoy', t: 'Hoy', p: 'El entreno que te toca hoy y cómo llevas la semana.' },
         EJ,
         { ico: 'rm', t: 'Marcas', p: 'Guarda tus pesos máximos (1RM) y mira cómo suben. La app te calcula los kilos de cada porcentaje para tus entrenos.' },
-        on ? { ico: 'box', t: '¿Tu box usa Wodia?', p: 'En Box pon el código que te den en tu gimnasio y verás sus entrenos, sus clases y podrás reservar.' } : null,
+        on ? { ico: 'box', t: '¿Tu box usa Wodia?', p: 'En Box pon el código que te den en tu gimnasio y verás sus entrenos, sus clases y podrás reservar. Si todavía no lo usa, pulsa «Quiero Wodia en mi box» y nos lo cuentas.' } : null,
         FIN
       ],
       admin: [
         { brand: 1, t: 'Tu panel de Wodia', p: 'Esta cuenta es para gestionar la app, no para entrenar. Así está organizada.' },
         { ico: 'admin', t: 'Resumen', p: 'Cuánta gente abre Wodia cada día y cada semana, las altas nuevas y cuántas cuentas y boxes hay.' },
-        { ico: 'abox', t: 'Boxes', p: 'Da de alta los gimnasios y sus coaches. Si hace falta, pon un box en pausa o dalo de baja.' },
+        { ico: 'abox', t: 'Boxes', p: 'Da de alta los gimnasios y sus coaches. Un semáforo te dice si cada box lo usa de verdad, y arriba te llegan las peticiones de «Quiero Wodia en mi box». Si hace falta, pon un box en pausa o dalo de baja.' },
         { ico: 'acta', t: 'Cuentas', p: 'Busca a cualquier persona, mira cuándo entró por última vez y, si te lo piden, borra su cuenta.' },
         { ico: 'adudas', t: 'Dudas', p: 'Las preguntas que la gente te manda desde «Preguntas frecuentes». Tu respuesta les llega a su campana.' },
         { ico: 'anuevos', t: 'Ejercicios nuevos', p: 'Cuando alguien crea o escribe un ejercicio que no está en Wodia, te llega aquí. Elige cuáles añadir y pídele a Claude que los dibuje.' },
@@ -2544,6 +2548,7 @@
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo apunto un entreno?', a: 'En Mi diario pulsa el día y añade el entreno por bloques. Elige el tipo de cada bloque (AMRAP, EMOM, For Time…) y la app calcula los minutos y guarda tu resultado.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Puedo guardar una copia de mis entrenos?', a: 'Sí: en Copia, «Descargar copia». La puedes recuperar cuando quieras.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo me uno a mi box?', a: 'Pide el código a tu coach y ponlo en Box. Cuando te acepte, verás sus entrenos y sus clases.' },
+    { g: 'Tu diario', r: ['libre'], q: '¿Y si mi box no usa Wodia?', a: 'En Box, pulsa «Quiero Wodia en mi box» y dinos cuál es y dónde está. Nos pondremos en contacto para que lo puedan tener.' },
     { g: 'Ejercicios', q: '¿Cómo veo bien cómo se hace un ejercicio?', a: 'Ábrelo en Ejercicios: el dibujo se mueve solo, con «Lento» lo ves más despacio y debajo tienes los pasos uno a uno. En «Información» pone cómo se hace y qué músculos trabaja.' },
     { g: 'Ejercicios', q: '¿Qué significa «2 vistas»?', a: 'Que ese ejercicio también se puede ver de frente o desde arriba. Ábrelo y pulsa «De frente» o «Desde arriba» encima del dibujo; para volver, «De lado».' },
     { g: 'Ejercicios', q: '¿Cómo marco un ejercicio como favorito?', a: 'En Ejercicios, toca la ☆ de su tarjeta. Te sale arriba, en «Mis favoritos».' },
@@ -2700,6 +2705,10 @@
   // ---- Ejercicios nuevos: los que la gente crea o escribe y no están en Wodia
   var EJ_EST = { nuevo: 'Nuevos', anadir: 'Para añadir', anadido: 'Añadidos', descartado: 'Descartados' };
   var EJ_ORI = { lista: 'lo creó en su lista', entreno: 'lo escribió en un entreno', box: 'en un entreno del box' };
+  function admPetN() {
+    if (BX.admPet) return BX.admPet.filter(function (x) { return !x.atendida; }).length;
+    return BX.admRes ? +BX.admRes.peticiones || 0 : 0;
+  }
   function admEjN() {
     if (BX.admEj) return BX.admEj.filter(function (e) { return e.estado === 'nuevo'; }).length;
     return BX.admRes ? +BX.admRes.ej_nuevos || 0 : 0;
@@ -3606,10 +3615,11 @@
         else if (x.tipo === 'duda') { BX.admDu = null; BX.duF = 'sin'; S.view = 'adudas'; render(); scrTo(0); }
         else if (x.tipo === 'duda_resp') goFaq();
         else if (x.tipo === 'ej_nuevo') { BX.admEj = null; BX.ejF = 'nuevo'; S.view = 'anuevos'; render(); scrTo(0); }
+        else if (x.tipo === 'peticion') { BX.admPet = null; BX.admRes = null; S.view = 'abox'; render(); scrTo(0); }
         else if (x.tipo === 'ej_listo') { var ex = (x.ex_id && exById(x.ex_id)) || null; S.view = 'ex'; render(); scrTo(0); if (ex) openDetail(ex); }
         else if (x.fecha) goDay(x.fecha);
       } }, [
-        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : x.tipo === 'duda' || x.tipo === 'duda_resp' ? ICON.adudas : x.tipo === 'ej_nuevo' ? ICON.anuevos : x.tipo === 'ej_listo' ? ICON.ex : ICON.bell }),
+        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : x.tipo === 'duda' || x.tipo === 'duda_resp' ? ICON.adudas : x.tipo === 'ej_nuevo' ? ICON.anuevos : x.tipo === 'peticion' ? ICON.abox : x.tipo === 'ej_listo' ? ICON.ex : ICON.bell }),
         h('span', { class: 'nf-m' }, [h('b', { text: x.titulo }), h('span', { text: x.texto }), h('i', { text: agoText(x.creado) })])]);
     })));
     wrap.appendChild(h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: 'Elegir cómo me llegan los avisos', onclick: openPerfil }));
@@ -5303,7 +5313,7 @@
   function cpCheck() {
     if (!cpOn()) return Promise.resolve();
     return Promise.all([nbSelect('competiciones', 'select=id,inicio,fin,creado&order=inicio.asc&limit=500'), nbSelect('tiendas', 'select=id,creado&limit=500').catch(function () { return []; })]).then(function (rr) {
-      var r = rr[0], v = cpVisto(), n = S.view === 'compes' ? 0 : (r || []).filter(function (c) { return cpEsNueva(c, v); }).length + (rr[1] || []).filter(function (t) { return !v || Date.parse(t.creado) > Date.parse(v); }).length;
+      var r = rr[0], v = cpVisto(), n = S.view === 'compes' || admMode() ? 0 : (r || []).filter(function (c) { return cpEsNueva(c, v); }).length + (rr[1] || []).filter(function (t) { return !v || Date.parse(t.creado) > Date.parse(v); }).length;
       if (n !== CP.nuevas) { CP.nuevas = n; cpBadge(); }
     }, function () {});
   }
@@ -6502,10 +6512,10 @@
   function admCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_admin') === u.id; } catch (e) { return false; } }
   function admMode() { if (!CLOUD || !nbOn()) return false; if (!BX.loaded) return admCached(); return !!BX.admin; }
   function admRemember() { try { var u = nbUser(); if (!u) return; if (BX.admin) localStorage.setItem('cf_admin', u.id); else if (localStorage.getItem('cf_admin') === u.id) localStorage.removeItem('cf_admin'); } catch (e) {} }
-  function admForget() { BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admDu = null; BX.admEj = null; }
+  function admForget() { BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admDu = null; BX.admEj = null; BX.admPet = null; }
   // Carga lo que necesita cada pantalla; mientras, «Cargando…»
   function admEnsure(wrap, need) {
-    var falta = (need.res && !BX.admRes) || (need.box && !BX.adm) || (need.ct && !BX.admCt) || (need.du && !BX.admDu) || (need.ej && !BX.admEj);
+    var falta = (need.res && !BX.admRes) || (need.box && !BX.adm) || (need.ct && !BX.admCt) || (need.du && !BX.admDu) || (need.ej && !BX.admEj) || (need.pet && !BX.admPet);
     if (!falta) return false;
     wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' }));
     if (!BX.admLd) {
@@ -6516,6 +6526,8 @@
       if (need.ct && !BX.admCt) p.push(nbRpc('admin_cuentas').then(function (j) { BX.admCt = Array.isArray(j) ? j : []; }));
       if (need.du && !BX.admDu) p.push(nbRpc('admin_dudas').then(function (j) { BX.admDu = Array.isArray(j) ? j : []; }));
       if (need.ej && !BX.admEj) p.push(nbRpc('admin_ej_nuevos').then(function (j) { BX.admEj = Array.isArray(j) ? j : []; }));
+      // (si la base aún no tiene las peticiones, la lista sale vacía y no falla nada)
+      if (need.pet && !BX.admPet) p.push(nbRpc('admin_peticiones').then(function (j) { BX.admPet = Array.isArray(j) ? j : []; }, function () { BX.admPet = []; }));
       Promise.all(p).catch(function (e) { BX.admErr = nbMsg(e); }).then(function () {
         BX.admLd = false; BX.admAt = Date.now();
         if (need.res && !BX.admRes) BX.admRes = {};
@@ -6523,6 +6535,7 @@
         if (need.ct && !BX.admCt) BX.admCt = [];
         if (need.du && !BX.admDu) BX.admDu = [];
         if (need.ej && !BX.admEj) BX.admEj = [];
+        if (need.pet && !BX.admPet) BX.admPet = [];
         if (ADM_TABS[S.view]) rerender(true);
       });
     }
@@ -6625,11 +6638,32 @@
     return wrap;
   }
   // ---- Boxes: alta, coaches, pausa y baja
+  /* Semáforo de cada box: ¿lo usan de verdad? (con los datos del Resumen) */
+  var SALUD = { bien: { n: 'Van bien' }, flojo: { n: 'Flojos' }, parado: { n: 'Parados' }, nuevo: { n: 'Empezando' }, pausa: { n: 'En pausa' } };
+  var SALUD_K = ['bien', 'flojo', 'parado', 'nuevo', 'pausa'];
+  function boxSalud(b, r) {
+    if (b.pausado) return { k: 'pausa', why: 'en pausa' };
+    if (!r || r.wods7 == null) return null;
+    var dias = Math.floor((Date.now() - new Date(b.creado).getTime()) / 864e5), al = +r.alumnos || 0, act = +r.alumnos_act || 0, w7 = +r.wods7 || 0;
+    if (!+r.wods14 && !+r.resv14) return dias < 14 ? { k: 'nuevo', why: 'dado de alta ' + (dias < 1 ? 'hoy' : dias === 1 ? 'ayer' : 'hace ' + dias + ' días') + ', aún sin entrenos ni reservas' } : { k: 'parado', why: '2 semanas sin entrenos ni reservas' };
+    if (w7 >= 3 && al && act * 2 >= al) return { k: 'bien', why: plural(w7, 'entreno', 'entrenos') + ' esta semana y ' + act + ' de ' + al + ' alumnos lo usan' };
+    return { k: 'flojo', why: w7 < 3 ? (w7 ? 'solo ' + plural(w7, 'entreno', 'entrenos') : 'ningún entreno') + ' esta semana' : !al ? 'aún no tiene alumnos' : 'solo ' + act + ' de ' + al + ' alumnos lo usan' };
+  }
+  function boxUsoEl(r) {
+    function hace(f) { if (!f) return 'ninguno todavía'; var d = Math.round((Date.parse(todayStr()) - Date.parse(f)) / 864e5); return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días'; }
+    var lr = +r.lista_res || 0, al = +r.alumnos || 0;
+    function fila(t, v) { return h('div', { class: 'adm-ur' }, [h('span', { class: 'muted small', text: t }), h('span', { class: 'small', text: v })]); }
+    return h('div', { class: 'adm-uso' }, [h('div', { class: 'rk-h', text: 'Uso del box (últimos 30 días)' }),
+      fila('Entrenos', (+r.wods7 || 0) + ' esta semana · ' + (+r.wods30 || 0) + ' en 30 días · último ' + hace(r.ultimo_wod)),
+      fila('Reservas', plural(+r.resv30 || 0, 'reserva', 'reservas') + (lr ? ' · vino el ' + Math.round((+r.lista_vino || 0) / lr * 100) + ' % (de las clases con lista)' : ' · sin pasar lista')),
+      fila('Alumnos', (al ? (+r.alumnos_act || 0) + ' de ' + al + ' lo han usado' : 'ninguno todavía') + ' · ' + plural(+r.altas30 || 0, 'alta', 'altas') + ' · ' + plural(+r.bajas30 || 0, 'baja', 'bajas'))]);
+  }
   function viewAdmBoxes() {
     var wrap = h('div', { class: 'bx adm' });
     wrap.appendChild(admHead('Boxes' + (BX.adm ? ' (' + BX.adm.length + ')' : ''), 'Da de alta los boxes, sus coaches y gestiona cada uno.'));
-    if (admSolo(wrap) || admEnsure(wrap, { box: 1, res: 1 })) return wrap;
+    if (admSolo(wrap) || admEnsure(wrap, { box: 1, res: 1, pet: 1 })) return wrap;
     var er = admErrEl(); if (er) wrap.appendChild(er);
+    var fromPet = null;  // si el alta viene de una petición, al crear el box se marca como atendida
     // alta de un box
     var bn = h('input', { class: 'i', placeholder: 'CrossBox Norte', maxlength: '60', autocomplete: 'off', 'aria-label': 'Nombre del box' });
     var bc = h('input', { class: 'i', placeholder: 'NORTE26', maxlength: '20', autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Código para los alumnos' });
@@ -6644,14 +6678,44 @@
       busy(mk, 'Creando…');
       nbRpc('crear_box', { p_nombre: bn.value.trim(), p_codigo: bc.value || codeFrom(bn.value), p_coach_email: be.value.trim() }).then(function (b) {
         toast('Box creado ✓ El coach tiene que entrar con ' + be.value.trim().toLowerCase());
-        BX.admQ = ''; if (!BX.admOpen) BX.admOpen = {}; if (b && b.id) BX.admOpen[b.id] = 1;
-        admReload();
+        BX.admQ = ''; BX.admSem = ''; if (!BX.admOpen) BX.admOpen = {}; if (b && b.id) BX.admOpen[b.id] = 1;
+        (fromPet ? nbRpc('admin_peticion_atendida', { p_id: fromPet, p_ok: true }).catch(function () {}) : Promise.resolve()).then(admReload);
       }, function (e) { unbusy(mk); toast(nbMsg(e)); });
     };
-    wrap.appendChild(h('details', { class: 'card bx-mk' }, [h('summary', { text: '+ Dar de alta un box' }),
+    var altaDet = h('details', { class: 'card bx-mk' }, [h('summary', { text: '+ Dar de alta un box' }),
       h('p', { class: 'muted small', text: 'Cuando un gimnasio contrate Wodia. El coach entra con su correo y ya es coach de su box; sus alumnos piden entrar con el código.' }),
       h('label', { class: 'f' }, ['Nombre del box', bn]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Código para los alumnos', bc]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Correo del coach', be]),
-      h('div', { style: 'margin-top:12px' }, mk)]));
+      h('div', { style: 'margin-top:12px' }, mk)]);
+    // «Quiero Wodia en mi box»: lo que pide la gente sin box
+    var PT = BX.admPet || [], ptPend = PT.filter(function (x) { return !x.atendida; }), ptHechas = PT.filter(function (x) { return x.atendida; });
+    function ptAct(fn, args, msg) { nbRpc(fn, args).then(function () { BX.admPet = null; BX.admRes = null; render(); if (msg) toast(msg); }, function (e) { toast(nbMsg(e)); }); }
+    function ptItem(x) {
+      var c = String(x.contacto || ''), mail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c), tel = !mail && /^[+\d][\d\s().-]{6,}$/.test(c);
+      return h('div', { class: 'adm-pt' + (x.atendida ? ' ok' : '') }, [
+        h('div', { class: 'adm-pth' }, [h('b', { text: x.box }), h('span', { class: 'chip', text: x.rol === 'coach' ? 'Coach o dueño' : 'Alumno' })]),
+        h('div', { class: 'small adm-ptw', text: x.ciudad + ' · ' + agoText(x.creado) }),
+        h('div', { class: 'muted small', text: (x.nombre ? x.nombre + ' · ' : '') + x.email }),
+        h('div', { class: 'adm-ptc' }, [h('span', { class: 'muted small', text: 'Contacto: ' }), mail || tel ? h('a', { href: (mail ? 'mailto:' : 'tel:') + c.replace(tel ? /[^\d+]/g : /^$/, ''), text: c }) : h('b', { text: c })]),
+        x.nota ? h('p', { class: 'adm-ptn', text: '«' + x.nota + '»' }) : null,
+        h('div', { class: 'bar' }, [
+          x.atendida ? null : h('button', { class: 'btn sm pri', type: 'button', text: 'Dar de alta este box', onclick: function () {
+            fromPet = x.id; altaDet.open = true; bn.value = x.box; touched = false; bc.value = codeFrom(x.box);
+            if (mail && x.rol === 'coach') be.value = c;
+            altaDet.scrollIntoView({ block: 'start', behavior: 'smooth' }); setTimeout(function () { (be.value ? mk : be).focus(); }, 350);
+          } }),
+          h('button', { class: 'btn sm', type: 'button', text: x.atendida ? 'Volver a pendiente' : 'Marcar atendida', onclick: function () { ptAct('admin_peticion_atendida', { p_id: x.id, p_ok: !x.atendida }, x.atendida ? 'Vuelve a pendientes' : 'Marcada como atendida ✓'); } }),
+          h('button', { class: 'btn sm danger', type: 'button', text: 'Borrar', onclick: function () {
+            ask({ title: 'Borrar esta petición', text: 'Se borra de tu lista. A la persona no le llega nada.', ok: 'Borrar', danger: true }).then(function (ok) { if (ok) ptAct('admin_peticion_borrar', { p_id: x.id }, 'Petición borrada'); });
+          } })
+        ])
+      ]);
+    }
+    if (PT.length) wrap.appendChild(h('div', { class: 'card adm-pet' }, [
+      h('div', { class: 'adm-peth' }, [h('h3', { class: 'bx-h3', text: 'Quieren Wodia' }), ptPend.length ? h('span', { class: 'chip adm-pz', text: plural(ptPend.length, 'pendiente', 'pendientes') }) : null]),
+      h('p', { class: 'muted small', style: 'margin:0 0 6px', text: 'Gente que usa Wodia sin box y te pide que lo pongas en su gimnasio (desde «Quiero Wodia en mi box»).' }),
+      ptPend.length ? h('div', { class: 'adm-pts' }, ptPend.map(ptItem)) : h('p', { class: 'muted small', text: 'No tienes ninguna pendiente.' }),
+      ptHechas.length ? h('details', { class: 'adm-pt-ok' }, [h('summary', { text: 'Atendidas (' + ptHechas.length + ')' }), h('div', { class: 'adm-pts' }, ptHechas.map(ptItem))]) : null]));
+    wrap.appendChild(altaDet);
     if (!BX.adm.length) { wrap.appendChild(h('p', { class: 'muted', style: 'margin-top:14px', text: 'Todavía no hay ningún box dado de alta.' })); return wrap; }
     if (!BX.admOpen) BX.admOpen = {};
     var stats = {}; ((BX.admRes || {}).boxes || []).forEach(function (x) { stats[x.id] = x; });
@@ -6661,17 +6725,27 @@
     var aqn = h('p', { class: 'muted small adm-qn', 'aria-live': 'polite' });
     wrap.appendChild(aq); wrap.appendChild(aqn);
     if (nPausa) wrap.appendChild(h('p', { class: 'muted small', style: 'margin:4px 0 0', text: plural(nPausa, 'box en pausa', 'boxes en pausa') }));
+    // semáforo: cuántos van bien, flojos y parados (tocar uno filtra)
+    var sems = {}; BX.adm.forEach(function (b) { var x = boxSalud(b, stats[b.id]); if (x) sems[b.id] = x; });
+    var cuenta = {}; Object.keys(sems).forEach(function (id) { cuenta[sems[id].k] = (cuenta[sems[id].k] || 0) + 1; });
+    if (BX.admSem && !cuenta[BX.admSem]) BX.admSem = '';
+    var semOrden = SALUD_K.filter(function (k) { return cuenta[k]; });
+    if (semOrden.length) wrap.appendChild(h('div', { class: 'cats adm-sem', role: 'group', 'aria-label': 'Así van los boxes' }, [
+      h('button', { class: 'cat' + (!BX.admSem ? ' on' : ''), type: 'button', 'aria-pressed': !BX.admSem ? 'true' : 'false', text: 'Todos · ' + BX.adm.length, onclick: function () { BX.admSem = ''; render(); } })
+    ].concat(semOrden.map(function (k) {
+      return h('button', { class: 'cat sem-' + k + (BX.admSem === k ? ' on' : ''), type: 'button', 'aria-pressed': BX.admSem === k ? 'true' : 'false', onclick: function () { BX.admSem = BX.admSem === k ? '' : k; render(); } }, [h('i', { class: 'sem-dot', 'aria-hidden': 'true' }), SALUD[k].n + ' · ' + cuenta[k]]);
+    }))));
     var cards = [];
     function admFiltrar() {
       var q = norm(aq.value); BX.admQ = aq.value;
       var n = 0;
       cards.forEach(function (c) {
         var porBox = !q || c.box.indexOf(q) >= 0, porCoach = !!q && !porBox && c.coach.indexOf(q) >= 0;
-        c.el.hidden = !(porBox || porCoach); if (!c.el.hidden) n++;
+        c.el.hidden = !(porBox || porCoach) || (!!BX.admSem && c.sem !== BX.admSem); if (!c.el.hidden) n++;
         if (porCoach) c.el.open = true; else if (c.auto) c.el.open = !!BX.admOpen[c.id];
         c.auto = porCoach;
       });
-      aqn.textContent = !q ? '' : !n ? 'Ningún box coincide con «' + aq.value.trim() + '».' : n === cards.length ? '' : 'Salen ' + n + ' de ' + cards.length + ' boxes.';
+      aqn.textContent = !q ? '' : !n ? 'Ningún box coincide con «' + aq.value.trim() + '»' + (BX.admSem ? ' entre los «' + SALUD[BX.admSem].n.toLowerCase() + '».' : '.') : n === cards.length ? '' : 'Salen ' + n + ' de ' + cards.length + ' boxes.';
       aqn.hidden = !aqn.textContent;
     }
     aq.addEventListener('input', admFiltrar);
@@ -6713,13 +6787,16 @@
           nbRpc('admin_borrar_box', { p_box: b.id, p_nombre: v[0] }).then(reload).then(function () { toast(b.nombre + ' dado de baja'); }, function (e) { toast(nbMsg(e)); });
         });
       } });
+      var sa = sems[b.id];
       var det = h('details', { class: 'card adm-b' + (b.pausado ? ' pausa' : '') }, [
         h('summary', { class: 'adm-bs' }, [
           h('div', { class: 'adm-bh' }, [h('b', { class: 'adm-bn', text: b.nombre }), h('span', { class: 'bx-code-v', text: b.codigo }), b.pausado ? h('span', { class: 'chip adm-pz', text: 'En pausa' }) : null]),
+          sa && sa.k !== 'pausa' ? h('div', { class: 'adm-sa sem-' + sa.k }, [h('i', { class: 'sem-dot', 'aria-hidden': 'true' }), h('b', { text: SALUD[sa.k].n }), h('span', { text: ' · ' + sa.why })]) : null,
           h('div', { class: 'muted small', text: linea }),
           h('div', { class: 'muted small', text: uso })
         ]),
         h('div', { class: 'adm-bd' }, [
+          r && r.wods7 != null ? boxUsoEl(r) : null,
           b.pausado ? h('p', { class: 'adm-pzt small', text: 'En pausa' + (b.pausado_en ? ' desde el ' + admFecha(b.pausado_en) : '') + ': su gente no puede usar el box hasta que lo reactives.' }) : null,
           h('div', { class: 'adm-rows' }, rows.length ? rows : [h('p', { class: 'muted small', text: 'Sin coach. Añade uno.' })]),
           h('div', { class: 'bar', style: 'margin-top:8px' }, [
@@ -6735,7 +6812,7 @@
         ])
       ]);
       if (BX.admOpen[b.id]) det.open = true;
-      var item = { id: b.id, el: det, auto: false, box: norm(b.nombre + ' ' + b.codigo), coach: norm(b.coaches.map(function (c) { return c.nombre + ' ' + c.email; }).concat(b.invitados).join(' ')) };
+      var item = { id: b.id, sem: sa ? sa.k : '', el: det, auto: false, box: norm(b.nombre + ' ' + b.codigo), coach: norm(b.coaches.map(function (c) { return c.nombre + ' ' + c.email; }).concat(b.invitados).join(' ')) };
       det.addEventListener('toggle', function () { if (!item.auto) { if (det.open) BX.admOpen[b.id] = 1; else delete BX.admOpen[b.id]; } else if (!det.open) item.auto = false; });
       cards.push(item);
       wrap.appendChild(det);
@@ -6905,8 +6982,55 @@
     else kids.push(h('p', { class: 'muted small', style: 'margin:10px 0 0' }, ['Entrarás como «' + myName() + '». ', h('button', { class: 'lnk', type: 'button', text: 'Cambiar mi perfil', onclick: openPerfil })]));
     kids.push(h('div', { style: 'margin-top:12px' }, join));
     wrap.appendChild(h('div', { class: 'card' }, kids));
-    wrap.appendChild(h('p', { class: 'muted small bx-coachnote', text: '¿Eres coach y tu box quiere usar Wodia? Pide el alta a Wodia: cuando entres con tu correo, ya serás coach de tu box.' }));
+    wrap.appendChild(petCard());
     return wrap;
+  }
+  /* «Quiero Wodia en mi box»: quien no tiene box nos cuenta cuál es; le llega al administrador */
+  function misPet() {
+    var u = nbUser(), mp = NB.misPet;
+    if (mp && mp.uid === u.id) return mp.list;
+    if (!NB.misPetLd) { NB.misPetLd = true; nbRpc('mis_peticiones').then(function (j) { NB.misPet = { uid: u.id, list: Array.isArray(j) ? j : [] }; NB.misPetLd = false; rerender(false); }, function () { NB.misPet = { uid: u.id, list: [] }; NB.misPetLd = false; }); }
+    return null;
+  }
+  function petCard() {
+    var L = misPet() || [], last = L[0];
+    return h('div', { class: 'card pet-c' }, [h('h3', { class: 'bx-h3', text: '¿Tu box todavía no usa Wodia?' }),
+      last ? h('p', { class: 'pet-ok', text: 'Nos pediste Wodia para «' + last.box + '» ' + (agoText(last.creado) === 'ahora' ? 'hace un momento' : agoText(last.creado)) + '. ¡Gracias! Nos pondremos en contacto.' }) : null,
+      h('p', { class: 'muted small', text: last ? '¿Quieres pedirlo también para otro box?' : 'Dinos cuál es y nos pondremos en contacto con ellos para que lo tengan. Si eres coach o el dueño, cuando lo demos de alta entrarás ya como coach de tu box.' }),
+      h('button', { class: 'btn wide' + (last ? '' : ' pri'), type: 'button', text: last ? 'Pedirlo para otro box' : 'Quiero Wodia en mi box', onclick: petForm })]);
+  }
+  function petForm() {
+    var bxI = h('input', { class: 'i', maxlength: '80', placeholder: 'CrossFit Ejemplo', autocomplete: 'organization', 'aria-label': 'Nombre del box' });
+    var ciI = h('input', { class: 'i', maxlength: '60', placeholder: 'Madrid', autocomplete: 'address-level2', 'aria-label': 'Ciudad' });
+    var coI = h('input', { class: 'i', maxlength: '120', value: nbUser().email || '', autocomplete: 'email', 'aria-label': 'Teléfono o correo' });
+    var ntI = h('textarea', { class: 'i', maxlength: '500', rows: '3', placeholder: 'Por ejemplo: cuántos sois, quién es el dueño…', 'aria-label': 'Algo más' });
+    var rol = '';
+    var segs = [['coach', 'Coach o dueño'], ['alumno', 'Alumno']].map(function (o) {
+      return h('button', { type: 'button', 'aria-pressed': 'false', text: o[1], onclick: function (ev) { rol = o[0]; Array.prototype.forEach.call(ev.currentTarget.parentNode.children, function (b) { b.setAttribute('aria-pressed', 'false'); }); ev.currentTarget.setAttribute('aria-pressed', 'true'); } });
+    });
+    var send = h('button', { class: 'btn pri wide', type: 'button', text: 'Enviar' });
+    send.onclick = function () {
+      if (bxI.value.trim().length < 2) { bxI.focus(); toast('Pon el nombre del box'); return; }
+      if (ciI.value.trim().length < 2) { ciI.focus(); toast('Pon la ciudad'); return; }
+      if (!rol) { toast('Dinos si eres coach o alumno en ese box'); return; }
+      if (coI.value.trim().length < 5) { coI.focus(); toast('Pon un teléfono o un correo para contactarte'); return; }
+      busy(send, 'Enviando…');
+      nbRpc('peticion_enviar', { p_box: bxI.value.trim(), p_ciudad: ciI.value.trim(), p_rol: rol, p_contacto: coI.value.trim(), p_nota: ntI.value.trim() || null }).then(function () {
+        closeModal(); NB.misPet = null; toast('¡Gracias! Nos pondremos en contacto ✓'); render();
+      }, function (e) { unbusy(send); toast(nbMsg(e)); });
+    };
+    openModal(h('div', { class: 'sheet pet-f' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
+      h('h3', { text: 'Quiero Wodia en mi box' }),
+      h('p', { class: 'muted small', style: 'margin:0 0 12px', text: 'Nos llega a nosotros, no al box. Te contactaremos para contarte cómo lo pueden tener.' }),
+      h('label', { class: 'f' }, ['Nombre del box', bxI]),
+      h('label', { class: 'f', style: 'margin-top:10px' }, ['Ciudad', ciI]),
+      h('div', { class: 'f', style: 'margin-top:10px' }, ['¿Qué eres en ese box?', h('div', { class: 'seg seg-w', role: 'group', 'aria-label': '¿Qué eres en ese box?' }, segs)]),
+      h('label', { class: 'f', style: 'margin-top:10px' }, ['Teléfono o correo para contactarte', coI]),
+      h('label', { class: 'f', style: 'margin-top:10px' }, ['¿Algo más? (si quieres)', ntI]),
+      h('div', { style: 'margin-top:14px' }, send)
+    ]));
+    setTimeout(function () { bxI.focus(); }, 60);
   }
   /* Pantalla de entrada: antes de ver la app hay que entrar con el correo */
   function viewLogin() {

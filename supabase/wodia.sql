@@ -1,5 +1,5 @@
 -- =====================================================================
---  WODIA · Box conectado — instalación en Supabase (versión 29)
+--  WODIA · Box conectado — instalación en Supabase (versión 30)
 --  Cómo usarlo: Supabase › SQL Editor › New query › pega todo › «Run».
 --  Se puede volver a ejecutar sin perder datos.
 --
@@ -1381,7 +1381,22 @@ begin
           greatest((select max(a.ultima) from miem m join act a on a.id = m.user_id where m.box_id = b.id),
                    (select max(w.actualizado) from public.wods w where w.box_id = b.id),
                    (select max(r.creado) from public.reservas r where r.box_id = b.id),
-                   (select max(c.ultimo) from public.chats c where c.box_id = b.id)) as ultima
+                   (select max(c.ultimo) from public.chats c where c.box_id = b.id)) as ultima,
+          -- v30: si lo usan de verdad (entrenos, reservas, asistencia, alumnos activos, altas y bajas)
+          (select count(*) from public.wods w where w.box_id = b.id and w.fecha between hoy - 6 and hoy) as wods7,
+          (select count(*) from public.wods w where w.box_id = b.id and w.fecha between hoy - 13 and hoy) as wods14,
+          (select count(*) from public.wods w where w.box_id = b.id and w.fecha between hoy - 29 and hoy) as wods30,
+          (select max(w.fecha) from public.wods w where w.box_id = b.id and w.fecha <= hoy) as ultimo_wod,
+          (select count(*) from public.reservas r where r.box_id = b.id and r.estado = 'plaza' and r.fecha between hoy - 13 and hoy) as resv14,
+          (select count(*) from public.reservas r where r.box_id = b.id and r.estado = 'plaza' and r.fecha between hoy - 29 and hoy) as resv30,
+          (select count(*) from public.reservas r where r.box_id = b.id and r.estado = 'plaza' and r.fecha between hoy - 29 and hoy
+             and exists (select 1 from public.asistencia a where a.clase_id = r.clase_id and a.fecha = r.fecha)) as lista_res,
+          (select count(*) from public.reservas r where r.box_id = b.id and r.estado = 'plaza' and r.fecha between hoy - 29 and hoy
+             and exists (select 1 from public.asistencia a where a.clase_id = r.clase_id and a.fecha = r.fecha)
+             and not exists (select 1 from public.asistencia a where a.clase_id = r.clase_id and a.fecha = r.fecha and a.user_id = r.user_id and not a.vino)) as lista_vino,
+          (select count(*) from miem m join act a on a.id = m.user_id where m.box_id = b.id and m.rol = 'alumno' and a.ultima >= corte) as alumnos_act,
+          (select count(*) from public.miembros m where m.box_id = b.id and m.rol = 'alumno' and m.creado >= corte) as altas30,
+          (select count(*) from public.box_bajas x where x.box_id = b.id and x.rol = 'alumno' and x.fecha >= corte) as bajas30
         from public.boxes b) x),
     'altas', (select coalesce(json_agg(z order by z.mes), '[]'::json) from (
         select to_char(a.alta at time zone 'Europe/Madrid', 'YYYY-MM') as mes,
@@ -1411,6 +1426,7 @@ begin
     'actividad_desde', (select min(dia) from public.actividad),
     'dudas_sin_leer', (select count(*) from public.dudas d where d.leida is null),
     'ej_nuevos', (select count(*) from public.ej_nuevos e where e.estado = 'nuevo'),
+    'peticiones', (select count(*) from public.peticiones pt where pt.atendida is null),
     'libres_total', (select count(*) from libre),
     'libres_activos', (select count(*) from libre where ultima >= corte),
     'ultimas_altas', (select coalesce(json_agg(y order by y.alta desc), '[]'::json) from (
@@ -2309,6 +2325,93 @@ begin
   return public.ej_publicar(p_id, p_ex);
 end $$;
 
+-- ---------- 21. «Quiero Wodia en mi box»: quien usa Wodia sin box pide que lo pongamos en su gimnasio (v30) ----------
+create table if not exists public.peticiones (
+  id        bigserial primary key,
+  user_id   uuid not null references auth.users(id) on delete cascade,
+  box       text not null check (char_length(box) between 2 and 80),
+  ciudad    text not null check (char_length(ciudad) between 2 and 60),
+  rol       text not null check (rol in ('coach', 'alumno')),       -- coach (o dueño) / alumno
+  contacto  text not null check (char_length(contacto) between 5 and 120),
+  nota      text check (nota is null or char_length(nota) <= 500),
+  creado    timestamptz not null default now(),
+  atendida  timestamptz
+);
+create index if not exists peticiones_user on public.peticiones (user_id, creado desc);
+alter table public.peticiones enable row level security;
+revoke all on public.peticiones from anon, authenticated;
+-- Pedirlo (máximo 3 al día por persona). Le llega al administrador en su campana.
+create or replace function public.peticion_enviar(p_box text, p_ciudad text, p_rol text, p_contacto text, p_nota text default null) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare bx text := btrim(regexp_replace(coalesce(p_box, ''), '\s+', ' ', 'g')); ci text := btrim(regexp_replace(coalesce(p_ciudad, ''), '\s+', ' ', 'g'));
+  co text := btrim(coalesce(p_contacto, '')); nt text := nullif(btrim(coalesce(p_nota, '')), ''); nid bigint; quien text;
+begin
+  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  if public.es_admin() then raise exception 'solo_usuarios'; end if;
+  if char_length(bx) < 2 or char_length(bx) > 80 or char_length(ci) < 2 or char_length(ci) > 60 or p_rol not in ('coach', 'alumno')
+     or char_length(co) < 5 or char_length(co) > 120 or char_length(coalesce(nt, '')) > 500 then raise exception 'peticion_no_valida'; end if;
+  if (select count(*) from public.peticiones x where x.user_id = auth.uid() and x.creado > now() - interval '1 day') >= 3 then raise exception 'demasiadas_peticiones'; end if;
+  insert into public.peticiones (user_id, box, ciudad, rol, contacto, nota) values (auth.uid(), bx, ci, p_rol, co, nt) returning id into nid;
+  select coalesce(nullif(btrim(coalesce(p.nombre, '') || ' ' || coalesce(p.apellidos, '')), ''), lower(u.email)) into quien
+    from auth.users u left join public.perfiles p on p.user_id = u.id where u.id = auth.uid();
+  insert into public.notificaciones (user_id, tipo, titulo, texto)
+  select u.id, 'peticion', 'Quieren Wodia en su box', left(quien || ' · ' || bx || ' (' || ci || ')' || case when p_rol = 'coach' then ' · es coach o dueño' else ' · es alumno' end, 300)
+    from auth.users u join public.admins a on a.email = lower(u.email);
+  return nid;
+end $$;
+-- Las que he mandado yo
+create or replace function public.mis_peticiones() returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(x order by x.creado desc), '[]'::json) from (
+    select x.id, x.box, x.ciudad, x.creado, x.atendida from public.peticiones x where x.user_id = auth.uid() order by x.creado desc limit 10) x;
+$$;
+-- El administrador: todas, las pendientes primero
+create or replace function public.admin_peticiones() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  return (select coalesce(json_agg(x order by (x.atendida is null) desc, x.creado desc), '[]'::json) from (
+    select x.id, x.box, x.ciudad, x.rol, x.contacto, x.nota, x.creado, x.atendida, lower(u.email) as email,
+      nullif(btrim(coalesce(p.nombre, '') || ' ' || coalesce(p.apellidos, '')), '') as nombre
+    from public.peticiones x join auth.users u on u.id = x.user_id left join public.perfiles p on p.user_id = x.user_id
+    order by x.creado desc limit 300) x);
+end $$;
+create or replace function public.admin_peticion_atendida(p_id bigint, p_ok boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  update public.peticiones set atendida = case when coalesce(p_ok, true) then coalesce(atendida, now()) else null end where id = p_id;
+  if not found then raise exception 'peticion_no_existe'; end if;
+end $$;
+create or replace function public.admin_peticion_borrar(p_id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  delete from public.peticiones where id = p_id;
+  if not found then raise exception 'peticion_no_existe'; end if;
+end $$;
+-- Bajas de cada box (para ver altas y bajas del mes): quien era coach o alumno y sale o le quitan
+create table if not exists public.box_bajas (
+  box_id  uuid not null references public.boxes(id) on delete cascade,
+  user_id uuid not null,
+  rol     text not null,
+  fecha   timestamptz not null default now()
+);
+create index if not exists box_bajas_box on public.box_bajas (box_id, fecha);
+alter table public.box_bajas enable row level security;
+revoke all on public.box_bajas from anon, authenticated;
+create or replace function public.miembros_al_salir() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  -- si se borra el box entero no se apunta nada
+  if old.rol in ('coach', 'alumno') and exists (select 1 from public.boxes b where b.id = old.box_id) then
+    insert into public.box_bajas (box_id, user_id, rol) values (old.box_id, old.user_id, old.rol);
+  end if;
+  return null;
+end $$;
+drop trigger if exists miembros_baja on public.miembros;
+create trigger miembros_baja after delete on public.miembros for each row execute function public.miembros_al_salir();
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -2333,7 +2436,8 @@ begin
     'public.box_activo(uuid)', 'public.admin_cuentas()', 'public.admin_borrar_cuenta(uuid, text)', 'public.admin_pausar_box(uuid, boolean)', 'public.admin_borrar_box(uuid, text)',
     'public.duda_enviar(text)', 'public.mis_dudas()', 'public.admin_dudas()', 'public.admin_duda_leida(bigint, boolean)', 'public.admin_duda_responder(bigint, text)', 'public.admin_duda_borrar(bigint)',
     'public.ej_clave(text)', 'public.ej_nuevo_avisar(jsonb, text, uuid)', 'public.admin_ej_nuevos()', 'public.admin_ej_estado(bigint, text)', 'public.admin_ej_anadido(bigint, text)',
-    'public.oculto_clases(uuid)', 'public.reservas_box(uuid, date, date)'
+    'public.oculto_clases(uuid)', 'public.reservas_box(uuid, date, date)',
+    'public.peticion_enviar(text, text, text, text, text)', 'public.mis_peticiones()', 'public.admin_peticiones()', 'public.admin_peticion_atendida(bigint, boolean)', 'public.admin_peticion_borrar(bigint)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';

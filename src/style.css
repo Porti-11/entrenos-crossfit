@@ -1712,3 +1712,32 @@ html.ios-pwa{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
 /* Hoy: aviso del box sin entreno, solicitud pendiente o box en pausa */
 .bx-ban.bx-ban-w{border-style:dashed;border-color:var(--line2,var(--line));background:var(--card)}
 .bx-ban.bx-ban-w b{font-size:17px}
+/* Bloque 4: «Quiero Wodia en mi box», peticiones y semáforo de los boxes */
+.pet-c .btn{margin-top:10px}
+.pet-ok{margin:0 0 6px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--acc) 12%,transparent);font-size:14px;font-weight:600}
+.pet-f .seg button{min-height:44px}
+.adm-pet{border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.adm-peth{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.adm-pts{display:flex;flex-direction:column}
+.adm-pt{padding:12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.adm-pts>.adm-pt:first-child{border-top:0}
+.adm-pt.ok{opacity:.75}
+.adm-pth{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.adm-pth b{font-size:16px}
+.adm-ptc a{color:var(--acc);font-weight:700;font-size:14.5px;word-break:break-all}
+.adm-ptc b{font-size:14.5px;word-break:break-all}
+.adm-ptn{margin:4px 0 2px;font-size:14px;font-style:italic}
+.adm-pt .bar{margin-top:8px}
+.adm-pt-ok{margin-top:8px}
+.adm-pt-ok>summary{font-weight:700;font-size:14px;color:var(--mute);padding:8px 0;cursor:pointer;min-height:36px}
+.sem-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
+.sem-bien .sem-dot{background:#2f9e66}.sem-flojo .sem-dot{background:#e0a019}.sem-parado .sem-dot{background:#e5484d}.sem-nuevo .sem-dot{background:#3b7be0}
+.adm-sem{margin:4px 0 2px}
+.adm-sem .cat{display:inline-flex;align-items:center;gap:7px}
+.adm-sa{display:block;font-size:13.5px;margin:2px 0 4px;line-height:1.35}
+.adm-sa .sem-dot{margin-right:6px;vertical-align:0}
+.adm-sa b{white-space:nowrap}
+.adm-sa span{color:var(--mute)}
+.adm-uso{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--soft)}
+.adm-uso .rk-h{margin:0 0 6px}
+.adm-ur{display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;padding:3px 0;align-items:baseline}
