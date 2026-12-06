@@ -1845,3 +1845,19 @@ button.cls-st{min-height:44px}
 :root.dz .stu-next>.ico{background:var(--acc);color:var(--accink);border-radius:50%;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 :root.dz .stu-next>.ico svg{width:20px;height:20px}
 :root.dz main :is(.mb-c,.as-card,.bx-cls,.bx-pub,.bx-mems,.bx-mk,.wk-d,.pf-card,.pf-box,.pf-avisos,.pf-priv,.pf-cp,.pf-tut,.pf-faq,.pf-accs,.faq-card,.faq-mias,.nf-list,.cm-list,.pg-c){border-top:3px solid var(--xs)}
+
+/* Logos con su forma: el del box (arriba, Mi box, tele, hoja de colores) y la foto de perfil cuando es un logo */
+img.bxl-img,img.bxl-img.sm{width:auto;height:32px;max-width:104px;border-radius:0;background:none;object-fit:contain}
+img.bxl-img.md{width:auto;height:46px;max-width:140px}
+img.bxl-img.lg{width:auto;height:62px;max-width:180px}
+img.bxl-img.op{border-radius:8px}
+.pj-logo.pj-bx img.bxl-img{width:auto;height:9vh;max-width:40vw}
+.av.av-logo{border-radius:0;background:none;overflow:visible}
+.av.av-logo img{object-fit:contain}
+.av-btn:has(.av-logo){border-color:transparent;border-radius:10px}
+.pf-modo{margin:10px 0 0}.pf-modo .seg{max-width:220px}.pf-modo p{margin:6px 0 0}
+/* logo casi negro de noche, o casi blanco de día: placa suave para que se vea */
+:root.dark img.lg-dk{background:#f1efe9;border-radius:8px;padding:3px;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not(.light) img.lg-dk{background:#f1efe9;border-radius:8px;padding:3px;box-sizing:border-box}}
+:root.light img.lg-lt{background:#2a2d32;border-radius:8px;padding:3px;box-sizing:border-box}
+@media (prefers-color-scheme:light){:root:not(.dark) img.lg-lt{background:#2a2d32;border-radius:8px;padding:3px;box-sizing:border-box}}

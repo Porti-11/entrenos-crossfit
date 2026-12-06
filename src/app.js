@@ -887,7 +887,7 @@
   }
   function boxIni(n) { return String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
   function boxLogoEl(b, cls, c1) {
-    if (b.logo && /^data:image\/(png|jpeg|webp);base64,/.test(b.logo)) { var im = h('img', { class: 'bxl ' + (cls || ''), alt: '' }); im.src = b.logo; return im; }
+    if (b.logo && /^data:image\/(png|jpeg|webp);base64,/.test(b.logo)) { var im = h('img', { class: 'bxl bxl-img ' + (cls || '') + (/^data:image\/jpeg/.test(b.logo) ? ' op' : ''), alt: '' }); im.src = b.logo; logoTone(im); return im; }
     return h('span', { class: 'bxl bxl-i ' + (cls || ''), 'aria-hidden': 'true', style: c1 ? 'background:' + c1 + ';color:' + cInk(c1) : '', text: boxIni(b.nombre) });
   }
   // Logo del box: pequeño (hasta 256 px); si es PNG con fondo transparente se mantiene
@@ -2402,18 +2402,73 @@
   function shortName(nombre, inicial) { return (nombre || '').trim() + (inicial ? ' ' + inicial + '.' : ''); }
   function initials(t) { var p = String(t || '').trim().split(/\s+/); return ((p[0] || '?').charAt(0) + (p[1] ? p[1].charAt(0) : '')).toUpperCase(); }
   function avatarEl(foto, name, cls) {
-    var el = h('span', { class: 'av ' + (cls || ''), 'aria-hidden': 'true' });
-    if (foto && /^data:image\//.test(foto)) el.appendChild(h('img', { src: foto, alt: '' }));
+    var lg = !!foto && /^data:image\/png/.test(foto);  // los logos se guardan en PNG: se ven enteros, con su forma
+    var el = h('span', { class: 'av ' + (cls || '') + (lg ? ' av-logo' : ''), 'aria-hidden': 'true' });
+    if (foto && /^data:image\//.test(foto)) { var im = h('img', { src: foto, alt: '' }); el.appendChild(im); if (lg) logoTone(im); }
     else el.textContent = initials(name);
     return el;
   }
-  /* Foto: se recorta en cuadrado y se guarda pequeña (unos 10 KB) */
-  function fileToAvatar(file) {
+  /* Logos con fondo transparente: si son casi negros (o casi blancos) se les pone una placa suave en el modo
+     en que no se verían. Se mira una vez por logo. */
+  var LTONE = {};
+  function logoTone(im) {
+    var src = im.getAttribute('src') || '', k = src.length + src.slice(-24);
+    function put(t) { if (t) im.classList.add(t); }
+    if (k in LTONE) { put(LTONE[k]); return; }
+    function run() {
+      try {
+        var n = 32, cv = document.createElement('canvas'); cv.width = n; cv.height = n;
+        var g = cv.getContext('2d'); g.drawImage(im, 0, 0, n, n);
+        var d = g.getImageData(0, 0, n, n).data, op = 0, tr = 0, l = 0;
+        for (var i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 128) { tr++; continue; }
+          op++; l += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+        }
+        var t = op && tr > n * n * 0.05 ? (l / op < 0.25 ? 'lg-dk' : l / op > 0.85 ? 'lg-lt' : '') : '';
+        LTONE[k] = t; put(t);
+      } catch (e) { LTONE[k] = ''; }
+    }
+    if (im.complete && im.naturalWidth) run(); else im.addEventListener('load', run, { once: true });
+  }
+  // ¿Parece un logo? (con el fondo transparente)
+  function imgLooksLogo(file) {
+    return new Promise(function (res) {
+      if (!file || !/^image\//.test(file.type || '')) { res(false); return; }
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var lg = false;  // solo con transparencia: las fotos del móvil también son alargadas
+        try {
+          if (/png|webp|gif|svg/.test(file.type)) {
+            var n = 48, cv = document.createElement('canvas'); cv.width = n; cv.height = n;
+            var g = cv.getContext('2d'); g.drawImage(img, 0, 0, n, n);
+            var d = g.getImageData(0, 0, n, n).data, tr = 0;
+            for (var i = 3; i < d.length; i += 4) if (d[i] < 200) tr++;
+            lg = tr > n * n * 0.04;
+          }
+        } catch (e) {}
+        URL.revokeObjectURL(url); res(lg);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); res(false); };
+      img.src = url;
+    });
+  }
+  /* Foto: se recorta en cuadrado y se guarda pequeña (unos 10 KB). Logo: entero, con su forma y su fondo transparente (PNG) */
+  function fileToAvatar(file, asLogo) {
     return new Promise(function (res, rej) {
       if (!file || !/^image\//.test(file.type || 'image/')) { rej(new Error('no_imagen')); return; }
       var url = URL.createObjectURL(file), img = new Image();
       img.onload = function () {
         try {
+          if (asLogo) {
+            for (var m = 192; m >= 64; m = Math.round(m * 0.8)) {
+              var w = img.naturalWidth || m, hh = img.naturalHeight || m, k = Math.min(1, m / Math.max(w, hh));
+              var cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(hh * k));
+              cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+              var dl = cv.toDataURL('image/png');
+              if (dl.length < 55000) { URL.revokeObjectURL(url); res(dl); return; }
+            }
+            // demasiado detallado para guardarlo como logo: se queda como foto
+          }
           var S2 = 192, c = document.createElement('canvas'); c.width = c.height = S2;
           var s = Math.min(img.naturalWidth, img.naturalHeight), sx = (img.naturalWidth - s) / 2, sy = (img.naturalHeight - s) / 2;
           var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, S2, S2); g.drawImage(img, sx, sy, s, s, 0, 0, S2, S2);
@@ -2432,10 +2487,28 @@
     var av = h('div', { class: 'pf-av' });
     function drawAv() { av.textContent = ''; av.appendChild(avatarEl(p.foto, (nm.value || '') + ' ' + (ap.value || ''), 'xl')); }
     var file = h('input', { type: 'file', accept: 'image/*', hidden: 'hidden', 'aria-label': 'Elegir foto' });
+    var lastF = null, modo = h('div', { class: 'pf-modo' });
+    function useAs(lg) {
+      if (!lastF) return;
+      fileToAvatar(lastF, lg).then(function (d) {
+        p.foto = d; drawAv(); drawModo();
+        if (lg && !/^data:image\/png/.test(d)) toast('Ese logo tiene demasiado detalle: se queda como foto.');
+        else toast((lg ? 'Logo listo' : 'Foto lista') + '. Pulsa «Guardar» para quedártel' + (lg ? 'o' : 'a') + '.');
+      }, function () { toast('Esa imagen no se puede usar. Prueba con otra.'); });
+    }
+    function drawModo() {
+      modo.textContent = '';
+      if (!lastF || !p.foto) return;
+      var lg = /^data:image\/png/.test(p.foto);
+      modo.appendChild(h('div', { class: 'seg', role: 'group', 'aria-label': 'Cómo se ve tu imagen' }, [['Foto', false], ['Logo', true]].map(function (o) {
+        return h('button', { type: 'button', 'aria-pressed': lg === o[1] ? 'true' : 'false', text: o[0], onclick: function () { if (lg !== o[1]) useAs(o[1]); } });
+      })));
+      modo.appendChild(h('p', { class: 'muted small', text: lg ? 'Como logo se ve entero, con su forma y sin recortar.' : 'Como foto se recorta en un círculo. Si es el logo de tu box, elige «Logo».' }));
+    }
     file.onchange = function () {
       var f = file.files && file.files[0]; if (!f) return;
-      fileToAvatar(f).then(function (d) { p.foto = d; drawAv(); toast('Foto lista. Pulsa «Guardar» para quedártela.'); }, function () { toast('Esa imagen no se puede usar. Prueba con otra.'); });
-      file.value = '';
+      lastF = f; file.value = '';
+      imgLooksLogo(f).then(useAs);
     };
     var nm = h('input', { class: 'i', value: p.nombre, maxlength: '40', autocomplete: 'given-name', placeholder: 'Ana', 'aria-label': 'Nombre', oninput: drawAvSoon });
     var ap = h('input', { class: 'i', value: p.apellidos, maxlength: '60', autocomplete: 'family-name', placeholder: 'García López', 'aria-label': 'Apellidos', oninput: drawAvSoon });
@@ -2460,8 +2533,8 @@
     wrap.appendChild(h('div', { class: 'card pf-card' }, [
       h('div', { class: 'pf-top' }, [av, h('div', { class: 'pf-fb' }, [
         h('button', { class: 'btn sm', type: 'button', text: p.foto ? 'Cambiar foto' : 'Poner foto', onclick: function () { file.click(); } }),
-        h('button', { class: 'btn sm ghost', type: 'button', text: 'Quitar foto', onclick: function () { p.foto = null; drawAv(); } }), file
-      ])]),
+        h('button', { class: 'btn sm ghost', type: 'button', text: 'Quitar foto', onclick: function () { p.foto = null; lastF = null; drawAv(); drawModo(); } }), file
+      ])]), modo,
       h('label', { class: 'f', style: 'margin-top:14px' }, ['Nombre', nm]),
       h('label', { class: 'f', style: 'margin-top:10px' }, ['Apellidos', ap]), admMode() ? null : prev,
       admMode() ? null : h('div', { class: 'f', style: 'margin-top:12px' }, ['Sexo (para separar el ranking)', h('div', { class: 'seg seg-w', role: 'group', 'aria-label': 'Sexo' }, segs)]),
@@ -2686,7 +2759,7 @@
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo mando un anuncio?', a: 'En Box, en «Anuncios»: escríbelo y publícalo al momento o prográmalo para otro día y hora.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo contesto a mis alumnos?', a: 'Con el bocadillo de arriba ves todas las conversaciones; las que esperan respuesta salen primero.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Mis alumnos ven mi diario?', a: 'No. Mi diario es solo tuyo; ellos solo ven lo que publicas en Box.' },
-    { g: 'Comunicación', r: ['coach'], q: '¿Puedo poner Wodia con los colores de mi box?', a: 'Sí. En Box, arriba, pulsa «Colores del box». Sube tu logo y elige el color principal: de la lista, con «Otro color» (el que quieras) o uno sacado de tu logo. El principal va en los botones, el día elegido, los iconos y los números; el secundario, que es opcional, en los títulos, los bordes de las tarjetas y el fondo de arriba. Toca la «i» para ver cómo queda con uno o con dos colores. Lo verán todos los de tu box. El verde de «hecho», el rojo de los avisos y los colores de cada tipo de clase no cambian nunca.' },
+    { g: 'Comunicación', r: ['coach'], q: '¿Puedo poner Wodia con los colores de mi box?', a: 'Sí. En Box, arriba, pulsa «Colores del box». Sube tu logo (se ve entero, con su forma) y elige el color principal: de la lista, con «Otro color» (el que quieras) o uno sacado de tu logo. El principal va en los botones, el día elegido, los iconos y los números; el secundario, que es opcional, en los títulos, los bordes de las tarjetas y el fondo de arriba. Toca la «i» para ver cómo queda con uno o con dos colores. Lo verán todos los de tu box. El verde de «hecho», el rojo de los avisos y los colores de cada tipo de clase no cambian nunca.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo apunto un entreno?', a: 'En Mi diario pulsa el día y añade el entreno por bloques. Elige el tipo de cada bloque (AMRAP, EMOM, For Time…) y la app calcula los minutos y guarda tu resultado.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Puedo guardar una copia de mis entrenos?', a: 'Sí: en Copia, «Descargar copia». La puedes recuperar cuando quieras.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo me uno a mi box?', a: 'Pide el código a tu coach y ponlo en Box. Cuando te acepte, verás sus entrenos y sus clases.' },
@@ -2698,6 +2771,7 @@
     { g: 'Ejercicios', r: ['coach', 'libre'], q: '¿Y si escribo en un entreno un ejercicio que no está?', a: CLOUD ? 'Se guarda tal cual lo escribes y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos y en tus entrenos ya sale dibujado.' : 'Se guarda tal cual lo escribes, sin dibujo.' },
     { g: 'Ejercicios', q: '¿Por qué un ejercicio pone «sin dibujo»?', a: CLOUD ? 'Porque lo ha creado alguien y todavía no está en Wodia. Si lo añadimos con su dibujo, te avisamos en la campana.' : 'Porque lo has creado tú y no está en la lista de Wodia.' },
     { g: 'Tu cuenta', q: '¿Cómo cambio mi nombre o mi foto?', a: 'En Mi perfil, arriba del todo. Cuando termines, pulsa «Guardar».' },
+    { g: 'Tu cuenta', q: '¿Puedo poner un logo en vez de una foto?', a: 'Sí, por ejemplo el logo de tu box. En Mi perfil, pulsa «Poner foto» y elige el logo: si tiene el fondo transparente, la app lo pone como «Logo» y se ve entero, con su forma, en vez de recortado en un círculo. Puedes cambiar entre «Foto» y «Logo» antes de guardar.' },
     { g: 'Tu cuenta', q: '¿Cómo cambio mi contraseña?', a: 'En Mi perfil, en «Cuenta», pulsa «Cambiar contraseña».' },
     { g: 'Tu cuenta', q: 'He olvidado mi contraseña', a: 'En la pantalla de entrar, pulsa «¿Has olvidado la contraseña?» y te mandamos un correo para poner una nueva.' },
     { g: 'Tu cuenta', r: ['alumno'], q: '¿Dónde está la copia de seguridad?', a: 'En Mi perfil, en «Copia de seguridad». Lo tuyo ya se guarda en tu cuenta de Wodia; la copia es por si quieres tenerlo también en tu móvil.' },
