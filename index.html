@@ -1876,11 +1876,11 @@ img.bxl-img.op{border-radius:8px}
 .av.av-logo img{object-fit:contain}
 .av-btn:has(.av-logo){border-color:transparent;border-radius:10px}
 .pf-modo{margin:10px 0 0}.pf-modo .seg{max-width:220px}.pf-modo p{margin:6px 0 0}
-/* logo casi negro de noche, o casi blanco de día: placa suave para que se vea */
-:root.dark img.lg-dk{background:#f1efe9;border-radius:8px;padding:3px;box-sizing:border-box}
-@media (prefers-color-scheme:dark){:root:not(.light) img.lg-dk{background:#f1efe9;border-radius:8px;padding:3px;box-sizing:border-box}}
-:root.light img.lg-lt{background:#2a2d32;border-radius:8px;padding:3px;box-sizing:border-box}
-@media (prefers-color-scheme:light){:root:not(.dark) img.lg-lt{background:#2a2d32;border-radius:8px;padding:3px;box-sizing:border-box}}
+/* logo casi negro de noche, o casi blanco de día: un contorno suave que sigue su forma para que se vea */
+:root.dark img.lg-dk{filter:drop-shadow(0 0 1px rgba(241,239,233,.95)) drop-shadow(0 0 2.5px rgba(241,239,233,.55))}
+@media (prefers-color-scheme:dark){:root:not(.light) img.lg-dk{filter:drop-shadow(0 0 1px rgba(241,239,233,.95)) drop-shadow(0 0 2.5px rgba(241,239,233,.55))}}
+:root.light img.lg-lt{filter:drop-shadow(0 0 1px rgba(27,28,30,.9)) drop-shadow(0 0 2.5px rgba(27,28,30,.45))}
+@media (prefers-color-scheme:light){:root:not(.dark) img.lg-lt{filter:drop-shadow(0 0 1px rgba(27,28,30,.9)) drop-shadow(0 0 2.5px rgba(27,28,30,.45))}}
 
 </style>
 </head>
@@ -6572,8 +6572,8 @@ img.bxl-img.op{border-radius:8px}
     else el.textContent = initials(name);
     return el;
   }
-  /* Logos con fondo transparente: si son casi negros (o casi blancos) se les pone una placa suave en el modo
-     en que no se verían. Se mira una vez por logo. */
+  /* Logos con fondo transparente: si son casi negros (o casi blancos) se les pone un contorno suave en el modo
+     en que no se verían, sin quitarles su forma. Se mira una vez por logo. */
   var LTONE = {};
   function logoTone(im) {
     var src = im.getAttribute('src') || '', k = src.length + src.slice(-24);
@@ -6583,12 +6583,15 @@ img.bxl-img.op{border-radius:8px}
       try {
         var n = 32, cv = document.createElement('canvas'); cv.width = n; cv.height = n;
         var g = cv.getContext('2d'); g.drawImage(im, 0, 0, n, n);
-        var d = g.getImageData(0, 0, n, n).data, op = 0, tr = 0, l = 0;
+        var d = g.getImageData(0, 0, n, n).data, op = 0, tr = 0, dk = 0, lt = 0;
+        function lin(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
         for (var i = 0; i < d.length; i += 4) {
           if (d[i + 3] < 128) { tr++; continue; }
-          op++; l += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+          var L = 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]);
+          op++; if (L < 0.08) dk++; else if (L > 0.75) lt++;
         }
-        var t = op && tr > n * n * 0.05 ? (l / op < 0.25 ? 'lg-dk' : l / op > 0.85 ? 'lg-lt' : '') : '';
+        // casi todo negro (no se vería de noche) o casi todo blanco (no se vería de día)
+        var t = op && tr > n * n * 0.05 ? (dk / op > 0.45 ? 'lg-dk' : lt / op > 0.5 ? 'lg-lt' : '') : '';
         LTONE[k] = t; put(t);
       } catch (e) { LTONE[k] = ''; }
     }

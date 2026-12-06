@@ -1856,8 +1856,8 @@ img.bxl-img.op{border-radius:8px}
 .av.av-logo img{object-fit:contain}
 .av-btn:has(.av-logo){border-color:transparent;border-radius:10px}
 .pf-modo{margin:10px 0 0}.pf-modo .seg{max-width:220px}.pf-modo p{margin:6px 0 0}
-/* logo casi negro de noche, o casi blanco de día: placa suave para que se vea */
-:root.dark img.lg-dk{background:#f1efe9;border-radius:8px;padding:3px;box-sizing:border-box}
-@media (prefers-color-scheme:dark){:root:not(.light) img.lg-dk{background:#f1efe9;border-radius:8px;padding:3px;box-sizing:border-box}}
-:root.light img.lg-lt{background:#2a2d32;border-radius:8px;padding:3px;box-sizing:border-box}
-@media (prefers-color-scheme:light){:root:not(.dark) img.lg-lt{background:#2a2d32;border-radius:8px;padding:3px;box-sizing:border-box}}
+/* logo casi negro de noche, o casi blanco de día: un contorno suave que sigue su forma para que se vea */
+:root.dark img.lg-dk{filter:drop-shadow(0 0 1px rgba(241,239,233,.95)) drop-shadow(0 0 2.5px rgba(241,239,233,.55))}
+@media (prefers-color-scheme:dark){:root:not(.light) img.lg-dk{filter:drop-shadow(0 0 1px rgba(241,239,233,.95)) drop-shadow(0 0 2.5px rgba(241,239,233,.55))}}
+:root.light img.lg-lt{filter:drop-shadow(0 0 1px rgba(27,28,30,.9)) drop-shadow(0 0 2.5px rgba(27,28,30,.45))}
+@media (prefers-color-scheme:light){:root:not(.dark) img.lg-lt{filter:drop-shadow(0 0 1px rgba(27,28,30,.9)) drop-shadow(0 0 2.5px rgba(27,28,30,.45))}}
