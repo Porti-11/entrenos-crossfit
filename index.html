@@ -6767,6 +6767,9 @@ img.bxl-img.op{border-radius:8px}
     { k: 'colores', roles: ['coach'], cards: function () {
       return CLOUD ? [{ ico: 'box', t: 'Novedad: los colores de tu box', p: 'Pon tu logo y los colores de tu box para que tus alumnos vean Wodia a tu estilo. En Box, arriba, pulsa «Colores del box». El segundo color es opcional: toca la «i» para ver cómo queda.' }] : [];
     } },
+    { k: 'logo', roles: ['coach'], cards: function () {
+      return CLOUD ? [{ ico: 'box', t: 'Novedad: tu logo, con su forma', p: 'El logo de tu box ya se ve entero, con su forma, sin recortar. Y si quieres, ponlo también como tu foto de perfil: en Mi perfil, pulsa «Poner foto» (o «Cambiar foto»), elige el logo y marca «Logo».' }] : [];
+    } },
     { k: 'priv', roles: ['alumno'], cards: function () {
       return CLOUD ? [
         { ico: 'eyeOff', t: 'Novedad: tu privacidad', p: 'Ahora puedes elegir que tus compañeros no vean tu nombre en «quién va» de las clases: en tu perfil, en «Privacidad». Saldrás como «Un compañero»; tu plaza cuenta igual y tus coaches siempre ven quién va.' },
@@ -6816,7 +6819,7 @@ img.bxl-img.op{border-radius:8px}
       admin: [
         { brand: 1, t: 'Tu panel de Wodia', p: 'Esta cuenta es para gestionar la app, no para entrenar. Así está organizada.' },
         { ico: 'admin', t: 'Resumen', p: 'Cuánta gente abre Wodia cada día y cada semana, las altas nuevas y cuántas cuentas y boxes hay.' },
-        { ico: 'abox', t: 'Boxes', p: 'Da de alta los gimnasios y sus coaches. Un semáforo te dice si cada box lo usa de verdad, y arriba te llegan las peticiones de «Quiero Wodia en mi box». Si hace falta, pon un box en pausa o dalo de baja.' },
+        { ico: 'abox', t: 'Boxes', p: 'Da de alta los gimnasios y sus coaches. Un semáforo te dice si cada box lo usa de verdad, y arriba te llegan las peticiones de «Quiero Wodia en mi box». Con «Colores» le pones su logo y sus colores. Si hace falta, pon un box en pausa o dalo de baja.' },
         { ico: 'acta', t: 'Cuentas', p: 'Busca a cualquier persona, mira cuándo entró por última vez y, si te lo piden, borra su cuenta.' },
         { ico: 'adudas', t: 'Dudas', p: 'Las preguntas que la gente te manda desde «Preguntas frecuentes». Tu respuesta les llega a su campana.' },
         { ico: 'anuevos', t: 'Ejercicios nuevos', p: 'Cuando alguien crea o escribe un ejercicio que no está en Wodia, te llega aquí. Elige cuáles añadir y pídele a Claude que los dibuje.' },
@@ -6908,7 +6911,7 @@ img.bxl-img.op{border-radius:8px}
     { g: 'Entrenos y resultados', r: ['alumno', 'libre'], q: '¿Para qué sirven las Marcas?', a: 'Guardas tus pesos máximos (1RM) de cada ejercicio. Cuando un entreno diga «al 70 %», la app te calcula los kilos.' },
     { g: 'Tu box', r: ['alumno'], q: '¿Cómo hablo con mi coach?', a: 'Con el bocadillo de arriba. Tu coach te contesta ahí mismo y te llega un aviso.' },
     { g: 'Tu box', r: ['alumno'], q: '¿Dónde veo los anuncios del box?', a: 'En Mi box y en la campana de avisos.' },
-    { g: 'Tu box', r: ['alumno'], q: '¿Por qué la app tiene otros colores?', a: 'Porque tu box ha puesto sus colores y su logo. Los ves mientras estás en tu box; si sales, vuelve el naranja de Wodia.' },
+    { g: 'Tu box', r: ['alumno'], q: '¿Por qué la app tiene otros colores?', a: 'Porque tu box ha puesto sus colores y su logo. Los ves mientras estás en tu box; si sales, vuelven los de Wodia (naranja y negro, con su logo de fondo).' },
     { g: 'Tu box', r: ['alumno'], q: '¿Cómo salgo de mi box o me cambio a otro?', a: 'En Mi box, abajo del todo, pulsa «Salir del box». Para entrar en otro, pide su código y ponlo en Box.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo publico el entreno del día?', a: 'En Box elige el día y escribe el entreno. Se guarda solo como borrador (lo ven los demás coaches, no los alumnos) hasta que pulses «Publicar».' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Y si cambio un entreno ya publicado?', a: 'Los alumnos siguen viendo el de antes hasta que pulses «Publicar cambios».' },
@@ -6926,7 +6929,7 @@ img.bxl-img.op{border-radius:8px}
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo mando un anuncio?', a: 'En Box, en «Anuncios»: escríbelo y publícalo al momento o prográmalo para otro día y hora.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo contesto a mis alumnos?', a: 'Con el bocadillo de arriba ves todas las conversaciones; las que esperan respuesta salen primero.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Mis alumnos ven mi diario?', a: 'No. Mi diario es solo tuyo; ellos solo ven lo que publicas en Box.' },
-    { g: 'Comunicación', r: ['coach'], q: '¿Puedo poner Wodia con los colores de mi box?', a: 'Sí. En Box, arriba, pulsa «Colores del box». Sube tu logo (se ve entero, con su forma) y elige el color principal: de la lista, con «Otro color» (el que quieras) o uno sacado de tu logo. El principal va en los botones, el día elegido, los iconos y los números; el secundario, que es opcional, en los títulos, los bordes de las tarjetas y el fondo de arriba. Toca la «i» para ver cómo queda con uno o con dos colores. Lo verán todos los de tu box. El verde de «hecho», el rojo de los avisos y los colores de cada tipo de clase no cambian nunca.' },
+    { g: 'Comunicación', r: ['coach'], q: '¿Puedo poner Wodia con los colores de mi box?', a: 'Sí. En Box, arriba, pulsa «Colores del box». Sube tu logo (se ve entero, con su forma) y elige el color principal: de la lista, con «Otro color» (el que quieras) o uno sacado de tu logo. El principal va en los botones, el día elegido, los iconos y los números; el secundario, que es opcional, en los títulos, los bordes de las tarjetas y el fondo de arriba. Toca la «i» para ver cómo queda con uno o con dos colores. Si un color es muy oscuro, de noche la app lo aclara sola para que se vea. Lo verán todos los de tu box. El verde de «hecho», el rojo de los avisos y los colores de cada tipo de clase no cambian nunca.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo apunto un entreno?', a: 'En Mi diario pulsa el día y añade el entreno por bloques. Elige el tipo de cada bloque (AMRAP, EMOM, For Time…) y la app calcula los minutos y guarda tu resultado.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Puedo guardar una copia de mis entrenos?', a: 'Sí: en Copia, «Descargar copia». La puedes recuperar cuando quieras.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo me uno a mi box?', a: 'Pide el código a tu coach y ponlo en Box. Cuando te acepte, verás sus entrenos y sus clases.' },
@@ -6938,7 +6941,7 @@ img.bxl-img.op{border-radius:8px}
     { g: 'Ejercicios', r: ['coach', 'libre'], q: '¿Y si escribo en un entreno un ejercicio que no está?', a: CLOUD ? 'Se guarda tal cual lo escribes y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos y en tus entrenos ya sale dibujado.' : 'Se guarda tal cual lo escribes, sin dibujo.' },
     { g: 'Ejercicios', q: '¿Por qué un ejercicio pone «sin dibujo»?', a: CLOUD ? 'Porque lo ha creado alguien y todavía no está en Wodia. Si lo añadimos con su dibujo, te avisamos en la campana.' : 'Porque lo has creado tú y no está en la lista de Wodia.' },
     { g: 'Tu cuenta', q: '¿Cómo cambio mi nombre o mi foto?', a: 'En Mi perfil, arriba del todo. Cuando termines, pulsa «Guardar».' },
-    { g: 'Tu cuenta', q: '¿Puedo poner un logo en vez de una foto?', a: 'Sí, por ejemplo el logo de tu box. En Mi perfil, pulsa «Poner foto» y elige el logo: si tiene el fondo transparente, la app lo pone como «Logo» y se ve entero, con su forma, en vez de recortado en un círculo. Puedes cambiar entre «Foto» y «Logo» antes de guardar.' },
+    { g: 'Tu cuenta', q: '¿Puedo poner un logo en vez de una foto?', a: 'Sí, por ejemplo el logo de tu box. En Mi perfil, pulsa «Poner foto» (o «Cambiar foto») y elige el logo: si tiene el fondo transparente, la app lo pone como «Logo» y se ve entero, con su forma, en vez de recortado en un círculo. Puedes cambiar entre «Foto» y «Logo» antes de guardar.' },
     { g: 'Tu cuenta', q: '¿Cómo cambio mi contraseña?', a: 'En Mi perfil, en «Cuenta», pulsa «Cambiar contraseña».' },
     { g: 'Tu cuenta', q: 'He olvidado mi contraseña', a: 'En la pantalla de entrar, pulsa «¿Has olvidado la contraseña?» y te mandamos un correo para poner una nueva.' },
     { g: 'Tu cuenta', r: ['alumno'], q: '¿Dónde está la copia de seguridad?', a: 'En Mi perfil, en «Copia de seguridad». Lo tuyo ya se guarda en tu cuenta de Wodia; la copia es por si quieres tenerlo también en tu móvil.' },
