@@ -7719,7 +7719,7 @@
   var TMF = { kind: 'amrap', dur: '12', cada: '1', trab: '20', desc: '10', rondas: '8', itrab: '3', idesc: '1', series: '5', down: '5' };
   function openTimerSetup() {
     closeTimer();
-    TM.el = h('div', { class: 'tm setup', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Cronómetro', tabindex: '-1' });
+    TM.el = h('div', { class: 'tmr setup', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Cronómetro', tabindex: '-1' });
     document.body.appendChild(TM.el);
     tmSetupDraw(); TM.el.focus();
   }
