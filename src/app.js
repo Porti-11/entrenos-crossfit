@@ -6258,7 +6258,7 @@
     }
     return wrap;
   }
-  /* ---------- Tribu › Tiendas: marcas de CrossFit (las publica el administrador) ---------- */
+  /* ---------- Tribu › Tiendas: tiendas de material (las publica el administrador) ---------- */
   var TD = { list: null, stats: null, loading: false };
   function cpSec() { try { return localStorage.getItem('cf_tribu_sec') === 'tiendas' ? 'tiendas' : 'compes'; } catch (e) { return 'compes'; } }
   function cpSecSet(v) { try { localStorage.setItem('cf_tribu_sec', v); } catch (e) {} }
@@ -6308,7 +6308,7 @@
     ]);
   }
   function tdView(wrap, admin) {
-    wrap.appendChild(h('p', { class: 'muted small cp-intro', text: admin ? 'Las tiendas que añadas las ve todo el mundo. Las destacadas salen arriba. Debajo de cada una ves cuánta gente ha entrado.' : 'Marcas de CrossFit para comprar material. Si hay código de descuento, tócalo para copiarlo.' }));
+    wrap.appendChild(h('p', { class: 'muted small cp-intro', text: admin ? 'Las tiendas que añadas las ve todo el mundo. Las destacadas salen arriba. Debajo de cada una ves cuánta gente ha entrado.' : 'Tiendas de material de entrenamiento. Si hay código de descuento, tócalo para copiarlo.' }));
     if (!TD.list) { if (!TD.loading) tdLoad(); wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return; }
     if (!TD.list.length) { wrap.appendChild(h('div', { class: 'empty', text: admin ? 'Todavía no hay ninguna. Pulsa «+ Añadir» para publicar la primera tienda.' : 'Todavía no hay tiendas. Cuando haya, te saldrán aquí.' })); return; }
     var L = tdOrden(TD.list), dest = L.filter(function (t) { return t.destacada; }), rest = L.filter(function (t) { return !t.destacada; });
@@ -6382,7 +6382,7 @@
       h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
       h('h3', { text: nueva ? 'Añadir tienda' : 'Editar tienda' }),
       campo('Nombre', nom),
-      campo('Web de la tienda', enl, 'Pega el enlace de la tienda o de su sección de CrossFit.'),
+      campo('Web de la tienda', enl, 'Pega el enlace de la tienda o de la sección que te interese.'),
       h('div', { class: 'cp-fd' }, [h('span', { class: 'cp-fk', text: 'Logo' }), prev, file]),
       campo('Código de descuento', cod, 'Opcional: solo si la marca os da uno.'),
       campo('¿Qué descuento da?', des, 'Opcional.'),
@@ -7340,7 +7340,7 @@
       h('button', { class: 'btn wide' + (last ? '' : ' pri'), type: 'button', text: last ? 'Pedirlo para otro box' : 'Quiero Wodia en mi box', onclick: petForm })]);
   }
   function petForm() {
-    var bxI = h('input', { class: 'i', maxlength: '80', placeholder: 'CrossFit Ejemplo', autocomplete: 'organization', 'aria-label': 'Nombre del box' });
+    var bxI = h('input', { class: 'i', maxlength: '80', placeholder: 'Box Ejemplo', autocomplete: 'organization', 'aria-label': 'Nombre del box' });
     var ciI = h('input', { class: 'i', maxlength: '60', placeholder: 'Madrid', autocomplete: 'address-level2', 'aria-label': 'Ciudad' });
     var coI = h('input', { class: 'i', maxlength: '120', value: nbUser().email || '', autocomplete: 'email', 'aria-label': 'Teléfono o correo' });
     var ntI = h('textarea', { class: 'i', maxlength: '500', rows: '3', placeholder: 'Por ejemplo: cuántos sois, quién es el dueño…', 'aria-label': 'Algo más' });
