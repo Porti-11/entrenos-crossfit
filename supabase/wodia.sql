@@ -2446,10 +2446,12 @@ create table if not exists public.plus_config (
   id           smallint primary key default 1 check (id = 1),
   activo       boolean not null default false,
   precio       numeric(6,2) check (precio is null or (precio > 0 and precio <= 999)),  -- euros al mes (lo pone el administrador)
+  precio_anual numeric(6,2) check (precio_anual is null or (precio_anual > 0 and precio_anual <= 9999)),  -- euros al año
   ultima       date,
   actualizado  timestamptz not null default now()
 );
 alter table public.plus_config add column if not exists precio numeric(6,2) check (precio is null or (precio > 0 and precio <= 999));
+alter table public.plus_config add column if not exists precio_anual numeric(6,2) check (precio_anual is null or (precio_anual > 0 and precio_anual <= 9999));
 insert into public.plus_config (id) values (1) on conflict (id) do nothing;
 alter table public.plus_config enable row level security;
 revoke all on public.plus_config from anon, authenticated;
@@ -2493,14 +2495,15 @@ create or replace function public.plus_estado() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare u uuid := auth.uid(); p public.plus%rowtype; bx boolean;
 begin
-  if u is null then return jsonb_build_object('activo', public.plus_activo(), 'precio', (select c.precio from public.plus_config c where c.id = 1)); end if;
+  if u is null then return (select jsonb_build_object('activo', c.activo, 'precio', c.precio, 'precio_anual', c.precio_anual) from public.plus_config c where c.id = 1); end if;
   select * into p from public.plus where user_id = u;
   bx := exists (select 1 from public.miembros m join public.boxes b on b.id = m.box_id
                  where m.user_id = u and m.rol in ('coach', 'alumno') and not coalesce(b.pausado, false));
   return jsonb_build_object('activo', public.plus_activo(),
     'plus', p.user_id is not null and (p.hasta is null or p.hasta >= current_date),
     'hasta', p.hasta, 'box', bx, 'admin', public.es_admin(),
-    'precio', (select c.precio from public.plus_config c where c.id = 1));
+    'precio', (select c.precio from public.plus_config c where c.id = 1),
+    'precio_anual', (select c.precio_anual from public.plus_config c where c.id = 1));
 end $$;
 
 -- Administrador: encender o apagar, ver, dar y quitar Plus
@@ -2512,14 +2515,16 @@ begin
   return coalesce(encender, false);
 end $$;
 
--- el precio al mes que enseña la app (vacío: sin precio)
-create or replace function public.plus_admin_precio(euros numeric) returns numeric
+-- los precios que enseña la app, al mes y al año (vacío: sin ese precio)
+drop function if exists public.plus_admin_precio(numeric);
+create or replace function public.plus_admin_precios(mes numeric, anio numeric) returns jsonb
 language plpgsql security definer set search_path = public as $$
 begin
   if not public.es_admin() then raise exception 'Solo el administrador' using errcode = '42501'; end if;
-  if euros is not null and (euros <= 0 or euros > 999) then raise exception 'Precio no válido' using errcode = '22023'; end if;
-  update public.plus_config set precio = round(euros, 2), actualizado = now() where id = 1;
-  return round(euros, 2);
+  if mes is not null and (mes <= 0 or mes > 999) then raise exception 'Precio al mes no válido' using errcode = '22023'; end if;
+  if anio is not null and (anio <= 0 or anio > 9999) then raise exception 'Precio al año no válido' using errcode = '22023'; end if;
+  update public.plus_config set precio = round(mes, 2), precio_anual = round(anio, 2), actualizado = now() where id = 1;
+  return jsonb_build_object('precio', round(mes, 2), 'precio_anual', round(anio, 2));
 end $$;
 
 create or replace function public.plus_admin_lista() returns table (email text, nombre text, hasta date, origen text, nota text, creado timestamptz)
@@ -2635,7 +2640,7 @@ begin
     'public.ej_clave(text)', 'public.ej_nuevo_avisar(jsonb, text, uuid)', 'public.admin_ej_nuevos()', 'public.admin_ej_estado(bigint, text)', 'public.admin_ej_anadido(bigint, text)',
     'public.oculto_clases(uuid)', 'public.reservas_box(uuid, date, date)',
     'public.box_colores(uuid, text, text, text)',
-    'public.plus_estado()', 'public.plus_admin_activar(boolean)', 'public.plus_admin_precio(numeric)', 'public.plus_admin_lista()', 'public.plus_admin_dar(text, date, text)', 'public.plus_admin_quitar(text)',
+    'public.plus_estado()', 'public.plus_admin_activar(boolean)', 'public.plus_admin_precios(numeric, numeric)', 'public.plus_admin_lista()', 'public.plus_admin_dar(text, date, text)', 'public.plus_admin_quitar(text)',
     'public.peticion_enviar(text, text, text, text, text)', 'public.mis_peticiones()', 'public.admin_peticiones()', 'public.admin_peticion_atendida(bigint, boolean)', 'public.admin_peticion_borrar(bigint)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';

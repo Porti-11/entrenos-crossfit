@@ -988,8 +988,8 @@
     var p = uid ? nbRpc('plus_estado', {}) : nbRaw('/rest/v1/rpc/plus_activo', { method: 'POST', body: {}, anon: true }).then(function (r) { return { activo: r === true }; });
     p.then(function (r) {
       if (!r || typeof r !== 'object' || uid !== plUid()) return;
-      var pr = Number(r.precio), n = { u: uid, activo: !!r.activo, plus: !!r.plus, hasta: r.hasta || null, box: !!r.box, admin: !!r.admin, precio: pr > 0 ? pr : null };
-      var ch = JSON.stringify(n) !== JSON.stringify({ u: PL.u, activo: !!PL.activo, plus: !!PL.plus, hasta: PL.hasta || null, box: !!PL.box, admin: !!PL.admin, precio: PL.precio || null });
+      var pr = Number(r.precio), pa = Number(r.precio_anual), n = { u: uid, activo: !!r.activo, plus: !!r.plus, hasta: r.hasta || null, box: !!r.box, admin: !!r.admin, precio: pr > 0 ? pr : null, anual: pa > 0 ? pa : null };
+      var ch = JSON.stringify(n) !== JSON.stringify({ u: PL.u, activo: !!PL.activo, plus: !!PL.plus, hasta: PL.hasta || null, box: !!PL.box, admin: !!PL.admin, precio: PL.precio || null, anual: PL.anual || null });
       PL = n; S.plOk = uid; try { localStorage.setItem('cf_plus', JSON.stringify(PL)); } catch (e) {}
       if (ch) { S.idx = null; if (S.view !== 'edit' && !modalEl) render(); }
       plPurge();
@@ -1007,6 +1007,8 @@
     localWrite('sesiones', o); localNotify('sesiones');
   }
   function plEur(n) { var v = Number(n); return v > 0 ? (Math.round(v * 100) % 100 ? v.toFixed(2).replace('.', ',') : String(Math.round(v))) + ' €' : ''; }
+  function plPrecios(sep) { var a = []; if (PL.precio) a.push(plEur(PL.precio) + (sep ? '/mes' : ' al mes')); if (PL.anual) a.push(plEur(PL.anual) + (sep ? '/año' : ' al año')); return a.join(' o '); }
+  function plAhorro() { var d = PL.precio && PL.anual ? Math.round((PL.precio * 12 - PL.anual) * 100) / 100 : 0; return d > 0 ? d : 0; }
   function plStatus() {
     if (!plMine()) return plOn() ? ['Wodia Plus', 'Con Wodia Plus se guarda todo tu historial de entrenos.'] : null;
     if (PL.admin) return ['Eres el administrador', 'Tu cuenta guarda todo.'];
@@ -1047,7 +1049,7 @@
       h('table', { class: 'pl-tb' }, [
         h('thead', null, h('tr', null, [h('td'), h('th', { scope: 'col', text: 'Gratis' }), h('th', { scope: 'col', text: 'Plus' })])),
         h('tbody', null, [
-          PL.precio ? row('Precio', 'Gratis', plEur(PL.precio) + '/mes') : null,
+          PL.precio || PL.anual ? row('Precio', 'Gratis', plPrecios(true)) : null,
           row('Entrenos a la vista', 'Últimos 7 días', 'Todos'),
           row('Entrenos guardados', '30 días', 'Siempre'),
           row('Marcas y porcentajes', 'Sí', 'Sí'),
@@ -1060,7 +1062,10 @@
     var free = plMine() && !PL.plus && !PL.box && !PL.admin;
     if (!plMine() || free) wrap.appendChild(h('div', { class: 'card' }, [
       h('h3', { class: 'bx-h3', text: 'Hazte Wodia Plus' }),
-      PL.precio ? h('p', { class: 'pl-price' }, [h('b', { text: plEur(PL.precio) }), h('span', { text: ' al mes' })]) : null,
+      PL.precio || PL.anual ? h('div', { class: 'pl-prices' }, [
+        PL.precio ? h('div', { class: 'pl-opt' }, [h('b', { text: plEur(PL.precio) }), h('span', { text: 'al mes' })]) : null,
+        PL.anual ? h('div', { class: 'pl-opt' }, [h('b', { text: plEur(PL.anual) }), h('span', { text: 'al año' }), plAhorro() ? h('em', { text: 'Ahorras ' + plEur(plAhorro()) }) : null]) : null
+      ]) : null,
       h('p', { class: 'muted small', style: 'margin:0 0 10px', text: nbOn() ? 'Muy pronto podrás hacerte Wodia Plus desde aquí.' : 'Para tener Wodia Plus necesitas una cuenta de Wodia: entra con tu correo en la pestaña Box. Muy pronto podrás hacerte Plus desde aquí.' }),
       h('button', { class: 'btn pri wide', type: 'button', disabled: 'disabled', text: 'Muy pronto' }),
       h('p', { class: 'muted small', style: 'margin:12px 0 0', text: '¿Entrenas en un box que usa Wodia? Únete a él en la pestaña Box y lo tienes incluido.' })
@@ -1087,18 +1092,25 @@
           nbRpc('plus_admin_activar', { encender: on }).then(function () { PL.activo = on; try { localStorage.setItem('cf_plus', JSON.stringify(PL)); } catch (e) {} toast(on ? 'Wodia Plus encendido' : 'Wodia Plus apagado'); paint(); }, err);
         });
       } }));
-      var pr = h('input', { class: 'i', type: 'text', inputmode: 'decimal', placeholder: 'Ej.: 2,99', 'aria-label': 'Precio al mes en euros', autocomplete: 'off', value: PL.precio ? String(PL.precio).replace('.', ',') : '' });
-      c.appendChild(h('h4', { class: 'pl-h4', text: 'Precio al mes' }));
-      c.appendChild(h('p', { class: 'muted small', style: 'margin:0 0 8px', text: PL.precio ? 'Ahora: ' + plEur(PL.precio) + ' al mes. Se enseña en la pantalla de Wodia Plus.' : 'Sin precio. Cuando lo pongas, se enseña en la pantalla de Wodia Plus.' }));
-      c.appendChild(h('div', { class: 'pl-pr' }, [h('div', { class: 'pl-eur' }, [pr, h('span', { 'aria-hidden': 'true', text: '€' })]),
-        h('button', { class: 'btn', type: 'button', text: 'Guardar precio', onclick: function () {
-          var t = pr.value.trim().replace(/\s/g, '').replace('€', '').replace(',', '.'), v = t === '' ? null : Number(t);
-          if (v !== null && !(isFinite(v) && v > 0 && v <= 999 && /^\d+(\.\d{1,2})?$/.test(t))) { toast('Escribe un precio válido, por ejemplo 2,99'); pr.focus(); return; }
-          ask(v === null ? { title: 'Quitar el precio', text: 'La pantalla de Wodia Plus dejará de enseñar precio.', ok: 'Quitar' } : { title: 'Guardar precio', text: 'Wodia Plus costará ' + plEur(v) + ' al mes. Es el precio que verá la gente en la app.', ok: 'Guardar' }).then(function (ok) {
+      function eurIn(lab, ph, v) { return h('input', { class: 'i', type: 'text', inputmode: 'decimal', placeholder: ph, 'aria-label': lab, autocomplete: 'off', value: v ? String(v).replace('.', ',') : '' }); }
+      function eurVal(inp, max) { var t = inp.value.trim().replace(/\s/g, '').replace('€', '').replace(',', '.'); if (t === '') return null; var v = Number(t); return isFinite(v) && v > 0 && v <= max && /^\d+(\.\d{1,2})?$/.test(t) ? v : NaN; }
+      var pm = eurIn('Precio al mes en euros', 'Ej.: 2,99', PL.precio), pa = eurIn('Precio al año en euros', 'Ej.: 29,99', PL.anual);
+      c.appendChild(h('h4', { class: 'pl-h4', text: 'Precios' }));
+      c.appendChild(h('p', { class: 'muted small', style: 'margin:0 0 8px', text: PL.precio || PL.anual ? 'Ahora: ' + plPrecios(false) + '. Se enseña en la pantalla de Wodia Plus.' : 'Sin precio. Cuando lo pongas, se enseña en la pantalla de Wodia Plus. Puedes poner uno o los dos.' }));
+      c.appendChild(h('div', { class: 'pl-prs' }, [
+        h('label', { class: 'pl-pr' }, [h('span', { class: 'pl-prl', text: 'Al mes' }), h('div', { class: 'pl-eur' }, [pm, h('span', { 'aria-hidden': 'true', text: '€' })])]),
+        h('label', { class: 'pl-pr' }, [h('span', { class: 'pl-prl', text: 'Al año' }), h('div', { class: 'pl-eur' }, [pa, h('span', { 'aria-hidden': 'true', text: '€' })])]),
+        h('button', { class: 'btn wide', type: 'button', text: 'Guardar precios', onclick: function () {
+          var vm = eurVal(pm, 999), va = eurVal(pa, 9999);
+          if (vm !== vm) { toast('Escribe un precio al mes válido, por ejemplo 2,99'); pm.focus(); return; }
+          if (va !== va) { toast('Escribe un precio al año válido, por ejemplo 29,99'); pa.focus(); return; }
+          var txt = vm === null && va === null ? 'La pantalla de Wodia Plus dejará de enseñar precio.' : 'Wodia Plus costará ' + [vm !== null ? plEur(vm) + ' al mes' : '', va !== null ? plEur(va) + ' al año' : ''].filter(Boolean).join(' o ') + '. Es el precio que verá la gente en la app.' + (vm !== null && va !== null && va >= vm * 12 ? ' Ojo: al año sale igual o más caro que pagar 12 meses.' : '');
+          ask({ title: vm === null && va === null ? 'Quitar los precios' : 'Guardar precios', text: txt, ok: vm === null && va === null ? 'Quitar' : 'Guardar' }).then(function (ok) {
             if (!ok) return;
-            nbRpc('plus_admin_precio', { euros: v }).then(function () { PL.precio = v; try { localStorage.setItem('cf_plus', JSON.stringify(PL)); } catch (e) {} toast(v === null ? 'Precio quitado' : 'Precio guardado: ' + plEur(v) + ' al mes'); paint(); }, err);
+            nbRpc('plus_admin_precios', { mes: vm, anio: va }).then(function () { PL.precio = vm; PL.anual = va; try { localStorage.setItem('cf_plus', JSON.stringify(PL)); } catch (e) {} toast(vm === null && va === null ? 'Precios quitados' : 'Precios guardados'); paint(); }, err);
           });
-        } })]));
+        } })
+      ]));
       var em = h('input', { class: 'i', type: 'email', placeholder: 'Correo de la cuenta', 'aria-label': 'Correo de la cuenta', autocomplete: 'off' });
       var fin = h('input', { class: 'i', type: 'date', 'aria-label': 'Hasta qué día (vacío: sin fin)' });
       c.appendChild(h('h4', { class: 'pl-h4', text: 'Dar Wodia Plus a mano' }));
@@ -2909,7 +2921,7 @@
   // r: a quién le sale (alumno, coach, libre); sin r, a todos
   function faqA(x) { return typeof x.a === 'function' ? x.a() : x.a; }
   var FAQ = [
-    { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Qué es Wodia Plus?', a: function () { return 'Con Wodia Plus se guarda todo tu historial de entrenos, sin límite. Sin Plus ves los entrenos de los últimos 7 días: los de hace más de una semana quedan bloqueados y a los 30 días se borran. Antes te avisamos en Mi diario y por correo.' + (PL.precio ? ' Cuesta ' + plEur(PL.precio) + ' al mes.' : ''); } },
+    { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Qué es Wodia Plus?', a: function () { return 'Con Wodia Plus se guarda todo tu historial de entrenos, sin límite. Sin Plus ves los entrenos de los últimos 7 días: los de hace más de una semana quedan bloqueados y a los 30 días se borran. Antes te avisamos en Mi diario y por correo.' + (PL.precio || PL.anual ? ' Cuesta ' + plPrecios(false) + '.' : ''); } },
     { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Por qué no veo mis entrenos antiguos?', a: 'Porque son de hace más de una semana y están bloqueados. Con Wodia Plus los vuelves a ver todos. Si entrenas en un box que usa Wodia, únete a él en Box y lo tienes incluido.' },
     { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Puedo guardar mis entrenos antes de que se borren?', a: 'Sí: en Copia, «Descargar copia», te llevas todos tus entrenos, también los bloqueados.' },
     { g: 'Wodia Plus', r: ['alumno', 'coach'], on: plOn, q: '¿Se borran mis entrenos?', a: 'No. Tu box usa Wodia, así que tienes Wodia Plus incluido y se guarda todo tu historial.' },
