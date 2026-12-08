@@ -2437,6 +2437,178 @@ end $$;
 drop trigger if exists miembros_baja on public.miembros;
 create trigger miembros_baja after delete on public.miembros for each row execute function public.miembros_al_salir();
 
+-- ---------- v32: Wodia Plus ----------
+-- Quien entrena por libre sin Plus: ve sus entrenos de los últimos 7 días; los de 7 a 29 días quedan bloqueados
+-- y a los 30 días se borran (con aviso en la app y por correo unos días antes).
+-- Guardan todo: quien tiene Plus, los coaches y alumnos de un box activo y el administrador.
+-- Está apagado hasta que el administrador lo encienda (plus_config.activo).
+create table if not exists public.plus_config (
+  id           smallint primary key default 1 check (id = 1),
+  activo       boolean not null default false,
+  precio       numeric(6,2) check (precio is null or (precio > 0 and precio <= 999)),  -- euros al mes (lo pone el administrador)
+  ultima       date,
+  actualizado  timestamptz not null default now()
+);
+alter table public.plus_config add column if not exists precio numeric(6,2) check (precio is null or (precio > 0 and precio <= 999));
+insert into public.plus_config (id) values (1) on conflict (id) do nothing;
+alter table public.plus_config enable row level security;
+revoke all on public.plus_config from anon, authenticated;
+
+create table if not exists public.plus (
+  user_id  uuid primary key references auth.users(id) on delete cascade,
+  hasta    date,                                   -- vacío = sin fecha de fin
+  origen   text not null default 'manual' check (origen in ('manual', 'pago')),
+  nota     text not null default '' check (char_length(nota) <= 200),
+  creado   timestamptz not null default now()
+);
+alter table public.plus enable row level security;
+revoke all on public.plus from anon, authenticated;
+
+create table if not exists public.plus_avisos (
+  user_id   uuid primary key references auth.users(id) on delete cascade,
+  enviado   date not null,
+  peticion  bigint
+);
+alter table public.plus_avisos enable row level security;
+revoke all on public.plus_avisos from anon, authenticated;
+
+-- ¿Está encendido? (lo pregunta la app también sin cuenta)
+create or replace function public.plus_activo() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select c.activo from public.plus_config c where c.id = 1), false);
+$$;
+
+-- ¿Esta persona guarda todo su historial?
+create or replace function public.plus_guarda_todo(u uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.plus p where p.user_id = u and (p.hasta is null or p.hasta >= current_date))
+      or exists (select 1 from public.miembros m join public.boxes b on b.id = m.box_id
+                  where m.user_id = u and m.rol in ('coach', 'alumno') and not coalesce(b.pausado, false))
+      or exists (select 1 from public.admins a join auth.users x on lower(x.email) = a.email where x.id = u);
+$$;
+revoke execute on function public.plus_guarda_todo(uuid) from public, anon, authenticated;
+
+-- Mi situación (para la app)
+create or replace function public.plus_estado() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare u uuid := auth.uid(); p public.plus%rowtype; bx boolean;
+begin
+  if u is null then return jsonb_build_object('activo', public.plus_activo(), 'precio', (select c.precio from public.plus_config c where c.id = 1)); end if;
+  select * into p from public.plus where user_id = u;
+  bx := exists (select 1 from public.miembros m join public.boxes b on b.id = m.box_id
+                 where m.user_id = u and m.rol in ('coach', 'alumno') and not coalesce(b.pausado, false));
+  return jsonb_build_object('activo', public.plus_activo(),
+    'plus', p.user_id is not null and (p.hasta is null or p.hasta >= current_date),
+    'hasta', p.hasta, 'box', bx, 'admin', public.es_admin(),
+    'precio', (select c.precio from public.plus_config c where c.id = 1));
+end $$;
+
+-- Administrador: encender o apagar, ver, dar y quitar Plus
+create or replace function public.plus_admin_activar(encender boolean) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'Solo el administrador' using errcode = '42501'; end if;
+  update public.plus_config set activo = coalesce(encender, false), actualizado = now() where id = 1;
+  return coalesce(encender, false);
+end $$;
+
+-- el precio al mes que enseña la app (vacío: sin precio)
+create or replace function public.plus_admin_precio(euros numeric) returns numeric
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'Solo el administrador' using errcode = '42501'; end if;
+  if euros is not null and (euros <= 0 or euros > 999) then raise exception 'Precio no válido' using errcode = '22023'; end if;
+  update public.plus_config set precio = round(euros, 2), actualizado = now() where id = 1;
+  return round(euros, 2);
+end $$;
+
+create or replace function public.plus_admin_lista() returns table (email text, nombre text, hasta date, origen text, nota text, creado timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'Solo el administrador' using errcode = '42501'; end if;
+  return query
+    select x.email::text, trim(coalesce(f.nombre, '') || ' ' || coalesce(f.apellidos, ''))::text, p.hasta, p.origen, p.nota, p.creado
+      from public.plus p join auth.users x on x.id = p.user_id left join public.perfiles f on f.user_id = p.user_id
+     order by p.creado desc;
+end $$;
+
+create or replace function public.plus_admin_dar(correo text, fin date, txt text) returns text
+language plpgsql security definer set search_path = public as $$
+declare u uuid;
+begin
+  if not public.es_admin() then raise exception 'Solo el administrador' using errcode = '42501'; end if;
+  select x.id into u from auth.users x where lower(x.email) = lower(trim(coalesce(correo, ''))) limit 1;
+  if u is null then return 'no_existe'; end if;
+  insert into public.plus (user_id, hasta, origen, nota) values (u, fin, 'manual', left(coalesce(txt, ''), 200))
+    on conflict (user_id) do update set hasta = excluded.hasta, nota = excluded.nota, origen = 'manual';
+  return 'ok';
+end $$;
+
+create or replace function public.plus_admin_quitar(correo text) returns text
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'Solo el administrador' using errcode = '42501'; end if;
+  delete from public.plus p using auth.users x where x.id = p.user_id and lower(x.email) = lower(trim(coalesce(correo, '')));
+  return case when found then 'ok' else 'no_existe' end;
+end $$;
+
+-- Tarea de cada día (la lanza el servidor): borra los entrenos de 30 días o más de quien no guarda todo
+-- y avisa por correo, como mucho una vez por semana, a quien tiene entrenos que se borran en los próximos 3 días.
+create or replace function public.plus_tarea() returns integer
+language plpgsql security definer set search_path = public as $$
+declare cfg public.plus_config%rowtype; n integer := 0; v record; k text; snd text; req bigint; v_html text; v_sub text; v_txt text; borra date;
+begin
+  select * into cfg from public.plus_config where id = 1 for update;
+  if not found or not cfg.activo or cfg.ultima = current_date then return 0; end if;
+  update public.plus_config set ultima = current_date where id = 1;
+  delete from public.entrenos e
+   where e.col = 'sesiones' and (e.data->>'fecha') ~ '^\d{4}-\d{2}-\d{2}$'
+     and (e.data->>'fecha')::date <= current_date - 30
+     and not public.plus_guarda_todo(e.user_id);
+  get diagnostics n = row_count;
+  select decrypted_secret into k from vault.decrypted_secrets where name = 'brevo_api_key' limit 1;
+  select decrypted_secret into snd from vault.decrypted_secrets where name = 'brevo_remitente' limit 1;
+  if k is null or snd is null then return n; end if;
+  for v in
+    select e.user_id, x.email, count(*) as cuantos, min((e.data->>'fecha')::date) as primero
+      from public.entrenos e join auth.users x on x.id = e.user_id
+     where e.col = 'sesiones' and (e.data->>'fecha') ~ '^\d{4}-\d{2}-\d{2}$'
+       and (e.data->>'fecha')::date between current_date - 29 and current_date - 27
+       and coalesce(x.email, '') <> ''
+       and not public.plus_guarda_todo(e.user_id)
+       and not exists (select 1 from public.plus_avisos a where a.user_id = e.user_id and a.enviado > current_date - 7)
+     group by e.user_id, x.email
+  loop
+    borra := v.primero + 30;
+    v_sub := case when v.cuantos = 1 then 'Un entreno tuyo se borrará pronto' else v.cuantos || ' entrenos tuyos se borrarán pronto' end;
+    v_txt := case when v.cuantos = 1 then 'Tienes un entreno de hace casi un mes que se borrará' else 'Tienes ' || v.cuantos || ' entrenos de hace casi un mes que se borrarán' end
+      || ' a partir del <b style="color:#f1efe9">' || to_char(borra, 'DD/MM/YYYY') || '</b>. Sin Wodia Plus, Wodia guarda los entrenos de los últimos 30 días.';
+    v_html := '<div style="background:#16181b;padding:28px 12px;font-family:-apple-system,BlinkMacSystemFont,''Segoe UI'',Roboto,Helvetica,Arial,sans-serif;color:#f1efe9">'
+      || '<div style="max-width:480px;margin:0 auto">'
+      || '<div style="margin:0 0 16px"><img src="https://porti-11.github.io/entrenos-crossfit/icons/icon-192.png" width="40" height="40" alt="" style="border-radius:10px;vertical-align:middle">'
+      || '<span style="font-weight:800;letter-spacing:.08em;font-size:20px;vertical-align:middle;margin-left:10px;color:#f1efe9">WODIA</span></div>'
+      || '<div style="background:#1f2125;border:1px solid #2e3136;border-radius:16px;padding:24px 20px">'
+      || '<div style="font-size:24px;line-height:1.15;font-weight:800;letter-spacing:.02em;text-transform:uppercase;margin:0 0 12px;color:#f1efe9">Tus entrenos se borrarán pronto</div>'
+      || '<p style="font-size:15px;line-height:1.55;margin:0 0 16px;color:#d9d6cf">' || v_txt || '</p>'
+      || '<p style="font-size:15px;line-height:1.55;margin:0 0 20px;color:#d9d6cf">Con <b style="color:#ff6a2b">Wodia Plus</b> se guarda todo tu historial, sin límite.</p>'
+      || '<p style="text-align:center;margin:0 0 18px"><a href="https://porti-11.github.io/entrenos-crossfit/#plus" style="display:inline-block;background:#ff6a2b;color:#1a0e07;text-decoration:none;font-weight:800;font-size:16px;padding:14px 26px;border-radius:12px">Ver Wodia Plus</a></p>'
+      || '<p style="font-size:13px;line-height:1.5;color:#9b9ba1;margin:0">Si entrenas en un box que usa Wodia, únete a él desde la app y se guardará todo.</p></div>'
+      || '<p style="text-align:center;font-size:12px;color:#6f6f75;margin:16px 0 0">Te escribimos porque tienes cuenta en Wodia.</p></div></div>';
+    select net.http_post(
+      url := 'https://api.brevo.com/v3/smtp/email',
+      body := jsonb_build_object('sender', jsonb_build_object('name', 'Wodia', 'email', snd), 'to', jsonb_build_array(jsonb_build_object('email', v.email)),
+                                 'subject', v_sub, 'htmlContent', v_html),
+      headers := jsonb_build_object('api-key', k, 'Content-Type', 'application/json', 'Accept', 'application/json')
+    ) into req;
+    insert into public.plus_avisos (user_id, enviado, peticion) values (v.user_id, current_date, req)
+      on conflict (user_id) do update set enviado = excluded.enviado, peticion = excluded.peticion;
+  end loop;
+  return n;
+end $$;
+revoke execute on function public.plus_tarea() from public, anon, authenticated;
+revoke execute on function public.plus_activo() from public;
+grant execute on function public.plus_activo() to anon, authenticated;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -2463,6 +2635,7 @@ begin
     'public.ej_clave(text)', 'public.ej_nuevo_avisar(jsonb, text, uuid)', 'public.admin_ej_nuevos()', 'public.admin_ej_estado(bigint, text)', 'public.admin_ej_anadido(bigint, text)',
     'public.oculto_clases(uuid)', 'public.reservas_box(uuid, date, date)',
     'public.box_colores(uuid, text, text, text)',
+    'public.plus_estado()', 'public.plus_admin_activar(boolean)', 'public.plus_admin_precio(numeric)', 'public.plus_admin_lista()', 'public.plus_admin_dar(text, date, text)', 'public.plus_admin_quitar(text)',
     'public.peticion_enviar(text, text, text, text, text)', 'public.mis_peticiones()', 'public.admin_peticiones()', 'public.admin_peticion_atendida(bigint, boolean)', 'public.admin_peticion_borrar(bigint)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';

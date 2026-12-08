@@ -494,7 +494,7 @@
   // cuántas veces sale cada ejercicio en tus entrenos (el diario de cada uno)
   function exUso() {
     var c = {};
-    (S.sessions || []).forEach(function (s) { (s.bloques || []).forEach(function (b) { (b.ejercicios || []).forEach(function (x) { var ex = findEx(x.nombre); if (ex) c[ex.id] = (c[ex.id] || 0) + 1; }); }); });
+    (sesVis() || []).forEach(function (s) { (s.bloques || []).forEach(function (b) { (b.ejercicios || []).forEach(function (x) { var ex = findEx(x.nombre); if (ex) c[ex.id] = (c[ex.id] || 0) + 1; }); }); });
     return c;
   }
   function masUsados(max) {
@@ -771,6 +771,7 @@
 
   /* ---------- pantallas ---------- */
   var ICON = {
+    lock: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/><path d="M12 14.6v2.2"/></svg>',
     eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     eyeOff: '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
     send: '<svg viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.4l6.8 3.2 3.2 6.9z"/><path d="M20.5 3.5 10.3 13.6"/></svg>',
@@ -969,12 +970,172 @@
     return { id: uid(), fecha: fecha || todayStr(), disc: S.lastDisc || 'crossfit', horas: [], titulo: '', notas: '', creado: Date.now(), mod: Date.now(), bloques: ['Calentamiento', 'Fuerza', 'WOD'].map(function (n) { return newBlock(n); }) };
   }
 
+  /* ---------- Wodia Plus: sin Plus ves los entrenos de los últimos 7 días; de 7 a 29 días quedan bloqueados y a los 30 se borran ---------- */
+  var PL = (function () { try { var o = JSON.parse(localStorage.getItem('cf_plus') || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })();
+  function plUid() { return CLOUD && nbOn() ? nbUser().id : ''; }
+  function plOn() { return !!(CLOUD && PL.activo); }
+  function plMine() { return PL.u === plUid(); }
+  // ¿se le aplica el límite a quien usa la app ahora? (sin Plus, sin box y sin ser administrador)
+  function plLimit() { return !!(plOn() && plMine() && !PL.plus && !PL.box && !PL.admin); }
+  function plAge(f) { var a = Date.parse(String(f) + 'T12:00:00'), b = Date.parse(todayStr() + 'T12:00:00'); return isNaN(a) ? 0 : Math.round((b - a) / 864e5); }
+  function plLocked(s) { return plLimit() && plAge(s.fecha) >= 7; }
+  function sesVis() { return plLimit() ? S.sessions.filter(function (s) { return plAge(s.fecha) < 7; }) : S.sessions; }
+  function plLoad(force) {
+    if (!CLOUD) return;
+    if (!force && Date.now() - (S.plAt || 0) < 300000 && PL.u === plUid()) return;
+    S.plAt = Date.now();
+    var uid = plUid();
+    var p = uid ? nbRpc('plus_estado', {}) : nbRaw('/rest/v1/rpc/plus_activo', { method: 'POST', body: {}, anon: true }).then(function (r) { return { activo: r === true }; });
+    p.then(function (r) {
+      if (!r || typeof r !== 'object' || uid !== plUid()) return;
+      var pr = Number(r.precio), n = { u: uid, activo: !!r.activo, plus: !!r.plus, hasta: r.hasta || null, box: !!r.box, admin: !!r.admin, precio: pr > 0 ? pr : null };
+      var ch = JSON.stringify(n) !== JSON.stringify({ u: PL.u, activo: !!PL.activo, plus: !!PL.plus, hasta: PL.hasta || null, box: !!PL.box, admin: !!PL.admin, precio: PL.precio || null });
+      PL = n; S.plOk = uid; try { localStorage.setItem('cf_plus', JSON.stringify(PL)); } catch (e) {}
+      if (ch) { S.idx = null; if (S.view !== 'edit' && !modalEl) render(); }
+      plPurge();
+    }, function () { S.plAt = 0; });
+  }
+  // los entrenos de 30 días o más se borran (también en la cuenta; el servidor lo hace además cada noche)
+  function plPurge() {
+    // solo con el estado recién preguntado al servidor en esta sesión (nunca con lo guardado de otra vez)
+    if (!plLimit() || !S.loaded || S.plOk !== plUid()) return;
+    var old = S.sessions.filter(function (s) { return plAge(s.fecha) >= 30; });
+    if (!old.length) return;
+    if (Store.db) { old.forEach(function (s) { Store.db.doc('sesiones/' + s.id).delete(); }); return; }
+    var o = localRead('sesiones');
+    old.forEach(function (s) { delete o[s.id]; nbQueue('sesiones', s.id, null); });
+    localWrite('sesiones', o); localNotify('sesiones');
+  }
+  function plEur(n) { var v = Number(n); return v > 0 ? (Math.round(v * 100) % 100 ? v.toFixed(2).replace('.', ',') : String(Math.round(v))) + ' €' : ''; }
+  function plStatus() {
+    if (!plMine()) return plOn() ? ['Wodia Plus', 'Con Wodia Plus se guarda todo tu historial de entrenos.'] : null;
+    if (PL.admin) return ['Eres el administrador', 'Tu cuenta guarda todo.'];
+    if (PL.box) return ['Incluido con tu box', 'Tu box usa Wodia, así que se guarda todo tu historial de entrenos.'];
+    if (PL.plus) return ['Tienes Wodia Plus', (PL.hasta ? 'Hasta el ' + fmtDate(PL.hasta) + '. ' : '') + 'Se guarda todo tu historial de entrenos.'];
+    return plOn() ? ['Plan gratis', 'Ves tus entrenos de los últimos 7 días. Los de hace más de una semana quedan bloqueados y a los 30 días se borran.'] : ['De momento, todo gratis', 'Ahora mismo Wodia guarda todo tu historial sin pagar nada.'];
+  }
+  // aviso en Mi diario
+  function plBanner() {
+    if (!plLimit() || !S.loaded) return null;
+    var lk = S.sessions.filter(function (s) { var a = plAge(s.fecha); return a >= 7 && a < 30; });
+    if (!lk.length) return h('div', { class: 'pl-note' }, [h('span', { text: 'Sin Wodia Plus ves tus entrenos de los últimos 7 días.' }), h('button', { class: 'btn sm ghost', type: 'button', text: 'Wodia Plus ›', onclick: function () { openPlus(); } })]);
+    var soon = lk.filter(function (s) { return plAge(s.fecha) >= 27; });
+    var first = soon.reduce(function (a, s) { return !a || s.fecha < a ? s.fecha : a; }, '');
+    return h('div', { class: 'pl-ban', role: 'status' }, [
+      h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.lock }),
+      h('div', { class: 'grow' }, [
+        h('b', { text: plural(lk.length, 'entreno bloqueado', 'entrenos bloqueados') }),
+        h('span', { text: 'Son de hace más de una semana. Con Wodia Plus los ves y se guardan para siempre.' }),
+        first ? h('span', { class: 'pl-warn', text: (soon.length === 1 ? 'Uno se borrará el ' : soon.length + ' se borrarán a partir del ') + fmtDate(addDays(first, 30)) + '.' }) : null
+      ]),
+      h('button', { class: 'btn sm pri', type: 'button', text: 'Wodia Plus', onclick: function () { openPlus(); } })
+    ]);
+  }
+  function openPlus() { if (S.view !== 'plus') S.plusRet = S.view === 'edit' ? 'ses' : S.view; S.view = 'plus'; render(); scrTo(0); plLoad(true); }
+  function viewPlus() {
+    var wrap = h('div', { class: 'pl' }), st = plStatus() || ['Wodia Plus', ''];
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Wodia Plus' }), h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: function () { S.view = S.plusRet && S.plusRet !== 'plus' ? S.plusRet : 'ses'; render(); scrTo(0); } })]));
+    wrap.appendChild(h('div', { class: 'card pl-hero' }, [
+      h('span', { class: 'pl-tag', html: ICON.lock + '<b>PLUS</b>' }),
+      h('h3', { text: 'Todo tu historial de entrenos, para siempre' }),
+      h('p', { class: 'muted', text: 'Apunta tus entrenos sin preocuparte: con Wodia Plus se guardan todos, los ves cuando quieras y en todos tus aparatos.' }),
+      h('div', { class: 'pl-st' }, [h('b', { text: st[0] }), st[1] ? h('span', { text: st[1] }) : null])
+    ]));
+    function row(a, b, c) { return h('tr', null, [h('th', { scope: 'row', text: a }), h('td', { text: b }), h('td', { text: c })]); }
+    wrap.appendChild(h('div', { class: 'card' }, [
+      h('h3', { class: 'bx-h3', text: 'Gratis o Plus' }),
+      h('table', { class: 'pl-tb' }, [
+        h('thead', null, h('tr', null, [h('td'), h('th', { scope: 'col', text: 'Gratis' }), h('th', { scope: 'col', text: 'Plus' })])),
+        h('tbody', null, [
+          PL.precio ? row('Precio', 'Gratis', plEur(PL.precio) + '/mes') : null,
+          row('Entrenos a la vista', 'Últimos 7 días', 'Todos'),
+          row('Entrenos guardados', '30 días', 'Siempre'),
+          row('Marcas y porcentajes', 'Sí', 'Sí'),
+          row('Ejercicios con dibujo', 'Sí', 'Sí'),
+          row('Cronómetro', 'Sí', 'Sí')
+        ])
+      ]),
+      h('p', { class: 'muted small', style: 'margin:10px 0 0', text: 'Sin Plus, los entrenos de hace más de una semana quedan bloqueados y a los 30 días se borran. Antes te avisamos aquí y por correo. Puedes guardar una copia de todos en «Copia».' })
+    ]));
+    var free = plMine() && !PL.plus && !PL.box && !PL.admin;
+    if (!plMine() || free) wrap.appendChild(h('div', { class: 'card' }, [
+      h('h3', { class: 'bx-h3', text: 'Hazte Wodia Plus' }),
+      PL.precio ? h('p', { class: 'pl-price' }, [h('b', { text: plEur(PL.precio) }), h('span', { text: ' al mes' })]) : null,
+      h('p', { class: 'muted small', style: 'margin:0 0 10px', text: nbOn() ? 'Muy pronto podrás hacerte Wodia Plus desde aquí.' : 'Para tener Wodia Plus necesitas una cuenta de Wodia: entra con tu correo en la pestaña Box. Muy pronto podrás hacerte Plus desde aquí.' }),
+      h('button', { class: 'btn pri wide', type: 'button', disabled: 'disabled', text: 'Muy pronto' }),
+      h('p', { class: 'muted small', style: 'margin:12px 0 0', text: '¿Entrenas en un box que usa Wodia? Únete a él en la pestaña Box y lo tienes incluido.' })
+    ]));
+    return wrap;
+  }
+  // Mi perfil
+  function plCard() {
+    var st = plStatus(); if (!st) return null;
+    return h('div', { class: 'card pf-plus' }, [h('h3', { class: 'bx-h3', text: 'Wodia Plus' }), h('p', { class: 'muted small', style: 'margin:0 0 10px', text: st[0] + '. ' + st[1] }), h('button', { class: 'btn', type: 'button', text: 'Ver Wodia Plus', onclick: function () { openPlus(); } })]);
+  }
+  // Panel del administrador (en Cuentas): encender o apagar, y dar o quitar Plus a mano
+  function plAdminCard() {
+    var c = h('div', { class: 'card pl-adm' });
+    function err(e) { toast(nbMsg(e)); }
+    function paint() {
+      c.textContent = '';
+      c.appendChild(h('h3', { class: 'bx-h3', text: 'Wodia Plus' }));
+      c.appendChild(h('p', { class: 'muted small', style: 'margin:0 0 10px', text: plOn() ? 'Encendido. Quien entrena por libre sin Plus ve los entrenos de los últimos 7 días; los de 7 a 29 días quedan bloqueados y a los 30 se borran, con aviso en la app y por correo. Los alumnos y coaches de un box guardan todo.' : 'Apagado: todo el mundo guarda todo su historial. Enciéndelo cuando esté listo el pago.' }));
+      c.appendChild(h('button', { class: 'btn ' + (plOn() ? 'danger' : 'pri'), type: 'button', text: plOn() ? 'Apagar Wodia Plus' : 'Encender Wodia Plus', onclick: function () {
+        var on = !plOn();
+        ask(on ? { title: 'Encender Wodia Plus', text: 'Quien entrena por libre sin Plus solo verá los entrenos de los últimos 7 días, y los de 30 días o más se borrarán cada noche (con aviso antes). ¿Lo enciendes?', ok: 'Encender', danger: true } : { title: 'Apagar Wodia Plus', text: 'Todo el mundo volverá a ver y guardar todo su historial. Lo que ya se haya borrado no vuelve.', ok: 'Apagar' }).then(function (ok) {
+          if (!ok) return;
+          nbRpc('plus_admin_activar', { encender: on }).then(function () { PL.activo = on; try { localStorage.setItem('cf_plus', JSON.stringify(PL)); } catch (e) {} toast(on ? 'Wodia Plus encendido' : 'Wodia Plus apagado'); paint(); }, err);
+        });
+      } }));
+      var pr = h('input', { class: 'i', type: 'text', inputmode: 'decimal', placeholder: 'Ej.: 2,99', 'aria-label': 'Precio al mes en euros', autocomplete: 'off', value: PL.precio ? String(PL.precio).replace('.', ',') : '' });
+      c.appendChild(h('h4', { class: 'pl-h4', text: 'Precio al mes' }));
+      c.appendChild(h('p', { class: 'muted small', style: 'margin:0 0 8px', text: PL.precio ? 'Ahora: ' + plEur(PL.precio) + ' al mes. Se enseña en la pantalla de Wodia Plus.' : 'Sin precio. Cuando lo pongas, se enseña en la pantalla de Wodia Plus.' }));
+      c.appendChild(h('div', { class: 'pl-pr' }, [h('div', { class: 'pl-eur' }, [pr, h('span', { 'aria-hidden': 'true', text: '€' })]),
+        h('button', { class: 'btn', type: 'button', text: 'Guardar precio', onclick: function () {
+          var t = pr.value.trim().replace(/\s/g, '').replace('€', '').replace(',', '.'), v = t === '' ? null : Number(t);
+          if (v !== null && !(isFinite(v) && v > 0 && v <= 999 && /^\d+(\.\d{1,2})?$/.test(t))) { toast('Escribe un precio válido, por ejemplo 2,99'); pr.focus(); return; }
+          ask(v === null ? { title: 'Quitar el precio', text: 'La pantalla de Wodia Plus dejará de enseñar precio.', ok: 'Quitar' } : { title: 'Guardar precio', text: 'Wodia Plus costará ' + plEur(v) + ' al mes. Es el precio que verá la gente en la app.', ok: 'Guardar' }).then(function (ok) {
+            if (!ok) return;
+            nbRpc('plus_admin_precio', { euros: v }).then(function () { PL.precio = v; try { localStorage.setItem('cf_plus', JSON.stringify(PL)); } catch (e) {} toast(v === null ? 'Precio quitado' : 'Precio guardado: ' + plEur(v) + ' al mes'); paint(); }, err);
+          });
+        } })]));
+      var em = h('input', { class: 'i', type: 'email', placeholder: 'Correo de la cuenta', 'aria-label': 'Correo de la cuenta', autocomplete: 'off' });
+      var fin = h('input', { class: 'i', type: 'date', 'aria-label': 'Hasta qué día (vacío: sin fin)' });
+      c.appendChild(h('h4', { class: 'pl-h4', text: 'Dar Wodia Plus a mano' }));
+      c.appendChild(h('div', { class: 'pl-form' }, [em, h('label', { class: 'muted small' }, ['Hasta (vacío: sin fecha de fin)', fin]),
+        h('button', { class: 'btn', type: 'button', text: 'Dar Plus', onclick: function () {
+          var v = em.value.trim(); if (!/^\S+@\S+\.\S+$/.test(v)) { toast('Escribe un correo válido'); em.focus(); return; }
+          nbRpc('plus_admin_dar', { correo: v, fin: fin.value || null, txt: '' }).then(function (r) {
+            if (r === 'no_existe') { toast('No hay ninguna cuenta con ese correo'); return; }
+            toast('Wodia Plus dado a ' + v); load();
+          }, err);
+        } })]));
+      c.appendChild(h('h4', { class: 'pl-h4', text: 'Con Wodia Plus' + (BX.plL ? ' (' + BX.plL.length + ')' : '') }));
+      if (!BX.plL) c.appendChild(h('p', { class: 'muted small', text: 'Cargando…' }));
+      else if (!BX.plL.length) c.appendChild(h('p', { class: 'muted small', text: 'Todavía nadie.' }));
+      else c.appendChild(h('div', { class: 'pl-list' }, BX.plL.map(function (x) {
+        var cad = x.hasta && x.hasta < todayStr();
+        return h('div', { class: 'pl-it' }, [
+          h('div', { class: 'grow' }, [h('b', { text: x.nombre || x.email }), h('span', { class: 'muted small', text: (x.nombre ? x.email + ' · ' : '') + (x.hasta ? (cad ? 'Caducó el ' : 'Hasta el ') + fmtDate(x.hasta) : 'Sin fecha de fin') + (x.origen === 'pago' ? ' · Pagado' : ' · A mano') })]),
+          h('button', { class: 'btn sm ghost', type: 'button', text: 'Quitar', onclick: function () {
+            ask({ title: 'Quitar Wodia Plus', text: (x.nombre || x.email) + ' dejará de tener Wodia Plus.', ok: 'Quitar', danger: true }).then(function (ok) {
+              if (ok) nbRpc('plus_admin_quitar', { correo: x.email }).then(function () { toast('Quitado'); load(); }, err);
+            });
+          } })
+        ]);
+      })));
+    }
+    function load() { nbRpc('plus_admin_lista', {}).then(function (r) { BX.plL = r || []; paint(); }, function (e) { BX.plL = []; paint(); err(e); }); }
+    paint(); if (!BX.plL) load();
+    return c;
+  }
+
   /* ---------- índice por días ---------- */
   function sesCmp(a, b) { var x = a.horas[0] || '99:99', y = b.horas[0] || '99:99'; return x < y ? -1 : x > y ? 1 : (a.creado - b.creado); }
   function byDay() {
     if (S.idx) return S.idx;
     var m = {};
-    S.sessions.forEach(function (s) { (m[s.fecha] = m[s.fecha] || []).push(s); });
+    sesVis().forEach(function (s) { (m[s.fecha] = m[s.fecha] || []).push(s); });
     Object.keys(m).forEach(function (k) { m[k].sort(sesCmp); });
     S.idx = m; return m;
   }
@@ -1116,6 +1277,7 @@
   function viewSes() {
     var today = todayStr(), wrap = h('div');
     diarioHead(wrap, 'semana');
+    var plb = plBanner(); if (plb) wrap.appendChild(plb);
     wrap.appendChild(h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Pulsa un día para ver su entreno o apuntar uno nuevo.' }));
     var box = h('div', { class: 'wks' });
     if (!S.loaded) box.appendChild(h('div', { class: 'empty', text: 'Cargando tus entrenos…' }));
@@ -1213,9 +1375,12 @@
     ]));
     wrap.appendChild(h('h2', { class: 'h', style: 'margin:10px 0 6px', text: longD(d) + (d.slice(0, 4) !== todayStr().slice(0, 4) ? ' ' + d.slice(0, 4) : '') }));
     var cl = countClases(list);
-    wrap.appendChild(h('p', { class: 'dsub', text: !S.loaded ? 'Cargando…' : list.length ? plural(list.length, 'entreno', 'entrenos') + ' · ' + plural(cl, 'clase', 'clases') : 'No hay entreno apuntado este día.' }));
+    // sin Wodia Plus, un día de hace más de una semana está bloqueado: no se ve ni se apunta
+    var lkd = plLimit() && plAge(d) >= 7, hid = lkd && S.sessions.some(function (s) { return s.fecha === d; });
+    wrap.appendChild(h('p', { class: 'dsub', text: !S.loaded ? 'Cargando…' : hid ? 'Bloqueado' : list.length ? plural(list.length, 'entreno', 'entrenos') + ' · ' + plural(cl, 'clase', 'clases') : 'No hay entreno apuntado este día.' }));
+    if (lkd && S.loaded) wrap.appendChild(h('div', { class: 'pl-ban' }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.lock }), h('div', { class: 'grow' }, [h('b', { text: hid ? 'Este día está bloqueado' : 'Día de hace más de una semana' }), h('span', { text: hid ? 'Es de hace más de una semana. Con Wodia Plus ves todos tus entrenos.' : 'Sin Wodia Plus solo apuntas y ves los entrenos de los últimos 7 días.' })]), h('button', { class: 'btn sm pri', type: 'button', text: 'Wodia Plus', onclick: function () { openPlus(); } })]));
     list.forEach(function (s) { wrap.appendChild(dayCard(s)); });
-    wrap.appendChild(h('button', { class: 'btn pri wide', type: 'button', style: 'margin-top:16px', text: list.length ? '+ Añadir otro entreno este día' : '+ Apuntar entreno este día', onclick: function () { openEditor(newSession(d), true); } }));
+    if (!lkd) wrap.appendChild(h('button', { class: 'btn pri wide', type: 'button', style: 'margin-top:16px', text: list.length ? '+ Añadir otro entreno este día' : '+ Apuntar entreno este día', onclick: function () { openEditor(newSession(d), true); } }));
     return wrap;
   }
 
@@ -1264,6 +1429,7 @@
   function viewMes() {
     var today = todayStr(), wrap = h('div'), box = h('div', { class: 'mos' });
     diarioHead(wrap, 'mes');
+    var plb = plBanner(); if (plb) wrap.appendChild(plb);
     wrap.appendChild(h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Cada punto es una clase, con el color de su tipo de entreno. Pulsa un día para ver su entreno.' }));
     wrap.appendChild(h('div', { class: 'legend', 'aria-label': 'Colores por tipo de entreno' }, DISC.map(function (d) { return discChip(d[0]); })));
     if (!S.loaded) box.appendChild(h('div', { class: 'empty', text: 'Cargando…' }));
@@ -1502,6 +1668,7 @@
       return;
     }
     if (S.timer) { clearTimeout(S.timer); S.timer = 0; if (S.editing && S.touched) queueSave(S.editing); }
+    if (S.editing && plLocked(S.editing)) toast('Guardado. Es de hace más de una semana, así que queda bloqueado: con Wodia Plus lo ves.');
     backFromEditor();
   }
   function openSplit() {
@@ -1870,7 +2037,7 @@
     if (stu && (S.view === 'ses' || S.view === 'mes')) { calSet(S.view === 'ses' ? 'semana' : 'mes'); S.view = 'cal'; }
     if (!stu && !adm && S.view === 'cal') S.view = diarioVista() === 'mes' ? 'mes' : 'ses';
     if (!stu && (S.view === 'ses' || S.view === 'mes')) diarioSet(S.view === 'mes' ? 'mes' : 'semana');
-    var v = S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    var v = S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'plus' && CLOUD ? viewPlus() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     var conv = chInConv();
     app.appendChild(h('main', null, conv ? v : [h('div', { class: 'dz-bg', 'aria-hidden': 'true' }, [h('i'), dzLogo()]), v]));
     app.classList.toggle('in-chat', conv);
@@ -2066,7 +2233,7 @@
   }
   function lastSessionBefore(day) {
     var best = null;
-    S.sessions.forEach(function (s) { if (s.fecha < day && (!best || s.fecha > best.fecha || (s.fecha === best.fecha && s.creado > best.creado))) best = s; });
+    sesVis().forEach(function (s) { if (s.fecha < day && (!best || s.fecha > best.fecha || (s.fecha === best.fecha && s.creado > best.creado))) best = s; });
     return best;
   }
   function repeatLast() {
@@ -2136,7 +2303,7 @@
   function hoyStats(today) {
     var mon = monday(today), m = byDay(), cl = 0, mins = 0, days = 0, cnt = {}, mk = today.slice(0, 7);
     for (var i = 0; i < 7; i++) { var l = m[addDays(mon, i)] || []; if (l.length) days++; l.forEach(function (s) { cl += nClases(s); mins += totalMin(s); }); }
-    S.sessions.forEach(function (s) { if (s.fecha.slice(0, 7) === mk) exNames(s).forEach(function (n) { var k = norm(n); if (!cnt[k]) cnt[k] = [n, 0]; cnt[k][1]++; }); });
+    sesVis().forEach(function (s) { if (s.fecha.slice(0, 7) === mk) exNames(s).forEach(function (n) { var k = norm(n); if (!cnt[k]) cnt[k] = [n, 0]; cnt[k][1]++; }); });
     var top = Object.keys(cnt).map(function (k) { return cnt[k]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
     function tile(big, lab, small) { return h('div', { class: 'st' }, [h('b', { text: big }), h('span', { text: lab }), small ? h('em', { text: small }) : null]); }
     return h('div', { class: 'sts' }, [
@@ -2544,6 +2711,7 @@
       h('div', { style: 'margin-top:14px' }, save)
     ]));
     var mb = admMode() ? null : myBoxCard(); if (mb) wrap.appendChild(mb);
+    var plc = admMode() || !plOn() || (plMine() && PL.box) ? null : plCard(); if (plc) wrap.appendChild(plc);
     var avc = admMode() ? null : avisosCard(); if (avc) wrap.appendChild(avc);  // (otro nombre: «av» es la foto de arriba)
     var pv = !admMode() && stuMode() ? privCard() : null; if (pv) wrap.appendChild(pv);
     if (!admMode() && stuMode()) wrap.appendChild(copiaCard());
@@ -2585,7 +2753,7 @@
   }
   function tutKey(r) { var u = CLOUD && nbOn() ? nbUser() : null; return 'cf_tut_' + r + '_' + (u ? u.id : 'local'); }
   function tutSeen(r) { try { return localStorage.getItem(tutKey(r)) === '1'; } catch (e) { return true; } }
-  function tutMark(r) { try { localStorage.setItem(tutKey(r), '1'); } catch (e) {} novMark(); }
+  function tutMark(r) { try { localStorage.setItem(tutKey(r), '1'); } catch (e) {} novMark(r); }
   /* Novedades: una sola vez, para quien ya había visto el tutorial antes de que existieran.
      Al añadir novedades nuevas, se pone otra entrada en NOVS (con su clave y, si es solo para algunos, sus tipos de cuenta).
      Quien hace el tutorial completo las da todas por vistas (ya van dentro). */
@@ -2596,6 +2764,9 @@
         { ico: 'ex', fig: ['sentadilla-sumo', 'sentadilla-sumo:2'], t: 'Novedad: ejercicios de frente', p: 'Los ejercicios con la marca «2 vistas» se ven también de frente o desde arriba: ábrelo en Ejercicios y pulsa el botón que hay encima del dibujo. Con «Lento» lo ves más despacio.' },
         CLOUD ? { ico: 'anuevos', t: '¿Falta algún ejercicio?', p: 'Créalo en Ejercicios con «+ Añadir»' + (escribe ? ' o escríbelo en tu entreno' : '') + '. Nos llega a nosotros y, si lo añadimos a Wodia con su dibujo, te avisamos en la campana.' } : null
       ];
+    } },
+    { k: 'plus', roles: ['libre'], cards: function () {
+      return plOn() ? [{ ico: 'lock', t: 'Novedad: Wodia Plus', p: 'Gratis ves tus entrenos de los últimos 7 días; los de hace más de una semana quedan bloqueados y a los 30 días se borran (te avisamos antes). Con Wodia Plus se guarda todo. Lo tienes en Mi diario y en tu perfil.' }] : [];
     } },
     { k: 'pet', roles: ['libre'], cards: function () {
       return CLOUD ? [{ ico: 'box', t: 'Novedad: Wodia en tu box', p: '¿Te gustaría que tu gimnasio use Wodia? En Box, pulsa «Quiero Wodia en mi box», dinos cuál es y nos pondremos en contacto.' }] : [];
@@ -2616,7 +2787,8 @@
   function novKey(k) { var u = CLOUD && nbOn() ? nbUser() : null; return 'cf_nov_' + k + '_' + (u ? u.id : 'local'); }
   function novSeen(k) { try { return localStorage.getItem(novKey(k)) === '1'; } catch (e) { return true; } }
   function novPend(r) { return NOVS.filter(function (n) { return (!n.roles || n.roles.indexOf(r) >= 0) && !novSeen(n.k); }); }
-  function novMark() { try { NOVS.forEach(function (n) { localStorage.setItem(novKey(n.k), '1'); }); } catch (e) {} }
+  // una novedad que hoy no tiene nada que enseñar (p. ej. Wodia Plus apagado) no se da por vista
+  function novMark(r) { try { NOVS.forEach(function (n) { if (r && (!n.roles || n.roles.indexOf(r) >= 0) && !n.cards(r).filter(Boolean).length) return; localStorage.setItem(novKey(n.k), '1'); }); } catch (e) {} }
   function novCards(r) { var out = []; novPend(r).forEach(function (n) { out = out.concat(n.cards(r).filter(Boolean)); }); return out; }
   function tutEx(ids) { return ids.map(function (id) { var p = String(id).split(':'), e = Fig.catById && Fig.catById[p[0]]; if (e && p[1] === '2') e = exV2(e); return e && hasPic(e) ? '<span class="tut-fig">' + thumbHTML(e) + '</span>' : ''; }).join(''); }
   function tutCards(r) {
@@ -2650,6 +2822,7 @@
         EJ,
         { ico: 'rm', t: 'Marcas', p: 'Guarda tus pesos máximos (1RM) y mira cómo suben. La app te calcula los kilos de cada porcentaje para tus entrenos.' },
         on ? { ico: 'box', t: '¿Tu box usa Wodia?', p: 'En Box pon el código que te den en tu gimnasio y verás sus entrenos, sus clases y podrás reservar. Si todavía no lo usa, pulsa «Quiero Wodia en mi box» y nos lo cuentas.' } : null,
+        plOn() ? { ico: 'lock', t: 'Wodia Plus', p: 'Gratis ves tus entrenos de los últimos 7 días; los de hace más de una semana quedan bloqueados y a los 30 días se borran. Con Wodia Plus se guarda todo tu historial.' } : null,
         FIN
       ],
       admin: [
@@ -2705,7 +2878,7 @@
     });
     body.addEventListener('pointercancel', function () { x0 = null; });
     paint();
-    if (opt.nov) novMark(); else tutMark(r);
+    if (opt.nov) novMark(r); else tutMark(r);
     openModal(sheet, function () { document.removeEventListener('keydown', onKey); });
     next.focus();
   }
@@ -2734,7 +2907,12 @@
   }
   /* ---------- Preguntas frecuentes (desde Mi perfil) y dudas que llegan al administrador ---------- */
   // r: a quién le sale (alumno, coach, libre); sin r, a todos
+  function faqA(x) { return typeof x.a === 'function' ? x.a() : x.a; }
   var FAQ = [
+    { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Qué es Wodia Plus?', a: function () { return 'Con Wodia Plus se guarda todo tu historial de entrenos, sin límite. Sin Plus ves los entrenos de los últimos 7 días: los de hace más de una semana quedan bloqueados y a los 30 días se borran. Antes te avisamos en Mi diario y por correo.' + (PL.precio ? ' Cuesta ' + plEur(PL.precio) + ' al mes.' : ''); } },
+    { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Por qué no veo mis entrenos antiguos?', a: 'Porque son de hace más de una semana y están bloqueados. Con Wodia Plus los vuelves a ver todos. Si entrenas en un box que usa Wodia, únete a él en Box y lo tienes incluido.' },
+    { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Puedo guardar mis entrenos antes de que se borren?', a: 'Sí: en Copia, «Descargar copia», te llevas todos tus entrenos, también los bloqueados.' },
+    { g: 'Wodia Plus', r: ['alumno', 'coach'], on: plOn, q: '¿Se borran mis entrenos?', a: 'No. Tu box usa Wodia, así que tienes Wodia Plus incluido y se guarda todo tu historial.' },
     { g: 'Clases y reservas', r: ['alumno'], q: '¿Cómo me apunto a una clase?', a: 'En Hoy o en Calendario, busca la clase y pulsa «Reservar plaza». Te saldrá arriba como «Tu próxima clase».' },
     { g: 'Clases y reservas', r: ['alumno'], q: 'La clase está llena, ¿qué hago?', a: 'Pulsa «Apuntarme a la lista de espera». Si alguien se borra, la plaza pasa a ti automáticamente y te avisamos.' },
     { g: 'Clases y reservas', r: ['alumno'], q: '¿Cómo me borro de una clase?', a: 'Toca la clase y pulsa «Borrarme». Tu box decide hasta cuántas horas antes se puede; si ya no te deja, habla con tu coach.' },
@@ -2821,13 +2999,13 @@
     var wrap = h('div', { class: 'bx faq' }), role = faqRole();
     wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Preguntas frecuentes' }),
       h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: function () { S.view = S.faqRet && S.faqRet !== 'faq' ? S.faqRet : 'perfil'; render(); scrTo(0); } })]));
-    var L = FAQ.filter(function (x) { return !x.r || x.r.indexOf(role) >= 0; });
+    var L = FAQ.filter(function (x) { return (!x.r || x.r.indexOf(role) >= 0) && (!x.on || x.on()); });
     var q = h('input', { class: 'i faq-q', type: 'search', placeholder: 'Busca tu duda', 'aria-label': 'Buscar en las preguntas', autocomplete: 'off' });
     var listEl = h('div', { class: 'faq-list' }), none = h('p', { class: 'muted faq-none', hidden: 'hidden' });
     function paint() {
       var t = norm(q.value), groups = [], by = {};
       L.forEach(function (x) {
-        if (t && norm(x.q + ' ' + x.a).indexOf(t) < 0) return;
+        if (t && norm(x.q + ' ' + faqA(x)).indexOf(t) < 0) return;
         if (!by[x.g]) { by[x.g] = []; groups.push(x.g); }
         by[x.g].push(x);
       });
@@ -2835,7 +3013,7 @@
       groups.forEach(function (g) {
         listEl.appendChild(h('h3', { class: 'bx-h3 faq-g', text: g }));
         listEl.appendChild(h('div', { class: 'card faq-card' }, by[g].map(function (x) {
-          var d = h('details', { class: 'faq-it' }, [h('summary', { text: x.q }), h('p', { text: x.a })]);
+          var d = h('details', { class: 'faq-it' }, [h('summary', { text: x.q }), h('p', { text: faqA(x) })]);
           if (t) d.open = true;
           return d;
         })));
@@ -3159,7 +3337,7 @@
         if (!same(localRead(c), o)) { localWrite(c, o); localNotify(c); }
       });
       NB.applying = false;
-      refreshSync();
+      refreshSync(); plLoad();
     }, function (e) { NB.pulling = false; NB.applying = false; NB.err = nbMsg(e); refreshSync(); });
   }
   function syncText() {
@@ -3856,6 +4034,7 @@
     if (BX.cur) boxLoadDay(d).then(function () { rerender(true); }, function () {});
   }
   function hashDay() {
+    if (location.hash === '#plus') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} if (CLOUD) openPlus(); return true; }
     var mc = /^#chat=([0-9a-f-]{36})$/i.exec(location.hash || '');
     if (mc) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} if (CLOUD && nbOn()) goChat(mc[1]); return true; }
     var mi = /^#ind=([0-9a-f-]{36})$/i.exec(location.hash || '');
@@ -7197,6 +7376,7 @@
     wrap.appendChild(admHead('Cuentas' + (BX.admCt ? ' (' + BX.admCt.length + ')' : ''), 'Todas las cuentas de Wodia, menos las de administrador.'));
     if (admSolo(wrap) || admEnsure(wrap, { ct: 1 })) return wrap;
     var er = admErrEl(); if (er) wrap.appendChild(er);
+    wrap.appendChild(plAdminCard());
     var L = BX.admCt || [];
     if (!BX.actF) BX.actF = 'todas';
     var q = h('input', { class: 'i adm-q', type: 'search', placeholder: 'Buscar por nombre, correo o box', 'aria-label': 'Buscar cuenta', autocomplete: 'off', value: BX.actQ || '' });
@@ -7778,14 +7958,14 @@
           else if (d.wodia === 'push') { nfLoad(); if (S.view === 'chat') chTick(true); else chSum(); }
         });
         setInterval(function () { if (document.visibilityState === 'visible' && nbOn()) { nfLoad(); if (S.view !== 'chat') chSum(); } }, 60000);
-        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { nfLoad(); actHoy(); cpCheck(); if (S.view === 'chat') chTick(true); else chSum(); } });
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { plLoad(); nfLoad(); actHoy(); cpCheck(); if (S.view === 'chat') chTick(true); else chSum(); } });
       }
       window.addEventListener('hashchange', function () { try { if (hashDay()) return; if (location.hash === '#pantalla' && !PJ.el) openProj(null, true); else if (CLOUD && /access_token=/.test(location.hash)) nbFromHash(); } catch (e) {} });
       var timer = setTimeout(function () { if (!S.fresh) { S.slow = true; if (S.view !== 'edit') render(); } }, 10000);
       Store.sub('sesiones', function (docs, meta) {
         if (docs === null) { S.slow = true; if (S.view !== 'edit') render(); return; }
         S.sessions = docs.filter(function (d) { return okId(d.id); }).map(function (d) { return normSes(d.id, d); }); S.idx = null;
-        S.loaded = true; if (!(meta && meta.fromCache)) { S.fresh = true; clearTimeout(timer); }
+        S.loaded = true; plLoad(); plPurge(); if (!(meta && meta.fromCache)) { S.fresh = true; clearTimeout(timer); }
         if (S.view !== 'edit') render();
         refreshProj();
       });
