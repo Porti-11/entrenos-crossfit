@@ -771,6 +771,9 @@
 
   /* ---------- pantallas ---------- */
   var ICON = {
+    user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 20c.8-3.8 3.6-6 7.2-6s6.4 2.2 7.2 6"/></svg>',
+    star: '<svg viewBox="0 0 24 24"><path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.8l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>',
+    guia: '<svg viewBox="0 0 24 24"><path d="M12 6.5C10.3 5.2 7.8 4.6 4 4.8v13.4c3.8-.2 6.3.4 8 1.7 1.7-1.3 4.2-1.9 8-1.7V4.8c-3.8-.2-6.3.4-8 1.7z"/><path d="M12 6.5v13.4"/></svg>',
     card: '<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg>',
     lock: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/><path d="M12 14.6v2.2"/></svg>',
     eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -2327,7 +2330,7 @@
   }
   function perfBan() {
     if (!(CLOUD && nbOn() && NB.perfil && !NB.perfil.nombre)) return null;
-    return h('button', { class: 'pf-ban', type: 'button', onclick: openPerfil }, [avatarEl(null, '?', 'sm'), h('span', null, [h('b', { text: 'Completa tu perfil' }), h('span', { text: 'Tu nombre y una foto para el ranking del box' })]), h('span', { class: 'bx-ban-go', text: '›' })]);
+    return h('button', { class: 'pf-ban', type: 'button', onclick: function () { openPerfil('datos'); } }, [avatarEl(null, '?', 'sm'), h('span', null, [h('b', { text: 'Completa tu perfil' }), h('span', { text: 'Tu nombre y una foto para el ranking del box' })]), h('span', { class: 'bx-ban-go', text: '›' })]);
   }
   function viewHoy() {
     var today = todayStr(), list = byDay()[today] || [], n = new Date(), hr = n.getHours();
@@ -2701,7 +2704,7 @@
     };
     var nm = h('input', { class: 'i', value: p.nombre, maxlength: '40', autocomplete: 'given-name', placeholder: 'Ana', 'aria-label': 'Nombre', oninput: drawAvSoon });
     var ap = h('input', { class: 'i', value: p.apellidos, maxlength: '60', autocomplete: 'family-name', placeholder: 'García López', 'aria-label': 'Apellidos', oninput: drawAvSoon });
-    function drawAvSoon() { if (!p.foto) drawAv(); prev.textContent = previewText(); }
+    function drawAvSoon() { if (!p.foto) drawAv(); prev.textContent = previewText(); heroN.textContent = pfFull(nm.value, ap.value); }
     function previewText() { var n = nm.value.trim(); return n ? 'En el ranking sales como «' + shortName(n, ap.value.trim().charAt(0).toUpperCase()) + '». Tus apellidos completos solo los ve tu coach.' : 'Pon tu nombre: es el que verán tus compañeros en el ranking.'; }
     var prev = h('p', { class: 'muted small', style: 'margin:8px 0 0' });
     var sx = p.sexo;
@@ -2718,29 +2721,33 @@
         render();
       }, function (e) { unbusy(save); toast(nbMsg(e)); });
     };
+    var heroN = h('b', { class: 'pf-hn', text: pfFull(p.nombre, p.apellidos) });
     drawAv(); prev.textContent = previewText();
-    wrap.appendChild(h('div', { class: 'card pf-card' }, [
-      h('div', { class: 'pf-top' }, [av, h('div', { class: 'pf-fb' }, [
+    wrap.appendChild(h('div', { class: 'card pf-hero' }, [av, h('div', { class: 'pf-ht' }, [heroN, h('span', { class: 'muted small', text: pfRol() })])]));
+    wrap.appendChild(pfFold('datos', 'user', h('div', { class: 'card pf-card' }, [
+      h('h3', { class: 'bx-h3', text: 'Mis datos' }),
+      h('div', { class: 'bar pf-fotos' }, [
         h('button', { class: 'btn sm', type: 'button', text: p.foto ? 'Cambiar foto' : 'Poner foto', onclick: function () { file.click(); } }),
         h('button', { class: 'btn sm ghost', type: 'button', text: 'Quitar foto', onclick: function () { p.foto = null; lastF = null; drawAv(); drawModo(); } }), file
-      ])]), modo,
+      ]), modo,
       h('label', { class: 'f', style: 'margin-top:14px' }, ['Nombre', nm]),
       h('label', { class: 'f', style: 'margin-top:10px' }, ['Apellidos', ap]), admMode() ? null : prev,
       admMode() ? null : h('div', { class: 'f', style: 'margin-top:12px' }, ['Sexo (para separar el ranking)', h('div', { class: 'seg seg-w', role: 'group', 'aria-label': 'Sexo' }, segs)]),
       h('div', { style: 'margin-top:14px' }, save)
-    ]));
-    var mb = admMode() ? null : myBoxCard(); if (mb) wrap.appendChild(mb);
-    var plc = admMode() || !plOn() || (plMine() && PL.box) ? null : plCard(); if (plc) wrap.appendChild(plc);
+    ]), p.nombre ? null : ['acc', 'Falta tu nombre']));
+    function add(c) { if (c) wrap.appendChild(c); }
+    add(pfFold('box', 'abox', admMode() ? null : myBoxCard()));
+    add(pfFold('plus', 'star', admMode() || !plOn() || (plMine() && PL.box) ? null : plCard()));
     if (!admMode() && boxIn() && !boxCoach()) {
-      var tfc = tfCard(); if (tfc) wrap.appendChild(tfc);
-      else if (tfMine() === undefined) { var tfh = h('div', { hidden: 'hidden' }); wrap.appendChild(tfh); tfLoad().then(function () { var c = tfCard(); if (c && tfh.parentNode) tfh.parentNode.replaceChild(c, tfh); }); }
+      var tfc = tfCard(); if (tfc) add(pfFold('tarifa', 'card', tfc, tfDot()));
+      else if (tfMine() === undefined) { var tfh = h('div', { hidden: 'hidden' }); wrap.appendChild(tfh); tfLoad().then(function () { var c = tfCard(); if (c && tfh.parentNode) tfh.parentNode.replaceChild(pfFold('tarifa', 'card', c, tfDot()), tfh); }); }
     }
-    var avc = admMode() ? null : avisosCard(); if (avc) wrap.appendChild(avc);  // (otro nombre: «av» es la foto de arriba)
-    var pv = !admMode() && stuMode() ? privCard() : null; if (pv) wrap.appendChild(pv);
-    if (!admMode() && stuMode()) wrap.appendChild(copiaCard());
-    wrap.appendChild(tutCard());
-    if (!admMode()) wrap.appendChild(faqCard());
-    wrap.appendChild(h('div', { class: 'card pf-acc' }, [
+    add(pfFold('avisos', 'bell', admMode() ? null : avisosCard()));
+    add(pfFold('priv', 'eyeOff', !admMode() && stuMode() ? privCard() : null));
+    add(pfFold('copia', 'cp', !admMode() && stuMode() ? copiaCard() : null));
+    add(pfFold('tut', 'guia', tutCard()));
+    add(pfFold('faq', 'adudas', admMode() ? null : faqCard()));
+    wrap.appendChild(pfFold('cuenta', 'lock', h('div', { class: 'card pf-acc' }, [
       h('h3', { class: 'bx-h3', text: 'Cuenta' }),
       h('p', { class: 'muted small', style: 'margin:0 0 4px', text: 'Correo: ' + nbUser().email }),
       admMode() ? h('div', { style: 'height:6px' }) : h('p', { class: 'bx-sync', id: 'nb-sync', style: 'margin:0 0 10px', text: syncText() }),
@@ -2748,9 +2755,9 @@
         h('button', { class: 'btn', type: 'button', text: 'Cambiar contraseña', onclick: function () { askNewPassword('Cambiar contraseña', 'La usarás para entrar en Wodia desde cualquier aparato.'); } }),
         h('button', { class: 'btn danger', type: 'button', text: 'Cerrar sesión', onclick: nbLogout })
       ])
-    ]));
+    ])));
     var me = nbUser().id, list = acctList();
-    wrap.appendChild(h('div', { class: 'card pf-accs' }, [
+    wrap.appendChild(pfFold('cuentas', 'box', h('div', { class: 'card pf-accs' }, [
       h('h3', { class: 'bx-h3', text: 'Cuentas en este aparato' }),
       h('p', { class: 'muted small', style: 'margin:0 0 6px', text: 'Pasa de una cuenta a otra sin cerrar ninguna. Antes de cambiar se sube todo lo que tengas pendiente.' })
     ].concat(list.map(function (x) {
@@ -2760,8 +2767,54 @@
         h('span', { class: 'acc-t' }, [h('b', { text: cur ? myName() : acctLabel(x) }), h('span', { text: x.email })]),
         cur ? h('span', { class: 'chip', text: 'En uso' }) : h('button', { class: 'btn sm', type: 'button', text: x.s ? 'Cambiar' : 'Entrar', onclick: function () { switchAccount(x.id); } })
       ]);
-    }), [h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: '+ Añadir otra cuenta', onclick: addAccount })])));
+    }), [h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: '+ Añadir otra cuenta', onclick: addAccount })]))));
     return wrap;
+  }
+  /* ---------- Mi perfil por apartados: cada uno sale con su título y se abre al tocarlo (uno a la vez) ---------- */
+  var PF = { open: null };
+  function pfFull(n, a) { return ((n || '').trim() + ' ' + (a || '').trim()).trim() || 'Tu nombre'; }
+  function pfRol() {
+    if (admMode()) return 'Administrador';
+    var r = tutRole(), b = BX.cur;
+    if (r === 'coach' && b) return 'Coach · ' + b.nombre;
+    if (r === 'alumno' && b) return 'Alumno · ' + b.nombre;
+    return (nbOn() && nbUser().email) || '';
+  }
+  function pfFold(key, ico, card, dot) {
+    if (!card) return null;
+    var hd = card.querySelector('.mb-h') || card.querySelector('h3.bx-h3'), title = hd ? hd.textContent.trim() : '';
+    if (hd) hd.parentNode.removeChild(hd);
+    var open = PF.open === key, bid = 'pf-b-' + key;
+    var body = h('div', { class: 'pf-fbody', id: bid, role: 'region', 'aria-label': title });
+    while (card.firstChild) body.appendChild(card.firstChild);
+    body.hidden = !open;
+    card.appendChild(h('button', { class: 'pf-fh', type: 'button', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': bid, onclick: function () { pfToggle(card, key); } }, [
+      h('span', { class: 'an-ic', 'aria-hidden': 'true', html: ICON[ico] || '' }),
+      h('span', { class: 'pf-ft', text: title }),
+      dot ? h('span', { class: 'pf-dot ' + dot[0], role: 'img', 'aria-label': dot[1], title: dot[1] }) : null,
+      h('span', { class: 'pf-chev', 'aria-hidden': 'true', text: '›' })
+    ]));
+    card.appendChild(body);
+    card.classList.add('pf-fold'); if (open) card.classList.add('open');
+    card.setAttribute('data-pf', key);
+    return card;
+  }
+  function pfSet(c, on) {
+    c.classList.toggle('open', on);
+    var b = c.querySelector('.pf-fh'), body = c.querySelector('.pf-fbody');
+    if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (body) body.hidden = !on;
+  }
+  function pfToggle(card, key) {
+    var hd = card.querySelector('.pf-fh'), y0 = hd.getBoundingClientRect().top, on = !card.classList.contains('open');
+    Array.prototype.forEach.call(document.querySelectorAll('.pf-fold.open'), function (c) { pfSet(c, false); });
+    if (on) pfSet(card, true);
+    PF.open = on ? key : null;
+    scrBy(hd.getBoundingClientRect().top - y0);  // el título que tocas se queda donde estaba
+  }
+  function tfDot() {
+    var t = tfMine(); if (!t || !t.vence || t.estado === 'al_dia') return null;
+    return t.estado === 'pendiente' ? ['warn', 'Tienes que pagar tu cuota'] : ['bad', 'Cuota sin pagar'];
   }
   /* ---------- Tutorial de bienvenida: unas tarjetas para cada tipo de cuenta; se ve una vez y se repite desde Mi perfil ---------- */
   function tutRole() {
@@ -2823,7 +2876,7 @@
   function tutCards(r) {
     var on = CLOUD && nbOn(), box = BX.cur ? BX.cur.nombre : 'tu box';
     var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 300 ejercicios con su dibujo en movimiento, cómo se hacen y cómo ir progresando. Los que llevan «2 vistas» se ven también de frente o desde arriba. Toca la ☆ de los que más uses y te saldrán arriba.' };
-    var FIN = { ico: 'compes', t: on ? 'Tribu y tu perfil' : 'Copia de tus entrenos', p: on ? 'En Tribu tienes competiciones y tiendas recomendadas. Arriba a la derecha está tu perfil: tu foto, tus avisos' + (r === 'alumno' ? ', tu privacidad, la copia de seguridad' : '') + ' y el botón para volver a ver este tutorial.' : 'En Copia puedes descargar una copia de todos tus entrenos y recuperarla cuando quieras. Desde ahí también puedes volver a ver este tutorial.' };
+    var FIN = { ico: 'compes', t: on ? 'Tribu y tu perfil' : 'Copia de tus entrenos', p: on ? 'En Tribu tienes competiciones y tiendas recomendadas. Arriba a la derecha está tu perfil, por apartados: toca uno para abrirlo. Ahí tienes tus datos, tus avisos' + (r === 'alumno' ? ', tu privacidad, la copia de seguridad' : '') + ' y este tutorial, por si lo quieres volver a ver.' : 'En Copia puedes descargar una copia de todos tus entrenos y recuperarla cuando quieras. Desde ahí también puedes volver a ver este tutorial.' };
     var C = {
       alumno: [
         { brand: 1, t: 'Bienvenido a Wodia', p: 'Aquí tienes los entrenos de ' + box + ', tus clases y tu progreso. Te enseñamos lo básico en un minuto.' },
@@ -2953,7 +3006,7 @@
     { g: 'Clases y reservas', r: ['alumno'], on: function () { return !!tfMine(); }, q: '¿Dónde veo mi tarifa y cuándo pago?', a: 'En tu perfil (toca tu foto, arriba a la derecha), en «Mi tarifa»: lo que incluye, lo que llevas reservado y tu próximo pago. Cuando vence, te sale un aviso y tienes 7 días para pagar en tu box.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Dónde veo el entreno de mañana?', a: 'En Hoy, toca el día en la tira de arriba, o entra en Calendario. Si pone que no está publicado, tu coach todavía no lo ha subido.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Cómo apunto mi resultado?', a: 'Abre el entreno del día, rellena tu resultado en el WOD y pulsa «Guardar resultado». Tu coach lo ve y sales en el ranking del box.' },
-    { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Por qué salgo así en el ranking?', a: 'El ranking separa chicos y chicas: pon tu sexo en Mi perfil. Ahí también ves cómo sale tu nombre.' },
+    { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Por qué salgo así en el ranking?', a: 'El ranking separa chicos y chicas: pon tu sexo en Mi perfil, en «Mis datos». Ahí también ves cómo sale tu nombre.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: 'Mi coach me ha mandado un entreno solo para mí, ¿dónde está?', a: 'Te llega un aviso a la campana: tócalo y se abre. Cuando lo hagas, apunta tu resultado.' },
     { g: 'Entrenos y resultados', r: ['alumno', 'libre'], q: '¿Para qué sirven las Marcas?', a: 'Guardas tus pesos máximos (1RM) de cada ejercicio. Cuando un entreno diga «al 70 %», la app te calcula los kilos.' },
     { g: 'Tu box', r: ['alumno'], q: '¿Cómo hablo con mi coach?', a: 'Con el bocadillo de arriba. Tu coach te contesta ahí mismo y te llega un aviso.' },
@@ -2967,7 +3020,7 @@
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo mandar un entreno a un solo alumno?', a: 'Sí: desde el entreno, en «Enviar a alumnos», eliges a quién. Solo lo ven ellos, y tú ves si lo han hecho y su resultado.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo pongo el entreno en la tele del box?', a: 'Pulsa «Proyectar» en el entreno. O abre Wodia en la tele, pulsa «Usar este dispositivo como pantalla (TV)» y desde el móvil «Enviar a la pantalla».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo monto el horario de clases?', a: 'En Box, en el horario, pulsa «+ Añadir clase» con su día, hora y plazas. Se repite cada semana.' },
-    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo entran mis alumnos?', a: 'Dales el código del box (lo tienes en Mi perfil). Lo ponen en Box y te llega su solicitud para que la aceptes.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo entran mis alumnos?', a: 'Dales el código del box (lo tienes en Mi perfil, en «Mi box»). Lo ponen en Box y te llega su solicitud para que la aceptes.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Hasta cuándo se pueden borrar de una clase?', a: 'Lo eliges tú en el horario, en «Horas para borrarse».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo paso lista?', a: 'En Hoy, en la tarjeta «Asistencia», desde una hora antes de la clase. Marca quién vino y pulsa «Guardar lista».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo cambiar el coach de una clase solo un día?', a: 'Sí: toca la clase y en «Coach de esta clase» elige quién la da ese día.' },
@@ -2989,8 +3042,8 @@
     { g: 'Ejercicios', q: '¿Puedo añadir un ejercicio que no está?', a: CLOUD ? 'Sí: en Ejercicios pulsa «+ Añadir». Se guarda en tu lista sin dibujo y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos en la campana y ya te sale dibujado.' : 'Sí: en Ejercicios pulsa «+ Añadir». Se guarda en tu lista, sin dibujo.' },
     { g: 'Ejercicios', r: ['coach', 'libre'], q: '¿Y si escribo en un entreno un ejercicio que no está?', a: CLOUD ? 'Se guarda tal cual lo escribes y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos y en tus entrenos ya sale dibujado.' : 'Se guarda tal cual lo escribes, sin dibujo.' },
     { g: 'Ejercicios', q: '¿Por qué un ejercicio pone «sin dibujo»?', a: CLOUD ? 'Porque lo ha creado alguien y todavía no está en Wodia. Si lo añadimos con su dibujo, te avisamos en la campana.' : 'Porque lo has creado tú y no está en la lista de Wodia.' },
-    { g: 'Tu cuenta', q: '¿Cómo cambio mi nombre o mi foto?', a: 'En Mi perfil, arriba del todo. Cuando termines, pulsa «Guardar».' },
-    { g: 'Tu cuenta', q: '¿Puedo poner un logo en vez de una foto?', a: 'Sí, por ejemplo el logo de tu box. En Mi perfil, pulsa «Poner foto» (o «Cambiar foto») y elige el logo: si tiene el fondo transparente, la app lo pone como «Logo» y se ve entero, con su forma, en vez de recortado en un círculo. Puedes cambiar entre «Foto» y «Logo» antes de guardar.' },
+    { g: 'Tu cuenta', q: '¿Cómo cambio mi nombre o mi foto?', a: 'En Mi perfil, toca «Mis datos». Cuando termines, pulsa «Guardar».' },
+    { g: 'Tu cuenta', q: '¿Puedo poner un logo en vez de una foto?', a: 'Sí, por ejemplo el logo de tu box. En Mi perfil, en «Mis datos», pulsa «Poner foto» (o «Cambiar foto») y elige el logo: si tiene el fondo transparente, la app lo pone como «Logo» y se ve entero, con su forma, en vez de recortado en un círculo. Puedes cambiar entre «Foto» y «Logo» antes de guardar.' },
     { g: 'Tu cuenta', q: '¿Cómo cambio mi contraseña?', a: 'En Mi perfil, en «Cuenta», pulsa «Cambiar contraseña».' },
     { g: 'Tu cuenta', q: 'He olvidado mi contraseña', a: 'En la pantalla de entrar, pulsa «¿Has olvidado la contraseña?» y te mandamos un correo para poner una nueva.' },
     { g: 'Tu cuenta', r: ['alumno'], q: '¿Dónde está la copia de seguridad?', a: 'En Mi perfil, en «Copia de seguridad». Lo tuyo ya se guarda en tu cuenta de Wodia; la copia es por si quieres tenerlo también en tu móvil.' },
@@ -2999,7 +3052,7 @@
     { g: 'Tu cuenta', q: '¿Cómo borro mi cuenta?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», y la borramos con todos tus datos.' },
     { g: 'La app', q: '¿Cómo pongo Wodia en el móvil como una app?', a: 'Abre Wodia en el navegador y añádela a la pantalla de inicio. En iPhone: Compartir → «Añadir a pantalla de inicio». En Android: menú ⋮ → «Instalar aplicación».' },
     { g: 'La app', r: ['alumno', 'coach'], q: '¿Cómo hago que me lleguen los avisos al móvil?', a: 'En Mi perfil, en «Avisos», actívalos. En iPhone, antes tienes que añadir Wodia a la pantalla de inicio.' },
-    { g: 'La app', q: '¿Puedo volver a ver el tutorial?', a: 'Sí: en Mi perfil, pulsa «Ver el tutorial».' }
+    { g: 'La app', q: '¿Puedo volver a ver el tutorial?', a: 'Sí: en Mi perfil, toca «Cómo funciona Wodia» y pulsa «Ver el tutorial».' }
   ];
   function faqRole() { var r = tutRole(); return r === 'admin' ? 'coach' : r || 'libre'; }
   function goFaq() { if (S.view !== 'faq') S.faqRet = S.view; S.view = 'faq'; NB.dudas = null; render(); scrTo(0); }
@@ -3203,7 +3256,12 @@
     });
     return wrap;
   }
-  function openPerfil() { if (S.view !== 'perfil' && !(S.view === 'cp' && S.cpRet === 'perfil')) S.perfilRet = S.view; S.view = 'perfil'; render(); scrTo(0); }
+  function openPerfil(k) {
+    k = typeof k === 'string' ? k : null;
+    PF.open = k || (nbOn() && !myPerfil().nombre ? 'datos' : null);
+    if (S.view !== 'perfil' && !(S.view === 'cp' && S.cpRet === 'perfil')) S.perfilRet = S.view; S.view = 'perfil'; render(); scrTo(0);
+    if (k) setTimeout(function () { var e = document.querySelector('.pf-fold[data-pf="' + k + '"]'); if (e) e.scrollIntoView({ block: 'start' }); }, 120);
+  }
   /* Correo y contraseña */
   function nbRedirect() { return '?redirect_to=' + qv(location.origin + location.pathname); }
   function nbAfterLoginSoft() {
@@ -4057,7 +4115,7 @@
         h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : x.tipo === 'duda' || x.tipo === 'duda_resp' ? ICON.adudas : x.tipo === 'ej_nuevo' ? ICON.anuevos : x.tipo === 'peticion' ? ICON.abox : x.tipo === 'ej_listo' ? ICON.ex : ICON.bell }),
         h('span', { class: 'nf-m' }, [h('b', { text: x.titulo }), h('span', { text: x.texto }), h('i', { text: agoText(x.creado) })])]);
     })));
-    wrap.appendChild(h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: 'Elegir cómo me llegan los avisos', onclick: openPerfil }));
+    wrap.appendChild(h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: 'Elegir cómo me llegan los avisos', onclick: function () { openPerfil('avisos'); } }));
     return wrap;
   }
   // Abre un día del box (desde un aviso o una notificación)
@@ -4754,7 +4812,7 @@
     else if (!cls.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Tu coach todavía no ha publicado el entreno de este día.' })]));
     wrap.appendChild(h('p', { class: 'rs-rules', text: 'Las reservas de cada semana se abren el domingo anterior a las 20:00. ' + (rsCancelH() ? 'Puedes borrarte hasta ' + plural(rsCancelH(), 'hora', 'horas') + ' antes de la clase.' : 'Puedes borrarte hasta que empiece la clase.') }));
     var ajs = ajLoad();
-    if (ajs && !ajs.err && !ajs.recordatorio_h) wrap.appendChild(h('button', { class: 'stu-lnk stu-rec', type: 'button', text: '¿Quieres un recordatorio por correo antes de tus clases? Actívalo aquí', onclick: openPerfil }));
+    if (ajs && !ajs.err && !ajs.recordatorio_h) wrap.appendChild(h('button', { class: 'stu-lnk stu-rec', type: 'button', text: '¿Quieres un recordatorio por correo antes de tus clases? Actívalo aquí', onclick: function () { openPerfil('avisos'); } }));
   }
   function viewBox() {
     var wrap = h('div', { class: 'bx' });
@@ -5453,7 +5511,7 @@
     } });
   }
   // aviso de pago para el alumno
-  function tfGo() { openPerfil(); setTimeout(function () { var e = document.getElementById('mi-tarifa'); if (e) e.scrollIntoView({ block: 'center' }); }, 120); }
+  function tfGo() { openPerfil('tarifa'); }
   function tfBanner() {
     var t = tfMine(); if (!t || !t.vence || t.estado === 'al_dia') return null;
     if (t.estado === 'pendiente') return h('button', { type: 'button', class: 'tf-ban warn', onclick: tfGo }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.card }), h('div', { class: 'grow' }, [h('b', { text: 'Tienes que pagar tu cuota' }),
@@ -7770,7 +7828,7 @@
     };
     var kids = [h('h3', { class: 'bx-h3', text: 'Unirme a mi box' }), h('p', { class: 'muted small', text: 'Pide el código a tu coach. Cuando te acepte, verás los entrenos del box.' }), h('label', { class: 'f' }, ['Código del box', code])];
     if (need) kids.push(h('label', { class: 'f', style: 'margin-top:10px' }, ['Tu nombre', nm]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Tus apellidos (solo los verá tu coach)', ap]));
-    else kids.push(h('p', { class: 'muted small', style: 'margin:10px 0 0' }, ['Entrarás como «' + myName() + '». ', h('button', { class: 'lnk', type: 'button', text: 'Cambiar mi perfil', onclick: openPerfil })]));
+    else kids.push(h('p', { class: 'muted small', style: 'margin:10px 0 0' }, ['Entrarás como «' + myName() + '». ', h('button', { class: 'lnk', type: 'button', text: 'Cambiar mi perfil', onclick: function () { openPerfil('datos'); } })]));
     kids.push(h('div', { style: 'margin-top:12px' }, join));
     wrap.appendChild(h('div', { class: 'card' }, kids));
     wrap.appendChild(petCard());
