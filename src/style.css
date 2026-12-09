@@ -1897,3 +1897,51 @@ img.bxl-img.op{border-radius:8px}
 .pl-eur{position:relative;flex:1;min-width:0}
 .pl-eur .i{width:100%;padding-right:30px}
 .pl-eur span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);font-weight:600;pointer-events:none}
+/* ---------- Tarifas del box ---------- */
+:root{--tf-ok:#1d7a3e;--tf-warn:#a8530a}
+@media (prefers-color-scheme:dark){:root:not(.light){--tf-ok:#5fd38a;--tf-warn:#f5a524}}
+:root.dark{--tf-ok:#5fd38a;--tf-warn:#f5a524}
+.tf-ban{display:flex;align-items:flex-start;gap:10px;padding:12px 13px;margin:12px 0 4px;border-radius:12px;border:1px solid}
+.tf-ban .ico{flex:none;display:inline-flex;width:22px;height:22px;margin-top:1px}
+.tf-ban .ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tf-ban .grow{display:flex;flex-direction:column;gap:3px;font-size:14px;line-height:1.4;min-width:0}
+.tf-ban.warn{background:color-mix(in srgb,var(--tf-warn) 12%,transparent);border-color:color-mix(in srgb,var(--tf-warn) 40%,transparent)}
+.tf-ban.warn .ico,.tf-ban.warn b{color:var(--tf-warn)}
+.tf-ban.bad{background:color-mix(in srgb,var(--danger) 12%,transparent);border-color:color-mix(in srgb,var(--danger) 40%,transparent)}
+.tf-ban.bad .ico,.tf-ban.bad b{color:var(--danger)}
+.tf-no{background:none;border:0;padding:4px 0;font:inherit;font-size:13px;font-weight:700;color:var(--mute);text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer;white-space:nowrap}
+.tf-mh{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.tf-mh b{font-size:17px}
+.tf-pr{font-weight:800;color:var(--acct,var(--acc));white-space:nowrap}
+.tf-pay.al_dia{color:var(--tf-ok);font-weight:600}
+.tf-pay.pendiente{color:var(--tf-warn);font-weight:700}
+.tf-pay.bloqueado{color:var(--danger);font-weight:700}
+.tf-c{margin-top:12px}
+.tf-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.tf-hd .bx-h3{margin:0}
+.tf-it{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:11px 0;font:inherit;color:inherit;cursor:pointer}
+.tf-it .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tf-sum{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.tf-st{display:inline-block;font-size:12.5px;font-weight:700;line-height:1.35}
+.tf-sum .tf-st{padding:4px 9px;border-radius:99px;background:var(--soft)}
+.tf-st.al_dia{color:var(--tf-ok)}
+.tf-st.pendiente{color:var(--tf-warn)}
+.tf-st.bloqueado{color:var(--danger)}
+.tf-st.sin_tarifa{color:var(--mute)}
+.tf-f{margin-bottom:4px}
+.tf-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tf-row .grow{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
+.tf-acts{display:flex;flex-direction:column;gap:6px;flex:none}
+.tf-days{display:flex;gap:6px;flex-wrap:wrap}
+.tf-d{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--mute);font:700 15px/1 var(--body);cursor:pointer}
+.tf-d.on{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.tf-frs{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.tf-fr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tf-fr .i{width:auto;min-width:110px}
+.tf-lim{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tf-lim .tf-n{width:72px}
+.tf-lim select.i{width:auto}
+button.tf-ban{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.tf-more{font-weight:700;font-size:13.5px;margin-top:2px}
+.tf-ban.warn .tf-more{color:var(--tf-warn)}
+.tf-ban.bad .tf-more{color:var(--danger)}

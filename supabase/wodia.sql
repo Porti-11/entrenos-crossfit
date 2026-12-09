@@ -902,6 +902,7 @@ begin
   if now() < public.reserva_apertura(p_fecha) then raise exception 'reserva_no_abierta'; end if;
   select estado into est from public.reservas where clase_id = p_clase and fecha = p_fecha and user_id = auth.uid();
   if found then return est; end if;
+  perform public.tarifa_permite(c.box_id, p_clase, p_fecha, auth.uid());  -- v33: tarifa y pagos del alumno
   select count(*) into n from public.reservas where clase_id = p_clase and fecha = p_fecha and estado = 'plaza';
   est := case when c.plazas is null or n < c.plazas then 'plaza' else 'espera' end;
   insert into public.reservas (box_id, clase_id, fecha, user_id, estado) values (c.box_id, p_clase, p_fecha, auth.uid(), est);
@@ -2614,6 +2615,215 @@ revoke execute on function public.plus_tarea() from public, anon, authenticated;
 revoke execute on function public.plus_activo() from public;
 grant execute on function public.plus_activo() to anon, authenticated;
 
+-- ---------- v33: Tarifas del box ----------
+-- Cada box crea sus tarifas (precio al mes, días, franjas horarias y clases por semana o mes) y el coach
+-- asigna una a cada alumno con su fecha de pago. Sin tarifa, el alumno reserva todo como siempre.
+-- Si la cuota vence, tiene 7 días para pagar; pasados esos 7 días no puede reservar hasta que el coach marque el pago.
+create table if not exists public.tarifas (
+  id       uuid primary key default gen_random_uuid(),
+  box_id   uuid not null references public.boxes(id) on delete cascade,
+  nombre   text not null check (char_length(nombre) between 1 and 40),
+  precio   numeric(7,2) check (precio is null or (precio >= 0 and precio <= 9999)),   -- euros al mes
+  dias     smallint[] check (dias is null or (cardinality(dias) between 1 and 7 and dias <@ array[1,2,3,4,5,6,7]::smallint[])),  -- vacío: todos
+  franjas  jsonb not null default '[]'::jsonb check (jsonb_typeof(franjas) = 'array' and jsonb_array_length(franjas) <= 6),  -- [{desde, hasta}], vacío: todo el día
+  limite   smallint check (limite is null or limite between 1 and 99),  -- vacío: sin límite
+  periodo  text not null default 'semana' check (periodo in ('semana', 'mes')),
+  orden    smallint not null default 0,
+  creado   timestamptz not null default now()
+);
+create index if not exists tarifas_box on public.tarifas (box_id);
+alter table public.tarifas enable row level security;
+revoke all on public.tarifas from anon, authenticated;
+grant select on public.tarifas to authenticated;
+drop policy if exists tarifas_ver on public.tarifas;
+create policy tarifas_ver on public.tarifas for select to authenticated using (public.es_miembro(box_id));
+
+-- la tarifa de cada alumno; vence: el día en que tiene que pagar (vacío: sin control de pagos)
+create table if not exists public.alumno_tarifa (
+  box_id     uuid not null,
+  user_id    uuid not null,
+  tarifa_id  uuid not null references public.tarifas(id) on delete cascade,
+  vence      date,
+  creado     timestamptz not null default now(),
+  primary key (box_id, user_id),
+  foreign key (box_id, user_id) references public.miembros(box_id, user_id) on delete cascade
+);
+alter table public.alumno_tarifa enable row level security;
+revoke all on public.alumno_tarifa from anon, authenticated;
+grant select on public.alumno_tarifa to authenticated;
+drop policy if exists alumno_tarifa_ver on public.alumno_tarifa;
+create policy alumno_tarifa_ver on public.alumno_tarifa for select to authenticated
+  using (public.es_coach(box_id) or (user_id = auth.uid() and public.es_miembro(box_id)));
+
+-- pagos que marca el coach (y, más adelante, los que se hagan desde la app)
+create table if not exists public.pagos (
+  id          bigserial primary key,
+  box_id      uuid not null,
+  user_id     uuid not null,
+  importe     numeric(7,2) check (importe is null or importe >= 0),
+  hasta       date not null,
+  origen      text not null default 'coach' check (origen in ('coach', 'app')),
+  marcado_por uuid references auth.users(id) on delete set null,
+  creado      timestamptz not null default now(),
+  foreign key (box_id, user_id) references public.miembros(box_id, user_id) on delete cascade
+);
+create index if not exists pagos_box_user on public.pagos (box_id, user_id, creado desc);
+alter table public.pagos enable row level security;
+revoke all on public.pagos from anon, authenticated;
+grant select on public.pagos to authenticated;
+drop policy if exists pagos_ver on public.pagos;
+create policy pagos_ver on public.pagos for select to authenticated
+  using (public.es_coach(box_id) or (user_id = auth.uid() and public.es_miembro(box_id)));
+
+-- franjas válidas: lista de {desde, hasta} en HH:MM, desde < hasta
+create or replace function public.tarifa_franjas_ok(f jsonb) returns boolean
+language sql immutable set search_path = public as $$
+  select jsonb_typeof(f) = 'array' and jsonb_array_length(f) <= 6 and not exists (
+    select 1 from jsonb_array_elements(f) e
+     where jsonb_typeof(e) <> 'object'
+        or coalesce(e->>'desde', '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+        or coalesce(e->>'hasta', '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$|^24:00$'
+        or (e->>'desde') >= (e->>'hasta'));
+$$;
+
+-- estado del pago: al_dia, pendiente (vencida, dentro de los 7 días) o bloqueado (más de 7 días)
+create or replace function public.pago_estado(v date) returns text
+language sql stable set search_path = public as $$
+  select case when v is null or current_date < v then 'al_dia'
+              when current_date < v + 7 then 'pendiente'
+              else 'bloqueado' end;
+$$;
+
+-- ¿Le deja su tarifa reservar esa clase ese día? (lanza el motivo si no)
+create or replace function public.tarifa_permite(p_box uuid, p_clase uuid, p_fecha date, p_user uuid) returns void
+language plpgsql stable security definer set search_path = public as $$
+declare a public.alumno_tarifa; t public.tarifas; c public.horario; n int; hi text;
+begin
+  if not exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = p_user and m.rol = 'alumno') then return; end if;
+  select * into a from public.alumno_tarifa where box_id = p_box and user_id = p_user;
+  if not found then return; end if;
+  if public.pago_estado(a.vence) = 'bloqueado' then raise exception 'cuota_sin_pagar'; end if;
+  select * into t from public.tarifas where id = a.tarifa_id;
+  select * into c from public.horario where id = p_clase;
+  if t.dias is not null and not (c.dia = any (t.dias)) then raise exception 'tarifa_dia'; end if;
+  if jsonb_array_length(t.franjas) > 0 then
+    hi := to_char(c.inicio, 'HH24:MI');
+    if not exists (select 1 from jsonb_array_elements(t.franjas) e where hi >= (e->>'desde') and hi < (e->>'hasta')) then raise exception 'tarifa_horario'; end if;
+  end if;
+  if t.limite is not null then
+    select count(*) into n from public.reservas r
+     where r.box_id = p_box and r.user_id = p_user
+       and case when t.periodo = 'mes' then date_trunc('month', r.fecha::timestamp) = date_trunc('month', p_fecha::timestamp)
+                else date_trunc('week', r.fecha::timestamp) = date_trunc('week', p_fecha::timestamp) end;
+    if n >= t.limite then raise exception 'tarifa_limite'; end if;
+  end if;
+end $$;
+revoke execute on function public.tarifa_permite(uuid, uuid, date, uuid) from public, anon, authenticated;
+
+-- El coach crea o cambia una tarifa
+create or replace function public.tarifa_guardar(p_box uuid, p_id uuid, p_nombre text, p_precio numeric, p_dias smallint[], p_franjas jsonb, p_limite int, p_periodo text)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v uuid; nm text := btrim(coalesce(p_nombre, ''));
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if char_length(nm) < 1 or char_length(nm) > 40 then raise exception 'tarifa_nombre'; end if;
+  if p_precio is not null and (p_precio < 0 or p_precio > 9999) then raise exception 'tarifa_precio'; end if;
+  if p_dias is not null and (cardinality(p_dias) = 0 or not (p_dias <@ array[1,2,3,4,5,6,7]::smallint[])) then raise exception 'tarifa_dias'; end if;
+  if p_franjas is null or p_franjas = '{}'::jsonb then p_franjas := '[]'::jsonb; end if;  -- lista vacía: a cualquier hora
+  if not public.tarifa_franjas_ok(coalesce(p_franjas, '[]'::jsonb)) then raise exception 'tarifa_franjas'; end if;
+  if p_limite is not null and (p_limite < 1 or p_limite > 99) then raise exception 'tarifa_limite_valor'; end if;
+  if coalesce(p_periodo, 'semana') not in ('semana', 'mes') then raise exception 'tarifa_limite_valor'; end if;
+  if p_dias is not null and cardinality(p_dias) = 7 then p_dias := null; end if;
+  if p_id is null then
+    if (select count(*) from public.tarifas where box_id = p_box) >= 30 then raise exception 'demasiadas_tarifas'; end if;
+    insert into public.tarifas (box_id, nombre, precio, dias, franjas, limite, periodo, orden)
+    values (p_box, nm, round(p_precio, 2), p_dias, coalesce(p_franjas, '[]'::jsonb), p_limite, coalesce(p_periodo, 'semana'),
+            coalesce((select max(orden) + 1 from public.tarifas where box_id = p_box), 0))
+    returning id into v;
+  else
+    update public.tarifas set nombre = nm, precio = round(p_precio, 2), dias = p_dias, franjas = coalesce(p_franjas, '[]'::jsonb),
+           limite = p_limite, periodo = coalesce(p_periodo, 'semana')
+     where id = p_id and box_id = p_box returning id into v;
+    if v is null then raise exception 'tarifa_no_existe'; end if;
+  end if;
+  return v;
+end $$;
+
+-- El coach borra una tarifa (quien la tenía se queda sin tarifa)
+create or replace function public.tarifa_borrar(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare b uuid;
+begin
+  select box_id into b from public.tarifas where id = p_id;
+  if b is null then return; end if;
+  if not public.es_coach(b) then raise exception 'solo_coach'; end if;
+  delete from public.tarifas where id = p_id;
+end $$;
+
+-- El coach pone (o quita, con p_tarifa vacía) la tarifa de un alumno y su fecha de pago
+create or replace function public.alumno_tarifa_poner(p_box uuid, p_user uuid, p_tarifa uuid, p_vence date) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if not exists (select 1 from public.miembros where box_id = p_box and user_id = p_user and rol = 'alumno') then raise exception 'alumno_no_valido'; end if;
+  if p_tarifa is null then
+    delete from public.alumno_tarifa where box_id = p_box and user_id = p_user;
+    return;
+  end if;
+  if not exists (select 1 from public.tarifas where id = p_tarifa and box_id = p_box) then raise exception 'tarifa_no_existe'; end if;
+  if p_vence is not null and (p_vence < current_date - 400 or p_vence > current_date + 800) then raise exception 'fecha_pago_no_valida'; end if;
+  insert into public.alumno_tarifa (box_id, user_id, tarifa_id, vence) values (p_box, p_user, p_tarifa, p_vence)
+  on conflict (box_id, user_id) do update set tarifa_id = excluded.tarifa_id, vence = excluded.vence;
+end $$;
+
+-- El coach marca que un alumno ha pagado: su próximo pago pasa a ser p_hasta
+create or replace function public.pago_marcar(p_box uuid, p_user uuid, p_hasta date, p_importe numeric) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if not exists (select 1 from public.alumno_tarifa where box_id = p_box and user_id = p_user) then raise exception 'sin_tarifa'; end if;
+  if p_hasta is null or p_hasta < current_date - 400 or p_hasta > current_date + 800 then raise exception 'fecha_pago_no_valida'; end if;
+  if p_importe is not null and (p_importe < 0 or p_importe > 99999) then raise exception 'tarifa_precio'; end if;
+  insert into public.pagos (box_id, user_id, importe, hasta, origen, marcado_por) values (p_box, p_user, round(p_importe, 2), p_hasta, 'coach', auth.uid());
+  update public.alumno_tarifa set vence = p_hasta where box_id = p_box and user_id = p_user;
+end $$;
+
+-- Para el coach: cada alumno con su tarifa, su fecha de pago, su estado y su último pago
+create or replace function public.tarifas_alumnos(p_box uuid)
+returns table (user_id uuid, nombre text, tarifa_id uuid, vence date, estado text, ultimo_pago timestamptz, ultimo_importe numeric)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  return query
+    select m.user_id, m.nombre, a.tarifa_id, a.vence,
+           case when a.tarifa_id is null then 'sin_tarifa' else public.pago_estado(a.vence) end,
+           p.creado, p.importe
+      from public.miembros m
+      left join public.alumno_tarifa a on a.box_id = m.box_id and a.user_id = m.user_id
+      left join lateral (select x.creado, x.importe from public.pagos x where x.box_id = m.box_id and x.user_id = m.user_id order by x.creado desc limit 1) p on true
+     where m.box_id = p_box and m.rol = 'alumno'
+     order by m.nombre;
+end $$;
+
+-- Para el alumno: su tarifa, cuándo paga, su estado y cuántas clases lleva esta semana y este mes
+create or replace function public.mi_tarifa(p_box uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare a public.alumno_tarifa; t public.tarifas; sem int; mes int;
+begin
+  if not public.es_miembro(p_box) then raise exception 'no_miembro'; end if;
+  select * into a from public.alumno_tarifa where box_id = p_box and user_id = auth.uid();
+  if not found then return null; end if;
+  select * into t from public.tarifas where id = a.tarifa_id;
+  select count(*) filter (where date_trunc('week', r.fecha::timestamp) = date_trunc('week', current_date::timestamp)),
+         count(*) filter (where date_trunc('month', r.fecha::timestamp) = date_trunc('month', current_date::timestamp))
+    into sem, mes
+    from public.reservas r where r.box_id = p_box and r.user_id = auth.uid();
+  return jsonb_build_object('id', t.id, 'nombre', t.nombre, 'precio', t.precio, 'dias', to_jsonb(t.dias), 'franjas', t.franjas,
+    'limite', t.limite, 'periodo', t.periodo, 'vence', a.vence, 'estado', public.pago_estado(a.vence),
+    'semana', sem, 'mes', mes);
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -2640,6 +2850,8 @@ begin
     'public.ej_clave(text)', 'public.ej_nuevo_avisar(jsonb, text, uuid)', 'public.admin_ej_nuevos()', 'public.admin_ej_estado(bigint, text)', 'public.admin_ej_anadido(bigint, text)',
     'public.oculto_clases(uuid)', 'public.reservas_box(uuid, date, date)',
     'public.box_colores(uuid, text, text, text)',
+    'public.tarifa_guardar(uuid, uuid, text, numeric, smallint[], jsonb, integer, text)', 'public.tarifa_borrar(uuid)', 'public.alumno_tarifa_poner(uuid, uuid, uuid, date)',
+    'public.pago_marcar(uuid, uuid, date, numeric)', 'public.tarifas_alumnos(uuid)', 'public.mi_tarifa(uuid)', 'public.pago_estado(date)', 'public.tarifa_franjas_ok(jsonb)',
     'public.plus_estado()', 'public.plus_admin_activar(boolean)', 'public.plus_admin_precios(numeric, numeric)', 'public.plus_admin_lista()', 'public.plus_admin_dar(text, date, text)', 'public.plus_admin_quitar(text)',
     'public.peticion_enviar(text, text, text, text, text)', 'public.mis_peticiones()', 'public.admin_peticiones()', 'public.admin_peticion_atendida(bigint, boolean)', 'public.admin_peticion_borrar(bigint)'
   ] loop

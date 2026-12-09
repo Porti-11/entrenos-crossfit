@@ -1917,6 +1917,54 @@ img.bxl-img.op{border-radius:8px}
 .pl-eur{position:relative;flex:1;min-width:0}
 .pl-eur .i{width:100%;padding-right:30px}
 .pl-eur span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);font-weight:600;pointer-events:none}
+/* ---------- Tarifas del box ---------- */
+:root{--tf-ok:#1d7a3e;--tf-warn:#a8530a}
+@media (prefers-color-scheme:dark){:root:not(.light){--tf-ok:#5fd38a;--tf-warn:#f5a524}}
+:root.dark{--tf-ok:#5fd38a;--tf-warn:#f5a524}
+.tf-ban{display:flex;align-items:flex-start;gap:10px;padding:12px 13px;margin:12px 0 4px;border-radius:12px;border:1px solid}
+.tf-ban .ico{flex:none;display:inline-flex;width:22px;height:22px;margin-top:1px}
+.tf-ban .ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tf-ban .grow{display:flex;flex-direction:column;gap:3px;font-size:14px;line-height:1.4;min-width:0}
+.tf-ban.warn{background:color-mix(in srgb,var(--tf-warn) 12%,transparent);border-color:color-mix(in srgb,var(--tf-warn) 40%,transparent)}
+.tf-ban.warn .ico,.tf-ban.warn b{color:var(--tf-warn)}
+.tf-ban.bad{background:color-mix(in srgb,var(--danger) 12%,transparent);border-color:color-mix(in srgb,var(--danger) 40%,transparent)}
+.tf-ban.bad .ico,.tf-ban.bad b{color:var(--danger)}
+.tf-no{background:none;border:0;padding:4px 0;font:inherit;font-size:13px;font-weight:700;color:var(--mute);text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer;white-space:nowrap}
+.tf-mh{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.tf-mh b{font-size:17px}
+.tf-pr{font-weight:800;color:var(--acct,var(--acc));white-space:nowrap}
+.tf-pay.al_dia{color:var(--tf-ok);font-weight:600}
+.tf-pay.pendiente{color:var(--tf-warn);font-weight:700}
+.tf-pay.bloqueado{color:var(--danger);font-weight:700}
+.tf-c{margin-top:12px}
+.tf-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.tf-hd .bx-h3{margin:0}
+.tf-it{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:11px 0;font:inherit;color:inherit;cursor:pointer}
+.tf-it .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tf-sum{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.tf-st{display:inline-block;font-size:12.5px;font-weight:700;line-height:1.35}
+.tf-sum .tf-st{padding:4px 9px;border-radius:99px;background:var(--soft)}
+.tf-st.al_dia{color:var(--tf-ok)}
+.tf-st.pendiente{color:var(--tf-warn)}
+.tf-st.bloqueado{color:var(--danger)}
+.tf-st.sin_tarifa{color:var(--mute)}
+.tf-f{margin-bottom:4px}
+.tf-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tf-row .grow{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
+.tf-acts{display:flex;flex-direction:column;gap:6px;flex:none}
+.tf-days{display:flex;gap:6px;flex-wrap:wrap}
+.tf-d{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--mute);font:700 15px/1 var(--body);cursor:pointer}
+.tf-d.on{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.tf-frs{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.tf-fr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tf-fr .i{width:auto;min-width:110px}
+.tf-lim{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tf-lim .tf-n{width:72px}
+.tf-lim select.i{width:auto}
+button.tf-ban{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.tf-more{font-weight:700;font-size:13.5px;margin-top:2px}
+.tf-ban.warn .tf-more{color:var(--tf-warn)}
+.tf-ban.bad .tf-more{color:var(--danger)}
 
 </style>
 </head>
@@ -4971,6 +5019,7 @@ img.bxl-img.op{border-radius:8px}
 
   /* ---------- pantallas ---------- */
   var ICON = {
+    card: '<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg>',
     lock: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/><path d="M12 14.6v2.2"/></svg>',
     eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     eyeOff: '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
@@ -6604,6 +6653,12 @@ img.bxl-img.op{border-radius:8px}
     confirmacion_no_valida: 'No coincide. Escríbelo exactamente igual.', duda_no_valida: 'Escribe tu duda (entre 3 y 1000 letras).', demasiadas_dudas: 'Ya has mandado 5 dudas hoy. Te contestamos y mañana puedes mandar más.',
     respuesta_no_valida: 'Escribe la respuesta (hasta 2000 letras).', duda_no_existe: 'Esa duda ya no existe.', no_borrar_admin: 'Esa cuenta es de administrador: no se puede borrar desde aquí.',
     correo_no_valido: 'Ese correo no es válido.',
+    cuota_sin_pagar: 'No puedes reservar: tienes la cuota sin pagar. Paga en tu box y, cuando tu coach lo marque, podrás reservar.',
+    tarifa_dia: 'Tu tarifa no incluye clases ese día.', tarifa_horario: 'Tu tarifa no incluye clases a esa hora.',
+    tarifa_limite: 'Ya has reservado todas las clases que incluye tu tarifa en esa semana o ese mes.', tarifa_nombre: 'Pon un nombre a la tarifa (hasta 40 letras).',
+    tarifa_precio: 'Revisa el precio.', tarifa_dias: 'Elige al menos un día.', tarifa_franjas: 'Revisa las franjas: la hora de inicio tiene que ser antes que la de fin.',
+    tarifa_limite_valor: 'El número de clases tiene que ser entre 1 y 99.', demasiadas_tarifas: 'Como mucho 30 tarifas por box.', tarifa_no_existe: 'Esa tarifa ya no existe.',
+    fecha_pago_no_valida: 'Revisa la fecha del pago.', sin_tarifa: 'Ese alumno no tiene tarifa.',
     hora_no_valida: 'Elige una hora que no haya pasado y como mucho a 3 meses vista.', fecha_no_valida: 'Revisa «Se muestra hasta»: tiene que ser el día que sale o después, y como mucho 3 meses.',
     coach_no_valido: 'Esa persona no es coach de este box.',
     sin_alumnos: 'Elige al menos un alumno.', demasiados_alumnos: 'Como mucho 200 alumnos a la vez.', entreno_no_valido: 'Ese entreno no se puede enviar. Revísalo y vuelve a probar.',
@@ -6924,6 +6979,10 @@ img.bxl-img.op{border-radius:8px}
     ]));
     var mb = admMode() ? null : myBoxCard(); if (mb) wrap.appendChild(mb);
     var plc = admMode() || !plOn() || (plMine() && PL.box) ? null : plCard(); if (plc) wrap.appendChild(plc);
+    if (!admMode() && boxIn() && !boxCoach()) {
+      var tfc = tfCard(); if (tfc) wrap.appendChild(tfc);
+      else if (tfMine() === undefined) { var tfh = h('div', { hidden: 'hidden' }); wrap.appendChild(tfh); tfLoad().then(function () { var c = tfCard(); if (c && tfh.parentNode) tfh.parentNode.replaceChild(c, tfh); }); }
+    }
     var avc = admMode() ? null : avisosCard(); if (avc) wrap.appendChild(avc);  // (otro nombre: «av» es la foto de arriba)
     var pv = !admMode() && stuMode() ? privCard() : null; if (pv) wrap.appendChild(pv);
     if (!admMode() && stuMode()) wrap.appendChild(copiaCard());
@@ -6977,6 +7036,12 @@ img.bxl-img.op{border-radius:8px}
         CLOUD ? { ico: 'anuevos', t: '¿Falta algún ejercicio?', p: 'Créalo en Ejercicios con «+ Añadir»' + (escribe ? ' o escríbelo en tu entreno' : '') + '. Nos llega a nosotros y, si lo añadimos a Wodia con su dibujo, te avisamos en la campana.' } : null
       ];
     } },
+    { k: 'tarifas', roles: ['coach'], cards: function () {
+      return CLOUD ? [{ ico: 'card', t: 'Novedad: tarifas y pagos', p: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen (días, horario y número de clases). Asigna una a cada alumno y marca quién ha pagado: si alguien no paga en 7 días, no puede reservar.' }] : [];
+    } },
+    { k: 'tarifa_al', roles: ['alumno'], cards: function () {
+      return CLOUD && tfMine() ? [{ ico: 'card', t: 'Novedad: tu tarifa', p: 'En tu perfil (tu foto, arriba a la derecha), en «Mi tarifa», ves lo que incluye y cuándo te toca pagar. Si una clase no entra en tu tarifa, en vez de «Reservar» te sale por qué.' }] : [];
+    } },
     { k: 'plus', roles: ['libre'], cards: function () {
       return plOn() ? [{ ico: 'lock', t: 'Novedad: Wodia Plus', p: 'Gratis ves tus entrenos de los últimos 7 días; los de hace más de una semana quedan bloqueados y a los 30 días se borran (te avisamos antes). Con Wodia Plus se guarda todo. Lo tienes en Mi diario y en tu perfil.' }] : [];
     } },
@@ -7014,6 +7079,7 @@ img.bxl-img.op{border-radius:8px}
         { ico: 'cal', t: 'Calendario', p: 'Los entrenos y las clases de cualquier día. Reserva con antelación y bórrate si al final no puedes ir.' },
         { ico: 'rm', t: 'Resultados y marcas', p: 'Después de entrenar apunta tu resultado y compárate con los de tu box. En Marcas guardas tus pesos máximos (1RM) y la app te calcula los kilos de cada porcentaje.' },
         EJ,
+        tfMine() ? { ico: 'card', t: 'Tu tarifa', p: 'En tu perfil (tu foto, arriba a la derecha), en «Mi tarifa», ves lo que incluye y cuándo te toca pagar. Si una clase no entra en tu tarifa, en vez de «Reservar» te sale por qué.' } : null,
         { ico: 'chat', t: 'Mi box, chat y avisos', p: 'En Mi box ves los anuncios de tus coaches y tu asistencia. Con el bocadillo de arriba escribes a tus coaches y la campana te avisa de lo importante.' },
         FIN
       ],
@@ -7023,6 +7089,7 @@ img.bxl-img.op{border-radius:8px}
         { ico: 'hoy', t: 'Hoy y pasar lista', p: 'Las clases del día y quién va a cada una. Desde una hora antes de la clase puedes pasar lista y guardarla con un botón.' },
         { ico: 'mega', t: 'Anuncios y chat', p: 'Manda anuncios a todo el box, al momento o programados, y contesta a tus alumnos por el chat. La campana te avisa de lo que tienes pendiente.' },
         { ico: 'tv', t: 'Seguimiento y tele', p: 'Ves la asistencia y el progreso de cada alumno, y te avisamos de quién lleva tiempo sin venir. Con «Proyectar» pones el entreno en la tele del box.' },
+        { ico: 'card', t: 'Tarifas y pagos', p: 'En Box, «Tarifas»: crea tus tarifas con su precio y lo que incluyen, asígnalas a tus alumnos y marca quién ha pagado.' },
         { ico: 'diario', t: 'Mi diario', p: 'Tus propios entrenos, aparte de los del box. Al escribir cualquier entreno, tus ejercicios favoritos te salen los primeros.' },
         EJ,
         FIN
@@ -7130,6 +7197,8 @@ img.bxl-img.op{border-radius:8px}
     { g: 'Clases y reservas', r: ['alumno'], q: '¿Cómo me borro de una clase?', a: 'Toca la clase y pulsa «Borrarme». Tu box decide hasta cuántas horas antes se puede; si ya no te deja, habla con tu coach.' },
     { g: 'Clases y reservas', r: ['alumno'], q: '¿Me podéis recordar mis clases?', a: 'Sí. En Mi perfil, en «Avisos», elige con cuánto tiempo antes quieres el recordatorio.' },
     { g: 'Clases y reservas', r: ['alumno'], q: '¿Mis compañeros ven a qué clases voy?', a: 'Sí, en «Ver quién va». Si prefieres que no vean tu nombre, en Mi perfil, en «Privacidad», elige «No»: saldrás como «Un compañero». Tu plaza cuenta igual y tus coaches siempre ven quién va.' },
+    { g: 'Clases y reservas', r: ['alumno'], on: function () { return !!tfMine(); }, q: '¿Por qué no puedo reservar una clase?', a: 'Si en vez de «Reservar» te sale «No entra en tu tarifa», «Fuera de tu horario» o «Ya tienes tus clases», es que tu tarifa no la incluye: tócalo para ver por qué. Si pone «Cuota sin pagar», paga en tu box y, cuando tu coach lo marque, podrás reservar.' },
+    { g: 'Clases y reservas', r: ['alumno'], on: function () { return !!tfMine(); }, q: '¿Dónde veo mi tarifa y cuándo pago?', a: 'En tu perfil (toca tu foto, arriba a la derecha), en «Mi tarifa»: lo que incluye, lo que llevas reservado y tu próximo pago. Cuando vence, te sale un aviso y tienes 7 días para pagar en tu box.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Dónde veo el entreno de mañana?', a: 'En Hoy, toca el día en la tira de arriba, o entra en Calendario. Si pone que no está publicado, tu coach todavía no lo ha subido.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Cómo apunto mi resultado?', a: 'Abre el entreno del día, rellena tu resultado en el WOD y pulsa «Guardar resultado». Tu coach lo ve y sales en el ranking del box.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Por qué salgo así en el ranking?', a: 'El ranking separa chicos y chicas: pon tu sexo en Mi perfil. Ahí también ves cómo sale tu nombre.' },
@@ -7152,6 +7221,8 @@ img.bxl-img.op{border-radius:8px}
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo cambiar el coach de una clase solo un día?', a: 'Sí: toca la clase y en «Coach de esta clase» elige quién la da ese día.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé quién lleva tiempo sin venir?', a: 'En Box tienes «Hace tiempo que no vienen». Además, los lunes te mandamos un aviso.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo añado a otro coach?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», con su correo y lo damos de alta en tu box.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo funcionan las tarifas?', a: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen: días, franjas horarias y número de clases por semana o por mes. Luego, en «Alumnos y pagos», asigna una a cada alumno con su fecha de pago. Quien no tenga tarifa puede reservar todo, como siempre.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa si un alumno no paga?', a: 'El día del pago le sale un aviso de que tiene que pagar y tiene 7 días. Si no paga, no puede reservar hasta que pulses «Pagado» en Tarifas. Ahí ves quién está al día, quién está pendiente y quién está bloqueado.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo mando un anuncio?', a: 'En Box, en «Anuncios»: escríbelo y publícalo al momento o prográmalo para otro día y hora.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo contesto a mis alumnos?', a: 'Con el bocadillo de arriba ves todas las conversaciones; las que esperan respuesta salen primero.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Mis alumnos ven mi diario?', a: 'No. Mi diario es solo tuyo; ellos solo ven lo que publicas en Box.' },
@@ -7563,7 +7634,7 @@ img.bxl-img.op{border-radius:8px}
 
   /* ---------- el box ---------- */
   var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0, hor: [], weeks: {}, tab: 'dia', wk: '', mes: '', resv: {}, resvLd: {}, rsOpen: {} };
-  BX.reset = function () { BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; };
+  BX.reset = function () { BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; BX.tf = null; BX.tfs = null; BX.tfF = 'todos'; };
   /* ---------- Alumno de un box: solo ve lo que publica su box ---------- */
   function stuCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_alumno') === u.id; } catch (e) { return false; } }
   function stuMode() {
@@ -8846,7 +8917,8 @@ img.bxl-img.op{border-radius:8px}
         var pos = 0; es.forEach(function (r, i) { if (r.user_id === me.user_id) pos = i + 1; });
         act.push(h('span', { class: 'stu-s wait', text: 'Espera n.º ' + pos }));
         act.push(h('button', { class: 'stu-lnk', type: 'button', text: 'Salir', onclick: function () { rsCancel(c, d, me); } }));
-      } else act.push(h('button', { class: 'btn sm' + (full ? '' : ' pri'), type: 'button', text: full ? 'Lista de espera' : 'Reservar', onclick: function (ev) { rsBook(c, d, ev.currentTarget); } }));
+      } else if (tfBlock(c, d)) act.push(tfNoBtn(tfBlock(c, d), 'stu-s'));
+      else act.push(h('button', { class: 'btn sm' + (full ? '' : ' pri'), type: 'button', text: full ? 'Lista de espera' : 'Reservar', onclick: function (ev) { rsBook(c, d, ev.currentTarget); } }));
     }
     var pct = cap ? Math.min(100, Math.round(pl.length / cap * 100)) : 0;
     return h('div', { class: 'stu-cl' + (past ? ' past' : '') + (me && me.estado === 'plaza' ? ' mine' : ''), style: dvar(c.disc) }, [
@@ -8862,6 +8934,7 @@ img.bxl-img.op{border-radius:8px}
   }
   function stuDayEl(wrap) {
     var today = todayStr(), d = BX.date || today, s0 = BX.stripStart || today;
+    tfNeed(); var tbn = tfBanner(); if (tbn) wrap.appendChild(tbn);
     if (d < s0 || d > addDays(s0, 6)) s0 = d;
     BX.stripStart = s0;
     var r1 = rsReady(s0), r2 = rsReady(addDays(s0, 6)), r3 = rsReady(today), r4 = rsReady(addDays(today, 7)), ready = r1 && r2;
@@ -8991,12 +9064,13 @@ img.bxl-img.op{border-radius:8px}
     } else {
     wrap.appendChild(boxTabs());
     var tab = BX.tab || 'dia';
-    if ((tab === 'horario' || tab === 'anuncios' || tab === 'ind') && !boxCoach()) tab = BX.tab = 'dia';
+    if ((tab === 'horario' || tab === 'anuncios' || tab === 'ind' || tab === 'tarifas') && !boxCoach()) tab = BX.tab = 'dia';
     if (tab === 'semana' || tab === 'mes') { calSet(tab); tab = BX.tab = 'cal'; }
     if (tab === 'cal') viewBoxCal(wrap);
     else if (tab === 'horario') viewBoxHorario(wrap);
     else if (tab === 'anuncios') viewBoxAnuncios(wrap);
     else if (tab === 'ind') viewBoxInd(wrap);
+    else if (tab === 'tarifas') viewBoxTarifas(wrap);
     else boxDayEl(wrap);
     }
     // miembros
@@ -9087,7 +9161,7 @@ img.bxl-img.op{border-radius:8px}
     if (!BX.resvLd[k]) boxLoadResv(m, addDays(m, 6)).then(function () { rerender(true); }, function () { BX.resvLd[k] = 'err'; });
     return false;
   }
-  function rsReload(d) { return boxWeekResv(d, true).then(function () { BX.weeks = {}; render(); }, function () { render(); }); }
+  function rsReload(d) { if (BX.tf) BX.tf.k = ''; return Promise.all([boxWeekResv(d, true), tfLoad(true)]).then(function () { BX.weeks = {}; render(); }, function () { render(); }); }
   function rsBook(c, d, btn) {
     busy(btn, '…');
     nbRpc('reservar', { p_clase: c.id, p_fecha: d }).then(function (est) {
@@ -9145,7 +9219,8 @@ img.bxl-img.op{border-radius:8px}
         var pos = 0; es.forEach(function (r, i) { if (r.user_id === me.user_id) pos = i + 1; });
         kids.push(h('span', { class: 'rs-st wait', text: 'Lista de espera: n.º ' + pos }));
         kids.push(h('button', { class: 'btn sm', type: 'button', text: 'Salir', onclick: function () { rsCancel(c, d, me); } }));
-      } else kids.push(h('button', { class: 'btn sm' + (full ? '' : ' pri'), type: 'button', text: full ? 'Lista de espera' : 'Reservar', onclick: function (ev) { rsBook(c, d, ev.currentTarget); } }));
+      } else if (tfBlock(c, d)) kids.push(tfNoBtn(tfBlock(c, d), 'rs-st'));
+      else kids.push(h('button', { class: 'btn sm' + (full ? '' : ' pri'), type: 'button', text: full ? 'Lista de espera' : 'Reservar', onclick: function (ev) { rsBook(c, d, ev.currentTarget); } }));
     }
     return h('div', { class: 'rs' }, [h('div', { class: 'rs-l' }, kids), extra]);
   }
@@ -9172,12 +9247,13 @@ img.bxl-img.op{border-radius:8px}
   }
   function boxTabs() {
     var opts = [['dia', 'Día'], ['cal', 'Calendario']];
-    if (boxCoach()) opts.push(['horario', 'Horario'], ['anuncios', 'Anuncios'], ['ind', 'Individuales']);
+    if (boxCoach()) opts.push(['horario', 'Horario'], ['anuncios', 'Anuncios'], ['ind', 'Individuales'], ['tarifas', 'Tarifas']);
     return tabsFit(h('div', { class: 'seg seg-w bx-tabs', role: 'tablist' }, opts.map(function (o) {
       return h('button', { type: 'button', role: 'tab', 'aria-pressed': (BX.tab || 'dia') === o[0] ? 'true' : 'false', text: o[1], onclick: function () {
         BX.tab = o[0]; render();
         if (o[0] === 'anuncios') anLoadBox(true).then(function () { rerender(false); }, function () {});
         if (o[0] === 'ind') indLoad(true).then(function () { rerender(false); }, function () {});
+        if (o[0] === 'tarifas') tfsLoad(true).then(function () { rerender(false); });
         if (o[0] === 'dia' || o[0] === 'ind') drLoad(true).then(function () { rerender(false); }, function () {});
       } });
     })));
@@ -9578,6 +9654,237 @@ img.bxl-img.op{border-radius:8px}
       h('div', { class: 'bar', style: 'margin-top:12px' }, [sv, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
     ]));
   }
+  /* ---------- Tarifas del box: cada box crea las suyas y el coach asigna una a cada alumno con su fecha de pago ---------- */
+  var TF_DL = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  function addMonth(s) { var y = +s.slice(0, 4), m = +s.slice(5, 7) + 1, d = +s.slice(8, 10); if (m > 12) { m = 1; y++; } var last = new Date(Date.UTC(y, m, 0)).getUTCDate(); return y + '-' + p2(m) + '-' + p2(Math.min(d, last)); }
+  function dDiff(a, b) { return Math.round((dParse(b) - dParse(a)) / 864e5); }
+  function tfEur(n) { var v = Number(n); return n == null || n === '' || isNaN(v) ? '' : (Math.round(v * 100) % 100 ? v.toFixed(2).replace('.', ',') : String(Math.round(v))) + ' €'; }
+  function tfDias(t) {
+    var d = (t.dias || []).slice().sort(); if (!d.length || d.length === 7) return 'Todos los días';
+    var k = d.join(','); if (k === '6,7') return 'Sábados y domingos'; if (k === '1,2,3,4,5') return 'De lunes a viernes';
+    return d.map(function (x) { return TF_DL[x - 1]; }).join(', ');
+  }
+  function tfHoras(t) { var f = t.franjas || []; return f.length ? f.map(function (x) { return x.desde + '–' + x.hasta; }).join(' y ') : 'A cualquier hora'; }
+  function tfLim(t) { return t.limite ? plural(t.limite, 'clase', 'clases') + ' por ' + (t.periodo === 'mes' ? 'mes' : 'semana') : 'Clases sin límite'; }
+  function tfResumen(t) { return [tfDias(t), tfHoras(t), tfLim(t)].join(' · '); }
+  // la tarifa del alumno (undefined: sin cargar; null: no tiene)
+  function tfMine() { return BX.tf && BX.cur && BX.tf.k === BX.cur.id + '|' + todayStr() ? BX.tf.v : undefined; }
+  function tfLoad(force) {
+    if (!BX.cur || !boxIn() || boxCoach()) return Promise.resolve();
+    var k = BX.cur.id + '|' + todayStr();
+    if (!force && BX.tf && BX.tf.k === k) return Promise.resolve();
+    if (BX.tfBusy) return BX.tfBusy;
+    BX.tfBusy = nbRpc('mi_tarifa', { p_box: BX.cur.id }).then(function (v) { BX.tfBusy = null; BX.tf = { k: k, v: v && v.id ? v : null }; }, function () { BX.tfBusy = null; BX.tf = { k: k, v: null }; });
+    return BX.tfBusy;
+  }
+  function tfNeed() { if (tfMine() === undefined && boxIn() && !boxCoach()) tfLoad().then(function () { rerender(true); }); }
+  // ¿Por qué no puede reservar esta clase? ('' si puede)
+  function tfBlock(c, d) {
+    var t = tfMine(); if (!t || boxCoach()) return '';
+    if (t.estado === 'bloqueado') return 'Cuota sin pagar';
+    if (t.dias && t.dias.length && t.dias.indexOf(wd(d) + 1) < 0) return 'No entra en tu tarifa';
+    var f = t.franjas || [], hi = hhmm(c.inicio);
+    if (f.length && !f.some(function (x) { return hi >= x.desde && hi < x.hasta; })) return 'Fuera de tu horario';
+    if (t.limite && t.periodo === 'mes' && d.slice(0, 7) === todayStr().slice(0, 7) && t.mes >= t.limite) return 'Ya tienes tus ' + t.limite + ' clases del mes';
+    if (t.limite && t.periodo !== 'mes') {
+      var m = monday(d), n = 0;
+      for (var i = 0; i < 7; i++) (function (x) { classesOf(x).forEach(function (cc) { if (rsMine(cc, x)) n++; }); })(addDays(m, i));
+      if (n >= t.limite) return 'Ya tienes tus ' + t.limite + ' clases de la semana';
+    }
+    return '';
+  }
+  function tfNoBtn(why, cls) {
+    return h('button', { class: cls + ' tf-no', type: 'button', text: why, onclick: function () {
+      var t = tfMine() || {};
+      toast(why === 'Cuota sin pagar' ? 'Tienes la cuota sin pagar. Paga en tu box y, cuando tu coach lo marque, podrás reservar.' : 'Tu tarifa «' + (t.nombre || '') + '» no incluye esta clase: ' + tfResumen(t).toLowerCase() + '.');
+    } });
+  }
+  // aviso de pago para el alumno
+  function tfGo() { openPerfil(); setTimeout(function () { var e = document.getElementById('mi-tarifa'); if (e) e.scrollIntoView({ block: 'center' }); }, 120); }
+  function tfBanner() {
+    var t = tfMine(); if (!t || !t.vence || t.estado === 'al_dia') return null;
+    if (t.estado === 'pendiente') return h('button', { type: 'button', class: 'tf-ban warn', onclick: tfGo }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.card }), h('div', { class: 'grow' }, [h('b', { text: 'Tienes que pagar tu cuota' }),
+      h('span', { text: 'Venció el ' + fmtDate(t.vence) + '. Tienes hasta el ' + fmtDate(addDays(t.vence, 6)) + ' para pagar; después no podrás reservar. Paga en tu box: cuando tu coach lo marque, se quita este aviso.' }), h('span', { class: 'tf-more', text: 'Ver mi tarifa ›' })])]);
+    return h('button', { type: 'button', class: 'tf-ban bad', onclick: tfGo }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.card }), h('div', { class: 'grow' }, [h('b', { text: 'No puedes reservar' }),
+      h('span', { text: 'Tu cuota está sin pagar desde el ' + fmtDate(t.vence) + '. Paga en tu box y, cuando tu coach lo marque, podrás volver a reservar.' }), h('span', { class: 'tf-more', text: 'Ver mi tarifa ›' })])]);
+  }
+  // «Mi tarifa» en el perfil del alumno
+  function tfCard() {
+    var t = tfMine(); if (!t) return null;
+    var c = h('div', { class: 'card mb-c tf-mine pf-tarifa', id: 'mi-tarifa' }, [h('div', { class: 'mb-h' }, [h('span', { class: 'an-ic', 'aria-hidden': 'true', html: ICON.card }), h('h3', { class: 'bx-h3', text: 'Mi tarifa' })])]);
+    c.appendChild(h('div', { class: 'tf-mh' }, [h('b', { text: t.nombre }), t.precio != null ? h('span', { class: 'tf-pr', text: tfEur(t.precio) + '/mes' }) : null]));
+    if (BX.cur) c.appendChild(h('p', { class: 'muted small', style: 'margin:2px 0 0', text: BX.cur.nombre }));
+    c.appendChild(h('p', { class: 'muted small', style: 'margin:4px 0 0', text: tfResumen(t) }));
+    if (t.limite) { var n = t.periodo === 'mes' ? t.mes : t.semana; c.appendChild(h('p', { class: 'small', style: 'margin:8px 0 0', text: (t.periodo === 'mes' ? 'Este mes' : 'Esta semana') + ': ' + n + ' de ' + t.limite + ' clases reservadas' })); }
+    if (t.vence) c.appendChild(h('p', { class: 'small tf-pay ' + t.estado, style: 'margin:8px 0 0', text: t.estado === 'al_dia' ? 'Próximo pago: ' + fmtDate(t.vence) : t.estado === 'pendiente' ? 'Pago pendiente: venció el ' + fmtDate(t.vence) : 'Sin pagar desde el ' + fmtDate(t.vence) + ': no puedes reservar' }));
+    return c;
+  }
+  // ---- coach ----
+  function tfsLoad(force) {
+    var id = BX.cur && BX.cur.id; if (!id) return Promise.resolve();
+    if (!force && BX.tfs && BX.tfs.k === id) return Promise.resolve();
+    return Promise.all([nbSelect('tarifas', 'select=*&box_id=eq.' + id + '&order=orden,creado'), nbRpc('tarifas_alumnos', { p_box: id })]).then(function (r) {
+      BX.tfs = { k: id, t: r[0] || [], a: r[1] || [] };
+    }, function (e) { BX.tfs = { k: id, t: [], a: [], err: nbMsg(e) }; });
+  }
+  function tfStTxt(a) {
+    if (a.estado === 'sin_tarifa') return 'Sin tarifa: reserva todo';
+    if (!a.vence) return 'Sin control de pagos';
+    if (a.estado === 'al_dia') return 'Al día · paga el ' + fmtDate(a.vence);
+    if (a.estado === 'pendiente') { var q = 7 - dDiff(a.vence, todayStr()); return 'Pendiente · venció el ' + fmtDate(a.vence) + ' · ' + (q === 1 ? 'mañana' : 'en ' + q + ' días') + ' no podrá reservar'; }
+    return 'Bloqueado · sin pagar desde el ' + fmtDate(a.vence);
+  }
+  function viewBoxTarifas(wrap) {
+    var D = BX.tfs && BX.tfs.k === BX.cur.id ? BX.tfs : null;
+    if (!D) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); tfsLoad().then(function () { rerender(false); }); return; }
+    if (D.err) wrap.appendChild(h('p', { class: 'muted small', text: D.err }));
+    var c1 = h('div', { class: 'card tf-c' }, [h('div', { class: 'tf-hd' }, [h('h3', { class: 'bx-h3', text: 'Tarifas del box' }), h('button', { class: 'btn sm pri', type: 'button', text: '+ Nueva tarifa', onclick: function () { tfEdit(null); } })])]);
+    if (!D.t.length) c1.appendChild(h('p', { class: 'muted small', style: 'margin:6px 0 0', text: 'Crea las tarifas de tu box con su precio al mes y lo que incluyen: días, horario y número de clases. Luego asigna una a cada alumno. Quien no tenga tarifa puede reservar todo, como siempre.' }));
+    D.t.forEach(function (t) {
+      var n = D.a.filter(function (a) { return a.tarifa_id === t.id; }).length;
+      c1.appendChild(h('button', { class: 'tf-it', type: 'button', 'aria-label': 'Editar la tarifa ' + t.nombre, onclick: function () { tfEdit(t); } }, [
+        h('div', { class: 'grow' }, [h('b', { text: t.nombre }), h('span', { class: 'muted small', text: tfResumen(t) }), h('span', { class: 'muted small', text: plural(n, 'alumno', 'alumnos') })]),
+        t.precio != null ? h('b', { class: 'tf-pr', text: tfEur(t.precio) + '/mes' }) : null]));
+    });
+    wrap.appendChild(c1);
+    // alumnos y pagos
+    var A = D.a, cnt = { al_dia: 0, pendiente: 0, bloqueado: 0, sin_tarifa: 0 };
+    A.forEach(function (a) { cnt[a.estado] = (cnt[a.estado] || 0) + 1; });
+    var f = BX.tfF || 'todos';
+    var c2 = h('div', { class: 'card tf-c' }, [h('h3', { class: 'bx-h3', text: 'Alumnos y pagos' })]);
+    if (!A.length) { c2.appendChild(h('p', { class: 'muted small', text: 'Todavía no hay alumnos en el box.' })); wrap.appendChild(c2); return; }
+    c2.appendChild(h('div', { class: 'tf-sum' }, [
+      h('span', { class: 'tf-st al_dia', text: cnt.al_dia + ' al día' }), h('span', { class: 'tf-st pendiente', text: plural(cnt.pendiente, 'pendiente', 'pendientes') }),
+      h('span', { class: 'tf-st bloqueado', text: plural(cnt.bloqueado, 'bloqueado', 'bloqueados') }), h('span', { class: 'tf-st sin_tarifa', text: cnt.sin_tarifa + ' sin tarifa' })]));
+    c2.appendChild(h('div', { class: 'seg seg-w tf-f', role: 'group', 'aria-label': 'Filtrar alumnos' }, [['todos', 'Todos'], ['pagar', 'Sin pagar'], ['sin', 'Sin tarifa']].map(function (o) {
+      return h('button', { type: 'button', 'aria-pressed': f === o[0] ? 'true' : 'false', text: o[1], onclick: function () { BX.tfF = o[0]; render(); } });
+    })));
+    var L = A.filter(function (a) { return f === 'todos' || (f === 'pagar' ? a.estado === 'pendiente' || a.estado === 'bloqueado' : a.estado === 'sin_tarifa'); });
+    if (!L.length) c2.appendChild(h('p', { class: 'muted small', style: 'margin:10px 0 0', text: f === 'pagar' ? 'Nadie tiene pagos pendientes.' : 'Todos tienen tarifa.' }));
+    L.forEach(function (a) {
+      var t = D.t.filter(function (x) { return x.id === a.tarifa_id; })[0];
+      c2.appendChild(h('div', { class: 'tf-row' }, [
+        memAvatar(a.user_id, 'xs'),
+        h('div', { class: 'grow' }, [h('b', { text: a.nombre }), h('span', { class: 'small', text: t ? t.nombre + (t.precio != null ? ' · ' + tfEur(t.precio) + '/mes' : '') : '' }), h('span', { class: 'tf-st ' + a.estado, text: tfStTxt(a) })]),
+        h('div', { class: 'tf-acts' }, [
+          h('button', { class: 'btn sm', type: 'button', text: 'Tarifa', 'aria-label': 'Tarifa de ' + a.nombre, onclick: function () { tfAsignar(a, D); } }),
+          t && a.vence ? h('button', { class: 'btn sm' + (a.estado === 'al_dia' ? '' : ' pri'), type: 'button', text: 'Pagado', 'aria-label': 'Marcar pago de ' + a.nombre, onclick: function () { tfPagar(a, t); } }) : null])
+      ]));
+    });
+    c2.appendChild(h('p', { class: 'muted small', style: 'margin:12px 0 0', text: 'Cuando vence la cuota, el alumno ve un aviso y tiene 7 días para pagar. Si no, no puede reservar hasta que marques el pago.' }));
+    wrap.appendChild(c2);
+  }
+  function tfAfter(msg) { return tfsLoad(true).then(function () { closeModal(); rerender(false); if (msg) toast(msg); }); }
+  function tfEdit(t) {
+    var isNew = !t; t = t || { nombre: '', precio: null, dias: null, franjas: [], limite: null, periodo: 'semana' };
+    var fn = h('input', { class: 'i', value: t.nombre, maxlength: '40', placeholder: 'Ej.: Solo mañanas', 'aria-label': 'Nombre de la tarifa', autocomplete: 'off' });
+    var fp = h('input', { class: 'i', type: 'text', inputmode: 'decimal', value: t.precio != null ? String(t.precio).replace('.', ',') : '', placeholder: 'Ej.: 45', 'aria-label': 'Precio al mes en euros', autocomplete: 'off' });
+    var dias = (t.dias && t.dias.length ? t.dias : [1, 2, 3, 4, 5, 6, 7]).slice();
+    var dBox = h('div', { class: 'tf-days', role: 'group', 'aria-label': 'Días que incluye' });
+    function paintDias() {
+      dBox.textContent = '';
+      TF_DL.forEach(function (l, i) {
+        var on = dias.indexOf(i + 1) >= 0;
+        dBox.appendChild(h('button', { type: 'button', class: 'tf-d' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'aria-label': DLF[i], text: l, onclick: function () {
+          if (on) dias = dias.filter(function (x) { return x !== i + 1; }); else dias.push(i + 1);
+          paintDias();
+        } }));
+      });
+    }
+    paintDias();
+    var fr = (t.franjas || []).map(function (x) { return { desde: x.desde, hasta: x.hasta }; });
+    var frBox = h('div', { class: 'tf-frs' });
+    function paintFr() {
+      frBox.textContent = '';
+      if (!fr.length) frBox.appendChild(h('p', { class: 'muted small', style: 'margin:0', text: 'A cualquier hora. Añade una franja para limitarlo (por ejemplo, mañanas de 06:00 a 14:00).' }));
+      fr.forEach(function (x, i) {
+        var a = h('input', { class: 'i', type: 'time', value: x.desde, 'aria-label': 'Desde', onchange: function (ev) { x.desde = ev.target.value; } });
+        var b = h('input', { class: 'i', type: 'time', value: x.hasta, 'aria-label': 'Hasta', onchange: function (ev) { x.hasta = ev.target.value; } });
+        frBox.appendChild(h('div', { class: 'tf-fr' }, [h('span', { class: 'small', text: 'De' }), a, h('span', { class: 'small', text: 'a' }), b,
+          h('button', { class: 'btn sm ghost', type: 'button', text: 'Quitar', 'aria-label': 'Quitar franja', onclick: function () { fr.splice(i, 1); paintFr(); } })]));
+      });
+      if (fr.length < 6) frBox.appendChild(h('button', { class: 'btn sm', type: 'button', text: '+ Añadir franja', onclick: function () { fr.push(fr.length ? { desde: '16:00', hasta: '22:00' } : { desde: '06:00', hasta: '14:00' }); paintFr(); } }));
+    }
+    paintFr();
+    var fl = h('input', { class: 'i tf-n', type: 'number', min: '1', max: '99', inputmode: 'numeric', value: t.limite || '', placeholder: '—', 'aria-label': 'Número de clases' });
+    var fper = h('select', { class: 'i', 'aria-label': 'Por semana o por mes' }, [h('option', { value: 'semana', text: 'por semana' }), h('option', { value: 'mes', text: 'por mes' })]);
+    fper.value = t.periodo === 'mes' ? 'mes' : 'semana';
+    var sv = h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar' });
+    sv.onclick = function () {
+      var nm = fn.value.trim(); if (!nm) { toast('Pon un nombre a la tarifa'); fn.focus(); return; }
+      var pt = fp.value.trim().replace(/\s/g, '').replace('€', '').replace(',', '.'), pr = pt === '' ? null : Number(pt);
+      if (pr !== null && !(isFinite(pr) && pr >= 0 && pr <= 9999 && /^\d+(\.\d{1,2})?$/.test(pt))) { toast('Escribe un precio válido, por ejemplo 45'); fp.focus(); return; }
+      if (!dias.length) { toast('Elige al menos un día'); return; }
+      for (var i = 0; i < fr.length; i++) if (!fr[i].desde || !fr[i].hasta || fr[i].desde >= fr[i].hasta) { toast('Revisa las franjas: la hora de inicio tiene que ser antes que la de fin'); return; }
+      var lt = fl.value.trim(), lim = lt === '' ? null : parseInt(lt, 10);
+      if (lim !== null && !(lim >= 1 && lim <= 99)) { toast('El número de clases tiene que ser entre 1 y 99'); fl.focus(); return; }
+      busy(sv, 'Guardando…');
+      nbRpc('tarifa_guardar', { p_box: BX.cur.id, p_id: isNew ? null : t.id, p_nombre: nm, p_precio: pr, p_dias: dias.length === 7 ? null : dias.slice().sort(), p_franjas: fr, p_limite: lim, p_periodo: fper.value })
+        .then(function () { return tfAfter(isNew ? 'Tarifa creada ✓' : 'Tarifa guardada ✓'); }, function (e) { unbusy(sv); toast(nbMsg(e)); });
+    };
+    var del = isNew ? null : h('button', { class: 'btn danger', type: 'button', text: 'Borrar', onclick: function () {
+      var n = (BX.tfs ? BX.tfs.a : []).filter(function (a) { return a.tarifa_id === t.id; }).length;
+      ask({ title: 'Borrar tarifa', text: 'Se borrará «' + t.nombre + '».' + (n ? ' ' + plural(n, 'alumno se quedará', 'alumnos se quedarán') + ' sin tarifa y podrán reservar todo.' : ''), ok: 'Borrar', danger: true }).then(function (ok) {
+        if (ok) nbRpc('tarifa_borrar', { p_id: t.id }).then(function () { return tfAfter('Tarifa borrada'); }, function (e) { toast(nbMsg(e)); });
+      });
+    } });
+    openModal(h('div', { class: 'sheet eb tf-ed' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: isNew ? 'Nueva tarifa' : 'Editar tarifa' }),
+      h('label', { class: 'f' }, ['Nombre', fn]),
+      h('label', { class: 'f' }, ['Precio al mes (€)', fp]),
+      h('div', { class: 'rk-h eb-h', text: 'Días que incluye' }), dBox,
+      h('div', { class: 'rk-h eb-h', text: 'Horario' }), frBox,
+      h('div', { class: 'rk-h eb-h', text: 'Número de clases' }),
+      h('div', { class: 'tf-lim' }, [h('span', { class: 'small', text: 'Máximo' }), fl, h('span', { class: 'small', text: 'clases' }), fper]),
+      h('p', { class: 'muted small', text: 'Déjalo vacío para no poner límite. Cuentan las reservas, también las de la lista de espera.' }),
+      h('div', { class: 'bar', style: 'margin-top:12px' }, [sv, del, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
+    ]));
+  }
+  function tfAsignar(a, D) {
+    if (!D.t.length) { toast('Primero crea una tarifa con «+ Nueva tarifa»'); return; }
+    var sel = h('select', { class: 'i', 'aria-label': 'Tarifa' }, [h('option', { value: '', text: 'Sin tarifa (reserva todo)' })].concat(D.t.map(function (t) { return h('option', { value: t.id, text: t.nombre + (t.precio != null ? ' · ' + tfEur(t.precio) + '/mes' : '') }); })));
+    sel.value = a.tarifa_id || '';
+    var dv = a.vence || addMonth(todayStr().slice(0, 8) + '01');  // por defecto, el día 1 del mes que viene
+    var fd = h('input', { class: 'i', type: 'date', value: a.tarifa_id ? (a.vence || '') : dv, 'aria-label': 'Próximo pago' });
+    var sv = h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar' });
+    sv.onclick = function () {
+      busy(sv, 'Guardando…');
+      nbRpc('alumno_tarifa_poner', { p_box: BX.cur.id, p_user: a.user_id, p_tarifa: sel.value || null, p_vence: sel.value && fd.value ? fd.value : null })
+        .then(function () { return tfAfter(sel.value ? 'Tarifa de ' + a.nombre + ' guardada ✓' : a.nombre + ' ya no tiene tarifa'); }, function (e) { unbusy(sv); toast(nbMsg(e)); });
+    };
+    openModal(h('div', { class: 'sheet eb' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Tarifa de ' + a.nombre }),
+      h('label', { class: 'f' }, ['Tarifa', sel]),
+      h('label', { class: 'f' }, ['Próximo pago', fd]),
+      h('p', { class: 'muted small', text: 'Ese día le sale el aviso de que tiene que pagar y tiene 7 días; después no puede reservar hasta que marques el pago. Déjalo vacío si no quieres llevar los pagos.' }),
+      h('div', { class: 'bar', style: 'margin-top:12px' }, [sv, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
+    ]));
+  }
+  function tfPagar(a, t) {
+    var fi = h('input', { class: 'i', type: 'text', inputmode: 'decimal', value: t.precio != null ? String(t.precio).replace('.', ',') : '', placeholder: 'Ej.: 45', 'aria-label': 'Importe en euros', autocomplete: 'off' });
+    var fd = h('input', { class: 'i', type: 'date', value: addMonth(a.vence || todayStr()), 'aria-label': 'Próximo pago' });
+    var sv = h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar pago' });
+    sv.onclick = function () {
+      var it = fi.value.trim().replace(/\s/g, '').replace('€', '').replace(',', '.'), im = it === '' ? null : Number(it);
+      if (im !== null && !(isFinite(im) && im >= 0 && /^\d+(\.\d{1,2})?$/.test(it))) { toast('Escribe un importe válido'); fi.focus(); return; }
+      if (!fd.value) { toast('Elige la fecha del próximo pago'); fd.focus(); return; }
+      busy(sv, 'Guardando…');
+      nbRpc('pago_marcar', { p_box: BX.cur.id, p_user: a.user_id, p_hasta: fd.value, p_importe: im }).then(function () { return tfAfter('Pago de ' + a.nombre + ' guardado ✓'); }, function (e) { unbusy(sv); toast(nbMsg(e)); });
+    };
+    openModal(h('div', { class: 'sheet eb' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Pago de ' + a.nombre }),
+      h('p', { class: 'muted small', text: t.nombre + (a.vence ? ' · le tocaba pagar el ' + fmtDate(a.vence) : '') }),
+      h('label', { class: 'f' }, ['Importe (€)', fi]),
+      h('label', { class: 'f' }, ['Próximo pago', fd]),
+      h('p', { class: 'muted small', text: 'Hasta esa fecha queda al día. Si estaba bloqueado, ya puede volver a reservar.' }),
+      h('div', { class: 'bar', style: 'margin-top:12px' }, [sv, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
+    ]));
+  }
+
   /* ---------- «Mi box» del alumno: anuncios, asistencia, información del box ---------- */
   function mbLoad(force) {
     var id = BX.cur && BX.cur.id, uid = nbUser().id, k = id + '|' + uid + '|' + todayStr();
