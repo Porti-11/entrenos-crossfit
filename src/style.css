@@ -2010,5 +2010,5 @@ div.mb-sede{cursor:default}
   .h-row .cc-btn{margin-left:20px}
 }
 .h-row .dd{align-self:flex-start;margin-top:7px}
-.wkg-sd{width:7px;height:7px;margin-right:3px;vertical-align:1px;box-shadow:0 0 0 1.5px var(--card)}
+.wkg-sd{width:7px;height:7px;margin-right:3px;vertical-align:1px;box-shadow:0 0 0 1.5px rgba(0,0,0,.25)}
 .cal-seg+.sede-seg{margin-top:8px}

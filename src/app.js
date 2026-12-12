@@ -5134,7 +5134,7 @@
     var gone = Date.now() >= rsTime(d, c.inicio);
     return h('button', { class: 'wkg-k' + (on ? ' on' : '') + (wait ? ' wait' : '') + (gone && d === today ? ' gone' : ''), type: 'button', style: dvar(c.disc), 'aria-label': lab, title: lab,
       onclick: function () { if (!coach) clsSheet(d, c); else if (w) boxOpenDay(d); else addForClass(d, c, dl); } }, [
-      h('b', null, [sd ? h('i', { class: 'sede-dot wkg-sd', style: 'background:' + sd.color, 'aria-hidden': 'true' }) : null, hhmm(c.inicio), on && !coach ? h('em', { class: 'wkg-ok', text: ' ✓' }) : null]), h('span', { text: clsName(c) }),
+      h('b', null, [hhmm(c.inicio), on && !coach ? h('em', { class: 'wkg-ok', text: ' ✓' }) : null]), h('span', null, [sd ? h('i', { class: 'sede-dot wkg-sd', style: 'background:' + sd.color, 'aria-hidden': 'true' }) : null, clsName(c)]),
       ready && cap ? h('i', { class: 'wkg-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.min(100, Math.round(pl.length / cap * 100)) + '%' })) : null]);
   }
   function calLegend(wrap, coach) {
