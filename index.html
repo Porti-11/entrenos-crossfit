@@ -1986,6 +1986,17 @@ button.tf-ban{width:100%;text-align:left;font:inherit;color:inherit;cursor:point
 @keyframes pfIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 :root.dz main .perfil :is(.pf-hero,.pf-fold){border-top:3px solid var(--xs)}
 @media (prefers-reduced-motion:reduce){.pf-chev{transition:none}.pf-fbody:not([hidden]){animation:none}}
+/* Marcas: el dibujo del ejercicio en movimiento, al lado del peso */
+.rm-head{display:flex;align-items:center;gap:14px;margin:4px 0 14px}
+.rm-ht{flex:1;min-width:0}
+.rm-head .rm-big{margin:0}
+.rm-date{color:var(--mute);font-weight:600;margin-top:6px}
+.rm-anim{position:relative;flex:none;width:128px;height:128px;padding:6px;border:1px solid var(--line);border-radius:16px;background:var(--soft);color:inherit;cursor:pointer}
+.rm-st{width:100%;height:100%;display:flex}
+.rm-st svg{width:100%;height:100%}
+.rm-pl{position:absolute;right:6px;bottom:6px;width:26px;height:26px;border-radius:50%;display:none;align-items:center;justify-content:center;font-size:11px;background:var(--acc);color:#fff;padding-left:2px}
+.rm-anim.paused .rm-pl{display:flex}
+@media (max-width:360px){.rm-anim{width:104px;height:104px}}
 
 </style>
 </head>
@@ -12236,10 +12247,27 @@ button.tf-ban{width:100%;text-align:left;font:inherit;color:inherit;cursor:point
     var rows = [], p;
     for (p = 50; p <= 100; p += 5) rows.push(h('div', { class: 'rm-row' + (p === 100 ? ' is-top' : '') }, [h('span', { text: p + '%' }), h('b', { text: fmtKg(kgRound(m.kg * p / 100)) + ' kg' })]));
     var hist = m.hist.slice().reverse().slice(0, 6);
+    // el dibujo del ejercicio en movimiento, al lado del peso: se mueve solo y al tocarlo se para
+    var ex = libById(id), st = null, fig = null, big;
+    if (ex && hasPic(ex)) {
+      st = h('div', { class: 'rm-st' });
+      if (Fig.period(ex) > 0) {
+        st.innerHTML = Fig.svgFrame(ex, Fig.pose(ex, 0), { cls: 'fig', label: ex.n });
+        var pl = h('span', { class: 'rm-pl', 'aria-hidden': 'true', text: '▶' });
+        fig = h('button', { class: 'rm-anim', type: 'button' }, [st, pl]);
+        var mark = function () { var on = anim.playing; fig.classList.toggle('paused', !on); fig.setAttribute('aria-label', (on ? 'Parar' : 'Mover') + ' el dibujo de ' + ex.n); };
+        fig.onclick = function () { if (anim.playing) stopAnim(); else startAnim(); mark(); };
+        mark();
+      } else { st.innerHTML = figHTML(ex, 0); fig = h('div', { class: 'rm-anim' }, [st]); }
+      big = h('div', { class: 'rm-head' }, [
+        h('div', { class: 'rm-ht' }, [h('div', { class: 'rm-big' }, [h('b', { text: fmtKg(m.kg) }), h('span', { text: ' kg · 1RM' })]), m.fecha ? h('div', { class: 'rm-date', text: fmtDate(m.fecha) }) : null]),
+        fig
+      ]);
+    } else big = h('div', { class: 'rm-big' }, [h('b', { text: fmtKg(m.kg) }), h('span', { text: ' kg · 1RM' + (m.fecha ? ' · ' + fmtDate(m.fecha) : '') })]);
     openModal(h('div', { class: 'sheet' }, [
       h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
       h('h3', { text: rmName(m) }),
-      h('div', { class: 'rm-big' }, [h('b', { text: fmtKg(m.kg) }), h('span', { text: ' kg · 1RM' + (m.fecha ? ' · ' + fmtDate(m.fecha) : '') })]),
+      big,
       h('div', { class: 'rm-tab', role: 'table', 'aria-label': 'Porcentajes del 1RM' }, rows),
       hist.length ? h('p', { class: 'muted small', style: 'margin-top:10px', text: 'Antes: ' + hist.map(function (x) { return fmtKg(x.kg) + ' kg' + (x.fecha ? ' (' + fmtDate(x.fecha) + ')' : ''); }).join(' · ') }) : null,
       h('div', { class: 'bar', style: 'margin-top:14px' }, [
@@ -12251,6 +12279,7 @@ button.tf-ban{width:100%;text-align:left;font:inherit;color:inherit;cursor:point
         } })
       ])
     ]));
+    if (st && ex && Fig.period(ex) > 0) { anim.ex = ex; anim.host = st; anim.t = 0; anim.speed = 1; if (!reduce) startAnim(); mark(); }
   }
   function rmEdit(name) {
     var dl = h('datalist', { id: 'rm-list' }, lib().list.map(function (e) { return h('option', { value: e.n }); }));
