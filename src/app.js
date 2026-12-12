@@ -2409,6 +2409,8 @@
     respuesta_no_valida: 'Escribe la respuesta (hasta 2000 letras).', duda_no_existe: 'Esa duda ya no existe.', no_borrar_admin: 'Esa cuenta es de administrador: no se puede borrar desde aquí.',
     correo_no_valido: 'Ese correo no es válido.',
     cuota_sin_pagar: 'No puedes reservar: tienes la cuota sin pagar. Paga en tu box y, cuando tu coach lo marque, podrás reservar.',
+    tarifa_sede: 'Tu tarifa no incluye clases en esa sede.', sede_nombre: 'Pon el nombre de la sede (hasta 30 letras).', sede_direccion: 'La dirección es demasiado larga.',
+    sede_repetida: 'Ya hay una sede con ese nombre.', demasiadas_sedes: 'Como mucho puedes tener 5 sedes.', sede_no_existe: 'Esa sede ya no existe. Vuelve a abrir el horario.', sede_otro_box: 'Esa sede no es de este box.',
     tarifa_dia: 'Tu tarifa no incluye clases ese día.', tarifa_horario: 'Tu tarifa no incluye clases a esa hora.',
     tarifa_limite: 'Ya has reservado todas las clases que incluye tu tarifa en esa semana o ese mes.', tarifa_nombre: 'Pon un nombre a la tarifa (hasta 40 letras).',
     tarifa_precio: 'Revisa el precio.', tarifa_dias: 'Elige al menos un día.', tarifa_franjas: 'Revisa las franjas: la hora de inicio tiene que ser antes que la de fin.',
@@ -2844,6 +2846,12 @@
     { k: 'tarifas', roles: ['coach'], cards: function () {
       return CLOUD ? [{ ico: 'card', t: 'Novedad: tarifas y pagos', p: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen (días, horario y número de clases). Asigna una a cada alumno y marca quién ha pagado: si alguien no paga en 7 días, no puede reservar.' }] : [];
     } },
+    { k: 'sedes', roles: ['coach'], cards: function () {
+      return CLOUD ? [{ ico: 'pin', t: 'Novedad: varias sedes', p: '¿Tu box tiene más de un local? En Box, pestaña «Horario», crea una sede para cada uno y elige en qué sede es cada clase. Tus alumnos verán arriba un botón para cada sede. El entreno del día es el mismo en todas.' }] : [];
+    } },
+    { k: 'sedes_al', roles: ['alumno'], cards: function () {
+      return CLOUD && sedesOn() ? [{ ico: 'pin', t: 'Novedad: elige tu sede', p: 'Tu box tiene ' + BX.sedes.length + ' sedes. Arriba de las clases toca la tuya y la app la recuerda. En «Todas» ves las de todas las sedes; cada clase lleva su color.' }] : [];
+    } },
     { k: 'tarifa_al', roles: ['alumno'], cards: function () {
       return CLOUD && tfMine() ? [{ ico: 'card', t: 'Novedad: tu tarifa', p: 'En tu perfil (tu foto, arriba a la derecha), en «Mi tarifa», ves lo que incluye y cuándo te toca pagar. Si una clase no entra en tu tarifa, en vez de «Reservar» te sale por qué.' }] : [];
     } },
@@ -2884,6 +2892,7 @@
         { ico: 'cal', t: 'Calendario', p: 'Los entrenos y las clases de cualquier día. Reserva con antelación y bórrate si al final no puedes ir.' },
         { ico: 'rm', t: 'Resultados y marcas', p: 'Después de entrenar apunta tu resultado y compárate con los de tu box. En Marcas guardas tus pesos máximos (1RM) y la app te calcula los kilos de cada porcentaje.' },
         EJ,
+        sedesOn() ? { ico: 'pin', t: 'Tu sede', p: 'Tu box tiene ' + BX.sedes.length + ' sedes. Arriba de las clases toca la tuya y la app la recuerda. Las direcciones están en Mi box.' } : null,
         tfMine() ? { ico: 'card', t: 'Tu tarifa', p: 'En tu perfil (tu foto, arriba a la derecha), en «Mi tarifa», ves lo que incluye y cuándo te toca pagar. Si una clase no entra en tu tarifa, en vez de «Reservar» te sale por qué.' } : null,
         { ico: 'chat', t: 'Mi box, chat y avisos', p: 'En Mi box ves los anuncios de tus coaches y tu asistencia. Con el bocadillo de arriba escribes a tus coaches y la campana te avisa de lo importante.' },
         FIN
@@ -2895,6 +2904,7 @@
         { ico: 'mega', t: 'Anuncios y chat', p: 'Manda anuncios a todo el box, al momento o programados, y contesta a tus alumnos por el chat. La campana te avisa de lo que tienes pendiente.' },
         { ico: 'tv', t: 'Seguimiento y tele', p: 'Ves la asistencia y el progreso de cada alumno, y te avisamos de quién lleva tiempo sin venir. Con «Proyectar» pones el entreno en la tele del box.' },
         { ico: 'card', t: 'Tarifas y pagos', p: 'En Box, «Tarifas»: crea tus tarifas con su precio y lo que incluyen, asígnalas a tus alumnos y marca quién ha pagado.' },
+        sedesOn() ? { ico: 'pin', t: 'Tus sedes', p: 'En Box, «Horario», cada clase es de una sede y arriba eliges cuál ver. El entreno del día es el mismo en todas.' } : null,
         { ico: 'diario', t: 'Mi diario', p: 'Tus propios entrenos, aparte de los del box. Al escribir cualquier entreno, tus ejercicios favoritos te salen los primeros.' },
         EJ,
         FIN
@@ -3002,7 +3012,8 @@
     { g: 'Clases y reservas', r: ['alumno'], q: '¿Cómo me borro de una clase?', a: 'Toca la clase y pulsa «Borrarme». Tu box decide hasta cuántas horas antes se puede; si ya no te deja, habla con tu coach.' },
     { g: 'Clases y reservas', r: ['alumno'], q: '¿Me podéis recordar mis clases?', a: 'Sí. En Mi perfil, en «Avisos», elige con cuánto tiempo antes quieres el recordatorio.' },
     { g: 'Clases y reservas', r: ['alumno'], q: '¿Mis compañeros ven a qué clases voy?', a: 'Sí, en «Ver quién va». Si prefieres que no vean tu nombre, en Mi perfil, en «Privacidad», elige «No»: saldrás como «Un compañero». Tu plaza cuenta igual y tus coaches siempre ven quién va.' },
-    { g: 'Clases y reservas', r: ['alumno'], on: function () { return !!tfMine(); }, q: '¿Por qué no puedo reservar una clase?', a: 'Si en vez de «Reservar» te sale «No entra en tu tarifa», «Fuera de tu horario» o «Ya tienes tus clases», es que tu tarifa no la incluye: tócalo para ver por qué. Si pone «Cuota sin pagar», paga en tu box y, cuando tu coach lo marque, podrás reservar.' },
+    { g: 'Clases y reservas', r: ['alumno'], on: function () { return !!tfMine(); }, q: '¿Por qué no puedo reservar una clase?', a: function () { return 'Si en vez de «Reservar» te sale «No entra en tu tarifa», «Fuera de tu horario»' + (sedesOn() ? ', «Otra sede»' : '') + ' o «Ya tienes tus clases», es que tu tarifa no la incluye: tócalo para ver por qué. Si pone «Cuota sin pagar», paga en tu box y, cuando tu coach lo marque, podrás reservar.'; } },
+    { g: 'Clases y reservas', r: ['alumno'], on: function () { return sedesOn(); }, q: '¿Cómo veo las clases de mi sede?', a: 'Arriba de las clases tienes un botón para cada sede: toca la tuya y la app la recuerda. En «Todas» salen las de todas las sedes, cada una con su color. La dirección de cada sede está en Mi box.' },
     { g: 'Clases y reservas', r: ['alumno'], on: function () { return !!tfMine(); }, q: '¿Dónde veo mi tarifa y cuándo pago?', a: 'En tu perfil (toca tu foto, arriba a la derecha), en «Mi tarifa»: lo que incluye, lo que llevas reservado y tu próximo pago. Cuando vence, te sale un aviso y tienes 7 días para pagar en tu box.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Dónde veo el entreno de mañana?', a: 'En Hoy, toca el día en la tira de arriba, o entra en Calendario. Si pone que no está publicado, tu coach todavía no lo ha subido.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Cómo apunto mi resultado?', a: 'Abre el entreno del día, rellena tu resultado en el WOD y pulsa «Guardar resultado». Tu coach lo ve y sales en el ranking del box.' },
@@ -3027,6 +3038,7 @@
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé quién lleva tiempo sin venir?', a: 'En Box tienes «Hace tiempo que no vienen». Además, los lunes te mandamos un aviso.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo añado a otro coach?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», con su correo y lo damos de alta en tu box.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo funcionan las tarifas?', a: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen: días, franjas horarias y número de clases por semana o por mes. Luego, en «Alumnos y pagos», asigna una a cada alumno con su fecha de pago. Quien no tenga tarifa puede reservar todo, como siempre.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Y si mi box tiene más de un local?', a: 'En Box, pestaña «Horario», en «Sedes», crea una para cada local con su dirección. La primera se queda con las clases que ya tenías; las de la otra las cambias con el botón «Sede» de cada clase. Tus alumnos eligen arriba qué sede ver. El entreno del día es el mismo en todas, y en «Tarifas» puedes hacer tarifas solo para una sede.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa si un alumno no paga?', a: 'El día del pago le sale un aviso de que tiene que pagar y tiene 7 días. Si no paga, no puede reservar hasta que pulses «Pagado» en Tarifas. Ahí ves quién está al día, quién está pendiente y quién está bloqueado.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo mando un anuncio?', a: 'En Box, en «Anuncios»: escríbelo y publícalo al momento o prográmalo para otro día y hora.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo contesto a mis alumnos?', a: 'Con el bocadillo de arriba ves todas las conversaciones; las que esperan respuesta salen primero.' },
@@ -3444,7 +3456,7 @@
 
   /* ---------- el box ---------- */
   var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0, hor: [], weeks: {}, tab: 'dia', wk: '', mes: '', resv: {}, resvLd: {}, rsOpen: {} };
-  BX.reset = function () { BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; BX.tf = null; BX.tfs = null; BX.tfF = 'todos'; };
+  BX.reset = function () { BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; BX.tf = null; BX.tfs = null; BX.tfF = 'todos'; BX.sedes = []; BX.sedeF = null; };
   /* ---------- Alumno de un box: solo ve lo que publica su box ---------- */
   function stuCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_alumno') === u.id; } catch (e) { return false; } }
   function stuMode() {
@@ -3504,9 +3516,10 @@
     return Promise.all([
       nbSelect('miembros', 'select=*&box_id=eq.' + id + '&order=nombre'),
       nbSelect('wods', 'select=id,fecha&box_id=eq.' + id + '&fecha=gte.' + addDays(todayStr(), -60) + '&order=fecha'),
-      nbSelect('horario', 'select=*&box_id=eq.' + id + '&order=dia,inicio').catch(function () { return []; })
+      nbSelect('horario', 'select=*&box_id=eq.' + id + '&order=dia,inicio').catch(function () { return []; }),
+      nbSelect('sedes', 'select=*&box_id=eq.' + id + '&order=orden,creado').catch(function () { return []; })
     ]).then(function (r) {
-      BX.hor = r[2] || [];
+      BX.hor = r[2] || []; BX.sedes = r[3] || [];
       BX.mem = r[0];
       BX.me = BX.mem.filter(function (m) { return m.user_id === u.id; })[0] || null;
       BX.pub = {}; r[1].forEach(function (w) { BX.pub[w.id] = w.fecha; });
@@ -3548,9 +3561,10 @@
     Promise.all([
       nbSelect('miembros', 'select=*&box_id=eq.' + id + '&order=nombre'),
       nbSelect('boxes', 'select=*&id=eq.' + id).catch(function () { return []; }),
-      nbSelect('horario', 'select=*&box_id=eq.' + id + '&order=dia,inicio').catch(function () { return null; })
+      nbSelect('horario', 'select=*&box_id=eq.' + id + '&order=dia,inicio').catch(function () { return null; }),
+      nbSelect('sedes', 'select=*&box_id=eq.' + id + '&order=orden,creado').catch(function () { return null; })
     ]).then(function (r) {
-      BX.mem = r[0];
+      BX.mem = r[0]; if (r[4]) BX.sedes = r[4];
       if (r[1] && r[1][0] && BX.cur && BX.cur.id === id) Object.assign(BX.cur, r[1][0]);
       if (r[2]) BX.hor = r[2];
       if (stuMode() && S.view === 'box') mbLoad(true);
@@ -4482,11 +4496,11 @@
       h('button', { class: 'thm', type: 'button', 'aria-label': 'Día siguiente', text: '›', onclick: function () { boxGo(addDays(d, 1)); } }),
       d !== today ? h('button', { class: 'btn sm', type: 'button', text: 'Hoy', onclick: function () { boxGo(today); } }) : null
     ]));
-    var list = BX.wods[d], dcls = classesOf(d);
-    if (list && dcls.length) wrap.appendChild(h('div', { class: 'card bx-cls' }, [h('div', { class: 'rk-h', text: 'Clases de este día' })].concat(dcls.map(function (c) { return clsRow(d, c, list); }),
+    var list = BX.wods[d], dcls0 = classesOf(d), dcls = sedeFilter(dcls0);
+    if (list && dcls0.length) wrap.appendChild(h('div', { class: 'card bx-cls' }, [h('div', { class: 'rk-h', text: 'Clases de este día' }), sedeSeg(), dcls.length ? null : h('p', { class: 'muted', style: 'margin:6px 0 2px', text: 'Este día no hay clases en ' + (sedeById(sedeF()) || {}).nombre + '.' })].concat(dcls.map(function (c) { return clsRow(d, c, list); }),
       [boxCoach() ? null : h('p', { class: 'rs-rules', text: 'Las reservas de cada semana se abren el domingo anterior a las 20:00. ' + (rsCancelH() ? 'Puedes borrarte hasta ' + plural(rsCancelH(), 'hora', 'horas') + ' antes de la clase.' : 'Puedes borrarte hasta que empiece la clase.') })])));
     if (!list) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); boxLoadDay(d).then(function () { rerender(true); }, function (e) { toast(nbMsg(e)); }); }
-    else if (!list.length && !dcls.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: boxCoach() ? 'Todavía no has publicado el entreno de este día.' : 'Tu coach todavía no ha publicado el entreno de este día.' })]));
+    else if (!list.length && !dcls0.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: boxCoach() ? 'Todavía no has publicado el entreno de este día.' : 'Tu coach todavía no ha publicado el entreno de este día.' })]));
     else { var op = wodNow(d, list); list.forEach(function (w) { wrap.appendChild(wodFold(w, 'c:' + d + ':' + w.id, op.indexOf(w) >= 0)); }); }
     // coach: publicar sesiones de su diario de ese día
     if (boxCoach() && list) {
@@ -4592,7 +4606,7 @@
       } });
     }
     var kids = [h('div', { class: 'as-h' }, [h('h3', { class: 'bx-h3', text: 'Asistencia' }), h('span', { class: 'muted small', text: cuenta })]),
-      h('div', { class: 'as-cls' + (d !== today ? ' otro' : ''), style: dvar(c.disc) }, [nav(-1, 'Clase anterior'), h('div', { class: 'as-c' }, [h('b', { text: clsName(c) + ' · ' + clsTime(c) }), h('span', { class: 'as-w' + (when === 'En curso' ? ' live' : ''), text: when })]), nav(1, 'Clase siguiente')])];
+      h('div', { class: 'as-cls' + (d !== today ? ' otro' : ''), style: dvar(c.disc) }, [nav(-1, 'Clase anterior'), h('div', { class: 'as-c' }, [h('b', { text: clsName(c) + ' · ' + clsTime(c) + sedeSuf(c) }), h('span', { class: 'as-w' + (when === 'En curso' ? ' live' : ''), text: when })]), nav(1, 'Clase siguiente')])];
     if (d !== today) kids.push(h('button', { class: 'btn ghost sm as-today', type: 'button', text: '← Volver a hoy', onclick: function () { var go = function () { BX.asisSel = null; BX.asisD = null; rerender(true); }; if (!ltGuard(go)) go(); } }));
     if (!ready) kids.push(h('p', { class: 'muted', text: 'Cargando…' }));
     else {
@@ -4632,7 +4646,7 @@
   }
   // Si hoy no tiene clase: «Tu próximo entreno» arriba (desplegable con su entreno, o cuándo se podrá ver)
   function nextWodEl(nx) {
-    var lab = 'Tu próximo entreno · ' + dayLabel(nx.d) + ' · ' + hhmm(nx.c.inicio) + ' · ' + clsName(nx.c), list = BX.wods[nx.d];
+    var lab = 'Tu próximo entreno · ' + dayLabel(nx.d) + ' · ' + hhmm(nx.c.inicio) + ' · ' + clsName(nx.c) + sedeSuf(nx.c), list = BX.wods[nx.d];
     if (!list && !BX.nxLd) { BX.nxLd = 1; boxLoadDay(nx.d, true).then(function () { BX.nxLd = 0; rerender(true); }, function () { BX.nxLd = 0; }); }
     var w = list ? wodForClass(list, nx.c) : null;
     if (w) return wodFold(w, 'nx:' + nx.d + ':' + w.id, false, lab);
@@ -4703,7 +4717,7 @@
   function whoSheet(d, c) {
     openModal(h('div', { class: 'sheet cs', style: dvar(c.disc) }, [
       h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
-      h('div', { class: 'cs-h' }, [h('i', { class: 'cs-dot', 'aria-hidden': 'true' }), h('div', null, [h('h3', { text: clsName(c) }), h('p', { class: 'muted', text: dayLabel(d) + ' · ' + clsTime(c) })])]),
+      h('div', { class: 'cs-h' }, [h('i', { class: 'cs-dot', 'aria-hidden': 'true' }), h('div', null, [h('h3', { text: clsName(c) }), h('p', { class: 'muted', text: dayLabel(d) + ' · ' + clsTime(c) + sedeSuf(c) })])]),
       h('div', { style: 'margin-top:14px' }, whoList(d, c))
     ]));
   }
@@ -4734,7 +4748,7 @@
     return h('div', { class: 'stu-cl' + (past ? ' past' : '') + (me && me.estado === 'plaza' ? ' mine' : ''), style: dvar(c.disc) }, [
       h('i', { class: 'stu-cb', 'aria-hidden': 'true' }),
       h('div', { class: 'stu-t' }, [h('b', { text: hhmm(c.inicio) }), h('span', { text: hhmm(c.fin) })]),
-      h('div', { class: 'stu-m' }, [h('b', { text: clsName(c) }),
+      h('div', { class: 'stu-m' }, [h('b', { text: clsName(c) }), sedeTag(c),
         cap != null && ready ? h('span', { class: 'stu-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + pct + '%' })) : null,
         h('span', { class: 'stu-i' + (full ? ' full' : ''), text: info }),
         w ? h('button', { class: 'stu-w stu-wl', type: 'button', text: wodTxt + ' ›', onclick: function () { wodShow(d, w); } }) : wodTxt ? h('span', { class: 'stu-w', text: wodTxt }) : null,
@@ -4751,9 +4765,9 @@
     // tira de días
     var cells = [];
     for (var i = 0; i < 7; i++) (function (x) {
-      var cs = classesOf(x), st = '';
+      var cs = classesOf(x), st = '', csf = sedeFilter(cs);
       if (ready) cs.forEach(function (c) { var r = rsMine(c, x); if (r) st = st === 'plaza' || r.estado === 'plaza' ? 'plaza' : 'espera'; });
-      cells.push(h('button', { class: 'sd' + (x === d ? ' sel' : '') + (cs.length ? '' : ' off'), type: 'button', 'aria-pressed': x === d ? 'true' : 'false', 'aria-label': DLF[wd(x)] + ' ' + dayNum(x) + (st === 'plaza' ? ', tienes plaza' : st === 'espera' ? ', en lista de espera' : ''), onclick: function () { boxGo(x); } }, [
+      cells.push(h('button', { class: 'sd' + (x === d ? ' sel' : '') + (csf.length || st ? '' : ' off'), type: 'button', 'aria-pressed': x === d ? 'true' : 'false', 'aria-label': DLF[wd(x)] + ' ' + dayNum(x) + (st === 'plaza' ? ', tienes plaza' : st === 'espera' ? ', en lista de espera' : ''), onclick: function () { boxGo(x); } }, [
         h('span', { class: 'sd-w', text: x === today ? 'Hoy' : DL[wd(x)].slice(0, 3) }), h('b', { text: String(dayNum(x)) }), h('i', { class: 'sd-dot' + (st ? ' ' + st : ''), 'aria-hidden': 'true' })]));
     })(addDays(s0, i));
     wrap.appendChild(h('div', { class: 'stu-strip' }, [
@@ -4770,7 +4784,7 @@
     else if (r3 && r4) {
       var nx = stuNext();
       wrap.appendChild(nx ? h('button', { class: 'stu-next', type: 'button', style: dvar(nx.c.disc), onclick: function () { goClassWod(nx.d, nx.c); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.box }),
-        h('span', { class: 'stu-nx' }, [h('span', { text: 'Tu próxima clase' }), h('b', { text: dayLabel(nx.d) + ' · ' + hhmm(nx.c.inicio) + ' · ' + clsName(nx.c) }), h('span', { class: 'stu-nx-s', text: 'Ver el entreno' })]), h('span', { class: 'bx-ban-go', text: '›' })])
+        h('span', { class: 'stu-nx' }, [h('span', { text: 'Tu próxima clase' }), h('b', { text: dayLabel(nx.d) + ' · ' + hhmm(nx.c.inicio) + ' · ' + clsName(nx.c) + sedeSuf(nx.c) }), h('span', { class: 'stu-nx-s', text: 'Ver el entreno' })]), h('span', { class: 'bx-ban-go', text: '›' })])
         : h('div', { class: 'stu-next none' }, [h('span', { class: 'stu-nx' }, [h('span', { text: 'Tu próxima clase' }), h('b', { text: 'Aún no has reservado ninguna' })])]));
     }
     // tus clases reservadas del día que estás mirando (si no son la de arriba)
@@ -4783,7 +4797,7 @@
         if (esp) rsList(c, d).filter(function (x) { return x.estado === 'espera'; }).forEach(function (x, i) { if (x.user_id === r.user_id) pos = i + 1; });
         var dia = d === today ? 'Tu clase de hoy' : d === addDays(today, 1) ? 'Tu clase de mañana' : 'Tu clase del ' + DLF[wd(d)].toLowerCase() + ' ' + dayNum(d);
         wrap.appendChild(h('button', { class: 'stu-next mine' + (esp ? ' wait' : ''), type: 'button', style: dvar(c.disc), onclick: function () { goClassWod(d, c); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.cal }),
-          h('span', { class: 'stu-nx' }, [h('span', { text: esp ? dia + ' · en lista de espera (n.º ' + pos + ')' : dia }), h('b', { text: clsTime(c) + ' · ' + clsName(c) }), h('span', { class: 'stu-nx-s', text: Date.now() >= rsTime(d, c.fin) ? 'Ya terminó · ver el entreno' : 'Ver el entreno' })]),
+          h('span', { class: 'stu-nx' }, [h('span', { text: esp ? dia + ' · en lista de espera (n.º ' + pos + ')' : dia }), h('b', { text: clsTime(c) + ' · ' + clsName(c) + sedeSuf(c) }), h('span', { class: 'stu-nx-s', text: Date.now() >= rsTime(d, c.fin) ? 'Ya terminó · ver el entreno' : 'Ver el entreno' })]),
           h('span', { class: 'stu-ok', text: esp ? 'Espera' : '✓ Dentro' })]));
       });
     }
@@ -4798,9 +4812,9 @@
       }
     }
     // clases del día
-    var list = BX.wods[d], cls = classesOf(d);
-    var card = h('div', { class: 'card stu-cls' }, [h('div', { class: 'rk-h', text: (d === today ? 'Hoy · ' : '') + DLF[wd(d)] + ' ' + dayNum(d) + ' de ' + MN[monIdx(d)] })]);
-    if (!cls.length) card.appendChild(h('p', { class: 'muted', style: 'margin:6px 0 2px', text: 'Este día no hay clases en el horario.' }));
+    var list = BX.wods[d], cls0 = classesOf(d), cls = sedeFilter(cls0), sf = sedeF();
+    var card = h('div', { class: 'card stu-cls' }, [h('div', { class: 'rk-h', text: (d === today ? 'Hoy · ' : '') + DLF[wd(d)] + ' ' + dayNum(d) + ' de ' + MN[monIdx(d)] }), sedeSeg()]);
+    if (!cls.length) card.appendChild(h('p', { class: 'muted', style: 'margin:6px 0 2px', text: cls0.length && sf !== 'todas' ? 'Este día no hay clases en ' + sedeById(sf).nombre + '.' : 'Este día no hay clases en el horario.' }));
     else cls.forEach(function (c) { card.appendChild(stuRow(d, c, list, ready)); });
     wrap.appendChild(card);
     // entreno del día
@@ -4809,7 +4823,7 @@
       wrap.appendChild(h('div', { class: 'rk-h stu-wh', text: list.length > 1 ? 'Entrenos del día' : 'Entreno del día' }));
       list.forEach(function (w) { var def = mineD.some(function (c) { return wodForClass([w], c); }); wrap.appendChild(wodFold(w, 'd:' + d + ':' + w.id, def)); });
     }
-    else if (!cls.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Tu coach todavía no ha publicado el entreno de este día.' })]));
+    else if (!cls0.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Tu coach todavía no ha publicado el entreno de este día.' })]));
     wrap.appendChild(h('p', { class: 'rs-rules', text: 'Las reservas de cada semana se abren el domingo anterior a las 20:00. ' + (rsCancelH() ? 'Puedes borrarte hasta ' + plural(rsCancelH(), 'hora', 'horas') + ' antes de la clase.' : 'Puedes borrarte hasta que empiece la clase.') }));
     var ajs = ajLoad();
     if (ajs && !ajs.err && !ajs.recordatorio_h) wrap.appendChild(h('button', { class: 'stu-lnk stu-rec', type: 'button', text: '¿Quieres un recordatorio por correo antes de tus clases? Actívalo aquí', onclick: function () { openPerfil('avisos'); } }));
@@ -4911,6 +4925,37 @@
   function hhmm(t) { return String(t || '').slice(0, 5); }
   function clsTime(c) { return hhmm(c.inicio) + '–' + hhmm(c.fin); }
   function clsName(c) { return c.nombre || discName(c.disc); }
+  /* ---------- Sedes: un box con varios locales. Con 2 o más, cada clase lleva su sede y arriba se elige cuál ver ---------- */
+  var SEDE_COL = ['#2f6fe4', '#1f9d55', '#8b5cf6', '#e0373b', '#0ea5b7', '#d97706'];
+  function sedesOn() { return (BX.sedes || []).length >= 2; }
+  function sedeById(id) { var l = BX.sedes || []; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+  function sedeOf(c) { return c && c.sede_id && sedesOn() ? sedeById(c.sede_id) : null; }
+  function sedeSuf(c) { var x = sedeOf(c); return x ? ' · ' + x.nombre : ''; }
+  function sedeF() {  // la sede que se está viendo (se recuerda en cada aparato)
+    if (!sedesOn() || !BX.cur) return 'todas';
+    var v = BX.sedeF;
+    if (v == null) { try { v = localStorage.getItem('cf_sede_' + BX.cur.id); } catch (e) {} }
+    if (v !== 'todas' && !sedeById(v)) v = 'todas';
+    return (BX.sedeF = v);
+  }
+  function sedeSet(v) { BX.sedeF = v; try { localStorage.setItem('cf_sede_' + BX.cur.id, v); } catch (e) {} render(); }
+  function sedeFilter(cls) { var f = sedeF(); return f === 'todas' ? cls : cls.filter(function (c) { return !c.sede_id || c.sede_id === f || !sedeById(c.sede_id); }); }
+  function sedeDot(x) { return h('i', { class: 'sede-dot', style: 'background:' + x.color, 'aria-hidden': 'true' }); }
+  function sedeSeg() {
+    if (!sedesOn()) return null;
+    var f = sedeF();
+    return tabsFit(h('div', { class: 'seg seg-w sede-seg', role: 'group', 'aria-label': 'Sede' }, BX.sedes.map(function (x) {
+      return h('button', { type: 'button', 'aria-pressed': f === x.id ? 'true' : 'false', onclick: function () { sedeSet(x.id); } }, [sedeDot(x), x.nombre]);
+    }).concat([h('button', { type: 'button', 'aria-pressed': f === 'todas' ? 'true' : 'false', text: 'Todas', onclick: function () { sedeSet('todas'); } })])));
+  }
+  function sedeTag(c) { var x = sedeOf(c); return x ? h('span', { class: 'sede-tag' }, [sedeDot(x), x.nombre]) : null; }
+  function sedeTagBtn(c) {  // en el horario del coach: la etiqueta es el botón para cambiar la sede de la clase
+    if (!sedesOn()) return null;
+    var x = sedeOf(c);
+    return h('button', { class: 'sede-tag sede-tb' + (x ? '' : ' none'), type: 'button', 'aria-label': 'Sede de ' + clsName(c) + ' ' + clsTime(c) + ': ' + (x ? x.nombre : 'sin sede') + '. Cambiar', onclick: function () { sedePick(c); } },
+      [x ? sedeDot(x) : h('i', { class: 'sede-dot none', 'aria-hidden': 'true' }), x ? x.nombre : 'Sin sede', h('span', { class: 'sede-ch', 'aria-hidden': 'true', text: '▾' })]);
+  }
+  function sedeLoad() { return nbSelect('sedes', 'select=*&box_id=eq.' + BX.cur.id + '&order=orden,creado'); }
   function classesOf(d) { var dw = wd(d) + 1; return (BX.hor || []).filter(function (c) { return c.dia === dw; }).sort(function (x, y) { return x.inicio < y.inicio ? -1 : x.inicio > y.inicio ? 1 : 0; }); }
   function wodForClass(list, c) {
     var st = hhmm(c.inicio);
@@ -5039,7 +5084,7 @@
     if (w) st = h('button', { class: 'cls-st ok', type: 'button', text: '✓ ' + (w.s.titulo || tagOf(w.s) || 'Entreno'), onclick: function () { if (S.view === 'box' && (BX.tab || 'dia') === 'dia' && BX.date === d) wodShow(d, w, 'c:'); else boxOpenDay(d); } });
     else if (boxCoach()) { var drc = wodForClass(drBoxDay(d), c); st = drc ? h('button', { class: 'btn sm dr-go', type: 'button', title: 'Último en editarlo: ' + memName(drc.editor), text: 'Borrador · seguir', onclick: function () { drOpen(drc); } }) : h('button', { class: 'btn sm pri', type: 'button', text: '+ Añadir entreno', onclick: function () { addForClass(d, c, list); } }); }
     else { var sw = d >= today ? seeWhen(d, c) : ''; st = h('span', { class: 'cls-st', text: sw ? 'Se verá ' + sw : d >= today ? 'Aún sin publicar' : 'Sin entreno' }); }
-    var top = h('div', { class: 'cls-r', style: dvar(c.disc) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c) }), h('span', { text: clsTime(c) })]), compact ? null : st]);
+    var top = h('div', { class: 'cls-r', style: dvar(c.disc) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c) }), h('span', { text: clsTime(c) }), sedeTag(c)]), compact ? null : st]);
     var cu = !compact && boxCoach() ? clsCoach(c, d) : null, sub = !!(BX.cc && (c.id + '|' + d) in BX.cc);
     var cline = !compact && boxCoach() && rsReady(d) ? h('button', { class: 'cc-line cc-set', type: 'button', onclick: function () { pickCoach(c, d); } }, [cu ? coachChip(cu) : h('span', { class: 'cc-chip none', text: 'Sin coach' }), sub ? h('span', { class: 'cc-sub', text: 'Solo este día' }) : null, h('span', { class: 'cc-chg', text: 'Cambiar' })]) : null;
     return h('div', { class: 'cls-w' }, [top, cline, compact ? null : rsLine(d, c)]);
@@ -5076,6 +5121,7 @@
     wrap.appendChild(h('div', { class: 'seg seg-w cal-seg', role: 'group', 'aria-label': 'Ver por semana o por mes' }, [['semana', 'Semana'], ['mes', 'Mes']].map(function (o) {
       return h('button', { type: 'button', 'aria-pressed': v === o[0] ? 'true' : 'false', text: o[1], onclick: function () { if (v !== o[0]) { calSet(o[0]); render(); } } });
     })));
+    var sg = sedeSeg(); if (sg) wrap.appendChild(sg);  // con varias sedes: cuál ver (la misma elección que en las clases del día)
     if (v === 'mes') viewBoxMonth(wrap); else viewBoxWeek(wrap);
   }
   // Bloque de una clase (semana y mes): color de la clase, barra de ocupación; lleno = tu reserva (alumno) o con entreno (coach)
@@ -5084,11 +5130,11 @@
     var all = ready ? rsList(c, d) : [], pl = all.filter(function (r) { return r.estado === 'plaza'; }), cap = rsCap(c);
     var me = !coach && ready ? rsMine(c, d) : null, on = coach ? !!w : !!(me && me.estado === 'plaza'), wait = !coach && me && me.estado === 'espera';
     var occ = cap ? pl.length + ' de ' + cap + ' plazas' : plural(pl.length, 'apuntado', 'apuntados');
-    var lab = clsName(c) + ' ' + clsTime(c) + ', ' + DLF[wd(d)] + ' ' + dayNum(d) + (ready ? ', ' + occ : '') + (coach ? (w ? ', con entreno' : ', sin entreno') : on ? ', tienes plaza' : wait ? ', en lista de espera' : '');
+    var sd = sedeOf(c), lab = clsName(c) + ' ' + clsTime(c) + (sd ? ', ' + sd.nombre : '') + ', ' + DLF[wd(d)] + ' ' + dayNum(d) + (ready ? ', ' + occ : '') + (coach ? (w ? ', con entreno' : ', sin entreno') : on ? ', tienes plaza' : wait ? ', en lista de espera' : '');
     var gone = Date.now() >= rsTime(d, c.inicio);
     return h('button', { class: 'wkg-k' + (on ? ' on' : '') + (wait ? ' wait' : '') + (gone && d === today ? ' gone' : ''), type: 'button', style: dvar(c.disc), 'aria-label': lab, title: lab,
       onclick: function () { if (!coach) clsSheet(d, c); else if (w) boxOpenDay(d); else addForClass(d, c, dl); } }, [
-      h('b', null, [hhmm(c.inicio), on && !coach ? h('em', { class: 'wkg-ok', text: ' ✓' }) : null]), h('span', { text: clsName(c) }),
+      h('b', null, [sd ? h('i', { class: 'sede-dot wkg-sd', style: 'background:' + sd.color, 'aria-hidden': 'true' }) : null, hhmm(c.inicio), on && !coach ? h('em', { class: 'wkg-ok', text: ' ✓' }) : null]), h('span', { text: clsName(c) }),
       ready && cap ? h('i', { class: 'wkg-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.min(100, Math.round(pl.length / cap * 100)) + '%' })) : null]);
   }
   function calLegend(wrap, coach) {
@@ -5117,7 +5163,7 @@
     var coach = boxCoach(), ready = rsReady(mon), days = [], hours = [], extra = [];
     for (var i = 0; i < 7; i++) days.push(addDays(mon, i));
     days.forEach(function (d) {
-      var dl = list.filter(function (w) { return w.fecha === d; }), cls = classesOf(d);
+      var dl = list.filter(function (w) { return w.fecha === d; }), cls = sedeFilter(classesOf(d));
       cls.forEach(function (c) { var hr = +hhmm(c.inicio).slice(0, 2); if (hours.indexOf(hr) < 0) hours.push(hr); });
       if (coach) dl.forEach(function (w) { if (!cls.some(function (c) { return wodForClass([w], c); })) extra.push(w); });
     });
@@ -5134,7 +5180,7 @@
       else if (prevH != null && hr > prevH + 1) g.appendChild(h('div', { class: 'wkg-gap', text: p2(prevH + 1) + ':00 – ' + p2(hr) + ':00 · sin clases' }));
       prevH = hr;
       g.appendChild(h('div', { class: 'wkg-r' }, [h('span', { class: 'wkg-ax', text: p2(hr) + ':00' })].concat(days.map(function (d) {
-        var cs = classesOf(d).filter(function (c) { return +hhmm(c.inicio).slice(0, 2) === hr; });
+        var cs = sedeFilter(classesOf(d)).filter(function (c) { return +hhmm(c.inicio).slice(0, 2) === hr; });
         var kids = cs.map(function (c) { return block(d, c); });
         if (d === today && hr === nowH) kids.unshift(h('i', { class: 'wkg-now', 'aria-hidden': 'true', style: 'top:' + Math.round(nowM / 60 * 100) + '%' }));
         return h('div', { class: 'wkg-c' + (d === today ? ' today' : d < today ? ' past' : '') }, kids);
@@ -5195,7 +5241,7 @@
     var grid = h('div', { class: 'cal' }, ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(function (x) { return h('span', { class: 'cal-wd', 'aria-hidden': 'true', text: x }); }));
     for (var i = 0, off = wd(first); i < off; i++) grid.appendChild(h('span', { class: 'cal-e' }));
     for (var d = first; d.slice(0, 7) === m; d = addDays(d, 1)) (function (d) {
-      var cls = classesOf(d), dl = list.filter(function (w) { return w.fecha === d; });
+      var cls = sedeFilter(classesOf(d)), dl = list.filter(function (w) { return w.fecha === d; });
       grid.appendChild(h('div', { class: 'cal-d' + (d === today ? ' today' : d < today ? ' past' : '') + (cls.length ? '' : ' off') }, [
         h('button', { class: 'cal-n', type: 'button', 'aria-label': 'Abrir el ' + DLF[wd(d)] + ' ' + dayNum(d), onclick: function () { boxOpenDay(d); } }, h('b', { text: String(dayNum(d)) }))].concat(cls.map(function (c) { return calBlock(d, c, dl, ready, coach); }))));
     })(d);
@@ -5265,6 +5311,76 @@
       }, function (e) { toast(nbMsg(e)); });
     });
   }
+  function sedesCard(wrap) {
+    var l = BX.sedes || [];
+    var c = h('div', { class: 'card sede-c' }, [h('h3', { class: 'bx-h3', text: 'Sedes' }),
+      h('p', { class: 'muted small', style: 'margin:0 0 6px', text: !l.length ? '¿Tu box tiene más de un local? Crea una sede para cada uno y elige en qué sede es cada clase. Tus alumnos verán las clases de cada sede.' : l.length === 1 ? 'Añade la otra sede para que tus alumnos puedan elegir cuál ver.' : 'Cada clase es de una sede. El entreno del día es el mismo en todas.' })]);
+    l.forEach(function (x) {
+      var n = (BX.hor || []).filter(function (k) { return k.sede_id === x.id; }).length;
+      c.appendChild(h('div', { class: 'sede-r' }, [sedeDot(x),
+        h('span', { class: 'sede-tx' }, [h('b', { text: x.nombre }), h('span', { class: 'muted small', text: (x.direccion ? x.direccion + ' · ' : '') + plural(n, 'clase', 'clases') })]),
+        h('button', { class: 'btn sm', type: 'button', text: 'Editar', 'aria-label': 'Editar la sede ' + x.nombre, onclick: function () { sedeEdit(x); } })]));
+    });
+    if (l.length < 5) c.appendChild(h('button', { class: 'btn sm' + (l.length === 1 ? ' pri' : ''), type: 'button', style: 'margin-top:8px', text: '+ Añadir sede', onclick: function () { sedeEdit(null); } }));
+    wrap.appendChild(c);
+  }
+  function sedeAfter(msg) {
+    return Promise.all([sedeLoad(), nbSelect('horario', 'select=*&box_id=eq.' + BX.cur.id + '&order=dia,inicio')]).then(function (r) {
+      BX.sedes = r[0] || []; BX.hor = r[1] || []; BX.tfs = null; BX.resv = {}; BX.resvLd = {};
+      closeModal(); toast(msg); render();
+    });
+  }
+  function sedeEdit(x) {
+    var isNew = !x, l = BX.sedes || [];
+    x = x || { nombre: '', direccion: '', color: SEDE_COL.filter(function (k) { return !l.some(function (y) { return y.color === k; }); })[0] || SEDE_COL[0] };
+    var fn = h('input', { class: 'i', value: x.nombre, maxlength: '30', placeholder: l.length ? 'Ej.: Norte' : 'Ej.: Centro', 'aria-label': 'Nombre de la sede', autocomplete: 'off' });
+    var fd = h('input', { class: 'i', value: x.direccion || '', maxlength: '200', placeholder: 'Calle Mayor 5, Madrid', 'aria-label': 'Dirección de la sede', autocomplete: 'off' });
+    var col = x.color, cBox = h('div', { class: 'sede-cols', role: 'group', 'aria-label': 'Color de la sede' });
+    function paint() {
+      cBox.textContent = '';
+      SEDE_COL.forEach(function (k, i) { cBox.appendChild(h('button', { type: 'button', class: 'bc-sw' + (k === col ? ' on' : ''), style: 'background:' + k, 'aria-pressed': k === col ? 'true' : 'false', 'aria-label': 'Color ' + (i + 1), onclick: function () { col = k; paint(); } })); });
+    }
+    paint();
+    var first = isNew && !l.length, n0 = (BX.hor || []).filter(function (k) { return !k.sede_id; }).length;
+    var sv = h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar' });
+    sv.onclick = function () {
+      var nm = fn.value.trim(); if (!nm) { toast('Pon el nombre de la sede'); fn.focus(); return; }
+      busy(sv, 'Guardando…');
+      nbRpc('sede_guardar', { p_box: BX.cur.id, p_id: isNew ? null : x.id, p_nombre: nm, p_direccion: fd.value, p_color: col }).then(function () {
+        return sedeAfter(first && n0 ? 'Sede creada ✓ ' + (n0 === 1 ? 'Tu clase es' : 'Tus ' + n0 + ' clases son') + ' de «' + nm + '»' : isNew ? 'Sede creada ✓' : 'Sede guardada ✓');
+      }, function (e) { unbusy(sv); toast(nbMsg(e)); });
+    };
+    var nCl = isNew ? 0 : (BX.hor || []).filter(function (k) { return k.sede_id === x.id; }).length;
+    var del = isNew ? null : h('button', { class: 'btn danger', type: 'button', text: 'Borrar', onclick: function () {
+      ask({ title: 'Borrar sede', text: 'Se borrará «' + x.nombre + '».' + (nCl ? ' ' + (nCl === 1 ? 'Su clase se quedará' : 'Sus ' + nCl + ' clases se quedarán') + ' sin sede.' : ''), ok: 'Borrar', danger: true }).then(function (ok) {
+        if (ok) nbRpc('sede_borrar', { p_id: x.id }).then(function () { return sedeAfter('Sede borrada'); }, function (e) { toast(nbMsg(e)); });
+      });
+    } });
+    openModal(h('div', { class: 'sheet eb sede-ed' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: isNew ? 'Nueva sede' : 'Editar sede' }),
+      h('label', { class: 'f' }, ['Nombre', fn]),
+      h('label', { class: 'f' }, ['Dirección', fd]),
+      h('p', { class: 'muted small', text: 'Tus alumnos la ven en «Mi box», con el enlace al mapa.' }),
+      h('div', { class: 'rk-h eb-h', text: 'Color' }), cBox,
+      first && n0 ? h('p', { class: 'muted small', style: 'margin-top:10px', text: 'Las clases que ya tienes en el horario se pondrán en esta sede. Luego cambias las de la otra con el botón «Sede» de cada clase.' }) : null,
+      h('div', { class: 'bar', style: 'margin-top:14px' }, [sv, del, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
+    ]));
+  }
+  function sedePick(c) {
+    function set(v) {
+      nbApi('/rest/v1/horario?id=eq.' + qv(c.id), { method: 'PATCH', body: { sede_id: v }, headers: { Prefer: 'return=minimal' } }).then(function () {
+        c.sede_id = v; closeModal(); toast('Sede guardada ✓'); render();
+      }, function (e) { toast(nbMsg(e)); });
+    }
+    openModal(h('div', { class: 'sheet sede-pk' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
+      h('h3', { text: 'Sede de la clase' }),
+      h('p', { class: 'muted', style: 'margin:0 0 12px', text: clsName(c) + ' · cada ' + DLF[c.dia - 1].toLowerCase() + ' · ' + clsTime(c) })
+    ].concat((BX.sedes || []).map(function (x) {
+      return h('button', { class: 'sede-op', type: 'button', 'aria-pressed': c.sede_id === x.id ? 'true' : 'false', onclick: function () { set(x.id); } }, [sedeDot(x), h('span', { text: x.nombre }), c.sede_id === x.id ? h('b', { text: '✓' }) : null]);
+    }), [h('button', { class: 'sede-op', type: 'button', 'aria-pressed': !c.sede_id ? 'true' : 'false', onclick: function () { set(null); } }, [h('i', { class: 'sede-dot none', 'aria-hidden': 'true' }), h('span', { text: 'Sin sede' }), !c.sede_id ? h('b', { text: '✓' }) : null])])));
+  }
   function viewBoxHorario(wrap) {
     wrap.appendChild(h('p', { class: 'muted', style: 'margin:0 0 10px', text: 'Las clases de tu box. Se repiten cada semana: en «Semana» te salen para ponerles su entreno y en «Mes» las ve todo el box.' }));
     // ajustes de las reservas
@@ -5276,11 +5392,13 @@
     wrap.appendChild(h('div', { class: 'card rs-aj' }, [h('h3', { class: 'bx-h3', text: 'Reservas' }),
       h('p', { class: 'muted small', text: 'Los alumnos reservan su plaza en cada clase. Las reservas de cada semana se abren el domingo anterior a las 20:00 y se cierran al empezar la clase. Si una clase se llena, se apuntan a la lista de espera y entran solos cuando alguien se borra.' }),
       h('label', { class: 'f', style: 'margin-top:8px' }, ['Los alumnos pueden borrarse', hsel])]));
+    sedesCard(wrap);
+    var sg = sedeSeg(); if (sg) wrap.appendChild(sg);
     for (var dw = 1; dw <= 7; dw++) (function (dw) {
-      var cls = (BX.hor || []).filter(function (c) { return c.dia === dw; });
+      var cls = sedeFilter((BX.hor || []).filter(function (c) { return c.dia === dw; }));
       if (!cls.length) return;
       wrap.appendChild(h('div', { class: 'card wk-d' }, [h('div', { class: 'wk-h' }, [h('b', { text: DLF[dw - 1] })])].concat(cls.map(function (c) {
-        return h('div', { class: 'cls-r', style: dvar(c.disc) }, [h('i', { class: 'dd' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c) }), h('span', { text: clsTime(c) + (c.nombre ? ' · ' + discName(c.disc) : '') + ' · ' + (c.plazas == null ? 'sin límite' : c.plazas + ' plazas') })]),
+        return h('div', { class: 'cls-r h-row', style: dvar(c.disc) }, [h('i', { class: 'dd' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c) }), h('span', { text: clsTime(c) + (c.nombre ? ' · ' + discName(c.disc) : '') + ' · ' + (c.plazas == null ? 'sin límite' : c.plazas + ' plazas') }), sedeTagBtn(c)]),
           h('button', { class: 'btn sm cc-btn', type: 'button', text: c.coach_id && clsCoach(c, '') ? 'Coach: ' + memName(c.coach_id) : 'Poner coach', onclick: function () { pickCoach(c, null); } }),
           h('button', { class: 'btn sm', type: 'button', text: 'Plazas', onclick: function () { editPlazas(c); } }),
           h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () {
@@ -5300,6 +5418,8 @@
     var nom = h('input', { class: 'i', maxlength: '40', placeholder: 'Opcional: Open Box, Iniciación…', 'aria-label': 'Nombre de la clase' });
     var csel = h('select', { class: 'i', 'aria-label': 'Coach de la clase' }, [h('option', { value: '', text: 'Sin asignar' })].concat(boxMembers().filter(function (m) { return m.rol === 'coach'; }).map(function (m) { return h('option', { value: m.user_id, text: memFull(m) + (m.user_id === nbUser().id ? ' (tú)' : '') }); })));
     var plz = h('input', { class: 'i', type: 'number', inputmode: 'numeric', min: '1', max: '200', value: '12', placeholder: 'Sin límite', 'aria-label': 'Plazas' });
+    var ssel = (BX.sedes || []).length ? h('select', { class: 'i', 'aria-label': 'Sede de la clase' }, BX.sedes.map(function (x) { return h('option', { value: x.id, text: x.nombre }); }).concat([h('option', { value: '', text: 'Sin sede' })])) : null;
+    if (ssel) ssel.value = sedeF() !== 'todas' ? sedeF() : BX.sedes[0].id;
     var add = h('button', { class: 'btn pri wide', type: 'button', text: 'Añadir clase' });
     add.onclick = function () {
       var ds = Object.keys(days).filter(function (k) { return days[k]; }).map(Number);
@@ -5309,7 +5429,7 @@
       var pz = plz.value.trim() === '' ? null : Math.round(+plz.value);
       if (pz != null && !(pz >= 1 && pz <= 200)) { toast('Las plazas van de 1 a 200 (o déjalo vacío para que no haya límite)'); return; }
       busy(add, 'Añadiendo…');
-      nbUpsert('horario', ds.map(function (dw) { return { box_id: BX.cur.id, dia: dw, disc: tipo.value, nombre: nom.value.trim(), inicio: a1, fin: b1, plazas: pz, coach_id: csel.value || null }; })).then(function () {
+      nbUpsert('horario', ds.map(function (dw) { return { box_id: BX.cur.id, dia: dw, disc: tipo.value, nombre: nom.value.trim(), inicio: a1, fin: b1, plazas: pz, coach_id: csel.value || null, sede_id: ssel && ssel.value ? ssel.value : null }; })).then(function () {
         return nbSelect('horario', 'select=*&box_id=eq.' + BX.cur.id + '&order=dia,inicio');
       }).then(function (r) { BX.hor = r; toast(plural(ds.length, 'clase añadida', 'clases añadidas') + ' ✓'); render(); }, function (e) { unbusy(add); toast(nbMsg(e)); });
     };
@@ -5320,6 +5440,7 @@
       h('label', { class: 'f', style: 'margin-top:10px' }, ['Nombre (opcional)', nom]),
       h('label', { class: 'f', style: 'margin-top:10px' }, ['Plazas (vacío = sin límite)', plz]),
       h('label', { class: 'f', style: 'margin-top:10px' }, ['Coach', csel]),
+      ssel ? h('label', { class: 'f', style: 'margin-top:10px' }, ['Sede', ssel]) : null,
       h('div', { style: 'margin-top:12px' }, add)
     ]));
   }
@@ -5477,7 +5598,11 @@
   }
   function tfHoras(t) { var f = t.franjas || []; return f.length ? f.map(function (x) { return x.desde + '–' + x.hasta; }).join(' y ') : 'A cualquier hora'; }
   function tfLim(t) { return t.limite ? plural(t.limite, 'clase', 'clases') + ' por ' + (t.periodo === 'mes' ? 'mes' : 'semana') : 'Clases sin límite'; }
-  function tfResumen(t) { return [tfDias(t), tfHoras(t), tfLim(t)].join(' · '); }
+  function tfSedes(t) {  // «Solo Centro» si la tarifa vale en algunas sedes; vacío si vale en todas
+    var l = (t && t.sedes || []).map(sedeById).filter(Boolean);
+    return sedesOn() && l.length && l.length < BX.sedes.length ? 'Solo ' + l.map(function (x) { return x.nombre; }).join(' y ') : '';
+  }
+  function tfResumen(t) { return [tfSedes(t), tfDias(t), tfHoras(t), tfLim(t)].filter(Boolean).join(' · '); }
   // la tarifa del alumno (undefined: sin cargar; null: no tiene)
   function tfMine() { return BX.tf && BX.cur && BX.tf.k === BX.cur.id + '|' + todayStr() ? BX.tf.v : undefined; }
   function tfLoad(force) {
@@ -5493,6 +5618,7 @@
   function tfBlock(c, d) {
     var t = tfMine(); if (!t || boxCoach()) return '';
     if (t.estado === 'bloqueado') return 'Cuota sin pagar';
+    if (sedesOn() && t.sedes && t.sedes.length && c.sede_id && sedeById(c.sede_id) && t.sedes.indexOf(c.sede_id) < 0) return 'Otra sede';
     if (t.dias && t.dias.length && t.dias.indexOf(wd(d) + 1) < 0) return 'No entra en tu tarifa';
     var f = t.franjas || [], hi = hhmm(c.inicio);
     if (f.length && !f.some(function (x) { return hi >= x.desde && hi < x.hasta; })) return 'Fuera de tu horario';
@@ -5507,7 +5633,7 @@
   function tfNoBtn(why, cls) {
     return h('button', { class: cls + ' tf-no', type: 'button', text: why, onclick: function () {
       var t = tfMine() || {};
-      toast(why === 'Cuota sin pagar' ? 'Tienes la cuota sin pagar. Paga en tu box y, cuando tu coach lo marque, podrás reservar.' : 'Tu tarifa «' + (t.nombre || '') + '» no incluye esta clase: ' + tfResumen(t).toLowerCase() + '.');
+      toast(why === 'Cuota sin pagar' ? 'Tienes la cuota sin pagar. Paga en tu box y, cuando tu coach lo marque, podrás reservar.' : why === 'Otra sede' ? 'Tu tarifa «' + (t.nombre || '') + '» es solo para ' + tfSedes(t).replace(/^Solo /, '') + '.' : 'Tu tarifa «' + (t.nombre || '') + '» no incluye esta clase: ' + tfResumen(t).toLowerCase() + '.');
     } });
   }
   // aviso de pago para el alumno
@@ -5587,7 +5713,21 @@
   }
   function tfAfter(msg) { return tfsLoad(true).then(function () { closeModal(); rerender(false); if (msg) toast(msg); }); }
   function tfEdit(t) {
-    var isNew = !t; t = t || { nombre: '', precio: null, dias: null, franjas: [], limite: null, periodo: 'semana' };
+    var isNew = !t; t = t || { nombre: '', precio: null, dias: null, franjas: [], limite: null, periodo: 'semana', sedes: null };
+    var sds = sedesOn() ? (t.sedes && t.sedes.length ? t.sedes.filter(sedeById) : BX.sedes.map(function (x) { return x.id; })) : null;
+    var sBox = sds ? h('div', { class: 'tf-days tf-sds', role: 'group', 'aria-label': 'Sedes que incluye' }) : null;
+    function paintSedes() {
+      if (!sBox) return;
+      sBox.textContent = '';
+      BX.sedes.forEach(function (x) {
+        var on = sds.indexOf(x.id) >= 0;
+        sBox.appendChild(h('button', { type: 'button', class: 'tf-d tf-sd' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: function () {
+          if (on) sds = sds.filter(function (k) { return k !== x.id; }); else sds.push(x.id);
+          paintSedes();
+        } }, [sedeDot(x), x.nombre]));
+      });
+    }
+    paintSedes();
     var fn = h('input', { class: 'i', value: t.nombre, maxlength: '40', placeholder: 'Ej.: Solo mañanas', 'aria-label': 'Nombre de la tarifa', autocomplete: 'off' });
     var fp = h('input', { class: 'i', type: 'text', inputmode: 'decimal', value: t.precio != null ? String(t.precio).replace('.', ',') : '', placeholder: 'Ej.: 45', 'aria-label': 'Precio al mes en euros', autocomplete: 'off' });
     var dias = (t.dias && t.dias.length ? t.dias : [1, 2, 3, 4, 5, 6, 7]).slice();
@@ -5626,11 +5766,12 @@
       var pt = fp.value.trim().replace(/\s/g, '').replace('€', '').replace(',', '.'), pr = pt === '' ? null : Number(pt);
       if (pr !== null && !(isFinite(pr) && pr >= 0 && pr <= 9999 && /^\d+(\.\d{1,2})?$/.test(pt))) { toast('Escribe un precio válido, por ejemplo 45'); fp.focus(); return; }
       if (!dias.length) { toast('Elige al menos un día'); return; }
+      if (sds && !sds.length) { toast('Elige al menos una sede'); return; }
       for (var i = 0; i < fr.length; i++) if (!fr[i].desde || !fr[i].hasta || fr[i].desde >= fr[i].hasta) { toast('Revisa las franjas: la hora de inicio tiene que ser antes que la de fin'); return; }
       var lt = fl.value.trim(), lim = lt === '' ? null : parseInt(lt, 10);
       if (lim !== null && !(lim >= 1 && lim <= 99)) { toast('El número de clases tiene que ser entre 1 y 99'); fl.focus(); return; }
       busy(sv, 'Guardando…');
-      nbRpc('tarifa_guardar', { p_box: BX.cur.id, p_id: isNew ? null : t.id, p_nombre: nm, p_precio: pr, p_dias: dias.length === 7 ? null : dias.slice().sort(), p_franjas: fr, p_limite: lim, p_periodo: fper.value })
+      nbRpc('tarifa_guardar', { p_box: BX.cur.id, p_id: isNew ? null : t.id, p_nombre: nm, p_precio: pr, p_dias: dias.length === 7 ? null : dias.slice().sort(), p_franjas: fr, p_limite: lim, p_periodo: fper.value, p_sedes: sds && sds.length < BX.sedes.length ? sds : null })
         .then(function () { return tfAfter(isNew ? 'Tarifa creada ✓' : 'Tarifa guardada ✓'); }, function (e) { unbusy(sv); toast(nbMsg(e)); });
     };
     var del = isNew ? null : h('button', { class: 'btn danger', type: 'button', text: 'Borrar', onclick: function () {
@@ -5644,6 +5785,7 @@
       h('h3', { text: isNew ? 'Nueva tarifa' : 'Editar tarifa' }),
       h('label', { class: 'f' }, ['Nombre', fn]),
       h('label', { class: 'f' }, ['Precio al mes (€)', fp]),
+      sBox ? h('div', { class: 'rk-h eb-h', text: 'Sedes' }) : null, sBox,
       h('div', { class: 'rk-h eb-h', text: 'Días que incluye' }), dBox,
       h('div', { class: 'rk-h eb-h', text: 'Horario' }), frBox,
       h('div', { class: 'rk-h eb-h', text: 'Número de clases' }),
@@ -5750,7 +5892,12 @@
     var inf = h('div', { class: 'card mb-c mb-inf' }, [
       h('div', { class: 'mb-id' }, [boxLogoEl(b, 'md', b.color1), h('div', null, [h('b', { text: b.nombre }), h('span', { class: 'muted small', text: plural(boxMembers().length, 'miembro', 'miembros') })])]),
       h('div', { class: 'mb-h' }, [h('span', { class: 'an-ic', 'aria-hidden': 'true', html: ICON.box }), h('h3', { class: 'bx-h3', text: 'Información' })])]);
-    if (b.direccion) inf.appendChild(h('a', { class: 'mb-dir', href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.direccion), target: '_blank', rel: 'noopener' }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.pin }), h('span', { text: b.direccion }), h('span', { class: 'bx-ban-go', text: '›' })]));
+    var sdl = sedesOn() ? BX.sedes : [];
+    if (sdl.length) sdl.forEach(function (x) {
+      inf.appendChild(h(x.direccion ? 'a' : 'div', { class: 'mb-dir mb-sede', href: x.direccion ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(x.direccion) : null, target: x.direccion ? '_blank' : null, rel: x.direccion ? 'noopener' : null }, [sedeDot(x),
+        h('span', { class: 'mb-sd' }, [h('b', { text: x.nombre }), x.direccion ? h('span', { text: x.direccion }) : null]), x.direccion ? h('span', { class: 'bx-ban-go', 'aria-hidden': 'true', text: '›' }) : null]));
+    });
+    else if (b.direccion) inf.appendChild(h('a', { class: 'mb-dir', href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.direccion), target: '_blank', rel: 'noopener' }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.pin }), h('span', { text: b.direccion }), h('span', { class: 'bx-ban-go', text: '›' })]));
     var links = [];
     if (b.telefono) links.push(['tel:' + b.telefono.replace(/[^\d+]/g, ''), ICON.phone, 'Llamar']);
     if (b.whatsapp) { var wn = b.whatsapp.replace(/\D/g, ''); if (wn.length === 9) wn = '34' + wn; links.push(['https://wa.me/' + wn, ICON.chat, 'WhatsApp']); }

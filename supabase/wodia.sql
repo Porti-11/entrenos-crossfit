@@ -2706,6 +2706,7 @@ begin
   select * into t from public.tarifas where id = a.tarifa_id;
   select * into c from public.horario where id = p_clase;
   if t.dias is not null and not (c.dia = any (t.dias)) then raise exception 'tarifa_dia'; end if;
+  if t.sedes is not null and c.sede_id is not null and not (c.sede_id = any (t.sedes)) then raise exception 'tarifa_sede'; end if;  -- v34
   if jsonb_array_length(t.franjas) > 0 then
     hi := to_char(c.inicio, 'HH24:MI');
     if not exists (select 1 from jsonb_array_elements(t.franjas) e where hi >= (e->>'desde') and hi < (e->>'hasta')) then raise exception 'tarifa_horario'; end if;
@@ -2721,7 +2722,8 @@ end $$;
 revoke execute on function public.tarifa_permite(uuid, uuid, date, uuid) from public, anon, authenticated;
 
 -- El coach crea o cambia una tarifa
-create or replace function public.tarifa_guardar(p_box uuid, p_id uuid, p_nombre text, p_precio numeric, p_dias smallint[], p_franjas jsonb, p_limite int, p_periodo text)
+drop function if exists public.tarifa_guardar(uuid, uuid, text, numeric, smallint[], jsonb, integer, text);
+create or replace function public.tarifa_guardar(p_box uuid, p_id uuid, p_nombre text, p_precio numeric, p_dias smallint[], p_franjas jsonb, p_limite int, p_periodo text, p_sedes uuid[] default null)
 returns uuid
 language plpgsql security definer set search_path = public as $$
 declare v uuid; nm text := btrim(coalesce(p_nombre, ''));
@@ -2735,15 +2737,23 @@ begin
   if p_limite is not null and (p_limite < 1 or p_limite > 99) then raise exception 'tarifa_limite_valor'; end if;
   if coalesce(p_periodo, 'semana') not in ('semana', 'mes') then raise exception 'tarifa_limite_valor'; end if;
   if p_dias is not null and cardinality(p_dias) = 7 then p_dias := null; end if;
+  -- v34: sedes en las que vale (vacío o todas las del box = en todas)
+  if p_sedes is not null then
+    select array_agg(distinct x) into p_sedes from unnest(p_sedes) x;
+    if p_sedes is null or cardinality(p_sedes) = 0 then p_sedes := null;
+    elsif exists (select 1 from unnest(p_sedes) x where not exists (select 1 from public.sedes sd where sd.id = x and sd.box_id = p_box)) then raise exception 'sede_no_existe';
+    elsif cardinality(p_sedes) >= (select count(*) from public.sedes where box_id = p_box) then p_sedes := null;
+    end if;
+  end if;
   if p_id is null then
     if (select count(*) from public.tarifas where box_id = p_box) >= 30 then raise exception 'demasiadas_tarifas'; end if;
-    insert into public.tarifas (box_id, nombre, precio, dias, franjas, limite, periodo, orden)
+    insert into public.tarifas (box_id, nombre, precio, dias, franjas, limite, periodo, orden, sedes)
     values (p_box, nm, round(p_precio, 2), p_dias, coalesce(p_franjas, '[]'::jsonb), p_limite, coalesce(p_periodo, 'semana'),
-            coalesce((select max(orden) + 1 from public.tarifas where box_id = p_box), 0))
+            coalesce((select max(orden) + 1 from public.tarifas where box_id = p_box), 0), p_sedes)
     returning id into v;
   else
     update public.tarifas set nombre = nm, precio = round(p_precio, 2), dias = p_dias, franjas = coalesce(p_franjas, '[]'::jsonb),
-           limite = p_limite, periodo = coalesce(p_periodo, 'semana')
+           limite = p_limite, periodo = coalesce(p_periodo, 'semana'), sedes = p_sedes
      where id = p_id and box_id = p_box returning id into v;
     if v is null then raise exception 'tarifa_no_existe'; end if;
   end if;
@@ -2821,7 +2831,85 @@ begin
     from public.reservas r where r.box_id = p_box and r.user_id = auth.uid();
   return jsonb_build_object('id', t.id, 'nombre', t.nombre, 'precio', t.precio, 'dias', to_jsonb(t.dias), 'franjas', t.franjas,
     'limite', t.limite, 'periodo', t.periodo, 'vence', a.vence, 'estado', public.pago_estado(a.vence),
-    'semana', sem, 'mes', mes);
+    'semana', sem, 'mes', mes, 'sedes', to_jsonb(t.sedes));
+end $$;
+
+-- ---------- 34. Sedes: un box con varios locales. Cada clase del horario es de una sede; el entreno es el mismo ----------
+create table if not exists public.sedes (
+  id        uuid primary key default gen_random_uuid(),
+  box_id    uuid not null references public.boxes(id) on delete cascade,
+  nombre    text not null check (char_length(nombre) between 1 and 30),
+  direccion text not null default '' check (char_length(direccion) <= 200),
+  color     text not null default '#2f6fe4' check (color ~ '^#[0-9a-f]{6}$'),
+  orden     smallint not null default 0,
+  creado    timestamptz not null default now()
+);
+create index if not exists sedes_box on public.sedes (box_id, orden);
+alter table public.sedes enable row level security;
+revoke all on public.sedes from anon, authenticated;
+grant select on public.sedes to authenticated;
+drop policy if exists sedes_ver on public.sedes;
+create policy sedes_ver on public.sedes for select to authenticated using (public.es_miembro(box_id));
+-- la sede de cada clase (vacía = sin sede) y las sedes en las que vale cada tarifa (vacío = en todas)
+alter table public.horario add column if not exists sede_id uuid references public.sedes(id) on delete set null;
+alter table public.tarifas add column if not exists sedes uuid[];
+-- la sede de una clase tiene que ser de su mismo box
+create or replace function public.horario_sede_ok() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.sede_id is not null and not exists (select 1 from public.sedes s where s.id = new.sede_id and s.box_id = new.box_id) then raise exception 'sede_otro_box'; end if;
+  return new;
+end $$;
+drop trigger if exists horario_sede on public.horario;
+create trigger horario_sede before insert or update of sede_id, box_id on public.horario for each row execute function public.horario_sede_ok();
+revoke execute on function public.horario_sede_ok() from public, anon, authenticated;
+
+-- Crear o cambiar una sede (coach). La primera que se crea se queda con las clases que ya había.
+create or replace function public.sede_guardar(p_box uuid, p_id uuid, p_nombre text, p_direccion text, p_color text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v uuid; nm text := btrim(coalesce(p_nombre, '')); dir text := btrim(coalesce(p_direccion, '')); col text := lower(btrim(coalesce(p_color, '')));
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if char_length(nm) < 1 or char_length(nm) > 30 then raise exception 'sede_nombre'; end if;
+  if char_length(dir) > 200 then raise exception 'sede_direccion'; end if;
+  if col !~ '^#[0-9a-f]{6}$' then col := '#2f6fe4'; end if;
+  if exists (select 1 from public.sedes where box_id = p_box and lower(nombre) = lower(nm) and id is distinct from p_id) then raise exception 'sede_repetida'; end if;
+  if p_id is null then
+    if (select count(*) from public.sedes where box_id = p_box) >= 5 then raise exception 'demasiadas_sedes'; end if;
+    insert into public.sedes (box_id, nombre, direccion, color, orden)
+    values (p_box, nm, dir, col, coalesce((select max(orden) + 1 from public.sedes where box_id = p_box), 0))
+    returning id into v;
+    if (select count(*) from public.sedes where box_id = p_box) = 1 then
+      update public.horario set sede_id = v where box_id = p_box and sede_id is null;
+    end if;
+  else
+    update public.sedes set nombre = nm, direccion = dir, color = col where id = p_id and box_id = p_box returning id into v;
+    if v is null then raise exception 'sede_no_existe'; end if;
+  end if;
+  return v;
+end $$;
+
+-- Borrar una sede (coach): sus clases se quedan sin sede y sale de las tarifas que la tenían
+create or replace function public.sede_borrar(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare b uuid;
+begin
+  select box_id into b from public.sedes where id = p_id;
+  if b is null then return; end if;
+  if not public.es_coach(b) then raise exception 'solo_coach'; end if;
+  update public.tarifas set sedes = nullif(array_remove(sedes, p_id), '{}'::uuid[]) where box_id = b and sedes is not null and p_id = any (sedes);
+  delete from public.sedes where id = p_id;
+  -- si solo queda una sede, todas las clases y tarifas son de ella: se quitan los límites por sede
+  if (select count(*) from public.sedes where box_id = b) < 2 then update public.tarifas set sedes = null where box_id = b and sedes is not null; end if;
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['public.sede_guardar(uuid, uuid, text, text, text)', 'public.sede_borrar(uuid)'] loop
+    execute 'revoke execute on function ' || f || ' from public, anon';
+    execute 'grant execute on function ' || f || ' to authenticated';
+  end loop;
 end $$;
 
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
@@ -2850,7 +2938,7 @@ begin
     'public.ej_clave(text)', 'public.ej_nuevo_avisar(jsonb, text, uuid)', 'public.admin_ej_nuevos()', 'public.admin_ej_estado(bigint, text)', 'public.admin_ej_anadido(bigint, text)',
     'public.oculto_clases(uuid)', 'public.reservas_box(uuid, date, date)',
     'public.box_colores(uuid, text, text, text)',
-    'public.tarifa_guardar(uuid, uuid, text, numeric, smallint[], jsonb, integer, text)', 'public.tarifa_borrar(uuid)', 'public.alumno_tarifa_poner(uuid, uuid, uuid, date)',
+    'public.tarifa_guardar(uuid, uuid, text, numeric, smallint[], jsonb, integer, text, uuid[])', 'public.tarifa_borrar(uuid)', 'public.alumno_tarifa_poner(uuid, uuid, uuid, date)',
     'public.pago_marcar(uuid, uuid, date, numeric)', 'public.tarifas_alumnos(uuid)', 'public.mi_tarifa(uuid)', 'public.pago_estado(date)', 'public.tarifa_franjas_ok(jsonb)',
     'public.plus_estado()', 'public.plus_admin_activar(boolean)', 'public.plus_admin_precios(numeric, numeric)', 'public.plus_admin_lista()', 'public.plus_admin_dar(text, date, text)', 'public.plus_admin_quitar(text)',
     'public.peticion_enviar(text, text, text, text, text)', 'public.mis_peticiones()', 'public.admin_peticiones()', 'public.admin_peticion_atendida(bigint, boolean)', 'public.admin_peticion_borrar(bigint)'
