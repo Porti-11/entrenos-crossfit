@@ -771,6 +771,7 @@
 
   /* ---------- pantallas ---------- */
   var ICON = {
+    doc: '<svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M9.5 12h6M9.5 15.5h6"/></svg>',
     user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 20c.8-3.8 3.6-6 7.2-6s6.4 2.2 7.2 6"/></svg>',
     star: '<svg viewBox="0 0 24 24"><path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.8l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>',
     guia: '<svg viewBox="0 0 24 24"><path d="M12 6.5C10.3 5.2 7.8 4.6 4 4.8v13.4c3.8-.2 6.3.4 8 1.7 1.7-1.3 4.2-1.9 8-1.7V4.8c-3.8-.2-6.3.4-8 1.7z"/><path d="M12 6.5v13.4"/></svg>',
@@ -2065,6 +2066,7 @@
     });
     markOverflow();
     scrTo(sy);
+    if (LG.on) setTimeout(lgTick, 0);
     if (ltDirty() && !ltShown() && !modalEl) setTimeout(function () { if (ltDirty() && !ltShown() && !modalEl) ltAsk(function () {}); }, 0);
     tutMaybe();
   }
@@ -2405,7 +2407,8 @@
     falta_nombre: 'Pon tu nombre.', solo_coach: 'Eso solo lo puede hacer un coach.', ultimo_coach: 'El box tiene que tener al menos un coach.',
     sin_sesion: 'Tienes que entrar con tu correo.', solo_admin: 'Eso solo lo puede hacer el administrador de Wodia.',
     box_en_pausa: 'Ese box está en pausa ahora mismo. Habla con tu coach.', box_no_existe: 'Ese box ya no existe.', cuenta_no_existe: 'Esa cuenta ya no existe.',
-    confirmacion_no_valida: 'No coincide. Escríbelo exactamente igual.', duda_no_valida: 'Escribe tu duda (entre 3 y 1000 letras).', demasiadas_dudas: 'Ya has mandado 5 dudas hoy. Te contestamos y mañana puedes mandar más.',
+    confirmacion_no_valida: 'No coincide. Escríbelo exactamente igual.', unico_coach: 'Eres el único coach de tu box. Antes de borrar tu cuenta, haz coach a otra persona en la lista de miembros de tu box (o escríbenos para cerrar el box).',
+    datos_box_no_validos: 'Rellena los datos del box: nombre o razón social, NIF o CIF, dirección y quién acepta.', version_no_valida: 'Vuelve a abrir la app y prueba otra vez.', sin_sesion: 'Vuelve a entrar con tu cuenta.', duda_no_valida: 'Escribe tu duda (entre 3 y 1000 letras).', demasiadas_dudas: 'Ya has mandado 5 dudas hoy. Te contestamos y mañana puedes mandar más.',
     respuesta_no_valida: 'Escribe la respuesta (hasta 2000 letras).', duda_no_existe: 'Esa duda ya no existe.', no_borrar_admin: 'Esa cuenta es de administrador: no se puede borrar desde aquí.',
     correo_no_valido: 'Ese correo no es válido.',
     cuota_sin_pagar: 'No puedes reservar: tienes la cuota sin pagar. Paga en tu box y, cuando tu coach lo marque, podrás reservar.',
@@ -2749,6 +2752,7 @@
     add(pfFold('copia', 'cp', !admMode() && stuMode() ? copiaCard() : null));
     add(pfFold('tut', 'guia', tutCard()));
     add(pfFold('faq', 'adudas', admMode() ? null : faqCard()));
+    add(pfFold('legal', 'doc', LG.on && !admMode() ? legalCard() : null));
     wrap.appendChild(pfFold('cuenta', 'lock', h('div', { class: 'card pf-acc' }, [
       h('h3', { class: 'bx-h3', text: 'Cuenta' }),
       h('p', { class: 'muted small', style: 'margin:0 0 4px', text: 'Correo: ' + nbUser().email }),
@@ -2756,7 +2760,8 @@
       h('div', { class: 'bar' }, [
         h('button', { class: 'btn', type: 'button', text: 'Cambiar contraseña', onclick: function () { askNewPassword('Cambiar contraseña', 'La usarás para entrar en Wodia desde cualquier aparato.'); } }),
         h('button', { class: 'btn danger', type: 'button', text: 'Cerrar sesión', onclick: nbLogout })
-      ])
+      ]),
+      admMode() ? null : h('button', { class: 'lnk pf-del', type: 'button', text: 'Borrar mi cuenta', onclick: delAccount })
     ])));
     var me = nbUser().id, list = acctList();
     wrap.appendChild(pfFold('cuentas', 'box', h('div', { class: 'card pf-accs' }, [
@@ -2771,6 +2776,142 @@
       ]);
     }), [h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: '+ Añadir otra cuenta', onclick: addAccount })]))));
     return wrap;
+  }
+  /* ---------- Textos legales (aviso, privacidad, condiciones y contrato para boxes). Apagados hasta que estén revisados ---------- */
+  var LG = { on: !!(window.WODIA_LEGAL_ON && window.WODIA_LEGAL && window.WODIA_LEGAL.docs), st: null, busy: false, gate: false };
+  var LG_NAMES = { aviso: 'Aviso legal', privacidad: 'Privacidad', condiciones: 'Condiciones de uso', contrato: 'Contrato para boxes' };
+  function lgVer() { return (window.WODIA_LEGAL || {}).ver || ''; }
+  function lgDoc(k) { return ((window.WODIA_LEGAL || {}).docs || {})[k] || null; }
+  function lgBody(d) {
+    var out = h('div', { class: 'lg-body' });
+    (d.b || []).forEach(function (x) {
+      var t = x[0], v = x[1];
+      if (t === 'h') out.appendChild(h('h4', { class: 'lg-h', html: v }));
+      else if (t === 'p') out.appendChild(h('p', { html: v }));
+      else if (t === 'q') out.appendChild(h('blockquote', { class: 'lg-q', html: v }));
+      else if (t === 'ul' || t === 'ol') out.appendChild(h(t, null, v.map(function (it) { return h('li', { html: it }); })));
+      else if (t === 'tb') {
+        var head = v[0] || [];
+        out.appendChild(h('div', { class: 'lg-tb' }, v.slice(1).map(function (row) {
+          return h('div', { class: 'lg-tr' }, row.map(function (cell, i) {
+            return h('div', { class: 'lg-td' + (i ? '' : ' first') }, [i ? h('span', { class: 'lg-th', html: head[i] || '' }) : null, h('span', { html: cell })]);
+          }));
+        })));
+      }
+    });
+    return out;
+  }
+  function lgOpen(k) {
+    var d = lgDoc(k); if (!d) return;
+    openModal(h('div', { class: 'sheet lg-sh' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
+      h('h3', { text: d.t }), lgBody(d),
+      h('div', { style: 'margin-top:14px' }, h('button', { class: 'btn wide', type: 'button', text: 'Cerrar', onclick: closeModal }))
+    ]));
+  }
+  function lgFold(k) { var d = lgDoc(k); return d ? h('details', { class: 'lg-fold' }, [h('summary', { text: 'Leer: ' + d.t }), lgBody(d)]) : null; }
+  function lgLinks(keys) { return h('div', { class: 'lg-links' }, keys.map(function (k) { return h('button', { class: 'lnk', type: 'button', text: LG_NAMES[k], onclick: function () { lgOpen(k); } }); })); }
+  function lgKey() { var bid = BX.cur && boxIn() ? BX.cur.id : ''; return nbUser().id + '|' + bid; }
+  function lgTick() {
+    if (!LG.on || !CLOUD || !nbOn() || admMode()) return;
+    if (!LG.st || LG.st.k !== lgKey()) { lgLoad(); return; }
+    lgCheck();
+  }
+  function lgLoad() {
+    if (LG.busy) return;
+    var k = lgKey(), bid = k.split('|')[1] || null;
+    LG.busy = true;
+    nbRpc('legal_estado', { p_box: bid }).then(function (j) {
+      LG.busy = false; var had = LG.st && LG.st.k === k;
+      LG.st = Object.assign({ k: k, box_id: bid }, j || {});
+      if (!had && boxCoach() && S.view === 'box') rerender(true);
+      lgCheck();
+    }, function () { LG.busy = false; });
+  }
+  function lgCheck() {
+    if (!LG.st || LG.st.usuario === lgVer() || LG.gate) return;
+    // ¿la aceptó al crear la cuenta en este aparato? Se guarda ahora, sin volver a preguntar
+    var pre = null; try { pre = JSON.parse(localStorage.getItem('cf_legal_alta') || 'null'); } catch (e) {}
+    if (pre && pre.e === (nbUser().email || '').toLowerCase() && pre.v === lgVer()) {
+      LG.gate = true;
+      nbRpc('aceptar_textos', { p_version: lgVer() }).then(function () { LG.gate = false; LG.st.usuario = lgVer(); try { localStorage.removeItem('cf_legal_alta'); } catch (e) {} }, function () { LG.gate = false; });
+      return;
+    }
+    if (modalEl) return;  // espera a que se cierre lo que haya abierto
+    lgGate();
+  }
+  function lgGate() {
+    LG.gate = true;
+    var cb = h('input', { type: 'checkbox', 'aria-label': 'Tengo 14 años o más y acepto' }), ok = h('button', { class: 'btn pri wide', type: 'button', text: 'Aceptar y seguir' });
+    ok.onclick = function () {
+      if (!cb.checked) { toast('Marca la casilla para aceptar'); return; }
+      busy(ok, 'Guardando…');
+      nbRpc('aceptar_textos', { p_version: lgVer() }).then(function () { LG.st.usuario = lgVer(); LG.gate = false; closeModal(); toast('Gracias ✓'); render(); }, function (e) { unbusy(ok); toast(nbMsg(e)); });
+    };
+    openModal(h('div', { class: 'sheet lg-gate' }, [
+      h('h3', { text: 'Textos legales' }),
+      h('p', { class: 'muted', text: LG.st.usuario ? 'Hemos actualizado los textos legales de Wodia. Para seguir, léelos y acéptalos.' : 'Para seguir usando Wodia, lee y acepta sus textos legales.' }),
+      lgFold('condiciones'), lgFold('privacidad'), lgFold('aviso'),
+      h('label', { class: 'lg-chk' }, [cb, h('span', { text: 'Tengo 14 años o más y acepto las condiciones de uso y la política de privacidad.' })]),
+      h('div', { style: 'margin-top:12px' }, ok),
+      h('button', { class: 'lnk', type: 'button', style: 'margin-top:12px', text: 'Ahora no: cerrar sesión', onclick: function () { LG.gate = false; closeModal(); nbLogout(); } })
+    ]));
+    modalGuard = function () { return true; };  // no se cierra tocando fuera ni con Escape
+  }
+  // El box: un coach acepta el contrato con los datos del box. Hasta entonces, a sus coaches les sale el aviso.
+  function lgBoxPending() { return LG.on && boxCoach() && BX.cur && LG.st && LG.st.box_id === BX.cur.id && LG.st.box !== lgVer(); }
+  function lgBoxCard() {
+    return h('div', { class: 'card lg-box' }, [
+      h('div', { class: 'mb-h' }, [h('span', { class: 'an-ic', 'aria-hidden': 'true', html: ICON.doc }), h('h3', { class: 'bx-h3', text: LG.st.box ? 'Contrato actualizado' : 'Falta aceptar el contrato' })]),
+      h('p', { class: 'muted small', style: 'margin:0 0 10px', text: 'Para usar Wodia en ' + BX.cur.nombre + ', un coach del box tiene que aceptar el contrato con los datos del box. Tus alumnos siguen usando la app con normalidad.' }),
+      h('button', { class: 'btn pri', type: 'button', text: 'Revisar y aceptar', onclick: lgBoxSheet })]);
+  }
+  function lgBoxSheet() {
+    function inp(lab, ph, max) { return h('input', { class: 'i', placeholder: ph, maxlength: max, 'aria-label': lab, autocomplete: 'off' }); }
+    var fr = inp('Nombre o razón social del box', 'Ej.: Iron Valley SL', '120'), fn = inp('NIF o CIF', 'Ej.: B12345678', '20'), fd = inp('Dirección del box', 'Calle Mayor 5, Madrid', '200'), ff = inp('Quién acepta', 'Tu nombre y apellidos', '80');
+    fn.setAttribute('autocapitalize', 'characters');
+    var cb = h('input', { type: 'checkbox', 'aria-label': 'Acepto el contrato en nombre del box' }), ok = h('button', { class: 'btn pri grow', type: 'button', text: 'Aceptar el contrato' });
+    ok.onclick = function () {
+      var d = { razon: fr.value.trim(), nif: fn.value.trim().toUpperCase(), direccion: fd.value.trim(), firma: ff.value.trim() };
+      if (d.razon.length < 2 || d.nif.length < 5 || d.direccion.length < 5 || d.firma.length < 2) { toast('Rellena los cuatro datos del box'); return; }
+      if (!cb.checked) { toast('Marca la casilla para aceptar el contrato'); return; }
+      busy(ok, 'Guardando…');
+      nbRpc('aceptar_contrato_box', { p_box: BX.cur.id, p_version: lgVer(), p_datos: d }).then(function () { LG.st.box = lgVer(); closeModal(); toast('Contrato aceptado ✓'); render(); }, function (e) { unbusy(ok); toast(nbMsg(e)); });
+    };
+    openModal(h('div', { class: 'sheet eb lg-bs' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
+      h('h3', { text: 'Contrato del box' }),
+      h('p', { class: 'muted small', text: 'Son las condiciones del servicio y cómo trata Wodia los datos de tus alumnos por encargo del box.' }),
+      lgFold('contrato'),
+      h('div', { class: 'rk-h eb-h', text: 'Datos del box' }),
+      h('label', { class: 'f' }, ['Nombre o razón social', fr]), h('label', { class: 'f' }, ['NIF o CIF', fn]),
+      h('label', { class: 'f' }, ['Dirección', fd]), h('label', { class: 'f' }, ['Quién acepta', ff]),
+      h('label', { class: 'lg-chk' }, [cb, h('span', { text: 'He leído el contrato y lo acepto en nombre del box, con poder para hacerlo.' })]),
+      h('div', { class: 'bar', style: 'margin-top:12px' }, [ok, h('button', { class: 'btn ghost', type: 'button', text: 'Ahora no', onclick: closeModal })])
+    ]));
+  }
+  function legalCard() {
+    return h('div', { class: 'card pf-legal' }, [h('h3', { class: 'bx-h3', text: 'Textos legales' }),
+      h('p', { class: 'muted small', style: 'margin:0 0 6px', text: 'Versión del ' + fmtDate(lgVer()) + (LG.st && LG.st.usuario === lgVer() ? '. Los aceptaste.' : '.') }),
+      lgLinks(['condiciones', 'privacidad', 'aviso'].concat(boxCoach() ? ['contrato'] : []))]);
+  }
+  // Borrar la propia cuenta: se escribe BORRAR. Quien es el único coach de su box tiene que pasarlo antes a otro coach.
+  function delAccount() {
+    askText({ title: 'Borrar mi cuenta', text: 'Se borrará tu cuenta (' + nbUser().email + ') con todo lo tuyo: tu perfil, tu diario y tus marcas, tus reservas y resultados, y tu tarifa y tus pagos en el box. No se puede deshacer. Si quieres guardar tus entrenos, descarga antes tu copia de seguridad.',
+      fields: [{ label: 'Escribe BORRAR para confirmarlo', value: '', max: 10 }], ok: 'Borrar mi cuenta', danger: true }).then(function (v) {
+      if (!v) return;
+      if (v[0].toUpperCase() !== 'BORRAR') { toast('Escribe BORRAR para confirmarlo'); return; }
+      var me = nbUser(), others = acctList().filter(function (x) { return x.id !== me.id && x.s; });
+      nbRpc('borrar_mi_cuenta', { p_confirma: v[0] }).then(function () {
+        pushOff(true).catch(function () {}).then(function () {
+          nbClearLocal(); acctDel(me.id);
+          NB.s = null; nbSaveSes(); LG.st = null;
+          BX.step = 'login'; S.view = 'hoy';
+          toast('Tu cuenta se ha borrado');
+          if (others.length) switchAccount(others[0].id); else render();
+        });
+      }, function (e) { toast(nbMsg(e)); });
+    });
   }
   /* ---------- Mi perfil por apartados: cada uno sale con su título y se abre al tocarlo (uno a la vez) ---------- */
   var PF = { open: null };
@@ -3057,6 +3198,8 @@
     { g: 'Tu cuenta', q: '¿Cómo cambio mi nombre o mi foto?', a: 'En Mi perfil, toca «Mis datos». Cuando termines, pulsa «Guardar».' },
     { g: 'Tu cuenta', q: '¿Puedo poner un logo en vez de una foto?', a: 'Sí, por ejemplo el logo de tu box. En Mi perfil, en «Mis datos», pulsa «Poner foto» (o «Cambiar foto») y elige el logo: si tiene el fondo transparente, la app lo pone como «Logo» y se ve entero, con su forma, en vez de recortado en un círculo. Puedes cambiar entre «Foto» y «Logo» antes de guardar.' },
     { g: 'Tu cuenta', q: '¿Cómo cambio mi contraseña?', a: 'En Mi perfil, en «Cuenta», pulsa «Cambiar contraseña».' },
+    { g: 'Tu cuenta', q: '¿Cómo borro mi cuenta?', a: 'En Mi perfil, en «Cuenta», pulsa «Borrar mi cuenta» y escribe BORRAR. Se borra todo lo tuyo y no se puede deshacer: si quieres guardar tus entrenos, descarga antes tu copia de seguridad. Si eres el único coach de tu box, antes haz coach a otra persona.' },
+    { g: 'Tu cuenta', on: function () { return LG.on; }, q: '¿Dónde están las condiciones de uso y la privacidad?', a: 'En Mi perfil, en «Textos legales». Ahí también ves la versión que aceptaste.' },
     { g: 'Tu cuenta', q: 'He olvidado mi contraseña', a: 'En la pantalla de entrar, pulsa «¿Has olvidado la contraseña?» y te mandamos un correo para poner una nueva.' },
     { g: 'Tu cuenta', r: ['alumno'], q: '¿Dónde está la copia de seguridad?', a: 'En Mi perfil, en «Copia de seguridad». Lo tuyo ya se guarda en tu cuenta de Wodia; la copia es por si quieres tenerlo también en tu móvil.' },
     { g: 'Tu cuenta', q: 'Si cambio de móvil, ¿pierdo mis cosas?', a: 'No. Todo se guarda en tu cuenta: entra con tu correo en el móvil nuevo y lo tendrás igual.' },
@@ -4489,6 +4632,7 @@
   /* Pantalla «Box» */
   function boxDayEl(wrap) {
     var d = BX.date || todayStr(), today = todayStr();
+    if (lgBoxPending()) wrap.appendChild(lgBoxCard());
     if (boxCoach()) { inactCard(wrap); drCard(wrap); }
     wrap.appendChild(h('div', { class: 'bx-day' }, [
       h('button', { class: 'thm', type: 'button', 'aria-label': 'Día anterior', text: '‹', onclick: function () { boxGo(addDays(d, -1)); } }),
@@ -7922,9 +8066,12 @@
       ]));
     } else if (st === 'signup') {
       var m2 = mailInput(), p2 = pwInput('Elige una contraseña', 'new-password'), b2 = h('button', { class: 'btn pri wide', type: 'button', text: 'Crear cuenta' });
+      var lgc = LG.on ? h('input', { type: 'checkbox', 'aria-label': 'Tengo 14 años o más y acepto las condiciones y la privacidad' }) : null;
       b2.onclick = function () {
         var e = okMail(m2); if (!e) return;
         if (p2.inp.value.length < 8) { p2.inp.focus(); toast('La contraseña tiene que tener al menos 8 caracteres'); return; }
+        if (lgc && !lgc.checked) { toast('Para crear la cuenta, marca que tienes 14 años o más y aceptas las condiciones'); return; }
+        if (lgc) { try { localStorage.setItem('cf_legal_alta', JSON.stringify({ e: e, v: lgVer() })); } catch (x) {} }
         busy(b2, 'Creando…');
         nbSignUp(e, p2.inp.value).then(function (r) {
           if (r === 'dentro') { toast('¡Cuenta creada! ✓'); render(); return; }
@@ -7935,6 +8082,7 @@
       onEnter(p2.inp, b2);
       card.appendChild(h('label', { class: 'f', style: 'margin-top:12px' }, ['Tu correo', m2]));
       card.appendChild(p2.el);
+      if (lgc) card.appendChild(h('label', { class: 'lg-chk' }, [lgc, h('span', null, ['Tengo 14 años o más y acepto las ', h('button', { class: 'lnk', type: 'button', text: 'condiciones de uso', onclick: function (ev) { ev.preventDefault(); lgOpen('condiciones'); } }), ' y la ', h('button', { class: 'lnk', type: 'button', text: 'política de privacidad', onclick: function (ev) { ev.preventDefault(); lgOpen('privacidad'); } }), '.'])]));
       card.appendChild(h('div', { style: 'margin-top:12px' }, b2));
       card.appendChild(h('p', { class: 'muted small', style: 'margin-top:8px', text: 'Te mandaremos un correo para confirmar que es tuyo. Puedes abrirlo en cualquier aparato; después ya entras con tu correo y tu contraseña.' }));
     } else if (st === 'forgot') {
@@ -7958,6 +8106,7 @@
       card.appendChild(h('p', { class: 'muted small', style: 'margin-top:8px', text: st === 'sent-signup' ? 'Cuando lo hayas confirmado, entra aquí con tu correo y tu contraseña. Si no te llega, mira en «Spam».' : 'Si el enlace se abre en el navegador y no en la app, pon allí la contraseña y luego entra aquí con ella. Si no te llega, mira en «Spam».' }));
       card.appendChild(h('div', { style: 'margin-top:12px' }, h('button', { class: 'btn pri wide', type: 'button', text: 'Ya está: entrar', onclick: function () { go('login'); } })));
     }
+    if (LG.on && (st === 'login' || st === 'signup')) card.appendChild(lgLinks(['aviso', 'privacidad', 'condiciones']));
     return card;
   }
   function boxJoin() {

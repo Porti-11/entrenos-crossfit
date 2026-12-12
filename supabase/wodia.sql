@@ -2912,6 +2912,87 @@ begin
   end loop;
 end $$;
 
+-- ---------- 35. Textos legales aceptados y borrar la propia cuenta ----------
+-- Quién acepta qué versión de los textos (cuenta) o del contrato (box), y cuándo
+create table if not exists public.aceptaciones (
+  id       bigserial primary key,
+  user_id  uuid references auth.users(id) on delete set null,   -- el contrato de un box se queda aunque borre su cuenta quien lo aceptó
+  tipo     text not null check (tipo in ('usuario', 'box')),
+  version  text not null check (char_length(version) between 1 and 20),
+  box_id   uuid references public.boxes(id) on delete cascade,
+  datos    jsonb,
+  creado   timestamptz not null default now(),
+  check ((tipo = 'box') = (box_id is not null))
+);
+create index if not exists aceptaciones_user on public.aceptaciones (user_id, tipo, creado desc);
+create index if not exists aceptaciones_box on public.aceptaciones (box_id, creado desc);
+alter table public.aceptaciones enable row level security;
+revoke all on public.aceptaciones from anon, authenticated;
+grant select on public.aceptaciones to authenticated;
+drop policy if exists aceptaciones_ver on public.aceptaciones;
+create policy aceptaciones_ver on public.aceptaciones for select to authenticated
+  using (user_id = auth.uid() or (tipo = 'box' and public.es_coach(box_id)));
+
+-- La persona acepta los textos legales (aviso, privacidad y condiciones) de una versión
+create or replace function public.aceptar_textos(p_version text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  if char_length(btrim(coalesce(p_version, ''))) not between 1 and 20 then raise exception 'version_no_valida'; end if;
+  insert into public.aceptaciones (user_id, tipo, version) values (auth.uid(), 'usuario', btrim(p_version));
+end $$;
+
+-- Un coach acepta el contrato en nombre de su box, con los datos del box
+create or replace function public.aceptar_contrato_box(p_box uuid, p_version text, p_datos jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare r text := btrim(coalesce(p_datos->>'razon', '')); n text := btrim(coalesce(p_datos->>'nif', ''));
+        d text := btrim(coalesce(p_datos->>'direccion', '')); f text := btrim(coalesce(p_datos->>'firma', ''));
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if char_length(btrim(coalesce(p_version, ''))) not between 1 and 20 then raise exception 'version_no_valida'; end if;
+  if char_length(r) not between 2 and 120 or char_length(n) not between 5 and 20 or char_length(d) not between 5 and 200 or char_length(f) not between 2 and 80 then raise exception 'datos_box_no_validos'; end if;
+  insert into public.aceptaciones (user_id, tipo, version, box_id, datos)
+  values (auth.uid(), 'box', btrim(p_version), p_box, jsonb_build_object('razon', r, 'nif', upper(n), 'direccion', d, 'firma', f));
+end $$;
+
+-- Última versión aceptada por la persona y, si se pasa un box, por ese box
+create or replace function public.legal_estado(p_box uuid default null) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return null; end if;
+  return jsonb_build_object(
+    'usuario', (select a.version from public.aceptaciones a where a.user_id = auth.uid() and a.tipo = 'usuario' order by a.creado desc limit 1),
+    'box', case when p_box is not null and public.es_miembro(p_box) then (select a.version from public.aceptaciones a where a.box_id = p_box and a.tipo = 'box' order by a.creado desc limit 1) end);
+end $$;
+
+-- Borrar la propia cuenta con todo lo suyo. Quien es el único coach de un box tiene que pasarlo antes a otro coach.
+create or replace function public.borrar_mi_cuenta(p_confirma text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid(); em text; bx text;
+begin
+  if u is null then raise exception 'sin_sesion'; end if;
+  if upper(btrim(coalesce(p_confirma, ''))) <> 'BORRAR' then raise exception 'confirmacion_no_valida'; end if;
+  select lower(email) into em from auth.users where id = u;
+  if exists (select 1 from public.admins a where a.email = em) then raise exception 'no_borrar_admin'; end if;
+  select b.nombre into bx from public.miembros m join public.boxes b on b.id = m.box_id
+   where m.user_id = u and m.rol = 'coach'
+     and not exists (select 1 from public.miembros o where o.box_id = m.box_id and o.rol = 'coach' and o.user_id <> u)
+   limit 1;
+  if bx is not null then raise exception 'unico_coach'; end if;
+  delete from public.aceptaciones where user_id = u and tipo = 'usuario';
+  delete from auth.users where id = u;
+  return true;
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['public.aceptar_textos(text)', 'public.aceptar_contrato_box(uuid, text, jsonb)', 'public.legal_estado(uuid)', 'public.borrar_mi_cuenta(text)'] loop
+    execute 'revoke execute on function ' || f || ' from public, anon';
+    execute 'grant execute on function ' || f || ' to authenticated';
+  end loop;
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
