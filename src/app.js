@@ -3178,7 +3178,7 @@
   function tutEx(ids) { return ids.map(function (id) { var p = String(id).split(':'), e = Fig.catById && Fig.catById[p[0]]; if (e && p[1] === '2') e = exV2(e); return e && hasPic(e) ? '<span class="tut-fig">' + thumbHTML(e) + '</span>' : ''; }).join(''); }
   function tutCards(r) {
     var on = CLOUD && nbOn(), box = BX.cur ? BX.cur.nombre : 'tu box';
-    var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 300 ejercicios con su dibujo en movimiento, cómo se hacen y cómo ir progresando. Los que llevan «2 vistas» se ven también de frente o desde arriba. Toca la ☆ de los que más uses y te saldrán arriba.' };
+    var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 400 ejercicios con su dibujo en movimiento, cómo se hacen y cómo ir progresando. Los que llevan «2 vistas» se ven también de frente o desde arriba. Toca la ☆ de los que más uses y te saldrán arriba.' };
     var FIN = { ico: 'compes', t: on ? 'Tribu y tu perfil' : 'Copia de tus entrenos', p: on ? 'En Tribu tienes competiciones y tiendas recomendadas. Arriba a la derecha está tu perfil, por apartados: toca uno para abrirlo. Ahí tienes tus datos, tus avisos' + (r === 'alumno' ? ', tu privacidad, la copia de seguridad' : '') + ' y este tutorial, por si lo quieres volver a ver.' : 'En Copia puedes descargar una copia de todos tus entrenos y recuperarla cuando quieras. Desde ahí también puedes volver a ver este tutorial.' };
     var C = {
       alumno: [

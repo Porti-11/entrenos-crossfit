@@ -34,7 +34,7 @@ Código en `src/`:
 - `app.js`: toda la app (pantallas, calendario, editor de entrenos, box, perfil, panel de administrador…).
 - `style.css`: estilos (modo claro y oscuro).
 - `engine.js`: motor de dibujos y animación de las figuras (objeto global `Fig`).
-- `ex.js`, `catalogo.js`, `dib1.js` … `dib4.js`: biblioteca de unos 320 ejercicios con su dibujo.
+- `ex.js`, `catalogo.js`, `dib1.js` … `dib5.js`: biblioteca de unos 400 ejercicios con su dibujo (`dib5.js`: los de box de CrossFit que faltaban: Open, Games y clases).
 - `legal.js`: textos legales. Se generan con `tools/legal_md2js.py` desde el documento en markdown.
 - `appsrc/`: plantilla `app.html`, `sw.js`, manifiesto, iconos, letras (`fonts/`) y `cloud.json` (dirección y clave pública de Supabase).
 - `build.py` y `template.html`: versión antigua de la app como página dentro de Claude. No hace falta tocarla.
