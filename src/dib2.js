@@ -94,12 +94,12 @@
   D('overhead-carry', { lab: ['Paso A', 'Paso B'], loop: true, ti: 0, f: [cp(fr('paseo-del-granjero', 0), { A: { r: [3, -54], s: -1 }, P: [KB(180)] }), cp(fr('paseo-del-granjero', 1), { A: { r: [3, -54], s: -1 }, P: [KB(180)] })], md: 0.4 });
   D('renegade-row', { lab: ['Plancha', 'Remo'], f: [{ hip: [-19.8, -38.9], b: 107, L: { t: [-102, -14], s: 1 }, ft: -25, A: { r: [0, 50], s: -1 }, P: [DB] }, { hip: [-19.8, -40], b: 107, L: { t: [-102, -14], s: 1 }, ft: -25, A: { r: [-8, 18], s: -1 }, P: [DB] }], md: 0.5 });
   D('man-maker', { lab: ['Flexión', 'Remo', 'Cargada', 'Arriba'], f: [{ hip: [-19.8, -38.9], b: 107, L: { t: [-102, -14], s: 1 }, ft: -25, A: { r: [0, 50], s: -1 }, P: [DB] }, { hip: [-19.8, -40], b: 107, L: { t: [-102, -14], s: 1 }, ft: -25, A: { r: [-8, 18], s: -1 }, P: [DB] },
-    { hip: [-24, -48], b: 150, L: { t: [0, -4], s: 1 }, A: { r: [20, 8], s: 1 }, P: [DB] }, F({ A: { r: [3, -54], s: -1 }, P: [DB] })], md: 0.45 });
+    { hip: [-24, -48], b: 150, L: { t: [0, -4], s: 1 }, A: { r: [16, -4], s: -1 }, P: [DB] }, F({ A: { r: [3, -54], s: -1 }, P: [DB] })], md: 0.45 });
   from('db-bench-press', 'press-de-banca', function (P) { return P.map(function (p) { return p.k === 'bar' ? DB : p; }); });
-  D('sandbag-clean', { lab: ['Saco en el suelo', 'Saco al pecho'], f: [{ hip: [-40, -62], b: 105.7, L: { t: [0, -4], s: 1 }, A: { t: [10, -22], s: -1 }, P: [{ k: 'sbag', at: 'hand', o: [0, 6] }] }, F({ A: { r: [22, 18], s: 1 }, P: [{ k: 'sbag', at: 'hand', o: [2, 0] }] })], md: 0.5 });
-  D('sandbag-carry', { lab: ['Paso A', 'Paso B'], loop: true, ti: 0, f: [cp(fr('paseo-del-granjero', 0), { A: { r: [22, 18], s: 1 }, P: [{ k: 'sbag', at: 'hand', o: [2, 0] }] }), cp(fr('paseo-del-granjero', 1), { A: { r: [22, 18], s: 1 }, P: [{ k: 'sbag', at: 'hand', o: [2, 0] }] })], md: 0.4 });
+  D('sandbag-clean', { lab: ['Saco en el suelo', 'Saco al pecho'], f: [{ hip: [-40, -62], b: 105.7, L: { t: [0, -4], s: 1 }, A: { t: [10, -22], s: -1 }, P: [{ k: 'sbag', at: 'hand', o: [0, 6] }] }, F({ A: { r: [22, 18], s: -1 }, P: [{ k: 'sbag', at: 'hand', o: [2, 0] }] })], md: 0.5 });
+  D('sandbag-carry', { lab: ['Paso A', 'Paso B'], loop: true, ti: 0, f: [cp(fr('paseo-del-granjero', 0), { A: { r: [22, 18], s: -1 }, P: [{ k: 'sbag', at: 'hand', o: [2, 0] }] }), cp(fr('paseo-del-granjero', 1), { A: { r: [22, 18], s: -1 }, P: [{ k: 'sbag', at: 'hand', o: [2, 0] }] })], md: 0.4 });
   D('sandbag-over-shoulder', { lab: ['Saco en el suelo', 'Al pecho', 'Por encima del hombro'], f: [{ hip: [-40, -62], b: 105.7, L: { t: [0, -4], s: 1 }, A: { t: [10, -22], s: -1 }, P: [{ k: 'sbag', at: 'hand', o: [0, 6] }] },
-    { hip: [-24, -62], b: 150, L: { t: [0, -4], s: 1 }, A: { r: [22, 18], s: 1 }, P: [{ k: 'sbag', at: 'hand', o: [2, 0] }] }, F({ hip: [2, -91], b: 186, A: { r: [-30, -8], s: 1 }, P: [{ k: 'sbag', at: 'hand', o: [-6, -2] }] })], md: 0.5 });
+    { hip: [-24, -62], b: 150, L: { t: [0, -4], s: 1 }, A: { r: [22, 18], s: -1 }, P: [{ k: 'sbag', at: 'hand', o: [2, 0] }] }, F({ hip: [2, -91], b: 186, A: { r: [-30, -8], s: 1 }, P: [{ k: 'sbag', at: 'hand', o: [-6, -2] }] })], md: 0.5 });
   D('side-throw', { lab: ['Carga', 'Lanzamiento'], f: [{ hip: [-6, -80], b: 172, L: { t: [8, -4], s: 1 }, L2: { t: [-14, -4], s: 1 }, A: { r: [-30, 30], s: -1 }, P: [{ k: 'ball', at: 'hand', r: 12 }] }, { hip: [4, -84], b: 182, L: { t: [8, -4], s: 1 }, L2: { t: [-14, -4], s: 1 }, A: { r: [50, 6], s: -1 }, P: [{ k: 'ball', at: 'hand', r: 12 }] }], md: 0.35 });
 
   /* ---------- Pump ---------- */
@@ -111,7 +111,7 @@
   D('overhead-tricep-extension', { lab: ['Disco detrás', 'Brazos arriba'], f: [F({ A: { r: [-10, -26], s: 1 }, P: [PLATE(90)] }), F({ A: { r: [2, -54], s: -1 }, P: [PLATE(90)] })], md: 0.6 });
   D('tricep-kickback', { lab: ['Codo doblado', 'Brazo estirado'], f: [{ hip: [-30, -78], b: 130, L: { t: [0, -4], s: 1 }, A: { a: [-60, 20] }, P: [DB] }, { hip: [-30, -78], b: 130, L: { t: [0, -4], s: 1 }, A: { a: [-60, -60] }, P: [DB] }], md: 0.5 });
   D('bench-dip', { lab: ['Arriba', 'Abajo'], f: [{ hip: [2, -46], b: 182, L: { t: [70, -4], s: 1 }, A: { t: [-4, -44], s: 1 }, P: [{ k: 'bench', x0: -70, x1: 2, h: 40 }] }, { hip: [6, -22], b: 186, L: { t: [70, -4], s: 1 }, A: { t: [-4, -44], s: 1 }, P: [{ k: 'bench', x0: -70, x1: 2, h: 40 }] }], md: 0.55 });
-  D('plate-curl', { lab: ['Abajo', 'Arriba'], f: [F({ A: { r: [8, 52], s: -1 }, P: [PLATE(0)] }), F({ A: { r: [24, 18], s: 1 }, P: [PLATE(0)] })], md: 0.6 });
+  D('plate-curl', { lab: ['Abajo', 'Arriba'], f: [F({ A: { r: [8, 52], s: -1 }, P: [PLATE(0)] }), F({ A: { r: [22, 8], s: -1 }, P: [PLATE(0)] })], md: 0.6 });
   from('pulse-lunge', 'zancada', function (P) { return [PLATE(0)]; }, { m: [{ i: 1, d: 0.25 }, { p: cp(fr('zancada', 1), { hip: [-6, -68], P: [PLATE(0)] }), d: 0.25 }] });
   D('rear-delt-fly', { lab: ['Brazos abajo', 'Brazos abiertos'], f: [{ hip: [-30, -78], b: 120, L: { t: [0, -4], s: 1 }, A: { r: [6, 52], s: -1 }, P: [DB] }, { hip: [-30, -78], b: 120, L: { t: [0, -4], s: 1 }, A: { r: [-8, 20], s: -1 }, P: [DB] }], md: 0.6 });
 

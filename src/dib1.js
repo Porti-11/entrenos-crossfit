@@ -82,7 +82,7 @@
   from('sentadilla-con-pausa', 'sentadilla-al-aire', null, { m: [{ i: 0, d: 0.3 }, { i: 0, d: 0.7 }, { i: 1, d: 1.4 }, { i: 1, d: 0.7 }] });
   from('sentadilla-sumo', 'sentadilla-al-aire');
   D('salto-vertical', { lab: ['Abajo', 'Salto'], f: [{ hip: [-20, -62], b: 150, L: { t: [0, -4], s: 1 }, A: { r: [-30, 36], s: -1 } }, { hip: [0, -118], b: 180, L: { t: [0, -32], s: 1 }, ft: 30, A: { r: [4, -54], s: -1 } }], md: 0.45 });
-  D('tuck-jump', { lab: ['Abajo', 'Rodillas al pecho'], f: [{ hip: [-20, -62], b: 150, L: { t: [0, -4], s: 1 }, A: { r: [-30, 36], s: -1 } }, { hip: [0, -140], b: 168, L: { t: [10, -108], s: -1 }, ft: 60, A: { r: [36, 24], s: -1 } }], md: 0.4 });
+  D('tuck-jump', { lab: ['Abajo', 'Rodillas al pecho'], f: [{ hip: [-20, -62], b: 150, L: { t: [0, -4], s: 1 }, A: { r: [-30, 36], s: -1 } }, { hip: [0, -140], b: 168, L: { t: [10, -108], s: 1 }, ft: 60, A: { r: [36, 24], s: -1 } }], md: 0.4 });
   D('broad-jump', { lab: ['Preparación', 'En el aire', 'Aterrizaje'], ti: 1, f: [{ hip: [-24, -60], b: 140, L: { t: [0, -4], s: 1 }, A: { r: [-36, 30], s: -1 } },
     { hip: [56, -112], b: 158, L: { t: [80, -60], s: 1 }, ft: 80, A: { r: [38, -18], s: -1 } }, { hip: [118, -54], b: 140, L: { t: [142, -4], s: 1 }, A: { r: [44, 6], s: -1 } }],
     m: [{ i: 0, d: 0.55 }, { i: 1, d: 0.3 }, { i: 2, d: 0.7 }, { i: 2, d: 0.05 }] });
@@ -94,18 +94,18 @@
     { hip: [0, -96], b: 180, L: { t: [10, -10], s: 1 }, L2: { t: [-10, -10], s: 1 }, A: { r: [26, -44], s: -1 }, A2: { r: [-26, -44], s: -1 } }], md: 0.3 });
 
   /* ---------- mancuernas, kettlebell y barra ---------- */
-  D('db-shoulder-press', { lab: ['Mancuernas en los hombros', 'Arriba'], f: [F({ A: { r: [14, -2], s: 1 }, P: [DB] }), F({ A: { r: [3, -55], s: -1 }, P: [DB] })], md: 0.6 });
-  D('arnold-press', { lab: ['Palmas hacia ti', 'Arriba'], f: [F({ A: { r: [20, 0], s: 1 }, P: [DB] }), F({ A: { r: [3, -55], s: -1 }, P: [DB] })], md: 0.7 });
+  D('db-shoulder-press', { lab: ['Mancuernas en los hombros', 'Arriba'], f: [F({ A: { r: [14, -4], s: -1 }, P: [DB] }), F({ A: { r: [3, -55], s: -1 }, P: [DB] })], md: 0.6 });
+  D('arnold-press', { lab: ['Palmas hacia ti', 'Arriba'], f: [F({ A: { r: [16, -6], s: -1 }, P: [DB] }), F({ A: { r: [3, -55], s: -1 }, P: [DB] })], md: 0.7 });
   D('dumbbell-clean', { lab: ['Abajo', 'Extensión', 'En los hombros'], f: [{ hip: [-30, -74], b: 130, L: { t: [0, -4], s: 1 }, A: { a: [6, 6] }, P: [DB] },
-    { hip: [0, -92], b: 184, L: { t: [0, -10], s: 1 }, ft: 60, A: { r: [12, 30], s: 1 }, P: [DB] }, { hip: [-12, -76], b: 172, L: { t: [0, -4], s: 1 }, A: { r: [20, 8], s: 1 }, P: [DB] }], md: 0.4 });
-  D('db-clean-and-jerk', { lab: ['En el hombro', 'Flexión', 'Arriba'], f: [F({ A: { r: [20, 8], s: 1 }, P: [DB] }), { hip: [0, -76], b: 180, L: { t: [0, -4], s: 1 }, A: { r: [20, 8], s: 1 }, P: [DB] }, F({ A: { r: [3, -55], s: -1 }, P: [DB] })], md: 0.4 });
+    { hip: [0, -92], b: 184, L: { t: [0, -10], s: 1 }, ft: 60, A: { r: [12, 30], s: 1 }, P: [DB] }, { hip: [-12, -76], b: 172, L: { t: [0, -4], s: 1 }, A: { r: [16, -4], s: -1 }, P: [DB] }], md: 0.4 });
+  D('db-clean-and-jerk', { lab: ['En el hombro', 'Flexión', 'Arriba'], f: [F({ A: { r: [14, -4], s: -1 }, P: [DB] }), { hip: [0, -76], b: 180, L: { t: [0, -4], s: 1 }, A: { r: [14, -4], s: -1 }, P: [DB] }, F({ A: { r: [3, -55], s: -1 }, P: [DB] })], md: 0.4 });
   from('db-lunge', 'zancada', function () { return [DB]; });
   from('db-row', 'remo-con-barra', function () { return [DB]; });
   from('kb-row', 'remo-con-barra', function () { return [KB(0)]; });
   from('peso-muerto-sumo', 'peso-muerto');
   from('one-arm-kb-swing', 'kettlebell-swing');
   D('lateral-raise', { lab: ['Abajo', 'Brazos en cruz'], f: [F({ A: { r: [3, 54], s: -1 }, A2: { r: [-3, 54], s: -1 }, P: [DB] }), F({ A: { r: [52, -4], s: -1 }, A2: { r: [-52, -4], s: -1 }, P: [DB] })], md: 0.6 });
-  D('barbell-curl', { lab: ['Abajo', 'Arriba'], f: [F({ A: { r: [8, 52], s: -1 }, P: [BAR(16)] }), F({ A: { r: [24, 18], s: 1 }, P: [BAR(16)] })], md: 0.6 });
+  D('barbell-curl', { lab: ['Abajo', 'Arriba'], f: [F({ A: { r: [8, 52], s: -1 }, P: [BAR(16)] }), F({ A: { r: [22, 8], s: -1 }, P: [BAR(16)] })], md: 0.6 });
   D('upright-row', { lab: ['Abajo', 'Codos arriba'], f: [F({ A: { r: [8, 52], s: -1 }, P: [BAR(16)] }), F({ A: { r: [10, 6], s: -1 }, P: [BAR(16)] })], md: 0.6 });
   var HT0 = { hip: [0, -22], b: 243, L: { t: [44, -4], s: 1 }, A: { t: [6, -30], s: 1 }, P: [{ k: 'bench', x0: -110, x1: -36, h: 38 }, { k: 'bar', at: 'hip', o: [4, -14], r: 18 }] };
   D('hip-thrust', { lab: ['Cadera abajo', 'Cadera arriba'], f: [HT0, cp(HT0, { hip: [0, -50], b: 266, A: { t: [6, -62], s: 1 } })], md: 0.6 });
@@ -116,8 +116,8 @@
     { hip: [0, -10], b: 170, L: { t: [70, -8], s: 1 }, ft: 160, A: { r: [10, 24], s: -1 }, P: [{ k: 'sledr', at: 'hand', x: 166 }] }], md: 0.4 });
   D('battle-rope-waves', { lab: ['Brazos arriba', 'Brazos abajo'], loop: true, f: [{ hip: [-14, -76], b: 168, L: { t: [0, -4], s: 1 }, A: { r: [46, -8], s: -1 }, P: [{ k: 'ln', a: [30, -118], z: [190, -6] }] },
     { hip: [-14, -76], b: 168, L: { t: [0, -4], s: 1 }, A: { r: [46, 24], s: -1 }, P: [{ k: 'ln', a: [32, -86], z: [190, -6] }] }], md: 0.22 });
-  D('high-knees', { lab: ['Rodilla arriba', 'Otra rodilla'], loop: true, f: [{ hip: [0, -92], b: 178, L: { t: [30, -60], s: -1 }, ft: 80, L2: { t: [-2, -8], s: 1 }, A: { a: [-30, 60] }, A2: { a: [30, 120] } },
-    { hip: [0, -92], b: 178, L2: { t: [30, -60], s: -1 }, ft2: 80, L: { t: [-2, -8], s: 1 }, A2: { a: [-30, 60] }, A: { a: [30, 120] } }], md: 0.25 });
+  D('high-knees', { lab: ['Rodilla arriba', 'Otra rodilla'], loop: true, f: [{ hip: [0, -92], b: 178, L: { t: [30, -60], s: 1 }, ft: 80, L2: { t: [-2, -8], s: 1 }, A: { a: [-30, 60] }, A2: { a: [30, 120] } },
+    { hip: [0, -92], b: 178, L2: { t: [30, -60], s: 1 }, ft2: 80, L: { t: [-2, -8], s: 1 }, A2: { a: [-30, 60] }, A: { a: [30, 120] } }], md: 0.25 });
   D('butt-kicks', { lab: ['Talón al glúteo', 'Otro talón'], loop: true, f: [{ hip: [0, -90], b: 178, L: { t: [-40, -80], s: 1 }, ft: -10, L2: { t: [2, -6], s: 1 }, A: { a: [-30, 60] }, A2: { a: [30, 120] } },
     { hip: [0, -90], b: 178, L2: { t: [-40, -80], s: 1 }, ft2: -10, L: { t: [2, -6], s: 1 }, A2: { a: [-30, 60] }, A: { a: [30, 120] } }], md: 0.25 });
   D('bear-crawl', { lab: ['Paso A', 'Paso B'], loop: true, f: [{ hip: [-20, -46], b: 96, L: { t: [-22, -4], s: -1 }, ft: 90, L2: { t: [-44, -4], s: -1 }, ft2: 90, A: { t: [52, -3], s: -1 }, A2: { t: [30, -3], s: -1 } },
