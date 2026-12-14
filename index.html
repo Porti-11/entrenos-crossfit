@@ -349,6 +349,18 @@ nav.tabs button{font-size:11.5px}
 .pj-wait h1{margin:.2em 0 0;font:700 4em/1 var(--disp);text-transform:uppercase;letter-spacing:.03em}
 .pj-wait p{font-size:1.4em;color:var(--mute);max-width:40em;margin:.2em 0}
 .pj-mute{color:var(--mute)}
+.pj-tvi{display:flex;flex-direction:column;align-items:center;gap:.5em;margin-top:.4em}
+.pj-sedes{display:flex;flex-wrap:wrap;gap:.5em;justify-content:center}
+.pj-btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.pj-opts{display:flex;flex-direction:column;gap:8px}
+.pj-opt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;cursor:pointer}
+.pj-opt b{font-size:1.02em}
+.pj-opt:hover,.pj-opt:focus-visible{border-color:var(--acc)}
+.pjo-bar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;margin:8px 0 0;padding:8px 10px 8px 14px;border-radius:14px;background:var(--acc);color:#fff;font-weight:600;font-size:.92em}
+.pjo-bar .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pjo-bar .ico{display:inline-flex;width:20px;height:20px}
+.pjo-bar .ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8}
+.pjo-bar .btn{background:#fff;color:#1a1a1a;border-color:#fff;flex:none}
 .pj-pick{display:flex;flex-wrap:wrap;gap:.8em;justify-content:center;margin-top:1em}
 .pj-pickb{display:flex;flex-direction:column;align-items:flex-start;gap:.4em;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:.4em solid var(--dc);border-radius:.8em;padding:.8em 1.2em;font:600 1.2em/1.2 var(--body);text-align:left;max-width:22em}
 .pj-pickb b{font:700 1.3em/1.1 var(--disp);letter-spacing:.03em;text-transform:uppercase}
@@ -1658,6 +1670,8 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 .tut-n{margin:0 0 2px;letter-spacing:.06em}
 .sheet .tut-t{margin:0 0 8px;font-size:28px}
 .tut-p{margin:0;font-size:16px;line-height:1.5;max-width:34ch}
+.tut-x{margin:10px 0 0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 10%,var(--card));font-size:13.5px;line-height:1.45;max-width:38ch;color:var(--ink)}
+.tut-x[hidden]{display:none}
 .tut-dots{display:flex;justify-content:center;gap:2px;margin:16px 0 4px}
 .tut-dot{width:26px;height:26px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .tut-dot::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--line);transition:width .2s,background .2s}
@@ -6495,7 +6509,7 @@ window.WODIA_LEGAL = {
       h('div', { class: 'hrs big' }, hrs),
       h('button', { class: 'btn sm', type: 'button', text: 'Editar', onclick: function () { openEditor(JSON.parse(JSON.stringify(s)), false); } })
     ]), h('div', { class: 'dc-act' }, [
-      h('button', { class: 'btn sm pj-open', type: 'button', onclick: function () { openProj(s.id, false); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv }), 'Proyectar']),
+      h('button', { class: 'btn sm pj-open', type: 'button', onclick: function () { projAsk(s); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv }), 'Proyectar']),
       Store.db ? h('button', { class: 'btn sm', type: 'button', onclick: function () { sendToScreen(s.id); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.cast }), 'Enviar a la pantalla']) : null
     ])];
     if (s.titulo) kids.push(h('div', { class: 'dc-t', text: s.titulo }));
@@ -7182,6 +7196,7 @@ window.WODIA_LEGAL = {
     var app = $('#app'), sy = scrY();
     app.textContent = '';
     app.appendChild(topbar());
+    if (PJO && (PJO.modo === 'win' || nbOn())) app.appendChild(pjoBar());
     if (CLOUD && !nbOn()) { app.appendChild(h('main', null, viewLogin())); scrTo(0); return; }
     if (roleUnknown()) {
       if (!BX.loading) boxLoad();
@@ -7215,8 +7230,8 @@ window.WODIA_LEGAL = {
   }
 
   /* ---------- Pantalla: el entreno proyectado, esquemático y con los dibujos en movimiento ---------- */
-  var PJ = { el: null, sesId: null, tv: false, focus: -1, hideT: 0, unsub: null, lastSent: null, lastJson: '' };
-  function findSes(id) { for (var i = 0; i < S.sessions.length; i++) if (S.sessions[i].id === id) return S.sessions[i]; return null; }
+  var PJ = { el: null, sesId: null, tv: false, focus: -1, hideT: 0, unsub: null, lastSent: null, lastJson: '', rs: null, rsSrc: '', solo: false, poll: 0, tvAt: null, tvKey: '', tvBusy: false, wl: null };
+  function findSes(id) { if (PJ.rs && PJ.rs.id === id) return PJ.rs; for (var i = 0; i < S.sessions.length; i++) if (S.sessions[i].id === id) return S.sessions[i]; return null; }
   function projBlocks(s) { return s.bloques.filter(function (b) { return b.ejercicios.some(function (e) { return e.nombre.trim(); }); }); }
   function canFull() { try { return !!(document.fullscreenEnabled && document.documentElement.requestFullscreen); } catch (e) { return false; } }
   function pjFull() {
@@ -7247,7 +7262,7 @@ window.WODIA_LEGAL = {
       PJ.el.addEventListener('touchstart', pjWake, { passive: true });
       document.body.appendChild(PJ.el); document.body.classList.add('noscroll');
     }
-    if (PJ.tv) { try { if (location.hash !== '#pantalla') location.hash = 'pantalla'; } catch (e) {} subTV(); }
+    if (PJ.tv) { try { if (location.hash !== '#pantalla') location.hash = 'pantalla'; } catch (e) {} subTV(); pjTvStart(); }
     drawProj(); pjWake();
     try { PJ.el.focus(); } catch (e) {}
   }
@@ -7255,7 +7270,9 @@ window.WODIA_LEGAL = {
     if (!PJ.el) return;
     if (PJ.unsub) { try { PJ.unsub(); } catch (e) {} PJ.unsub = null; }
     try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
-    PJ.el.remove(); PJ.el = null; PJ.sesId = null; PJ.tv = false;
+    pjTvStop();
+    PJ.el.remove(); PJ.el = null; PJ.sesId = null; PJ.tv = false; PJ.rs = null;
+    if (PJ.solo) { try { window.close(); } catch (e) {} }
     document.body.classList.remove('noscroll');
     try { if (location.hash === '#pantalla') location.hash = ''; } catch (e) {}
   }
@@ -7324,12 +7341,14 @@ window.WODIA_LEGAL = {
       el.appendChild(pjControls(null, 0));
       el.appendChild(h('div', { class: 'pj-wait' }, [
         pjBx() || (boxThemeBox() && boxThemeBox().logo) ? h('div', { class: 'pj-logo pj-bx' }, [boxLogoEl(boxThemeBox(), 'lg', boxThemeBox().color1), h('span', { text: boxThemeBox().nombre })]) : h('div', { class: 'pj-logo', html: brandHTML() }),
-        h('h1', { text: PJ.tv ? 'Pantalla lista' : 'Este entreno ya no existe' }),
-        PJ.tv ? h('p', { text: Store.db ? 'Desde el móvil, abre un entreno y pulsa «Enviar a la pantalla». O elige uno de hoy:' : 'Elige un entreno de hoy:' }) : null,
+        h('h1', { text: PJ.tv || PJ.solo ? 'Pantalla lista' : 'Este entreno ya no existe' }),
+        PJ.solo ? h('p', { text: 'Elige qué proyectar desde la ventana principal de Wodia.' }) : null,
+        PJ.tv ? pjTvInfo() : null,
+        PJ.tv && (Store.db || !pjTvOk() || list.length) ? h('p', { text: Store.db ? 'Desde el móvil, abre un entreno y pulsa «Enviar a la pantalla». O elige uno de hoy:' : pjTvOk() ? 'O elige uno de tu diario de hoy:' : 'Elige un entreno de hoy:' }) : null,
         PJ.tv && list.length ? h('div', { class: 'pj-pick' }, list.map(function (x) {
           return h('button', { type: 'button', class: 'pj-pickb', style: dvar(x.disc), onclick: function () { PJ.sesId = x.id; PJ.focus = -1; drawProj(); } },
             [discChip(x.disc), h('b', { text: (x.horas.length ? x.horas.map(function (v) { return v.slice(0, 5); }).join(' · ') + '  ' : '') + (x.titulo || exNames(x).slice(0, 3).join(', ') || 'Entreno') })]);
-        })) : (PJ.tv ? h('p', { class: 'pj-mute', text: 'Hoy no hay entrenos apuntados.' }) : null)
+        })) : (PJ.tv && !pjTvOk() ? h('p', { class: 'pj-mute', text: 'Hoy no hay entrenos apuntados.' }) : null)
       ]));
       return;
     }
@@ -7351,6 +7370,151 @@ window.WODIA_LEGAL = {
     if (!PJ.el || !PJ.sesId) return;
     var s = findSes(PJ.sesId), j = s ? JSON.stringify(serialize(s)) : '';
     if (j !== PJ.lastJson) drawProj();
+  }
+  /* El entreno que llega de fuera: de la tele del box (por internet) o de la ventana principal (ventana aparte) */
+  function pjShowRemote(d) {
+    if (!d || typeof d !== 'object') return;
+    var src = String(d.pjid || ''), s = normSes('pj-remoto', d);
+    if (src !== PJ.rsSrc || PJ.sesId !== s.id) PJ.focus = -1;
+    PJ.rs = s; PJ.rsSrc = src; PJ.sesId = s.id; PJ.lastJson = '';
+    drawProj(); pjWake();
+  }
+  function pjNoRemote() { if (!PJ.rs) return; PJ.rs = null; PJ.rsSrc = ''; PJ.sesId = null; PJ.focus = -1; drawProj(); }
+  /* Modo pantalla con Wodia en la tele: pregunta cada pocos segundos si el coach ha mandado algo */
+  function pjTvOk() { return !!(CLOUD && nbOn() && BX.cur && BX.me && (BX.me.rol === 'coach' || BX.me.rol === 'alumno')); }
+  function pjTvSede() {
+    if (!BX.cur || !sedesOn()) return null;
+    var v = null; try { v = localStorage.getItem('cf_tv_sede_' + BX.cur.id); } catch (e) {}
+    return sedeById(v) ? v : null;
+  }
+  function pjTvInfo() {
+    if (!CLOUD) return null;
+    if (!pjTvOk()) return h('p', { class: 'pj-mute', text: 'Para recibir el entreno desde el móvil del coach, entra en Wodia en esta tele con una cuenta del box.' });
+    var cur = pjTvSede(), kids = [];
+    if (!sedesOn() || cur) kids.push(h('p', { text: 'Esperando el entreno de ' + BX.cur.nombre + '. El coach lo manda desde su móvil con «Proyectar» › «En la tele».' }));
+    if (sedesOn()) {
+      kids.push(h('p', { class: 'pj-mute', text: cur ? 'Esta tele es de la sede:' : 'Elige de qué sede es esta tele:' }));
+      kids.push(h('div', { class: 'pj-sedes' }, BX.sedes.map(function (x) {
+        return h('button', { type: 'button', class: 'pj-btn wide' + (x.id === cur ? ' on' : ''), 'aria-pressed': x.id === cur ? 'true' : 'false', text: x.nombre, onclick: function () {
+          try { localStorage.setItem('cf_tv_sede_' + BX.cur.id, x.id); } catch (e) {}
+          PJ.tvKey = ''; PJ.tvAt = null; drawProj(); pjTvTick();
+        } });
+      })));
+    }
+    return h('div', { class: 'pj-tvi' }, kids);
+  }
+  function pjLock() { try { if (navigator.wakeLock && !PJ.wl && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(function (l) { PJ.wl = l; l.addEventListener('release', function () { PJ.wl = null; }); }, function () {}); } catch (e) {} }
+  function pjTvStart() { pjTvStop(); if (!CLOUD) return; PJ.poll = setInterval(pjTvTick, 4000); pjTvTick(); }
+  function pjTvStop() {
+    if (PJ.poll) { clearInterval(PJ.poll); PJ.poll = 0; }
+    PJ.tvAt = null; PJ.tvKey = ''; PJ.tvBusy = false;
+    if (PJ.wl) { try { PJ.wl.release(); } catch (e) {} PJ.wl = null; }
+  }
+  function pjTvTick() {
+    if (!PJ.el || !PJ.tv || PJ.tvBusy) return;
+    pjLock();
+    var key = !pjTvOk() ? 'fuera' : sedesOn() && !pjTvSede() ? 'sin-sede' : BX.cur.id + '|' + (pjTvSede() || '');
+    if (key !== PJ.tvKey) { PJ.tvKey = key; PJ.tvAt = null; if (!PJ.sesId) drawProj(); }
+    if (key === 'fuera' || key === 'sin-sede' || document.visibilityState === 'hidden') return;
+    PJ.tvBusy = true;
+    nbRpc('pantalla_ver', { p_box: BX.cur.id, p_sede: pjTvSede(), p_desde: PJ.tvAt }).then(function (r) {
+      PJ.tvBusy = false;
+      if (!PJ.el || !PJ.tv || PJ.tvKey !== key) return;
+      r = r || {}; if (r.igual) return;
+      var first = PJ.tvAt === null; PJ.tvAt = r.enviado || null;
+      if (r.sesion && !(first && Date.now() - Date.parse(r.enviado) > 12 * 3600e3)) pjShowRemote(r.sesion);
+      else pjNoRemote();
+    }, function () { PJ.tvBusy = false; });
+  }
+  /* Lo que este aparato está proyectando fuera (tele del box o ventana aparte), para poder pararlo */
+  var PJO = null, PJC = null;
+  function pjoLoad() { try { var v = JSON.parse(localStorage.getItem('cf_proyectando') || 'null'); if (v && v.modo === 'tv' && okId(v.id) && v.box) PJO = v; } catch (e) {} }
+  function pjoSave() {
+    try {
+      if (PJO && PJO.modo === 'tv') localStorage.setItem('cf_proyectando', JSON.stringify({ modo: 'tv', id: PJO.id, box: PJO.box, sede: PJO.sede || null, t: PJO.t, j: PJO.j }));
+      else localStorage.removeItem('cf_proyectando');
+    } catch (e) {}
+  }
+  function pjData(s) { var d = serialize(s); d.pjid = s.id; return d; }
+  function pjTitle(s) { return s.titulo || tagOf(s) || 'Entreno del día'; }
+  function pjWinOk() { try { return !!(window.BroadcastChannel && window.matchMedia && matchMedia('(pointer: fine)').matches); } catch (e) { return false; } }
+  function pjChan() {
+    if (!PJC && window.BroadcastChannel) {
+      PJC = new BroadcastChannel('wodia-proyectar');
+      PJC.onmessage = function (ev) {
+        var m = ev.data || {};
+        if (PJ.solo) { if (m.t === 'ver') pjShowRemote(m.s); else if (m.t === 'parar') { pjNoRemote(); try { window.close(); } catch (e) {} } return; }
+        if (!PJO || PJO.modo !== 'win') return;
+        if (m.t === 'hola') PJC.postMessage({ t: 'ver', s: JSON.parse(PJO.j) });
+        else if (m.t === 'adios') { var o = PJO; setTimeout(function () { if (PJO === o && (!o.w || o.w.closed)) { PJO = null; render(); } }, 900); }
+      };
+    }
+    return PJC;
+  }
+  function pjSoloStart() {  // esta ventana es la ventana aparte que se pasa a la tele
+    PJ.solo = true; openProj(null, false);
+    if (!pjChan()) return;
+    PJC.postMessage({ t: 'hola' });
+    window.addEventListener('pagehide', function () { try { PJC.postMessage({ t: 'adios' }); } catch (e) {} });
+  }
+  function projAsk(s) {
+    var win = pjWinOk(), tv = boxCoach();
+    if (!win && !tv) { openProj(s.id, false); return; }
+    function opt(t, p, fn) { return h('button', { class: 'pj-opt', type: 'button', onclick: function () { closeModal(); fn(); } }, [h('b', { text: t }), h('span', { class: 'muted small', text: p })]); }
+    var kids = [opt('En esta pantalla', 'El entreno ocupa toda la pantalla. Para volver a la app, pulsa «Salir».', function () { openProj(s.id, false); })];
+    if (tv) {
+      if (sedesOn()) BX.sedes.forEach(function (x) { kids.push(opt('En la tele de ' + x.nombre, 'La tele de esa sede, con Wodia abierta en «Modo pantalla». Tú sigues usando la app.', function () { projTv(s, x.id); })); });
+      else kids.push(opt('En la tele del box', 'La tele con Wodia abierta en «Modo pantalla». Tú sigues usando la app.', function () { projTv(s, null); }));
+    }
+    if (win) kids.push(opt('En una ventana aparte', 'Para el ordenador conectado a la tele: pasa la ventana a la tele y sigue trabajando aquí.', function () { projWin(s); }));
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Proyectar' }), h('p', { class: 'muted small', style: 'margin:0 0 10px', text: '«' + pjTitle(s) + '»' }),
+      h('div', { class: 'pj-opts' }, kids)]));
+  }
+  function projTv(s, sede) {
+    var box = BX.cur.id, d = pjData(s);
+    nbRpc('pantalla_enviar', { p_box: box, p_sede: sede, p_sesion: d }).then(function () {
+      if (PJO && PJO.modo === 'win') pjoStop(true);
+      PJO = { modo: 'tv', id: s.id, box: box, sede: sede, t: pjTitle(s), j: JSON.stringify(d) }; pjoSave();
+      toast('En la tele ✓ Puedes seguir usando la app'); render();
+    }, function (e) { toast(nbMsg(e)); });
+  }
+  function projWin(s) {
+    var d = pjData(s), w = null;
+    try { w = window.open(location.href.split('#')[0] + '#proyectar', 'wodia-proyectar', 'popup,width=1280,height=720'); } catch (e) {}
+    if (!w) { toast('El navegador no ha dejado abrir la ventana: permite las ventanas emergentes para Wodia.'); return; }
+    if (PJO && PJO.modo === 'tv') pjoStop(true);
+    PJO = { modo: 'win', id: s.id, t: pjTitle(s), j: JSON.stringify(d), w: w }; pjoSave();
+    pjChan().postMessage({ t: 'ver', s: d });
+    toast('Ventana abierta: pásala a la tele y pulsa «Pantalla completa»'); render();
+  }
+  // si el coach cambia el entreno que se está proyectando, la tele se pone al día sola
+  function pjoSync() {
+    if (!PJO) return;
+    var s = null; for (var i = 0; i < S.sessions.length; i++) if (S.sessions[i].id === PJO.id) s = S.sessions[i];
+    if (!s) return;
+    var d = pjData(s), j = JSON.stringify(d); if (j === PJO.j) return;
+    PJO.j = j; PJO.t = pjTitle(s); pjoSave();
+    if (PJO.modo === 'win') { pjChan().postMessage({ t: 'ver', s: d }); return; }
+    var o = PJO; clearTimeout(o.tm);
+    o.tm = setTimeout(function () { if (PJO === o && nbOn()) nbRpc('pantalla_enviar', { p_box: o.box, p_sede: o.sede, p_sesion: JSON.parse(o.j) }).catch(function () {}); }, 1500);
+  }
+  function pjoStop(quiet) {
+    var o = PJO; if (!o) return;
+    PJO = null; pjoSave(); clearTimeout(o.tm);
+    if (o.modo === 'win') {
+      try { pjChan().postMessage({ t: 'parar' }); } catch (e) {}
+      try { if (o.w && !o.w.closed) o.w.close(); } catch (e) {}
+    } else nbRpc('pantalla_parar', { p_box: o.box, p_sede: o.sede || null }).catch(function (e) { if (!PJO) { PJO = o; pjoSave(); render(); } toast(nbMsg(e)); });
+    if (!quiet) { toast('Has dejado de proyectar'); render(); }
+  }
+  function pjoBar() {
+    var o = PJO, sd = o.sede ? sedeById(o.sede) : null;
+    return h('div', { class: 'pjo-bar', role: 'status' }, [
+      h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv }),
+      h('span', { class: 'grow', text: (o.modo === 'win' ? 'En la ventana aparte' : 'En la tele' + (sd ? ' de ' + sd.nombre : '')) + ': «' + o.t + '»' }),
+      h('button', { class: 'btn sm', type: 'button', text: 'Dejar de proyectar', onclick: function () { pjoStop(false); } })]);
   }
 
   /* ---------- Pantalla «Hoy»: lo que toca de un vistazo ---------- */
@@ -7440,7 +7604,7 @@ window.WODIA_LEGAL = {
       ].concat(rows, [res])));
     });
     kids.push(h('div', { class: 'hs-act' }, [
-      h('button', { class: 'btn pri', type: 'button', onclick: function () { openProj(s.id, false); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv }), 'Proyectar']),
+      h('button', { class: 'btn pri', type: 'button', onclick: function () { projAsk(s); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv }), 'Proyectar']),
       h('button', { class: 'btn', type: 'button', text: 'Editar', onclick: function () { openEditor(JSON.parse(JSON.stringify(s)), false); } }),
       boxPubBtn(s),
       indSendBtn(s),
@@ -7562,7 +7726,7 @@ window.WODIA_LEGAL = {
     tarifa_limite: 'Ya has reservado todas las clases que incluye tu tarifa en esa semana o ese mes.', tarifa_nombre: 'Pon un nombre a la tarifa (hasta 40 letras).',
     tarifa_precio: 'Revisa el precio.', tarifa_dias: 'Elige al menos un día.', tarifa_franjas: 'Revisa las franjas: la hora de inicio tiene que ser antes que la de fin.',
     tarifa_limite_valor: 'El número de clases tiene que ser entre 1 y 99.', demasiadas_tarifas: 'Como mucho 30 tarifas por box.', tarifa_no_existe: 'Esa tarifa ya no existe.',
-    fecha_pago_no_valida: 'Revisa la fecha del pago.', sin_tarifa: 'Ese alumno no tiene tarifa.', sigue_en_el_box: 'Esa persona ha vuelto al box: su historial ya no se puede borrar desde aquí.',
+    fecha_pago_no_valida: 'Revisa la fecha del pago.', sin_tarifa: 'Ese alumno no tiene tarifa.', sede_no_existe: 'Esa sede ya no existe. Vuelve a elegir la tele.', entreno_muy_largo: 'Ese entreno es demasiado largo para mandarlo a la tele.', no_eres_del_box: 'Esta cuenta no es del box.', sigue_en_el_box: 'Esa persona ha vuelto al box: su historial ya no se puede borrar desde aquí.',
     hora_no_valida: 'Elige una hora que no haya pasado y como mucho a 3 meses vista.', fecha_no_valida: 'Revisa «Se muestra hasta»: tiene que ser el día que sale o después, y como mucho 3 meses.',
     coach_no_valido: 'Esa persona no es coach de este box.',
     sin_alumnos: 'Elige al menos un alumno.', demasiados_alumnos: 'Como mucho 200 alumnos a la vez.', entreno_no_valido: 'Ese entreno no se puede enviar. Revísalo y vuelve a probar.',
@@ -8187,7 +8351,7 @@ window.WODIA_LEGAL = {
         { ico: 'box', t: 'Box', p: 'Escribe el entreno de cada día: se queda en borrador hasta que lo publicas. Aquí también montas el horario de clases y aceptas a los alumnos que piden entrar con el código del box. Con «Colores del box» pones tu logo y tus colores.' },
         { ico: 'hoy', t: 'Hoy y pasar lista', p: 'Las clases del día y quién va a cada una. Desde una hora antes de la clase puedes pasar lista y guardarla con un botón.' },
         { ico: 'mega', t: 'Anuncios y chat', p: 'Manda anuncios a todo el box, al momento o programados, y contesta a tus alumnos por el chat. La campana te avisa de lo que tienes pendiente.' },
-        { ico: 'tv', t: 'Seguimiento y tele', p: 'Ves la asistencia y el progreso de cada alumno, y te avisamos de quién lleva tiempo sin venir. Con «Proyectar» pones el entreno en la tele del box.' },
+        { ico: 'tv', t: 'Seguimiento y tele', p: 'Ves la asistencia y el progreso de cada alumno, y te avisamos de quién lleva tiempo sin venir. Con «Proyectar» pones el entreno en la tele del box y sigues usando la app.', x: 'Si la tele va con cable al ordenador: pulsa la tecla de Windows + P y elige «Extender» (en Mac, que no esté en «Duplicar»). Si no, la tele copia lo que ves en el ordenador.' },
         { ico: 'card', t: 'Tarifas y pagos', p: 'En Box, «Tarifas»: crea tus tarifas con su precio y lo que incluyen, asígnalas a tus alumnos y marca quién ha pagado.' },
         sedesOn() ? { ico: 'pin', t: 'Tus sedes', p: 'En Box, «Horario», cada clase es de una sede y arriba eliges cuál ver. El entreno del día es el mismo en todas.' } : null,
         { ico: 'diario', t: 'Mi diario', p: 'Tus propios entrenos, aparte de los del box. Al escribir cualquier entreno, tus ejercicios favoritos te salen los primeros.' },
@@ -8220,16 +8384,16 @@ window.WODIA_LEGAL = {
   function openTutorial(r, opt) {
     opt = opt || {};
     var cards = opt.cards || tutCards(r), i = 0, n = cards.length;
-    var ill = h('div', { class: 'tut-ill', 'aria-hidden': 'true' }), tt = h('h3', { class: 'tut-t', id: 'tut-t' }), pp = h('p', { class: 'tut-p' });
+    var ill = h('div', { class: 'tut-ill', 'aria-hidden': 'true' }), tt = h('h3', { class: 'tut-t', id: 'tut-t' }), pp = h('p', { class: 'tut-p' }), px = h('p', { class: 'tut-x', hidden: true });
     var step = h('p', { class: 'muted small tut-n' }), dots = h('div', { class: 'tut-dots' });
     var prev = h('button', { class: 'btn ghost', type: 'button', text: '‹ Anterior' }), next = h('button', { class: 'btn pri grow', type: 'button' });
     var skip = h('button', { class: 'btn ghost tut-skip', type: 'button', text: 'Saltar' });
-    var body = h('div', { class: 'tut-body', 'aria-live': 'polite' }, [ill, step, tt, pp]);
+    var body = h('div', { class: 'tut-body', 'aria-live': 'polite' }, [ill, step, tt, pp, px]);
     function paint() {
       var c = cards[i];
       ill.innerHTML = c.brand ? '<span class="tut-brand brand">' + brandHTML() + '</span>' : '<span class="tut-ico">' + (ICON[c.ico] || '') + '</span>' + (c.fig ? '<span class="tut-figs">' + tutEx(c.fig) + '</span>' : '');
       ill.className = 'tut-ill' + (c.fig ? ' con-fig' : '');
-      tt.textContent = c.t; pp.textContent = c.p; step.textContent = (i + 1) + ' de ' + n;
+      tt.textContent = c.t; pp.textContent = c.p; px.textContent = c.x || ''; px.hidden = !c.x; step.textContent = (i + 1) + ' de ' + n;
       prev.hidden = i === 0; skip.hidden = i === n - 1;
       next.textContent = i === n - 1 ? (opt.fin || '¡Empezar!') : 'Siguiente ›';
       dots.textContent = '';
@@ -8264,7 +8428,7 @@ window.WODIA_LEGAL = {
   }
   // La primera vez que alguien entra (o cambia de tipo de cuenta) le sale solo. Las pruebas automáticas no lo ven salvo que lo pidan.
   function tutMaybe() {
-    if (modalEl || S.view === 'edit' || ltDirty()) return;
+    if (PJ.solo || modalEl || S.view === 'edit' || ltDirty()) return;
     try { if (navigator.webdriver && localStorage.getItem('cf_tut_test') !== '1') return; } catch (e) { return; }
     var r = tutRole();
     if (!r) return;
@@ -8315,7 +8479,7 @@ window.WODIA_LEGAL = {
     { g: 'Entrenos del box', r: ['coach'], q: '¿Qué pasa si se me olvida publicar?', a: 'A las 21:00 te avisamos si el entreno de mañana sigue en borrador o tiene cambios sin publicar.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Una clase puede tener un entreno distinto?', a: 'Sí: en el entreno pulsa «Separar una clase» y ponle el suyo.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo mandar un entreno a un solo alumno?', a: 'Sí: desde el entreno, en «Enviar a alumnos», eliges a quién. Solo lo ven ellos, y tú ves si lo han hecho y su resultado.' },
-    { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo pongo el entreno en la tele del box?', a: 'Pulsa «Proyectar» en el entreno. O abre Wodia en la tele, pulsa «Usar este dispositivo como pantalla (TV)» y desde el móvil «Enviar a la pantalla».' },
+    { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo pongo el entreno en la tele del box?', a: 'Pulsa «Proyectar» en el entreno y elige dónde. «En la tele del box»: abre Wodia en la tele (Smart TV, Fire TV, tablet u ordenador), entra con tu cuenta de coach y, en «Mi diario», pulsa «Usar este dispositivo como pantalla (TV)». Después mandas el entreno desde tu móvil y sigues usando la app. Si el box tiene varias sedes, en cada tele eliges de qué sede es. «En una ventana aparte»: si tienes un ordenador con cable a la tele, pasa esa ventana a la tele y pulsa «Pantalla completa»; en el ordenador sigues trabajando. Para eso la tele tiene que ser una segunda pantalla y no una copia: en Windows, pulsa la tecla de Windows + P y elige «Extender»; en Mac, en Ajustes › Pantallas, que la tele no esté en «Duplicar». «En esta pantalla»: el entreno ocupa todo el aparato hasta que pulsas «Salir». Para quitarlo de la tele, pulsa «Dejar de proyectar» en la barra de arriba. Ojo: si la tele solo copia la pantalla del móvil (Chromecast o AirPlay), enseña lo mismo que ves en el móvil.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo monto el horario de clases?', a: 'En Box, en el horario, pulsa «+ Añadir clase» con su día, hora y plazas. Se repite cada semana.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo entran mis alumnos?', a: 'Dales el código del box (lo tienes en Mi perfil, en «Mi box»). Lo ponen en Box y te llega su solicitud para que la aceptes.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Hasta cuándo se pueden borrar de una clase?', a: 'Lo eliges tú en el horario, en «Horas para borrarse».' },
@@ -9236,7 +9400,7 @@ window.WODIA_LEGAL = {
       if (wdr) { kids[0].appendChild(h('span', { class: 'dr-chip', text: 'Cambios sin publicar' })); }
       if (wdr || w.editor) kids.push(h('p', { class: 'bx-ed' }, [wdr ? h('span', { text: 'Cambios sin publicar de ' + memName(wdr.editor) + ' (' + agoText(wdr.actualizado) + '). Los alumnos ven la versión anterior.' }) : null, w.editor ? h('span', { text: 'Publicado por ' + memName(w.editor) + (w.act ? ', ' + agoText(w.act) : '') + '.' }) : null]));
       act.push(h('button', { class: 'btn' + (wdr ? ' pri' : ''), type: 'button', text: wdr ? 'Seguir cambios' : 'Editar', onclick: function () { S.editRet = 'box'; bxEditWod(w.id, own || w.s); } }));
-      if (own) act.push(h('button', { class: 'btn', type: 'button', onclick: function () { openProj(own.id, false); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv }), 'Proyectar']));
+      if (own) act.push(h('button', { class: 'btn', type: 'button', onclick: function () { projAsk(own); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv }), 'Proyectar']));
       act.push(h('button', { class: 'btn danger', type: 'button', text: 'Eliminar', onclick: function () { coachDelete(w, own); } }));
     }
     if (!own && !stuMode()) act.push(h('button', { class: 'btn' + (copy ? '' : ' pri'), type: 'button', text: copy ? 'Actualizar en mi diario' : 'Guardar en mi diario', onclick: function () { boxToDiary(w); } }));
@@ -14440,12 +14604,12 @@ window.WODIA_LEGAL = {
 
   /* ---------- arranque ---------- */
   function boot() {
-    splash();
+    splash(); pjoLoad();
     if (CLOUD) { nbLoad(); var fromLink = nbFromHash(); }
     render();
     Store.init().then(function () {
       render();
-      try { if (location.hash === '#pantalla') openProj(null, true); } catch (e) {}
+      try { if (location.hash === '#pantalla') openProj(null, true); else if (location.hash === '#proyectar') pjSoloStart(); } catch (e) {}
       if (CLOUD) {
         setTimeout(hashDay, 600);
         if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
@@ -14462,7 +14626,7 @@ window.WODIA_LEGAL = {
         S.sessions = docs.filter(function (d) { return okId(d.id); }).map(function (d) { return normSes(d.id, d); }); S.idx = null;
         S.loaded = true; plLoad(); plPurge(); if (!(meta && meta.fromCache)) { S.fresh = true; clearTimeout(timer); }
         if (S.view !== 'edit') render();
-        refreshProj();
+        refreshProj(); pjoSync();
       });
       Store.sub('marcas', function (docs) {
         if (docs === null) return;

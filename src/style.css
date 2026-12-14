@@ -321,6 +321,18 @@ nav.tabs button{font-size:11.5px}
 .pj-wait h1{margin:.2em 0 0;font:700 4em/1 var(--disp);text-transform:uppercase;letter-spacing:.03em}
 .pj-wait p{font-size:1.4em;color:var(--mute);max-width:40em;margin:.2em 0}
 .pj-mute{color:var(--mute)}
+.pj-tvi{display:flex;flex-direction:column;align-items:center;gap:.5em;margin-top:.4em}
+.pj-sedes{display:flex;flex-wrap:wrap;gap:.5em;justify-content:center}
+.pj-btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.pj-opts{display:flex;flex-direction:column;gap:8px}
+.pj-opt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;cursor:pointer}
+.pj-opt b{font-size:1.02em}
+.pj-opt:hover,.pj-opt:focus-visible{border-color:var(--acc)}
+.pjo-bar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;margin:8px 0 0;padding:8px 10px 8px 14px;border-radius:14px;background:var(--acc);color:#fff;font-weight:600;font-size:.92em}
+.pjo-bar .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pjo-bar .ico{display:inline-flex;width:20px;height:20px}
+.pjo-bar .ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8}
+.pjo-bar .btn{background:#fff;color:#1a1a1a;border-color:#fff;flex:none}
 .pj-pick{display:flex;flex-wrap:wrap;gap:.8em;justify-content:center;margin-top:1em}
 .pj-pickb{display:flex;flex-direction:column;align-items:flex-start;gap:.4em;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:.4em solid var(--dc);border-radius:.8em;padding:.8em 1.2em;font:600 1.2em/1.2 var(--body);text-align:left;max-width:22em}
 .pj-pickb b{font:700 1.3em/1.1 var(--disp);letter-spacing:.03em;text-transform:uppercase}
@@ -1630,6 +1642,8 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 .tut-n{margin:0 0 2px;letter-spacing:.06em}
 .sheet .tut-t{margin:0 0 8px;font-size:28px}
 .tut-p{margin:0;font-size:16px;line-height:1.5;max-width:34ch}
+.tut-x{margin:10px 0 0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 10%,var(--card));font-size:13.5px;line-height:1.45;max-width:38ch;color:var(--ink)}
+.tut-x[hidden]{display:none}
 .tut-dots{display:flex;justify-content:center;gap:2px;margin:16px 0 4px}
 .tut-dot{width:26px;height:26px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .tut-dot::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--line);transition:width .2s,background .2s}

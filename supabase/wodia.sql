@@ -3140,6 +3140,72 @@ begin
   end loop;
 end $$;
 
+-- ---------- 37. La tele del box: el coach le manda el entreno desde su móvil y sigue usando la app ----------
+-- Una fila por box (o por sede, si el box tiene varias). La tele, abierta en «Modo pantalla» con una cuenta del box,
+-- pregunta cada pocos segundos si hay algo nuevo. «Dejar de proyectar» deja la fila sin entreno.
+create table if not exists public.pantallas (
+  box_id  uuid not null references public.boxes(id) on delete cascade,
+  clave   text not null default '',   -- '' = todo el box; si no, el id de la sede
+  sesion  jsonb check (sesion is null or (jsonb_typeof(sesion) = 'object' and octet_length(sesion::text) <= 200000)),
+  enviado timestamptz not null default now(),
+  por     uuid references auth.users(id) on delete set null,
+  primary key (box_id, clave)
+);
+alter table public.pantallas enable row level security;
+revoke all on public.pantallas from anon, authenticated;
+
+create or replace function public.pantalla_clave(p_box uuid, p_sede uuid) returns text
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if p_sede is null then return ''; end if;
+  if not exists (select 1 from public.sedes s where s.id = p_sede and s.box_id = p_box) then raise exception 'sede_no_existe'; end if;
+  return p_sede::text;
+end $$;
+
+create or replace function public.pantalla_enviar(p_box uuid, p_sede uuid, p_sesion jsonb) returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare k text; t timestamptz := clock_timestamp();
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if p_sesion is null or jsonb_typeof(p_sesion) <> 'object' then raise exception 'datos_no_validos'; end if;
+  if octet_length(p_sesion::text) > 200000 then raise exception 'entreno_muy_largo'; end if;
+  k := public.pantalla_clave(p_box, p_sede);
+  insert into public.pantallas (box_id, clave, sesion, enviado, por) values (p_box, k, p_sesion, t, auth.uid())
+  on conflict (box_id, clave) do update set sesion = excluded.sesion, enviado = excluded.enviado, por = excluded.por;
+  return t;
+end $$;
+
+create or replace function public.pantalla_parar(p_box uuid, p_sede uuid) returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare k text; t timestamptz := clock_timestamp();
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  k := public.pantalla_clave(p_box, p_sede);
+  update public.pantallas set sesion = null, enviado = t, por = auth.uid() where box_id = p_box and clave = k;
+  return t;
+end $$;
+
+-- Lo que tiene que enseñar la tele. Con p_desde solo manda el entreno si ha cambiado desde entonces.
+create or replace function public.pantalla_ver(p_box uuid, p_sede uuid, p_desde timestamptz default null) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare r public.pantallas;
+begin
+  if not (public.es_miembro(p_box) or public.es_coach(p_box)) then raise exception 'no_eres_del_box'; end if;
+  select * into r from public.pantallas where box_id = p_box and clave = public.pantalla_clave(p_box, p_sede);
+  if r.box_id is null then return json_build_object('enviado', null, 'sesion', null); end if;
+  if p_desde is not null and r.enviado <= p_desde then return json_build_object('enviado', r.enviado, 'igual', true); end if;
+  return json_build_object('enviado', r.enviado, 'sesion', r.sesion);
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['public.pantalla_clave(uuid, uuid)', 'public.pantalla_enviar(uuid, uuid, jsonb)', 'public.pantalla_parar(uuid, uuid)', 'public.pantalla_ver(uuid, uuid, timestamptz)'] loop
+    execute 'revoke execute on function ' || f || ' from public, anon';
+    execute 'grant execute on function ' || f || ' to authenticated';
+  end loop;
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
