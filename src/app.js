@@ -2418,7 +2418,7 @@
     tarifa_limite: 'Ya has reservado todas las clases que incluye tu tarifa en esa semana o ese mes.', tarifa_nombre: 'Pon un nombre a la tarifa (hasta 40 letras).',
     tarifa_precio: 'Revisa el precio.', tarifa_dias: 'Elige al menos un día.', tarifa_franjas: 'Revisa las franjas: la hora de inicio tiene que ser antes que la de fin.',
     tarifa_limite_valor: 'El número de clases tiene que ser entre 1 y 99.', demasiadas_tarifas: 'Como mucho 30 tarifas por box.', tarifa_no_existe: 'Esa tarifa ya no existe.',
-    fecha_pago_no_valida: 'Revisa la fecha del pago.', sin_tarifa: 'Ese alumno no tiene tarifa.',
+    fecha_pago_no_valida: 'Revisa la fecha del pago.', sin_tarifa: 'Ese alumno no tiene tarifa.', sigue_en_el_box: 'Esa persona ha vuelto al box: su historial ya no se puede borrar desde aquí.',
     hora_no_valida: 'Elige una hora que no haya pasado y como mucho a 3 meses vista.', fecha_no_valida: 'Revisa «Se muestra hasta»: tiene que ser el día que sale o después, y como mucho 3 meses.',
     coach_no_valido: 'Esa persona no es coach de este box.',
     sin_alumnos: 'Elige al menos un alumno.', demasiados_alumnos: 'Como mucho 200 alumnos a la vez.', entreno_no_valido: 'Ese entreno no se puede enviar. Revísalo y vuelve a probar.',
@@ -3178,7 +3178,8 @@
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo cambiar el coach de una clase solo un día?', a: 'Sí: toca la clase y en «Coach de esta clase» elige quién la da ese día.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé quién lleva tiempo sin venir?', a: 'En Box tienes «Hace tiempo que no vienen». Además, los lunes te mandamos un aviso.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo añado a otro coach?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», con su correo y lo damos de alta en tu box.' },
-    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo funcionan las tarifas?', a: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen: días, franjas horarias y número de clases por semana o por mes. Luego, en «Alumnos y pagos», asigna una a cada alumno con su fecha de pago. Quien no tenga tarifa puede reservar todo, como siempre.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo funcionan las tarifas?', a: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen: días, franjas horarias y número de clases por semana o por mes. Luego, en «Alumnos y pagos», asigna una a cada alumno con su fecha de pago. Quien no tenga tarifa puede reservar todo, como siempre. Para encontrar rápido a un alumno, escribe su nombre en el buscador de «Alumnos y pagos»: también busca en «Antiguos alumnos».' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa con los pagos de un alumno que se va del box?', a: 'Se guardan. En Box, pestaña «Tarifas», lo verás en «Antiguos alumnos» con todos sus pagos, y si vuelve al box recupera su historial. Si ya no lo necesitas, ábrelo y pulsa «Borrar historial». Con «Historial» ves también todos los pagos de los alumnos que siguen en el box. Si un alumno borra su cuenta de Wodia, sus pagos se borran con ella.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Y si mi box tiene más de un local?', a: 'En Box, pestaña «Horario», en «Sedes», crea una para cada local con su dirección. La primera se queda con las clases que ya tenías; las de la otra las cambias con el botón «Sede» de cada clase. Tus alumnos eligen arriba qué sede ver. El entreno del día es el mismo en todas, y en «Tarifas» puedes hacer tarifas solo para una sede.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa si un alumno no paga?', a: 'El día del pago le sale un aviso de que tiene que pagar y tiene 7 días. Si no paga, no puede reservar hasta que pulses «Pagado» en Tarifas. Ahí ves quién está al día, quién está pendiente y quién está bloqueado.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo mando un anuncio?', a: 'En Box, en «Anuncios»: escríbelo y publícalo al momento o prográmalo para otro día y hora.' },
@@ -3599,7 +3600,7 @@
 
   /* ---------- el box ---------- */
   var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0, hor: [], weeks: {}, tab: 'dia', wk: '', mes: '', resv: {}, resvLd: {}, rsOpen: {} };
-  BX.reset = function () { BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; BX.tf = null; BX.tfs = null; BX.tfF = 'todos'; BX.sedes = []; BX.sedeF = null; };
+  BX.reset = function () { BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; BX.tf = null; BX.tfs = null; BX.tfF = 'todos'; BX.tfQ = ''; BX.sedes = []; BX.sedeF = null; };
   /* ---------- Alumno de un box: solo ve lo que publica su box ---------- */
   function stuCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_alumno') === u.id; } catch (e) { return false; } }
   function stuMode() {
@@ -4101,18 +4102,18 @@
     var me = nbUser().id, isMe = m.user_id === me, acts = [];
     function quitar(title, text, done) {
       ask({ title: title, text: text, ok: 'Quitar', danger: true }).then(function (ok) {
-        if (ok) nbRpc('quitar_miembro', { p_box: BX.cur.id, p_user: m.user_id }).then(function () { return boxLoadCur(); }).then(function () { toast(done); render(); }, function (e) { toast(nbMsg(e)); });
+        if (ok) nbRpc('quitar_miembro', { p_box: BX.cur.id, p_user: m.user_id }).then(function () { BX.tfs = null; return boxLoadCur(); }).then(function () { toast(done); render(); }, function (e) { toast(nbMsg(e)); });
       });
     }
     if (boxCoach() && m.rol === 'pendiente') {
       acts.push(h('button', { class: 'btn pri sm', type: 'button', text: 'Aceptar', onclick: function (ev) {
         busy(ev.currentTarget, '…');
-        nbRpc('aceptar_miembro', { p_box: BX.cur.id, p_user: m.user_id }).then(function () { return boxLoadCur(); }).then(function () { toast(m.nombre + ' ya está dentro ✓'); render(); }, function (e) { toast(nbMsg(e)); });
+        nbRpc('aceptar_miembro', { p_box: BX.cur.id, p_user: m.user_id }).then(function () { BX.tfs = null; return boxLoadCur(); }).then(function () { toast(m.nombre + ' ya está dentro ✓'); render(); }, function (e) { toast(nbMsg(e)); });
       } }));
       acts.push(h('button', { class: 'btn sm', type: 'button', text: 'Rechazar', onclick: function () { quitar('Rechazar solicitud', m.nombre + ' no entrará en el box.', 'Solicitud rechazada'); } }));
     } else if (boxCoach() && !isMe && m.rol === 'alumno') {
       acts.push(h('button', { class: 'btn sm', type: 'button', text: 'Progreso', onclick: function () { progOpen(m.user_id); } }));
-      acts.push(h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () { quitar('Quitar del box', 'Se quitará a ' + m.nombre + ' del box y sus resultados del ranking.', 'Quitado'); } }));
+      acts.push(h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () { quitar('Quitar del box', 'Se quitará a ' + m.nombre + ' del box y sus resultados del ranking. Sus pagos se guardan en «Antiguos alumnos».', 'Quitado'); } }));
     }
     var shown = boxCoach() || isMe ? memFull(m) : memName(m.user_id);
     return h('div', { class: 'bx-m' }, [memAvatar(m.user_id, 'xs'), h('span', { class: 'bx-mn', text: shown + (isMe ? ' (tú)' : '') }), m.rol === 'coach' ? h('span', { class: 'chip', text: 'Coach' }) : null, h('span', { class: 'bx-ma' }, acts)]);
@@ -5804,9 +5805,10 @@
   function tfsLoad(force) {
     var id = BX.cur && BX.cur.id; if (!id) return Promise.resolve();
     if (!force && BX.tfs && BX.tfs.k === id) return Promise.resolve();
-    return Promise.all([nbSelect('tarifas', 'select=*&box_id=eq.' + id + '&order=orden,creado'), nbRpc('tarifas_alumnos', { p_box: id })]).then(function (r) {
-      BX.tfs = { k: id, t: r[0] || [], a: r[1] || [] };
-    }, function (e) { BX.tfs = { k: id, t: [], a: [], err: nbMsg(e) }; });
+    return Promise.all([nbSelect('tarifas', 'select=*&box_id=eq.' + id + '&order=orden,creado'), nbRpc('tarifas_alumnos', { p_box: id }),
+      nbRpc('pagos_antiguos', { p_box: id }).catch(function () { return []; })]).then(function (r) {
+      BX.tfs = { k: id, t: r[0] || [], a: r[1] || [], o: r[2] || [] };
+    }, function (e) { BX.tfs = { k: id, t: [], a: [], o: [], err: nbMsg(e) }; });
   }
   function tfStTxt(a) {
     if (a.estado === 'sin_tarifa') return 'Sin tarifa: reserva todo';
@@ -5833,10 +5835,12 @@
     A.forEach(function (a) { cnt[a.estado] = (cnt[a.estado] || 0) + 1; });
     var f = BX.tfF || 'todos';
     var c2 = h('div', { class: 'card tf-c' }, [h('h3', { class: 'bx-h3', text: 'Alumnos y pagos' })]);
-    if (!A.length) { c2.appendChild(h('p', { class: 'muted small', text: 'Todavía no hay alumnos en el box.' })); wrap.appendChild(c2); return; }
+    if (!A.length) { c2.appendChild(h('p', { class: 'muted small', text: 'Todavía no hay alumnos en el box.' })); wrap.appendChild(c2); tfAntiguos(wrap, D); return; }
     c2.appendChild(h('div', { class: 'tf-sum' }, [
       h('span', { class: 'tf-st al_dia', text: cnt.al_dia + ' al día' }), h('span', { class: 'tf-st pendiente', text: plural(cnt.pendiente, 'pendiente', 'pendientes') }),
       h('span', { class: 'tf-st bloqueado', text: plural(cnt.bloqueado, 'bloqueado', 'bloqueados') }), h('span', { class: 'tf-st sin_tarifa', text: cnt.sin_tarifa + ' sin tarifa' })]));
+    var tq = h('input', { class: 'i tf-q', type: 'search', placeholder: 'Buscar alumno por nombre', 'aria-label': 'Buscar alumno por nombre', autocomplete: 'off', value: BX.tfQ || '' });
+    c2.appendChild(tq);
     c2.appendChild(h('div', { class: 'seg seg-w tf-f', role: 'group', 'aria-label': 'Filtrar alumnos' }, [['todos', 'Todos'], ['pagar', 'Sin pagar'], ['sin', 'Sin tarifa']].map(function (o) {
       return h('button', { type: 'button', 'aria-pressed': f === o[0] ? 'true' : 'false', text: o[1], onclick: function () { BX.tfF = o[0]; render(); } });
     })));
@@ -5844,16 +5848,77 @@
     if (!L.length) c2.appendChild(h('p', { class: 'muted small', style: 'margin:10px 0 0', text: f === 'pagar' ? 'Nadie tiene pagos pendientes.' : 'Todos tienen tarifa.' }));
     L.forEach(function (a) {
       var t = D.t.filter(function (x) { return x.id === a.tarifa_id; })[0];
-      c2.appendChild(h('div', { class: 'tf-row' }, [
+      c2.appendChild(h('div', { class: 'tf-row', 'data-n': norm(a.nombre) }, [
         memAvatar(a.user_id, 'xs'),
         h('div', { class: 'grow' }, [h('b', { text: a.nombre }), h('span', { class: 'small', text: t ? t.nombre + (t.precio != null ? ' · ' + tfEur(t.precio) + '/mes' : '') : '' }), h('span', { class: 'tf-st ' + a.estado, text: tfStTxt(a) })]),
         h('div', { class: 'tf-acts' }, [
           h('button', { class: 'btn sm', type: 'button', text: 'Tarifa', 'aria-label': 'Tarifa de ' + a.nombre, onclick: function () { tfAsignar(a, D); } }),
-          t && a.vence ? h('button', { class: 'btn sm' + (a.estado === 'al_dia' ? '' : ' pri'), type: 'button', text: 'Pagado', 'aria-label': 'Marcar pago de ' + a.nombre, onclick: function () { tfPagar(a, t); } }) : null])
+          t && a.vence ? h('button', { class: 'btn sm' + (a.estado === 'al_dia' ? '' : ' pri'), type: 'button', text: 'Pagado', 'aria-label': 'Marcar pago de ' + a.nombre, onclick: function () { tfPagar(a, t); } }) : null,
+          a.ultimo_pago ? h('button', { class: 'btn sm ghost', type: 'button', text: 'Historial', 'aria-label': 'Historial de pagos de ' + a.nombre, onclick: function () { tfHist(a, false); } }) : null])
       ]));
     });
+    var none = h('p', { class: 'muted small', style: 'margin:10px 0 0', hidden: true });
+    c2.appendChild(none);
     c2.appendChild(h('p', { class: 'muted small', style: 'margin:12px 0 0', text: 'Cuando vence la cuota, el alumno ve un aviso y tiene 7 días para pagar. Si no, no puede reservar hasta que marques el pago.' }));
     wrap.appendChild(c2);
+    var cO = tfAntiguos(wrap, D);
+    // busca en los alumnos y en los antiguos alumnos a la vez, sin recargar la pantalla
+    function tfBuscar() {
+      var q = norm(tq.value); BX.tfQ = tq.value;
+      var vis = 0, visO = 0;
+      Array.prototype.forEach.call(c2.querySelectorAll('.tf-row'), function (r) { r.hidden = !!q && r.dataset.n.indexOf(q) < 0; if (!r.hidden) vis++; });
+      if (cO) { Array.prototype.forEach.call(cO.querySelectorAll('.tf-row'), function (r) { r.hidden = !!q && r.dataset.n.indexOf(q) < 0; if (!r.hidden) visO++; }); cO.hidden = !!q && !visO; }
+      none.hidden = !(q && L.length && !vis);
+      none.textContent = visO ? 'Nadie con ese nombre en el box. Mira en «Antiguos alumnos».' : 'Nadie con ese nombre.';
+    }
+    tq.oninput = tfBuscar;
+    if (tq.value) tfBuscar();
+  }
+  // fecha de un pago, con el año: «12 mar 2027»
+  function tfDia(ts) { try { return new Date(ts).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
+  // alumnos que se fueron del box: sus pagos se guardan
+  function tfAntiguos(wrap, D) {
+    var O = D.o || []; if (!O.length) return;
+    var c = h('div', { class: 'card tf-c' }, [h('h3', { class: 'bx-h3', text: 'Antiguos alumnos' }),
+      h('p', { class: 'muted small', style: 'margin:4px 0 0', text: 'Ya no están en el box, pero sus pagos se guardan por si vuelven o los necesitas para tus cuentas.' })]);
+    O.forEach(function (o) {
+      c.appendChild(h('div', { class: 'tf-row', 'data-n': norm(o.nombre) }, [
+        avatarEl(null, o.nombre, 'xs'),
+        h('div', { class: 'grow' }, [h('b', { text: o.nombre }), h('span', { class: 'muted small', text: plural(o.pagos, 'pago', 'pagos') + (o.total != null ? ' · ' + tfEur(o.total) + ' en total' : '') + (o.ultimo_pago ? ' · último pago: ' + tfDia(o.ultimo_pago) : '') })]),
+        h('div', { class: 'tf-acts' }, [h('button', { class: 'btn sm', type: 'button', text: 'Historial', 'aria-label': 'Historial de pagos de ' + o.nombre, onclick: function () { tfHist(o, true); } })])
+      ]));
+    });
+    wrap.appendChild(c);
+    return c;
+  }
+  // historial de pagos de un alumno (o de un antiguo alumno, que se puede borrar)
+  function tfHist(a, antiguo) {
+    var list = h('div', { class: 'tf-hist' }, [h('p', { class: 'muted small', text: 'Cargando…' })]);
+    var del = antiguo ? h('button', { class: 'btn danger', type: 'button', text: 'Borrar historial', onclick: function () {
+      ask({ title: 'Borrar historial', text: 'Se borrarán todos los pagos de ' + a.nombre + ' en el box. No se puede deshacer.', ok: 'Borrar', danger: true }).then(function (ok) {
+        if (ok) nbRpc('pagos_borrar_antiguo', { p_box: BX.cur.id, p_user: a.user_id }).then(function () { return tfAfter('Historial de ' + a.nombre + ' borrado'); }, function (e) { toast(nbMsg(e)); });
+      });
+    } }) : null;
+    openModal(h('div', { class: 'sheet eb' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Pagos de ' + a.nombre }),
+      antiguo ? h('p', { class: 'muted small', text: 'Ya no está en el box. Si vuelve, recupera su historial.' }) : null,
+      list,
+      h('div', { class: 'bar', style: 'margin-top:12px' }, [del, h('button', { class: 'btn ghost grow', type: 'button', text: 'Cerrar', onclick: function () { closeModal(); } })])
+    ]));
+    nbRpc('pagos_historial', { p_box: BX.cur.id, p_user: a.user_id }).then(function (r) {
+      list.textContent = '';
+      r = r || [];
+      if (!r.length) { list.appendChild(h('p', { class: 'muted small', text: 'No hay pagos guardados.' })); return; }
+      var tot = 0, hay = false;
+      r.forEach(function (p) {
+        if (p.importe != null) { tot += Number(p.importe); hay = true; }
+        list.appendChild(h('div', { class: 'tf-hrow' }, [
+          h('div', { class: 'grow' }, [h('b', { text: tfDia(p.creado) }), h('span', { class: 'muted small', text: 'Pagado hasta el ' + fmtDate(p.hasta) })]),
+          h('b', { class: 'tf-pr', text: p.importe != null ? tfEur(p.importe) : '—' })]));
+      });
+      list.appendChild(h('p', { class: 'small', style: 'margin:10px 0 0', text: plural(r.length, 'pago', 'pagos') + (hay ? ' · ' + tfEur(tot) + ' en total' : '') }));
+    }, function (e) { list.textContent = ''; list.appendChild(h('p', { class: 'muted small', text: nbMsg(e) })); });
   }
   function tfAfter(msg) { return tfsLoad(true).then(function () { closeModal(); rerender(false); if (msg) toast(msg); }); }
   function tfEdit(t) {

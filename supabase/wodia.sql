@@ -384,6 +384,9 @@ begin
     end if;
   end if;
   delete from public.resultados where box_id = p_box and user_id = p_user;
+  -- v36: sus pagos se quedan en el box (con el nombre que tenía) por si vuelve o el box los necesita para sus cuentas
+  update public.pagos set nombre = m.nombre from public.miembros m
+   where m.box_id = p_box and m.user_id = p_user and pagos.box_id = p_box and pagos.user_id = p_user;
   delete from public.miembros where box_id = p_box and user_id = p_user;
 end $$;
 
@@ -2665,9 +2668,31 @@ create table if not exists public.pagos (
   origen      text not null default 'coach' check (origen in ('coach', 'app')),
   marcado_por uuid references auth.users(id) on delete set null,
   creado      timestamptz not null default now(),
-  foreign key (box_id, user_id) references public.miembros(box_id, user_id) on delete cascade
+  nombre      text,  -- v36: el nombre del alumno en el box, para verlo aunque ya no esté
+  foreign key (box_id) references public.boxes(id) on delete cascade,
+  foreign key (user_id) references auth.users(id) on delete cascade
 );
 create index if not exists pagos_box_user on public.pagos (box_id, user_id, creado desc);
+-- v36: los pagos ya no se borran cuando el alumno sale del box. Solo se borran si borra su cuenta,
+-- si se borra el box o si el coach borra el historial de un antiguo alumno.
+alter table public.pagos add column if not exists nombre text;
+update public.pagos p set nombre = m.nombre from public.miembros m
+ where p.nombre is null and m.box_id = p.box_id and m.user_id = p.user_id;
+do $$
+declare c text;
+begin
+  for c in select conname from pg_constraint
+            where conrelid = 'public.pagos'::regclass and contype = 'f' and confrelid = 'public.miembros'::regclass loop
+    execute 'alter table public.pagos drop constraint ' || quote_ident(c);
+  end loop;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.pagos'::regclass and contype = 'f' and confrelid = 'public.boxes'::regclass) then
+    alter table public.pagos add foreign key (box_id) references public.boxes(id) on delete cascade;
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.pagos'::regclass and contype = 'f' and confrelid = 'auth.users'::regclass
+                    and conkey = array[(select attnum from pg_attribute where attrelid = 'public.pagos'::regclass and attname = 'user_id')]) then
+    alter table public.pagos add foreign key (user_id) references auth.users(id) on delete cascade;
+  end if;
+end $$;
 alter table public.pagos enable row level security;
 revoke all on public.pagos from anon, authenticated;
 grant select on public.pagos to authenticated;
@@ -2795,7 +2820,8 @@ begin
   if not exists (select 1 from public.alumno_tarifa where box_id = p_box and user_id = p_user) then raise exception 'sin_tarifa'; end if;
   if p_hasta is null or p_hasta < current_date - 400 or p_hasta > current_date + 800 then raise exception 'fecha_pago_no_valida'; end if;
   if p_importe is not null and (p_importe < 0 or p_importe > 99999) then raise exception 'tarifa_precio'; end if;
-  insert into public.pagos (box_id, user_id, importe, hasta, origen, marcado_por) values (p_box, p_user, round(p_importe, 2), p_hasta, 'coach', auth.uid());
+  insert into public.pagos (box_id, user_id, importe, hasta, origen, marcado_por, nombre)
+  values (p_box, p_user, round(p_importe, 2), p_hasta, 'coach', auth.uid(), (select m.nombre from public.miembros m where m.box_id = p_box and m.user_id = p_user));
   update public.alumno_tarifa set vence = p_hasta where box_id = p_box and user_id = p_user;
 end $$;
 
@@ -2814,6 +2840,47 @@ begin
       left join lateral (select x.creado, x.importe from public.pagos x where x.box_id = m.box_id and x.user_id = m.user_id order by x.creado desc limit 1) p on true
      where m.box_id = p_box and m.rol = 'alumno'
      order by m.nombre;
+end $$;
+
+-- v36: para el coach, el historial de pagos de un alumno (también de quien ya no está en el box)
+create or replace function public.pagos_historial(p_box uuid, p_user uuid)
+returns table (creado timestamptz, hasta date, importe numeric)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  return query
+    select x.creado, x.hasta, x.importe from public.pagos x
+     where x.box_id = p_box and x.user_id = p_user
+     order by x.creado desc limit 200;
+end $$;
+
+-- v36: para el coach, quienes se fueron del box y tienen pagos guardados
+create or replace function public.pagos_antiguos(p_box uuid)
+returns table (user_id uuid, nombre text, pagos integer, total numeric, ultimo_pago timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  return query
+    select x.user_id,
+           coalesce((select y.nombre from public.pagos y where y.box_id = p_box and y.user_id = x.user_id and y.nombre is not null
+                      order by y.creado desc limit 1), 'Antiguo alumno'),
+           count(*)::integer, sum(x.importe), max(x.creado)
+      from public.pagos x
+     where x.box_id = p_box
+       and not exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = x.user_id and m.rol in ('alumno', 'coach'))
+     group by x.user_id
+     order by 2;
+end $$;
+
+-- v36: el coach borra el historial de pagos de alguien que ya no está en el box
+create or replace function public.pagos_borrar_antiguo(p_box uuid, p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = p_user and m.rol in ('alumno', 'coach')) then
+    raise exception 'sigue_en_el_box';
+  end if;
+  delete from public.pagos where box_id = p_box and user_id = p_user;
 end $$;
 
 -- Para el alumno: su tarifa, cuándo paga, su estado y cuántas clases lleva esta semana y este mes
@@ -3020,7 +3087,8 @@ begin
     'public.oculto_clases(uuid)', 'public.reservas_box(uuid, date, date)',
     'public.box_colores(uuid, text, text, text)',
     'public.tarifa_guardar(uuid, uuid, text, numeric, smallint[], jsonb, integer, text, uuid[])', 'public.tarifa_borrar(uuid)', 'public.alumno_tarifa_poner(uuid, uuid, uuid, date)',
-    'public.pago_marcar(uuid, uuid, date, numeric)', 'public.tarifas_alumnos(uuid)', 'public.mi_tarifa(uuid)', 'public.pago_estado(date)', 'public.tarifa_franjas_ok(jsonb)',
+    'public.pago_marcar(uuid, uuid, date, numeric)', 'public.tarifas_alumnos(uuid)', 'public.mi_tarifa(uuid)',
+    'public.pagos_historial(uuid, uuid)', 'public.pagos_antiguos(uuid)', 'public.pagos_borrar_antiguo(uuid, uuid)', 'public.pago_estado(date)', 'public.tarifa_franjas_ok(jsonb)',
     'public.plus_estado()', 'public.plus_admin_activar(boolean)', 'public.plus_admin_precios(numeric, numeric)', 'public.plus_admin_lista()', 'public.plus_admin_dar(text, date, text)', 'public.plus_admin_quitar(text)',
     'public.peticion_enviar(text, text, text, text, text)', 'public.mis_peticiones()', 'public.admin_peticiones()', 'public.admin_peticion_atendida(bigint, boolean)', 'public.admin_peticion_borrar(bigint)'
   ] loop

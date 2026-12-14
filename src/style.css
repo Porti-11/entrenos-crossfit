@@ -1929,9 +1929,14 @@ img.bxl-img.op{border-radius:8px}
 .tf-st.bloqueado{color:var(--danger)}
 .tf-st.sin_tarifa{color:var(--mute)}
 .tf-f{margin-bottom:4px}
+.tf-q{margin:10px 0 8px}
+.tf-row[hidden],.tf-c[hidden]{display:none}
 .tf-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .tf-row .grow{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
 .tf-acts{display:flex;flex-direction:column;gap:6px;flex:none}
+.tf-hist{margin-top:8px}
+.tf-hrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.tf-hrow .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
 .tf-days{display:flex;gap:6px;flex-wrap:wrap}
 .tf-d{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--mute);font:700 15px/1 var(--body);cursor:pointer}
 .tf-d.on{background:var(--acc);border-color:var(--acc);color:var(--accink)}
