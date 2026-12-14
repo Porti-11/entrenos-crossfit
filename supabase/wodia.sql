@@ -2400,9 +2400,9 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   if not public.es_admin() then raise exception 'solo_admin'; end if;
   return (select coalesce(json_agg(x order by (x.atendida is null) desc, x.creado desc), '[]'::json) from (
-    select x.id, x.box, x.ciudad, x.rol, x.contacto, x.nota, x.creado, x.atendida, lower(u.email) as email,
-      nullif(btrim(coalesce(p.nombre, '') || ' ' || coalesce(p.apellidos, '')), '') as nombre
-    from public.peticiones x join auth.users u on u.id = x.user_id left join public.perfiles p on p.user_id = x.user_id
+    select x.id, x.box, x.ciudad, x.rol, x.contacto, x.nota, x.creado, x.atendida, lower(u.email) as email, x.origen, x.socios,
+      coalesce(nullif(btrim(coalesce(x.nombre, '')), ''), nullif(btrim(coalesce(p.nombre, '') || ' ' || coalesce(p.apellidos, '')), '')) as nombre
+    from public.peticiones x left join auth.users u on u.id = x.user_id left join public.perfiles p on p.user_id = x.user_id
     order by x.creado desc limit 300) x);
 end $$;
 create or replace function public.admin_peticion_atendida(p_id bigint, p_ok boolean) returns void
@@ -3205,6 +3205,93 @@ begin
     execute 'grant execute on function ' || f || ' to authenticated';
   end loop;
 end $$;
+
+-- ---------- 38. «Quiero Wodia en mi box» también desde la web de Wodia (sin cuenta) ----------
+-- El formulario «Tengo un box» de la web guarda la petición en la misma lista que las de la app,
+-- y al administrador le llega a la campanita, al móvil y por correo. Sin cuenta, así que lleva frenos:
+-- un campo trampa para robots, como mucho 2 al día con el mismo contacto y 20 por hora en total.
+alter table public.peticiones alter column user_id drop not null;
+alter table public.peticiones add column if not exists origen text not null default 'app';
+alter table public.peticiones add column if not exists nombre text;
+alter table public.peticiones add column if not exists socios text;
+alter table public.peticiones drop constraint if exists peticiones_rol_check;
+alter table public.peticiones add constraint peticiones_rol_check check (rol in ('coach', 'alumno', 'dueno'));
+alter table public.peticiones drop constraint if exists peticiones_origen_check;
+alter table public.peticiones add constraint peticiones_origen_check check (origen in ('app', 'web') and (origen = 'web' or user_id is not null));
+alter table public.peticiones drop constraint if exists peticiones_web_check;
+alter table public.peticiones add constraint peticiones_web_check check ((nombre is null or char_length(nombre) <= 80) and (socios is null or char_length(socios) <= 20));
+create index if not exists peticiones_web on public.peticiones (creado desc) where origen = 'web';
+
+create or replace function public.peticion_web(p_box text, p_ciudad text, p_nombre text, p_contacto text, p_rol text,
+  p_socios text default null, p_nota text default null, p_web text default null) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare
+  bx text := btrim(regexp_replace(coalesce(p_box, ''), '\s+', ' ', 'g')); ci text := btrim(regexp_replace(coalesce(p_ciudad, ''), '\s+', ' ', 'g'));
+  nm text := btrim(regexp_replace(coalesce(p_nombre, ''), '\s+', ' ', 'g')); co text := btrim(coalesce(p_contacto, ''));
+  so text := nullif(btrim(coalesce(p_socios, '')), ''); nt text := nullif(btrim(coalesce(p_nota, '')), ''); rl text := lower(btrim(coalesce(p_rol, '')));
+  es_mail boolean; nid bigint; k text; snd text; purl text; ptok text; subs jsonb; v record; v_txt text; v_html text; v_rol text;
+begin
+  -- el campo trampa (oculto) solo lo rellenan los robots: se hace como que se ha enviado y no se guarda nada
+  if btrim(coalesce(p_web, '')) <> '' then return true; end if;
+  if rl = 'dueño' then rl := 'dueno'; end if;
+  if char_length(bx) < 2 or char_length(bx) > 80 or char_length(ci) < 2 or char_length(ci) > 60 or char_length(nm) < 2 or char_length(nm) > 80
+     or char_length(co) < 5 or char_length(co) > 120 or rl not in ('dueno', 'coach', 'alumno')
+     or char_length(coalesce(so, '')) > 20 or char_length(coalesce(nt, '')) > 500 then raise exception 'peticion_no_valida'; end if;
+  es_mail := co ~ '^[^\s@]+@[^\s@]+\.[^\s@]+$';
+  if not es_mail and char_length(regexp_replace(co, '[^0-9]', '', 'g')) < 9 then raise exception 'contacto_no_valido'; end if;
+  if (select count(*) from public.peticiones x where x.origen = 'web' and lower(x.contacto) = lower(co) and x.creado > now() - interval '1 day') >= 2
+     or (select count(*) from public.peticiones x where x.origen = 'web' and x.creado > now() - interval '1 hour') >= 20 then
+    raise exception 'demasiadas_peticiones';
+  end if;
+  insert into public.peticiones (user_id, origen, box, ciudad, rol, contacto, nota, nombre, socios)
+  values (null, 'web', bx, ci, rl, co, nt, nm, so) returning id into nid;
+  v_rol := case rl when 'dueno' then 'dueño del box' when 'coach' then 'coach' else 'alumno' end;
+  v_txt := left(nm || ' (' || v_rol || ') · ' || bx || ', ' || ci || coalesce(' · ' || so || ' socios', ''), 300);
+  -- campanita y móvil del administrador
+  select decrypted_secret into purl from vault.decrypted_secrets where name = 'push_url' limit 1;
+  select decrypted_secret into ptok from vault.decrypted_secrets where name = 'push_token' limit 1;
+  for v in select u.id from auth.users u join public.admins a on a.email = lower(u.email) loop
+    insert into public.notificaciones (user_id, tipo, titulo, texto) values (v.id, 'peticion', 'Un box quiere Wodia (desde la web)', v_txt);
+    if purl is not null and ptok is not null then
+      select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)) into subs from public.push_subs s where s.user_id = v.id;
+      if subs is not null then
+        perform net.http_post(url := purl,
+          body := jsonb_build_object('subs', subs, 'title', 'Un box quiere Wodia', 'body', v_txt, 'url', './', 'tag', 'peticion-' || nid),
+          headers := jsonb_build_object('x-wodia', ptok, 'Content-Type', 'application/json'));
+      end if;
+    end if;
+  end loop;
+  -- correo al administrador, con todos los datos (si contesta, le escribe directamente a quien lo pidió)
+  select decrypted_secret into k from vault.decrypted_secrets where name = 'brevo_api_key' limit 1;
+  select decrypted_secret into snd from vault.decrypted_secrets where name = 'brevo_remitente' limit 1;
+  if k is not null and snd is not null then
+    v_html := '<div style="background:#16181b;padding:28px 12px;font-family:-apple-system,BlinkMacSystemFont,''Segoe UI'',Roboto,Helvetica,Arial,sans-serif;color:#f1efe9">'
+      || '<div style="max-width:480px;margin:0 auto">'
+      || '<div style="margin:0 0 16px"><img src="https://porti-11.github.io/entrenos-crossfit/icons/icon-192.png" width="40" height="40" alt="" style="border-radius:10px;vertical-align:middle">'
+      || '<span style="font-weight:800;letter-spacing:.08em;font-size:20px;vertical-align:middle;margin-left:10px;color:#f1efe9">WODIA</span></div>'
+      || '<div style="background:#1f2125;border:1px solid #2e3136;border-radius:16px;padding:24px 20px">'
+      || '<div style="font-size:24px;line-height:1.15;font-weight:800;letter-spacing:.02em;text-transform:uppercase;margin:0 0 12px;color:#f1efe9">Un box quiere Wodia</div>'
+      || '<p style="font-size:15px;line-height:1.55;margin:0 0 16px;color:#d9d6cf">Han rellenado el formulario «Tengo un box» de la web.</p>'
+      || '<div style="background:#16181b;border:1px solid #2e3136;border-left:4px solid #ff6a2b;border-radius:0 12px 12px 0;padding:14px 16px;margin:0 0 20px;font-size:15px;line-height:1.6;color:#d9d6cf">'
+      || '<div style="font-size:20px;font-weight:800;color:#ff6a2b">' || public.wodia_html(bx) || '</div>'
+      || '<div>' || public.wodia_html(ci) || coalesce(' · ' || public.wodia_html(so) || ' socios', '') || '</div>'
+      || '<div style="margin-top:8px"><b style="color:#f1efe9">' || public.wodia_html(nm) || '</b> (' || v_rol || ')</div>'
+      || '<div>Contacto: <b style="color:#f1efe9">' || public.wodia_html(co) || '</b></div>'
+      || coalesce('<div style="margin-top:8px;color:#9b9ba1">«' || public.wodia_html(nt) || '»</div>', '') || '</div>'
+      || '<p style="font-size:13px;line-height:1.5;color:#9b9ba1;margin:0">También la tienes en Wodia: panel de administrador, «Boxes», arriba del todo.</p></div></div></div>';
+    for v in select a.email from public.admins a loop
+      perform net.http_post(
+        url := 'https://api.brevo.com/v3/smtp/email',
+        body := jsonb_build_object('sender', jsonb_build_object('name', 'Wodia', 'email', snd), 'to', jsonb_build_array(jsonb_build_object('email', v.email)),
+                                   'subject', 'Un box quiere Wodia: ' || bx, 'htmlContent', v_html)
+                || case when es_mail then jsonb_build_object('replyTo', jsonb_build_object('email', co)) else '{}'::jsonb end,
+        headers := jsonb_build_object('api-key', k, 'Content-Type', 'application/json', 'Accept', 'application/json'));
+    end loop;
+  end if;
+  return true;
+end $$;
+revoke execute on function public.peticion_web(text, text, text, text, text, text, text, text) from public;
+grant execute on function public.peticion_web(text, text, text, text, text, text, text, text) to anon, authenticated;
 
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$

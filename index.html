@@ -2197,6 +2197,10 @@ nav.tabs.t8 button svg{width:21px;height:21px}
   .ct-ch{padding:12px}
   .ct-bar .muted{flex-basis:100%}
 }
+/* Peticiones que llegan desde el formulario de la web */
+.adm-pth{flex-wrap:wrap;justify-content:flex-start}
+.adm-pth b{flex:1 1 auto;min-width:0}
+.adm-ptweb{background:color-mix(in srgb,var(--acc) 16%,var(--card));color:var(--acct,var(--acc));border-color:transparent}
 
 </style>
 </head>
@@ -7706,7 +7710,7 @@ window.WODIA_LEGAL = {
   var NB_MSG = {
     fila_no_existe: 'Esa fila ya no existe: la han borrado desde otro aparato. Pulsa ↻ para actualizar.', fila_muy_larga: 'Hay demasiado texto en esa fila. Acorta las notas.',
     color_no_valido: 'Ese color no es válido. Elige otro.', logo_no_valido: 'Ese logo no se puede usar. Prueba con otra imagen (PNG o JPG).',
-    peticion_no_valida: 'Revisa los datos: falta el nombre del box, la ciudad o cómo contactarte.', demasiadas_peticiones: 'Ya has enviado 3 hoy. Si quieres mandar otra, prueba mañana.',
+    contacto_no_valido: 'Pon un correo o un teléfono que funcione.', peticion_no_valida: 'Revisa los datos: falta el nombre del box, la ciudad o cómo contactarte.', demasiadas_peticiones: 'Ya has enviado 3 hoy. Si quieres mandar otra, prueba mañana.',
     codigo_no_existe: 'Ese código de box no existe. Revísalo con tu coach.', codigo_ocupado: 'Ese código ya lo usa otro box. Elige otro.',
     codigo_no_valido: 'El código del box tiene que tener de 5 a 20 letras o números.', nombre_box_corto: 'Pon el nombre del box.',
     reserva_no_abierta: 'Las reservas de esa semana se abren el domingo anterior a las 20:00.', clase_empezada: 'Esa clase ya ha empezado.',
@@ -8371,7 +8375,7 @@ window.WODIA_LEGAL = {
       admin: [
         { brand: 1, t: 'Tu panel de Wodia', p: 'Esta cuenta es para gestionar la app, no para entrenar. Así está organizada.' },
         { ico: 'admin', t: 'Resumen', p: 'Cuánta gente abre Wodia cada día y cada semana, las altas nuevas y cuántas cuentas y boxes hay.' },
-        { ico: 'abox', t: 'Boxes', p: 'Da de alta los gimnasios y sus coaches. Un semáforo te dice si cada box lo usa de verdad, y arriba te llegan las peticiones de «Quiero Wodia en mi box». Con «Colores» le pones su logo y sus colores. Si hace falta, pon un box en pausa o dalo de baja.' },
+        { ico: 'abox', t: 'Boxes', p: 'Da de alta los gimnasios y sus coaches. Un semáforo te dice si cada box lo usa de verdad, y arriba te llegan las peticiones de «Quiero Wodia en mi box» y las del formulario de la web. Con «Colores» le pones su logo y sus colores. Si hace falta, pon un box en pausa o dalo de baja.' },
         { ico: 'acta', t: 'Cuentas', p: 'Busca a cualquier persona, mira cuándo entró por última vez y, si te lo piden, borra su cuenta.' },
         { ico: 'conta', t: 'Contabilidad', p: 'Las cuentas de Wodia como en un Excel: ingresos y gastos, gastos fijos, lo que paga cada box y el IVA de cada trimestre. Se guarda solo y con «Excel» te lo bajas para la gestoría.' },
         { ico: 'adudas', t: 'Dudas', p: 'Las preguntas que la gente te manda desde «Preguntas frecuentes». Tu respuesta les llega a su campana.' },
@@ -13204,15 +13208,15 @@ window.WODIA_LEGAL = {
     function ptItem(x) {
       var c = String(x.contacto || ''), mail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c), tel = !mail && /^[+\d][\d\s().-]{6,}$/.test(c);
       return h('div', { class: 'adm-pt' + (x.atendida ? ' ok' : '') }, [
-        h('div', { class: 'adm-pth' }, [h('b', { text: x.box }), h('span', { class: 'chip', text: x.rol === 'coach' ? 'Coach o dueño' : 'Alumno' })]),
-        h('div', { class: 'small adm-ptw', text: x.ciudad + ' · ' + agoText(x.creado) }),
-        h('div', { class: 'muted small', text: (x.nombre ? x.nombre + ' · ' : '') + x.email }),
+        h('div', { class: 'adm-pth' }, [h('b', { text: x.box }), h('span', { class: 'chip', text: x.rol === 'dueno' ? 'Dueño' : x.rol === 'coach' ? (x.origen === 'web' ? 'Coach' : 'Coach o dueño') : 'Alumno' }), x.origen === 'web' ? h('span', { class: 'chip adm-ptweb', text: 'Desde la web' }) : null]),
+        h('div', { class: 'small adm-ptw', text: x.ciudad + (x.socios ? ' · ' + x.socios + ' socios' : '') + ' · ' + agoText(x.creado) }),
+        h('div', { class: 'muted small', text: [x.nombre, x.email].filter(Boolean).join(' · ') }),
         h('div', { class: 'adm-ptc' }, [h('span', { class: 'muted small', text: 'Contacto: ' }), mail || tel ? h('a', { href: (mail ? 'mailto:' : 'tel:') + c.replace(tel ? /[^\d+]/g : /^$/, ''), text: c }) : h('b', { text: c })]),
         x.nota ? h('p', { class: 'adm-ptn', text: '«' + x.nota + '»' }) : null,
         h('div', { class: 'bar' }, [
           x.atendida ? null : h('button', { class: 'btn sm pri', type: 'button', text: 'Dar de alta este box', onclick: function () {
             fromPet = x.id; altaDet.open = true; bn.value = x.box; touched = false; bc.value = codeFrom(x.box);
-            if (mail && x.rol === 'coach') be.value = c;
+            if (mail && x.rol !== 'alumno') be.value = c;
             altaDet.scrollIntoView({ block: 'start', behavior: 'smooth' }); setTimeout(function () { (be.value ? mk : be).focus(); }, 350);
           } }),
           h('button', { class: 'btn sm', type: 'button', text: x.atendida ? 'Volver a pendiente' : 'Marcar atendida', onclick: function () { ptAct('admin_peticion_atendida', { p_id: x.id, p_ok: !x.atendida }, x.atendida ? 'Vuelve a pendientes' : 'Marcada como atendida ✓'); } }),
@@ -13224,7 +13228,7 @@ window.WODIA_LEGAL = {
     }
     if (PT.length) wrap.appendChild(h('div', { class: 'card adm-pet' }, [
       h('div', { class: 'adm-peth' }, [h('h3', { class: 'bx-h3', text: 'Quieren Wodia' }), ptPend.length ? h('span', { class: 'chip adm-pz', text: plural(ptPend.length, 'pendiente', 'pendientes') }) : null]),
-      h('p', { class: 'muted small', style: 'margin:0 0 6px', text: 'Gente que usa Wodia sin box y te pide que lo pongas en su gimnasio (desde «Quiero Wodia en mi box»).' }),
+      h('p', { class: 'muted small', style: 'margin:0 0 6px', text: 'Gente que te pide Wodia para su gimnasio: desde la app («Quiero Wodia en mi box») o desde el formulario «Tengo un box» de la web.' }),
       ptPend.length ? h('div', { class: 'adm-pts' }, ptPend.map(ptItem)) : h('p', { class: 'muted small', text: 'No tienes ninguna pendiente.' }),
       ptHechas.length ? h('details', { class: 'adm-pt-ok' }, [h('summary', { text: 'Atendidas (' + ptHechas.length + ')' }), h('div', { class: 'adm-pts' }, ptHechas.map(ptItem))]) : null]));
     wrap.appendChild(altaDet);
