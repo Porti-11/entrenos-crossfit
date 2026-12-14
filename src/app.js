@@ -1375,7 +1375,7 @@
       });
       var tl = b.tipo ? h('div', { class: 'db-t' }, [h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }), tipoLine(b) ? h('span', { text: tipoLine(b) }) : null]) : null;
       var rs = b.res ? h('div', { class: 'db-r' }, [h('span', { text: ((TCFG[b.tipo] || {}).res || ['Resultado'])[0] }), h('b', { text: b.res })]) : null;
-      kids.push(h('div', { class: 'db' }, [h('div', { class: 'db-h' }, [h('span', { text: b.nombre || 'Bloque' }), h('span', { class: 'db-hr' }, [b.min !== '' ? h('span', { class: 'dbm', text: b.min + ' min' }) : null, b.tipo ? tmBtn(s, bi) : null])]), tl].concat(rows, [rs])));
+      kids.push(h('div', { class: 'db' }, [h('div', { class: 'db-h' }, [h('span', { text: b.nombre || 'Bloque' }), h('span', { class: 'db-hr' }, [b.min !== '' ? h('span', { class: 'dbm', text: b.min + ' min' }) : null, tmBtn(s, bi)])]), tl].concat(rows, [rs])));
     });
     if (!any) kids.push(h('p', { class: 'muted', text: 'Todavía no tiene ejercicios.' }));
     if (s.notas) kids.push(h('p', { class: 'dnote', text: s.notas }));
@@ -2160,7 +2160,7 @@
     var exs = b.ejercicios.filter(function (e) { return e.nombre.trim(); }), line = b.tipo ? tipoLine(b) : '';
     return h('section', { class: 'pj-b' }, [
       h('div', { class: 'pj-bh' }, [h('span', { class: 'pj-bn', text: b.nombre || 'Bloque' }), b.min !== '' && b.min ? h('span', { class: 'pj-min', text: b.min + '′' }) : null]),
-      b.tipo ? h('div', { class: 'pj-bt' }, [h('span', { class: 'pj-tag', text: tipoInfo(b.tipo)[1] }), line ? h('span', { class: 'pj-line', text: line }) : null, (function () { var s = findSes(PJ.sesId), bi = s ? s.bloques.indexOf(b) : -1; return bi >= 0 ? tmBtn(s, bi, 'tmb pj-tmb') : null; })()]) : null,
+      h('div', { class: 'pj-bt' }, [b.tipo ? h('span', { class: 'pj-tag', text: tipoInfo(b.tipo)[1] }) : null, line ? h('span', { class: 'pj-line', text: line }) : null, (function () { var s = findSes(PJ.sesId), bi = s ? s.bloques.indexOf(b) : -1; return bi >= 0 ? tmBtn(s, bi, 'tmb pj-tmb') : null; })()]),
       h('div', { class: 'pj-exs', style: '--c:' + Math.min(3, Math.max(1, exs.length)) }, exs.map(function (e) { return pjEx(e, b); }))
     ]);
   }
@@ -2446,7 +2446,7 @@
         res = h('div', { class: 'hs-res' }, [h('label', { class: 'f' }, [cfg.res[0], inp]), h('button', { class: 'btn sm', type: 'button', text: 'Guardar', onclick: function () { saveResult(s, bi, inp.value); } })]);
       }
       kids.push(h('div', { class: 'hs-b' }, [
-        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre || 'Bloque' }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null, b.tipo ? tmBtn(s, bi) : null])
+        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre || 'Bloque' }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null, tmBtn(s, bi)])
       ].concat(rows, [res])));
     });
     kids.push(h('div', { class: 'hs-act' }, [
@@ -3206,7 +3206,7 @@
       ],
       libre: [
         { brand: 1, t: 'Bienvenido a Wodia', p: 'Tu diario de entrenos: apuntas lo que haces, ves cómo mejoras y aprendes cada ejercicio. Te lo enseñamos en un minuto.' },
-        { ico: 'diario', t: 'Mi diario', p: 'Apunta cada entreno por bloques: calentamiento, fuerza, WOD… Elige el tipo (AMRAP, EMOM, For Time, series…) y la app calcula los minutos y guarda tu resultado.' },
+        { ico: 'diario', t: 'Mi diario', p: 'Apunta cada entreno por bloques: calentamiento, fuerza, WOD… Elige el tipo (AMRAP, EMOM, For Time, series…) y la app calcula los minutos y guarda tu resultado. Cada bloque, también el calentamiento, tiene su cronómetro.' },
         { ico: 'hoy', t: 'Hoy', p: 'El entreno que te toca hoy y cómo llevas la semana.' },
         EJ,
         { ico: 'rm', t: 'Marcas', p: 'Guarda tus pesos máximos (1RM) y mira cómo suben. La app te calcula los kilos de cada porcentaje para tus entrenos.' },
@@ -3345,6 +3345,7 @@
     { g: 'Tu diario', r: ['libre'], q: '¿Puedo guardar una copia de mis entrenos?', a: 'Sí: en Copia, «Descargar copia». La puedes recuperar cuando quieras.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo me uno a mi box?', a: 'Pide el código a tu coach y ponlo en Box. Cuando te acepte, verás sus entrenos y sus clases.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Y si mi box no usa Wodia?', a: 'En Box, pulsa «Quiero Wodia en mi box» y dinos cuál es y dónde está. Nos pondremos en contacto para que lo puedan tener.' },
+    { g: 'Cronómetro', q: '¿Hay cronómetro para el calentamiento?', a: 'Sí. Todos los bloques tienen su botón «Cronómetro». En un bloque «Normal», como el calentamiento o la vuelta a la calma, hace una cuenta atrás de los minutos del bloque; si no tiene minutos, cuenta hacia arriba. En AMRAP, EMOM, For Time… va según el tipo.' },
     { g: 'Ejercicios', q: '¿Cómo veo bien cómo se hace un ejercicio?', a: 'Ábrelo en Ejercicios: el dibujo se mueve solo, con «Lento» lo ves más despacio y debajo tienes los pasos uno a uno. En «Información» pone cómo se hace y qué músculos trabaja.' },
     { g: 'Ejercicios', q: '¿Qué significa «2 vistas»?', a: 'Que ese ejercicio también se puede ver de frente o desde arriba. Ábrelo y pulsa «De frente» o «Desde arriba» encima del dibujo; para volver, «De lado».' },
     { g: 'Ejercicios', q: '¿Cómo marco un ejercicio como favorito?', a: 'En Ejercicios, toca la ☆ de su tarjeta. Te sale arriba, en «Mis favoritos».' },
@@ -9243,6 +9244,9 @@
     var b = s.bloques[bi], w = b.wod || {}, t = b.tipo || '', kind = tmKind(t);
     var exs = b.ejercicios.filter(function (e) { return e.nombre.trim(); }).map(function (e) { var ex = findEx(e.nombre); return (e.reps ? e.reps + ' ' : '') + (ex ? ex.n : e.nombre); });
     var o = { title: b.nombre || 'Bloque', tag: tipoInfo(t)[1] + (tipoLine(b) ? ' · ' + tipoLine(b) : ''), exs: exs, dur: pnum(w.dur), cada: pnum(w.cada) || 1, cap: pnum(w.cap), rondas: t === 'rft' ? pnum(w.rondas) : 0, trab: pnum(w.trab), desc: pnum(w.desc), inc: w.inc };
+    // Bloque «Normal» (calentamiento, vuelta a la calma…): cuenta atrás de sus minutos; sin minutos, cronómetro normal
+    if (!t && pnum(b.min) > 0) { kind = 'down'; o.dur = pnum(b.min); o.tag = 'Cuenta atrás · ' + pnum(b.min) + ' min'; }
+    else if (!t) o.tag = 'Cronómetro';
     if ((kind === 'amrap' || kind === 'emom') && !(o.dur > 0)) o.dur = pnum(b.min) || (kind === 'amrap' ? 12 : 10);
     if (kind === 'tabata') o.rondas = pnum(w.rondas) || 8;
     if (kind === 'int') o.rondas = pnum(w.rondas) || 5;
