@@ -8182,11 +8182,12 @@
   function ctGrid(cols, rows, o) {
     o = o || {};
     var wrap = h('div', { class: 'ct-gw' }), tb = h('tbody'), table = h('table', { class: 'ct-g' + (o.cls ? ' ' + o.cls : '') });
-    var colg = h('colgroup', null, [h('col', { style: 'width:40px' })].concat(cols.map(function (c) { return h('col', { style: 'width:' + (c.w || 120) + 'px' }); }), o.del ? [h('col', { style: 'width:40px' })] : []));
+    var nar = ctNarrow();
+    var colg = h('colgroup', null, [h('col', { style: 'width:40px' })].concat(cols.map(function (c) { var w = c.w || 120; if (nar) w = c.k === o.freeze ? Math.min(w, 150) : Math.round(w * 0.92); return h('col', { style: 'width:' + w + 'px' }); }), o.del ? [h('col', { style: 'width:40px' })] : []));
     table.appendChild(colg);
     table.appendChild(h('thead', null, [
-      h('tr', { class: 'ct-lt' }, [h('th', { class: 'ct-rn' })].concat(cols.map(function (c, i) { return h('th', { text: CT_LET.charAt(i) }); }), o.del ? [h('th')] : [])),
-      h('tr', { class: 'ct-hd' }, [h('th', { class: 'ct-rn', text: '1' })].concat(cols.map(function (c) { return h('th', { class: c.type === 'num' || c.type === 'calc' ? 'n' : null, text: c.t }); }), o.del ? [h('th')] : []))
+      h('tr', { class: 'ct-lt' }, [h('th', { class: 'ct-rn' })].concat(cols.map(function (c, i) { return h('th', { class: c.k === o.freeze ? 'fz' : null, text: CT_LET.charAt(i) }); }), o.del ? [h('th')] : [])),
+      h('tr', { class: 'ct-hd' }, [h('th', { class: 'ct-rn', text: '1' })].concat(cols.map(function (c) { return h('th', { class: (c.type === 'num' || c.type === 'calc' ? 'n' : '') + (c.k === o.freeze ? ' fz' : ''), text: c.t }); }), o.del ? [h('th')] : []))
     ]));
     rows.forEach(function (r, ri) { tb.appendChild(ctTr(cols, r, ri + 2, o)); });
     if (!rows.length && o.empty) tb.appendChild(h('tr', { class: 'ct-empty' }, [h('td', { class: 'ct-rn', text: '2' }), h('td', { colspan: String(cols.length + (o.del ? 1 : 0)), text: o.empty })]));
@@ -8207,7 +8208,7 @@
     tr.appendChild(h('td', { class: 'ct-rn', text: String(n) }));
     function refresh() { calcs.forEach(function (f) { f(); }); if (o.onChange) o.onChange(r); }
     cols.forEach(function (c) {
-      var td = h('td', { class: 'ct-c t-' + (c.type || 'text') }), get = c.get || function (x) { return x.d[c.k]; };
+      var td = h('td', { class: 'ct-c t-' + (c.type || 'text') + (c.k === o.freeze ? ' fz' : '') }), get = c.get || function (x) { return x.d[c.k]; };
       function setv(v) { if (c.set) c.set(r, v); else r.d[c.k] = v; ctTouch(r); refresh(); }
       function tint() { var t = c.tint && c.tint(r); td.style.setProperty('--ct', t || 'transparent'); td.classList.toggle('tint', !!t); }
       var ro = c.ro && c.ro(r);
@@ -8297,7 +8298,7 @@
       { k: 'forma', t: 'Forma de pago', type: 'sel', w: 136, opts: CT_FORMA },
       { k: 'factura', t: 'Factura o justificante', w: 170, max: 160 },
       { k: 'notas', t: 'Notas', w: 240, max: 400 }];
-    box.appendChild(ctGrid(cols, rows, { del: true, onChange: sums, empty: 'Todavía no hay movimientos. Pulsa «+ Añadir movimiento».' }));
+    box.appendChild(ctGrid(cols, rows, { del: true, freeze: 'concepto', onChange: sums, empty: 'Todavía no hay movimientos. Pulsa «+ Añadir movimiento».' }));
     var add = h('button', { class: 'btn sm ct-add', type: 'button', text: '+ Añadir movimiento' });
     add.onclick = function () {
       var f = CT.movAnio && CT.movAnio !== todayStr().slice(0, 4) ? CT.movAnio + '-01-01' : todayStr();
@@ -8325,7 +8326,7 @@
       { k: 'activo', t: 'Activo', type: 'chk', w: 72 },
       { k: 'proximo', t: 'Próximo pago', type: 'date', w: 132 },
       { k: 'notas', t: 'Notas', w: 280, max: 400 }];
-    box.appendChild(ctGrid(cols, ctRows('fijo'), { del: true, onChange: sums, empty: 'Todavía no hay gastos fijos.' }));
+    box.appendChild(ctGrid(cols, ctRows('fijo'), { del: true, freeze: 'concepto', onChange: sums, empty: 'Todavía no hay gastos fijos.' }));
     var add = h('button', { class: 'btn sm ct-add', type: 'button', text: '+ Añadir gasto fijo' });
     add.onclick = function () { ctAdd('fijo', { cada: 'Mensual', activo: true }, add).then(function (r) { if (r) { ctPaint(); ctFocus(r, 0); } }); };
     box.appendChild(h('div', { class: 'bar ct-bar' }, [add, h('span', { class: 'muted small', text: 'Solo cuentan los que tienen marcado «Activo».' })]));
@@ -8351,7 +8352,7 @@
       { k: 'estado', t: 'Estado', type: 'sel', w: 116, req: true, opts: Object.keys(CT_EST), get: get('estado'), tint: function (r) { var e = ctBoxVal(r, 'estado'); return CT_EST[e] ? ctColor(CT_EST[e]) : ''; } },
       { k: 'pagado', t: 'Pagado este mes', type: 'sel', w: 128, req: true, opts: ['Pagado', 'Pendiente'], get: function (r) { return ctPagado(r) ? 'Pagado' : 'Pendiente'; }, set: function (r, v) { r.d.pagado = v === 'Pagado' ? ctMes() : ''; }, tint: function (r) { return ctPagado(r) ? CT_COLOR.verde : ctBoxVal(r, 'estado') === 'Activo' ? CT_COLOR.naranja : ''; } },
       { k: 'notas', t: 'Notas', w: 260, max: 400 }];
-    box.appendChild(ctGrid(cols, rows, { del: true, canDel: function (r) { return !r.app; }, onChange: sums, empty: 'Todavía no hay boxes.' }));
+    box.appendChild(ctGrid(cols, rows, { del: true, freeze: 'nombre', canDel: function (r) { return !r.app; }, onChange: sums, empty: 'Todavía no hay boxes.' }));
     var add = h('button', { class: 'btn sm ct-add', type: 'button', text: '+ Añadir box a mano' });
     add.onclick = function () { ctAdd('box', { estado: 'De prueba', alta: todayStr() }, add).then(function (r) { if (r) { ctPaint(); ctFocus(r, 0); } }); };
     box.appendChild(h('div', { class: 'bar ct-bar' }, [add, h('span', { class: 'muted small', text: 'Los boxes de Wodia salen solos. «Pagado este mes» se vuelve a poner en «Pendiente» cada mes.' })]));
@@ -8365,7 +8366,7 @@
       { k: 'tipo', t: 'Tipo', type: 'sel', w: 110, req: true, opts: ['Ingreso', 'Gasto'], tint: function (r) { return r.d.tipo === 'Ingreso' ? CT_COLOR.verde : r.d.tipo ? CT_COLOR.rojo : ''; } },
       { k: 'color', t: 'Color', type: 'sel', w: 120, req: true, opts: Object.keys(CT_COLOR).map(function (k) { return [k, k.charAt(0).toUpperCase() + k.slice(1)]; }), tint: function (r) { return ctColor(r.d.color); } },
       { k: 'incluye', t: 'Qué incluye', w: 380, max: 200 }];
-    box.appendChild(ctGrid(cols, ctRamas(), { del: true }));
+    box.appendChild(ctGrid(cols, ctRamas(), { del: true, freeze: 'nombre' }));
     var add = h('button', { class: 'btn sm ct-add', type: 'button', text: '+ Añadir rama' });
     add.onclick = function () {
       var used = {}; ctRamas().forEach(function (x) { used[x.d.color] = 1; });
@@ -8409,17 +8410,17 @@
     var t = h('table', { class: 'ct-g ct-ro' });
     t.appendChild(h('colgroup', null, [h('col', { style: 'width:40px' }), h('col', { style: 'width:110px' })].concat(head.slice(1).map(function () { return h('col', { style: 'width:118px' }); }))));
     t.appendChild(h('thead', null, [
-      h('tr', { class: 'ct-lt' }, [h('th', { class: 'ct-rn' })].concat(head.map(function (x, i) { return h('th', { text: CT_LET.charAt(i) }); }))),
+      h('tr', { class: 'ct-lt' }, [h('th', { class: 'ct-rn' })].concat(head.map(function (x, i) { return h('th', { class: i ? null : 'fz', text: CT_LET.charAt(i) }); }))),
       h('tr', { class: 'ct-hd' }, [h('th', { class: 'ct-rn', text: '1' })].concat(head.map(function (x, i) {
-        var rr = rcols[i - 5]; return h('th', { class: i ? 'n' : null, style: rr ? '--ct:' + ctColor(rr.d.color) : null }, [rr ? h('i', { class: 'ct-dot', 'aria-hidden': 'true' }) : null, x]);
+        var rr = rcols[i - 5]; return h('th', { class: i ? 'n' : 'fz', style: rr ? '--ct:' + ctColor(rr.d.color) : null }, [rr ? h('i', { class: 'ct-dot', 'aria-hidden': 'true' }) : null, x]);
       })))]));
     var tb = h('tbody');
     function cell(v, cls) { return h('td', { class: 'ct-c ro n' + (cls ? ' ' + cls : ''), text: v }); }
     R.M.forEach(function (x, i) {
-      tb.appendChild(h('tr', null, [h('td', { class: 'ct-rn', text: String(i + 2) }), h('td', { class: 'ct-c ro', text: MN[i].charAt(0).toUpperCase() + MN[i].slice(1) }), cell(ctF(x.ing)), cell(ctF(x.gas)), cell(ctF(x.res), x.res < 0 ? 'neg' : ''), cell(ctF(x.acc), x.acc < 0 ? 'neg' : '')]
+      tb.appendChild(h('tr', null, [h('td', { class: 'ct-rn', text: String(i + 2) }), h('td', { class: 'ct-c ro fz', text: MN[i].charAt(0).toUpperCase() + MN[i].slice(1) }), cell(ctF(x.ing)), cell(ctF(x.gas)), cell(ctF(x.res), x.res < 0 ? 'neg' : ''), cell(ctF(x.acc), x.acc < 0 ? 'neg' : '')]
         .concat(rcols.map(function (rr) { return cell(x.by[rr.id] ? ctF(x.by[rr.id]) : ''); }))));
     });
-    tb.appendChild(h('tr', { class: 'ct-tot' }, [h('td', { class: 'ct-rn', text: '14' }), h('td', { class: 'ct-c ro', text: 'Total ' + CT.anio }), cell(ctF(R.T.ing)), cell(ctF(R.T.gas)), cell(ctF(R.T.res), R.T.res < 0 ? 'neg' : ''), cell('')]
+    tb.appendChild(h('tr', { class: 'ct-tot' }, [h('td', { class: 'ct-rn', text: '14' }), h('td', { class: 'ct-c ro fz', text: 'Total ' + CT.anio }), cell(ctF(R.T.ing)), cell(ctF(R.T.gas)), cell(ctF(R.T.res), R.T.res < 0 ? 'neg' : ''), cell('')]
       .concat(rcols.map(function (rr) { return cell(ctF(R.T.by[rr.id] || 0)); }))));
     t.appendChild(tb);
     box.appendChild(h('div', { class: 'ct-gw' }, t));
@@ -8478,7 +8479,16 @@
   }
   function ctDrawCharts() { Array.prototype.forEach.call(document.querySelectorAll('.ch-box[data-ct]'), function (b) { if (b._data) (b.dataset.ct === 'bars' ? ctBars : ctLine)(b, b._data); }); }
   var ctRz = 0;
-  window.addEventListener('resize', function () { clearTimeout(ctRz); ctRz = setTimeout(function () { if (S.view === 'conta') ctDrawCharts(); }, 150); });
+  function ctNarrow() { return window.innerWidth < 620; }
+  var ctWasNarrow = ctNarrow();
+  window.addEventListener('resize', function () {
+    clearTimeout(ctRz);
+    ctRz = setTimeout(function () {
+      if (S.view !== 'conta') return;
+      var n = ctNarrow(), typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('.ct-g');
+      if (n !== ctWasNarrow && !typing) { ctWasNarrow = n; ctPaint(); } else ctDrawCharts();
+    }, 150);
+  });
   function ctTipAt(box, x, y, title, lines) {
     var t = chTip(box); t.textContent = '';
     t.appendChild(h('b', { class: 'ch-tt', text: title }));
@@ -8491,7 +8501,7 @@
   function ctScale(lo, hi) { var top = chMax(Math.max(hi, 1)), bot = lo < 0 ? -chMax(-lo) : 0; return [bot, top]; }
   function ctBars(box, data) {
     box.querySelectorAll('svg').forEach(function (x) { x.remove(); });
-    var W = Math.max(260, box.clientWidth || 320), H = 200, m = { l: 40, r: 4, t: 12, b: 22 }, pw = W - m.l - m.r, ph = H - m.t - m.b, n = data.length;
+    var W = Math.max(260, box.clientWidth || 320), H = W >= 560 ? 260 : 200, m = { l: 40, r: 4, t: 12, b: 22 }, pw = W - m.l - m.r, ph = H - m.t - m.b, n = data.length;
     var sc = ctScale(0, Math.max.apply(null, data.map(function (d) { return Math.max(d.ing, d.gas); }))), max = sc[1];
     var y = function (v) { return m.t + ph - v / max * ph; }, band = pw / n, bw = Math.min(14, band * 0.34);
     var svg = sv('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'ch-svg', role: 'img', 'aria-label': 'Ingresos y gastos por mes: ' + data.map(function (d) { return d.full + ', ingresos ' + ctEur(d.ing) + ', gastos ' + ctEur(d.gas); }).join('; ') });
@@ -8516,7 +8526,7 @@
   }
   function ctLine(box, data) {
     box.querySelectorAll('svg').forEach(function (x) { x.remove(); });
-    var W = Math.max(260, box.clientWidth || 320), H = 200, m = { l: 40, r: 10, t: 12, b: 22 }, pw = W - m.l - m.r, ph = H - m.t - m.b, n = data.length;
+    var W = Math.max(260, box.clientWidth || 320), H = W >= 560 ? 260 : 200, m = { l: 40, r: 10, t: 12, b: 22 }, pw = W - m.l - m.r, ph = H - m.t - m.b, n = data.length;
     var vals = data.map(function (d) { return d.acc; }), sc = ctScale(Math.min.apply(null, vals.concat([0])), Math.max.apply(null, vals.concat([0])));
     var lo = sc[0], hi = sc[1], y = function (v) { return m.t + (hi - v) / (hi - lo) * ph; }, x = function (i) { return m.l + i * pw / (n - 1); };
     var svg = sv('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'ch-svg', role: 'img', 'aria-label': 'Beneficio acumulado: ' + data.map(function (d) { return d.full + ' ' + ctEur(d.acc); }).join(', ') });
