@@ -2071,6 +2071,118 @@ div.mb-sede{cursor:default}
 .lg-gate .lg-fold .lg-body{max-height:40vh}
 .pf-del{display:block;margin-top:14px;color:var(--danger);font-size:14px}
 .lg-box{border-color:var(--tf-warn)}
+/* ---------- Administrador: Contabilidad (como una hoja de cálculo) ---------- */
+.app.in-conta{--aw:1880px}
+:root{--ct-in:var(--acc);--ct-out:color-mix(in srgb,var(--ink) 34%,var(--card))}
+.ct-top{flex-wrap:wrap;row-gap:8px}
+.ct-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ct-acts .btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:5px}
+.ct-st{font-size:12.5px;color:var(--mute);white-space:nowrap}
+.ct-st.bad{color:var(--danger);font-weight:600}
+.ct-st .lnk{border:0;background:none;padding:0;color:inherit;text-decoration:underline;font:inherit;font-weight:700}
+.ct-tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:12px 0 12px;border-bottom:1px solid var(--line)}
+.ct-tabs::-webkit-scrollbar{display:none}
+.ct-tabs button{flex:none;border:0;background:none;padding:10px 14px 9px;font:700 14.5px/1 var(--body);color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px}
+.ct-tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.ct-sum{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
+.ct-sm{display:flex;flex-direction:column;gap:3px;padding:8px 12px;border-radius:10px;background:var(--soft);min-width:132px}
+.ct-sl{font-size:12px;color:var(--mute)}
+.ct-sm b{font:700 21px/1.1 var(--disp);font-variant-numeric:tabular-nums}
+.ct-sm.warn b{color:var(--acct,var(--acc))}
+.ct-gw{overflow:auto;max-height:max(320px,calc(100dvh - 330px));border:1px solid var(--line);border-radius:10px;background:var(--card);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.ct-g{border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:14px;width:max-content;min-width:100%}
+.ct-g th,.ct-g td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-g thead th{position:sticky;background:var(--soft);z-index:2}
+.ct-g .ct-lt th{top:0;height:22px;font:600 11px/22px var(--body);color:var(--mute);text-align:center}
+.ct-g .ct-hd th{top:22px;height:40px;padding:0 8px;font:700 12.5px/1.15 var(--body);text-align:left;color:var(--ink);white-space:normal}
+.ct-g thead tr:first-child.ct-hd th{top:0}
+.ct-g th.n{text-align:right}
+.ct-g .ct-rn{position:sticky;left:0;z-index:1;background:var(--soft);color:var(--mute);font:600 11px/1 var(--body);text-align:center;padding:0}
+.ct-g thead .ct-rn{z-index:3}
+.ct-c{position:relative;background:var(--card)}
+.ct-c.tint,.ct-c.ro.tint{background:color-mix(in srgb,var(--ct) 17%,var(--card))}
+.ct-c.ro{padding:0 8px;color:var(--ink);background:color-mix(in srgb,var(--soft) 55%,var(--card))}
+.ct-c.n,.ct-in.n{text-align:right;font-variant-numeric:tabular-nums}
+.ct-c.neg{color:var(--danger)}
+.ct-in{display:block;width:100%;height:36px;margin:0;border:0;border-radius:0;background:transparent;padding:0 8px;font-size:14px;color:var(--ink);outline:none;min-width:0}
+select.ct-in{-webkit-appearance:none;appearance:none;padding-right:22px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 13px) 16px,calc(100% - 9px) 16px;background-size:4px 4px;background-repeat:no-repeat;cursor:pointer;text-overflow:ellipsis}
+select.ct-in option,select.ct-in optgroup{background:var(--card);color:var(--ink)}
+.ct-in[type=date]{padding-right:4px}
+.ct-c:focus-within{box-shadow:inset 0 0 0 2px var(--acc)}
+.ct-cb{width:20px;height:20px;margin:8px auto;display:block;accent-color:var(--acc)}
+.ct-x{background:var(--card)}
+.ct-del{display:block;border:0;background:none;width:100%;height:36px;color:var(--mute);font-size:20px;line-height:1}
+.ct-del:hover,.ct-del:focus-visible{color:var(--danger)}
+.ct-tag{display:inline-block;margin-left:6px;font:700 10px/1 var(--body);padding:4px 6px;border-radius:99px;vertical-align:1px;background:color-mix(in srgb,var(--acc) 16%,var(--card));color:var(--acct,var(--acc))}
+.ct-empty td{padding:0 12px;color:var(--mute);font-size:13.5px;height:46px;white-space:normal}
+.ct-empty td.ct-rn{padding:0}
+.ct-tot td{font-weight:800;border-top:2px solid var(--ink)}
+.ct-tot .ct-c.ro{background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+.ct-dot{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--ct);margin-right:6px}
+.ct-bar{margin-top:10px;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.ct-p{margin:8px 2px}
+.ct-h3{margin:22px 0 8px}
+.ct-row{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:0 0 12px}
+.ct-al{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.ct-anio{width:auto;min-height:38px;padding:4px 10px}
+.ct-ys{padding-top:0;margin-bottom:6px}
+.ct-ts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:700px){.ct-ts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ct-t b{font-size:30px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ct-t.neg b{color:var(--danger)}
+.ct-t.warn b{color:var(--acct,var(--acc))}
+.ct-chs{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
+@media (min-width:900px){.ct-chs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ct-ch{margin:0;padding:14px}
+.ct-ch .bx-h3{margin:0}
+.ct-rb{display:flex;flex-direction:column;gap:11px;margin-top:12px}
+.ct-rbr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;align-items:center;font-size:14px}
+.ct-rbn{display:flex;align-items:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-rbv{font-weight:700;font-variant-numeric:tabular-nums;font-size:13.5px}
+.ct-rbb{grid-column:1/-1;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.ct-rbb i{display:block;height:100%;border-radius:4px;background:var(--ct)}
+/* barra de abajo con 8 pestañas (administrador) */
+nav.tabs .ts{display:none}
+nav.tabs.t8 button{font-size:10px;padding-left:0;padding-right:0;letter-spacing:-.015em}
+nav.tabs.t8 button svg{width:21px;height:21px}
+@media (max-width:620px){nav.tabs .tl{display:none}nav.tabs .ts{display:inline}}
+@media (max-width:360px){nav.tabs.t8 button{font-size:9.5px}}
+/* Contabilidad: columna fija al desplazar (como «inmovilizar» en Excel) */
+.ct-g .fz{position:sticky;left:40px;z-index:1;box-shadow:1px 0 0 var(--line),6px 0 8px -6px rgba(0,0,0,.28)}
+.ct-g thead .fz{z-index:3}
+.ct-g td.fz.ro,.ct-g td.fz{background:var(--card)}
+.ct-g td.fz.ro{background:color-mix(in srgb,var(--soft) 55%,var(--card))}
+.ct-tot td.fz.ro{background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+.ct-g td.fz:focus-within{box-shadow:inset 0 0 0 2px var(--acc),6px 0 8px -6px rgba(0,0,0,.28)}
+/* Ordenador: más filas a la vista y las cifras en una sola fila */
+@media (min-width:1100px){
+  .ct-g{font-size:14.5px}
+  .ct-g th,.ct-g td,.ct-in,.ct-del{height:38px}
+  .ct-in{font-size:14.5px}
+  select.ct-in{background-position:calc(100% - 13px) 17px,calc(100% - 9px) 17px}
+  .ct-gw{max-height:max(360px,calc(100dvh - 300px))}
+  .ct-sm{min-width:170px}
+}
+@media (min-width:1320px){.ct-ts{grid-template-columns:repeat(8,minmax(0,1fr))}.ct-t b{font-size:26px}}
+/* Móvil: casillas más grandes para el dedo, letra de 16 px (el iPhone no hace zoom) y menos espacio arriba */
+@media (max-width:619px){
+  .ct .adm-sub{display:none}
+  .ct-top .h{font-size:28px}
+  .ct-tabs{margin:8px -4px 10px;padding:0 4px}
+  .ct-tabs button{padding:10px 11px 9px;font-size:14px}
+  .ct-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .ct-sm{min-width:0;padding:7px 10px}
+  .ct-sm b{font-size:18px}
+  .ct-sl{font-size:11.5px}
+  .ct-g th,.ct-g td,.ct-in,.ct-del{height:42px}
+  .ct-in{font-size:16px}
+  select.ct-in{background-position:calc(100% - 13px) 19px,calc(100% - 9px) 19px}
+  .ct-cb{margin:11px auto;width:22px;height:22px}
+  .ct-gw{max-height:max(300px,calc(100dvh - 190px))}
+  .ct-t b{font-size:24px}
+  .ct-ch{padding:12px}
+  .ct-bar .muted{flex-basis:100%}
+}
 
 </style>
 </head>
@@ -5824,6 +5936,8 @@ window.WODIA_LEGAL = {
     admin: '<svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-4M12 16V6M17 16V9.5"/></svg>',
     abox: '<svg viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="M5 20.5V9.2L12 4.5l7 4.7v11.3"/><path d="M9.5 20.5v-5h5v5"/></svg>',
     adudas: '<svg viewBox="0 0 24 24"><path d="M4.5 5.5h15v10.5h-8l-4.5 3.5v-3.5h-2.5z"/><path d="M10 9.2a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9v.3"/><circle cx="12" cy="14.2" r=".5"/></svg>',
+    conta: '<svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M3.5 14.5h17M9.5 9v11"/></svg>',
+    down: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>',
     acta: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><path d="M16 5.3a3 3 0 0 1 0 5.6M18 14.6c1.6.7 2.7 2.4 3 4.9"/></svg>',
     box: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><path d="M16 5.3a3 3 0 0 1 0 5.6M18 14.6c1.6.7 2.7 2.4 3 4.9"/></svg>',
     rm: '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20.5h7M9.5 17h5"/></svg>',
@@ -5991,13 +6105,13 @@ window.WODIA_LEGAL = {
     var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' && !adm ? 'box' : S.view === 'chat' ? S.chatRet : S.view === 'prog' ? (PG.ret || 'box') : S.view;
     if (cur === 'ses' || cur === 'mes') cur = 'diario';
     function tb(id, label) {
-      return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id && ltGuard(function () { var b = document.querySelector('nav.tabs button[data-tab="' + id + '"]'); if (b) b.click(); })) return; if (id === 'compes' && S.view !== 'compes') cpEnter(); if (ADM_TABS[id] && S.view !== id) { if (Date.now() - (BX.admAt || 0) > 60000) admForget(); if (id === 'abox') { BX.admOpen = {}; BX.admQ = ''; } if (id === 'acta') { BX.actQ = ''; BX.actMore = false; } if (id === 'adudas') BX.duF = ''; if (id === 'anuevos') BX.ejF = ''; } if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); scrTo(0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: (id === 'compes' ? ICON.tribu : ICON[id]) + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') + (id === 'adudas' && admDudN() ? '<b class="tab-n" aria-hidden="true">' + (admDudN() > 9 ? '9+' : admDudN()) + '</b>' : '') + (id === 'anuevos' && admEjN() ? '<b class="tab-n" aria-hidden="true">' + (admEjN() > 9 ? '9+' : admEjN()) + '</b>' : '') + (id === 'abox' && admPetN() ? '<b class="tab-n" aria-hidden="true">' + (admPetN() > 9 ? '9+' : admPetN()) + '</b>' : '') });
+      return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id && ltGuard(function () { var b = document.querySelector('nav.tabs button[data-tab="' + id + '"]'); if (b) b.click(); })) return; if (id === 'compes' && S.view !== 'compes') cpEnter(); if (id === 'conta' && S.view !== 'conta' && !Object.keys(CT.dirty).length && !CT.saving) CT.filas = null; if (ADM_TABS[id] && S.view !== id) { if (Date.now() - (BX.admAt || 0) > 60000) admForget(); if (id === 'abox') { BX.admOpen = {}; BX.admQ = ''; } if (id === 'acta') { BX.actQ = ''; BX.actMore = false; } if (id === 'adudas') BX.duF = ''; if (id === 'anuevos') BX.ejF = ''; } if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); scrTo(0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: (id === 'compes' ? ICON.tribu : ICON[id]) + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') + (id === 'adudas' && admDudN() ? '<b class="tab-n" aria-hidden="true">' + (admDudN() > 9 ? '9+' : admDudN()) + '</b>' : '') + (id === 'anuevos' && admEjN() ? '<b class="tab-n" aria-hidden="true">' + (admEjN() > 9 ? '9+' : admEjN()) + '</b>' : '') + (id === 'abox' && admPetN() ? '<b class="tab-n" aria-hidden="true">' + (admPetN() > 9 ? '9+' : admPetN()) + '</b>' : '') });
     }
     var stu = CLOUD && !adm && stuMode();
     var cps = CLOUD && nbOn() ? tb('compes', 'Tribu') : null;
-    var items = adm ? [tb('admin', 'Resumen'), tb('abox', 'Boxes'), tb('acta', 'Cuentas'), tb('adudas', 'Dudas'), tb('anuevos', 'Nuevos'), tb('ex', 'Ejercicios'), cps] : stu ? [tb('hoy', 'Hoy'), tb('cal', 'Calendario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('box', 'Mi box')]
+    var items = adm ? [tb('admin', 'Resumen'), tb('abox', 'Boxes'), tb('acta', 'Cuentas'), tb('conta', '<span class="tl">Contabilidad</span><span class="ts">Contab.</span>'), tb('adudas', 'Dudas'), tb('anuevos', 'Nuevos'), tb('ex', 'Ejercicios'), cps] : stu ? [tb('hoy', 'Hoy'), tb('cal', 'Calendario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('box', 'Mi box')]
       : [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null, tb('diario', 'Mi diario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('cp', 'Copia')];
-    return h('nav', { class: 'tabs' + (cps ? ' t7' : ''), 'aria-label': 'Secciones' }, h('div', { class: 'in' }, items));
+    return h('nav', { class: 'tabs' + (cps ? ' t7' : '') + (adm ? ' t8' : ''), 'aria-label': 'Secciones' }, h('div', { class: 'in' }, items));
   }
   function newSession(fecha) {
     return { id: uid(), fecha: fecha || todayStr(), disc: S.lastDisc || 'crossfit', horas: [], titulo: '', notas: '', creado: Date.now(), mod: Date.now(), bloques: ['Calentamiento', 'Fuerza', 'WOD'].map(function (n) { return newBlock(n); }) };
@@ -7076,16 +7190,17 @@ window.WODIA_LEGAL = {
     }
     var adm = admMode();
     if (adm && !ADM_VIEWS[S.view]) S.view = 'admin';
-    if (!adm && (ADM_TABS[S.view]) && BX.loaded) S.view = 'hoy';
+    if (!adm && (ADM_TABS[S.view] || S.view === 'conta') && BX.loaded) S.view = 'hoy';
     var stu = !adm && stuMode();
     if (stu && S.view === 'day') S.view = 'hoy';
     if (stu && (S.view === 'ses' || S.view === 'mes')) { calSet(S.view === 'ses' ? 'semana' : 'mes'); S.view = 'cal'; }
     if (!stu && !adm && S.view === 'cal') S.view = diarioVista() === 'mes' ? 'mes' : 'ses';
     if (!stu && (S.view === 'ses' || S.view === 'mes')) diarioSet(S.view === 'mes' ? 'mes' : 'semana');
-    var v = S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'plus' && CLOUD ? viewPlus() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    var v = S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'plus' && CLOUD ? viewPlus() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'conta' && CLOUD ? viewConta() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     var conv = chInConv();
     app.appendChild(h('main', null, conv ? v : [h('div', { class: 'dz-bg', 'aria-hidden': 'true' }, [h('i'), dzLogo()]), v]));
     app.classList.toggle('in-chat', conv);
+    app.classList.toggle('in-conta', S.view === 'conta' && !conv);
     if (!conv) app.appendChild(tabs());
     Array.prototype.forEach.call(app.querySelectorAll('.wk-strip'), function (el) {
       var w = el.getAttribute('data-w');
@@ -7425,6 +7540,7 @@ window.WODIA_LEGAL = {
   var NB = { s: null, pend: {}, err: '', flushT: 0, flushing: false, pulling: false, lastPull: 0, applying: false };
   var NB_COLS = { sesiones: 1, ejercicios: 1, marcas: 1, favoritos: 1 };
   var NB_MSG = {
+    fila_no_existe: 'Esa fila ya no existe: la han borrado desde otro aparato. Pulsa ↻ para actualizar.', fila_muy_larga: 'Hay demasiado texto en esa fila. Acorta las notas.',
     color_no_valido: 'Ese color no es válido. Elige otro.', logo_no_valido: 'Ese logo no se puede usar. Prueba con otra imagen (PNG o JPG).',
     peticion_no_valida: 'Revisa los datos: falta el nombre del box, la ciudad o cómo contactarte.', demasiadas_peticiones: 'Ya has enviado 3 hoy. Si quieres mandar otra, prueba mañana.',
     codigo_no_existe: 'Ese código de box no existe. Revísalo con tu coach.', codigo_ocupado: 'Ese código ya lo usa otro box. Elige otro.',
@@ -8093,6 +8209,7 @@ window.WODIA_LEGAL = {
         { ico: 'admin', t: 'Resumen', p: 'Cuánta gente abre Wodia cada día y cada semana, las altas nuevas y cuántas cuentas y boxes hay.' },
         { ico: 'abox', t: 'Boxes', p: 'Da de alta los gimnasios y sus coaches. Un semáforo te dice si cada box lo usa de verdad, y arriba te llegan las peticiones de «Quiero Wodia en mi box». Con «Colores» le pones su logo y sus colores. Si hace falta, pon un box en pausa o dalo de baja.' },
         { ico: 'acta', t: 'Cuentas', p: 'Busca a cualquier persona, mira cuándo entró por última vez y, si te lo piden, borra su cuenta.' },
+        { ico: 'conta', t: 'Contabilidad', p: 'Las cuentas de Wodia como en un Excel: ingresos y gastos, gastos fijos, lo que paga cada box y el IVA de cada trimestre. Se guarda solo y con «Excel» te lo bajas para la gestoría.' },
         { ico: 'adudas', t: 'Dudas', p: 'Las preguntas que la gente te manda desde «Preguntas frecuentes». Tu respuesta les llega a su campana.' },
         { ico: 'anuevos', t: 'Ejercicios nuevos', p: 'Cuando alguien crea o escribe un ejercicio que no está en Wodia, te llega aquí. Elige cuáles añadir y pídele a Claude que los dibuje.' },
         { ico: 'compes', t: 'Tribu', p: 'Publica competiciones y tiendas para toda la gente de Wodia.' }
@@ -12738,7 +12855,7 @@ window.WODIA_LEGAL = {
   window.addEventListener('resize', function () { clearTimeout(chRz); chRz = setTimeout(function () { if (S.view === 'admin') drawAdminCharts(); }, 150); });
   /* ---------- Administración de Wodia: la cuenta de administrador es solo para gestionar ---------- */
   // Pestañas del administrador: Resumen (visitas y altas), Boxes, Cuentas, Ejercicios y Tribu. Nada de entrenos propios.
-  var ADM_VIEWS = { admin: 1, abox: 1, acta: 1, adudas: 1, anuevos: 1, ex: 1, compes: 1, perfil: 1, avisos: 1 };
+  var ADM_VIEWS = { admin: 1, abox: 1, acta: 1, conta: 1, adudas: 1, anuevos: 1, ex: 1, compes: 1, perfil: 1, avisos: 1 };
   var ADM_TABS = { admin: 1, abox: 1, acta: 1, adudas: 1, anuevos: 1 };
   function admCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_admin') === u.id; } catch (e) { return false; } }
   function admMode() { if (!CLOUD || !nbOn()) return false; if (!BX.loaded) return admCached(); return !!BX.admin; }
@@ -13119,6 +13236,648 @@ window.WODIA_LEGAL = {
     paintChips(); paint();
     return wrap;
   }
+  /* ---------- Contabilidad de Wodia (solo el administrador): como una hoja de cálculo ----------
+     Hojas: Panel, Resumen (con el IVA), Movimientos, Gastos fijos, Boxes y Ramas. Cada casilla se guarda sola.
+     En la base cada fila es { hoja, datos }; las sumas, el IVA y las gráficas se calculan aquí. */
+  var CT = { filas: null, boxes: [], ld: false, err: '', hoja: 'panel', anio: +todayStr().slice(0, 4), movAnio: '', dirty: {}, timers: {}, saving: 0, failed: false, seeding: false };
+  var CT_HOJAS = [['panel', 'Panel'], ['resumen', 'Resumen'], ['mov', 'Movimientos'], ['fijo', 'Gastos fijos'], ['box', 'Boxes'], ['rama', 'Ramas']];
+  var CT_COLOR = { verde: '#2e9d5a', turquesa: '#159a94', azul: '#2f7be0', morado: '#8a5cf0', naranja: '#f07a2a', amarillo: '#d4a106', rojo: '#d6453a', rosa: '#c63f9a', gris: '#8a8a90' };
+  var CT_RAMAS0 = [
+    ['Boxes', 'Ingreso', 'Lo que paga cada box por usar Wodia.', 'verde'],
+    ['Wodia Plus', 'Ingreso', 'Atletas que pagan el Plus, al mes o al año.', 'turquesa'],
+    ['Publicidad o Tribu', 'Ingreso', 'Competiciones, tiendas o marcas que pagan por salir en Wodia.', 'azul'],
+    ['Otros ingresos', 'Ingreso', 'Ayudas, subvenciones o cualquier otro ingreso.', 'morado'],
+    ['Herramientas', 'Gasto', 'Supabase, dominio, correo, IA para vídeos y voces, Canva…', 'naranja'],
+    ['Tiendas de apps', 'Gasto', 'Apple Developer (99 $ al año) y Google Play (25 $, una sola vez).', 'amarillo'],
+    ['Marca y legal', 'Gasto', 'OEPM, agente de marcas y abogado.', 'rojo'],
+    ['Autónomo y gestoría', 'Gasto', 'Cuota de autónomo y gestor.', 'rosa'],
+    ['Otros gastos', 'Gasto', 'Cualquier gasto que no encaje en las anteriores.', 'gris']];
+  var CT_FORMA = ['Tarjeta', 'Transferencia', 'Bizum', 'Domiciliación', 'Efectivo', 'PayPal'];
+  var CT_CADA = { 'Mensual': [1, 12], 'Trimestral': [1 / 3, 4], 'Anual': [1 / 12, 1], 'Una vez': [0, 1] };
+  var CT_EST = { 'Activo': 'verde', 'De prueba': 'azul', 'En pausa': 'amarillo', 'De baja': 'gris' };
+  var CT_LET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+  // Números: se escriben a la española («1.234,5» o «23,5») y se enseñan con dos decimales
+  function ctNum(v) {
+    if (typeof v === 'number') return isFinite(v) ? v : null;
+    var s = String(v == null ? '' : v).replace(/[€\s]/g, '');
+    if (!s) return null;
+    if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
+    var n = Number(s);
+    return isFinite(n) ? Math.round(n * 100) / 100 : null;
+  }
+  function ctN(v) { var n = ctNum(v); return n == null ? 0 : n; }
+  function ctF(n) { return (Math.round((+n || 0) * 100) / 100).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function ctEur(n) { return ctF(n) + ' €'; }
+  function ctEur0(n) { return (Math.round(+n || 0)).toLocaleString('es-ES') + ' €'; }
+  function ctMes() { return todayStr().slice(0, 7); }
+  function ctFechaTxt(s) { return s && /^\d{4}-\d\d-\d\d/.test(s) ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : ''; }
+
+  // ---- Datos
+  function ctRow(r) { return { id: r.id || null, hoja: r.hoja, d: r.datos && typeof r.datos === 'object' ? r.datos : {}, orden: +r.orden || 0, box_id: r.box_id || null }; }
+  function ctRows(hoja) { return (CT.filas || []).filter(function (r) { return r.hoja === hoja && r.id; }).sort(function (a, b) { return a.orden - b.orden; }); }
+  function ctRamas() { return ctRows('rama'); }
+  function ctRama(id) { var L = ctRamas(); for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return null; }
+  function ctRamaNom(id) { var r = ctRama(id); return r ? (r.d.nombre || 'Sin nombre') : ''; }
+  function ctTipo(id) { var r = ctRama(id); return r ? (r.d.tipo === 'Ingreso' ? 'Ingreso' : 'Gasto') : ''; }
+  function ctColor(k) { return CT_COLOR[k] || CT_COLOR.gris; }
+  function ctIva(r) { return Math.round(ctN(r.d.base) * ctN(r.d.iva) / 100 * 100) / 100; }
+  function ctTotal(r) { return r.d.base == null || r.d.base === '' ? null : Math.round((ctN(r.d.base) + ctIva(r)) * 100) / 100; }
+  function ctAlMes(r) { if (ctNum(r.d.importe) == null) return null; var c = CT_CADA[r.d.cada]; return c ? Math.round(ctN(r.d.importe) * c[0] * 100) / 100 : 0; }
+  function ctAlAnio(r) { if (ctNum(r.d.importe) == null) return null; var c = CT_CADA[r.d.cada]; return c ? Math.round(ctN(r.d.importe) * c[1] * 100) / 100 : 0; }
+  // Boxes: los de Wodia salen solos (con lo que ya sabe la app) y, debajo, los que apuntes a mano
+  function ctBoxRows() {
+    var L = [], byBox = {};
+    (CT.filas || []).forEach(function (r) { if (r.hoja === 'box' && r.box_id) byBox[r.box_id] = r; });
+    (CT.boxes || []).forEach(function (b) {
+      var r = byBox[b.id];
+      if (!r) { r = { id: null, hoja: 'box', d: {}, orden: 0, box_id: b.id }; CT.filas.push(r); byBox[b.id] = r; }
+      r.app = b; L.push(r);
+    });
+    return L.concat(ctRows('box').filter(function (r) { return !r.box_id; }));
+  }
+  function ctBoxVal(r, k) {
+    if (Object.prototype.hasOwnProperty.call(r.d, k) || !r.app) return r.d[k];
+    var b = r.app;
+    if (k === 'nombre') return b.nombre;
+    if (k === 'contacto') return b.coach || '';
+    if (k === 'tel') return b.telefono || b.email || '';
+    if (k === 'alta') return String(b.creado || '').slice(0, 10);
+    if (k === 'estado') return b.pausado ? 'En pausa' : 'De prueba';
+    return '';
+  }
+  function ctPagado(r) { return r.d.pagado === ctMes(); }
+  function ctMovs(anio) { return ctRows('mov').filter(function (r) { return !anio || String(r.d.fecha || '').slice(0, 4) === String(anio); }); }
+
+  function ctLoad() {
+    if (CT.ld) return;
+    CT.ld = true; CT.err = '';
+    nbRpc('conta_todo').then(function (j) {
+      CT.filas = ((j && j.filas) || []).map(ctRow); CT.boxes = (j && j.boxes) || [];
+      if (!ctRamas().length) return ctSeed();
+    }).catch(function (e) { CT.err = nbMsg(e); }).then(function () { CT.ld = false; if (S.view === 'conta') rerender(true); });
+  }
+  // La primera vez: las ramas de siempre
+  function ctSeed() {
+    var p = Promise.resolve();
+    CT_RAMAS0.forEach(function (x, i) {
+      p = p.then(function () { return nbRpc('conta_guardar', { p_id: null, p_hoja: 'rama', p_datos: { nombre: x[0], tipo: x[1], incluye: x[2], color: x[3] }, p_orden: i + 1, p_box: null }); })
+        .then(function (r) { CT.filas.push(ctRow(r)); });
+    });
+    return p;
+  }
+  function ctKey(r) { return r.id || ('b' + r.box_id); }
+  function ctTouch(r) {
+    var k = ctKey(r);
+    CT.dirty[k] = r; clearTimeout(CT.timers[k]);
+    CT.timers[k] = setTimeout(function () { ctFlush(k); }, 650);
+    ctStatus();
+  }
+  function ctFlush(k) {
+    var r = CT.dirty[k]; if (!r) return Promise.resolve();
+    delete CT.dirty[k]; clearTimeout(CT.timers[k]);
+    if (r.app) r.d.nombre = r.app.nombre;   // por si algún día se borra el box de Wodia: la fila se queda con su nombre
+    CT.saving++; ctStatus();
+    return nbRpc('conta_guardar', { p_id: r.id, p_hoja: r.hoja, p_datos: r.d, p_orden: r.id ? r.orden : null, p_box: r.id ? null : r.box_id }).then(function (j) {
+      CT.saving--; if (j && j.id) { r.id = j.id; r.orden = +j.orden || r.orden; }
+      if (!Object.keys(CT.dirty).length) CT.failed = false;
+      ctStatus();
+    }, function (e) {
+      CT.saving--; if (!CT.dirty[k]) CT.dirty[k] = r; CT.failed = true; ctStatus();
+      toast('No se ha guardado: ' + nbMsg(e));
+    });
+  }
+  function ctFlushAll() { return Promise.all(Object.keys(CT.dirty).map(ctFlush)); }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') ctFlushAll(); });
+  window.addEventListener('pagehide', function () { ctFlushAll(); });
+  function ctStatus() {
+    var el = document.getElementById('ct-st'); if (!el) return;
+    var pend = Object.keys(CT.dirty).length;
+    el.textContent = '';
+    el.className = 'ct-st' + (CT.failed ? ' bad' : '');
+    if (CT.failed && !CT.saving) {
+      el.appendChild(document.createTextNode('Sin guardar · '));
+      el.appendChild(h('button', { class: 'lnk', type: 'button', text: 'Reintentar', onclick: function () { CT.failed = false; ctFlushAll(); } }));
+    } else el.textContent = CT.saving || pend ? 'Guardando…' : 'Guardado ✓';
+  }
+  function ctAdd(hoja, d, btn) {
+    if (btn) busy(btn, 'Añadiendo…');
+    return nbRpc('conta_guardar', { p_id: null, p_hoja: hoja, p_datos: d, p_orden: null, p_box: null }).then(function (j) {
+      if (btn) unbusy(btn);
+      var r = ctRow(j); CT.filas.push(r); return r;
+    }, function (e) { if (btn) unbusy(btn); toast(nbMsg(e)); return null; });
+  }
+  function ctDel(r) {
+    var txt = r.hoja === 'mov' ? (r.d.concepto || 'este movimiento') : r.hoja === 'fijo' ? (r.d.concepto || 'este gasto fijo') : r.hoja === 'rama' ? (r.d.nombre || 'esta rama') : (ctBoxVal(r, 'nombre') || 'este box');
+    if (r.hoja === 'rama') {
+      var n = (CT.filas || []).filter(function (x) { return (x.hoja === 'mov' || x.hoja === 'fijo') && x.d.rama === r.id; }).length;
+      if (n) { toast('«' + txt + '» la usan ' + plural(n, 'fila', 'filas') + '. Cámbiales la rama antes de borrarla.'); return; }
+    }
+    ask({ title: 'Borrar la fila', text: 'Se borra «' + txt + '». No se puede deshacer.', ok: 'Borrar', danger: true }).then(function (ok) {
+      if (!ok) return;
+      var k = ctKey(r); delete CT.dirty[k]; clearTimeout(CT.timers[k]);
+      (r.id ? nbRpc('conta_borrar', { p_id: r.id }) : Promise.resolve()).then(function () {
+        CT.filas = CT.filas.filter(function (x) { return x !== r; }); ctPaint(); toast('Fila borrada');
+      }, function (e) { toast(nbMsg(e)); });
+    });
+  }
+
+  // ---- La rejilla tipo Excel: letras arriba, números de fila a la izquierda, casillas que se escriben
+  // col: { k, t, w, type: text|num|date|sel|chk|calc, opts, calc(r), get(r), set(r, v), tint(r), ro(r), max }
+  function ctGrid(cols, rows, o) {
+    o = o || {};
+    var wrap = h('div', { class: 'ct-gw' }), tb = h('tbody'), table = h('table', { class: 'ct-g' + (o.cls ? ' ' + o.cls : '') });
+    var nar = ctNarrow();
+    var colg = h('colgroup', null, [h('col', { style: 'width:40px' })].concat(cols.map(function (c) { var w = c.w || 120; if (nar) w = c.k === o.freeze ? Math.min(w, 150) : Math.round(w * 0.92); return h('col', { style: 'width:' + w + 'px' }); }), o.del ? [h('col', { style: 'width:40px' })] : []));
+    table.appendChild(colg);
+    table.appendChild(h('thead', null, [
+      h('tr', { class: 'ct-lt' }, [h('th', { class: 'ct-rn' })].concat(cols.map(function (c, i) { return h('th', { class: c.k === o.freeze ? 'fz' : null, text: CT_LET.charAt(i) }); }), o.del ? [h('th')] : [])),
+      h('tr', { class: 'ct-hd' }, [h('th', { class: 'ct-rn', text: '1' })].concat(cols.map(function (c) { return h('th', { class: (c.type === 'num' || c.type === 'calc' ? 'n' : '') + (c.k === o.freeze ? ' fz' : ''), text: c.t }); }), o.del ? [h('th')] : []))
+    ]));
+    rows.forEach(function (r, ri) { tb.appendChild(ctTr(cols, r, ri + 2, o)); });
+    if (!rows.length && o.empty) tb.appendChild(h('tr', { class: 'ct-empty' }, [h('td', { class: 'ct-rn', text: '2' }), h('td', { colspan: String(cols.length + (o.del ? 1 : 0)), text: o.empty })]));
+    if (o.foot) tb.appendChild(o.foot(rows.length + 2));
+    table.appendChild(tb); wrap.appendChild(table);
+    // Intro baja a la casilla de abajo, como en Excel
+    table.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter' || ev.isComposing || !ev.target.matches('input.ct-in')) return;
+      ev.preventDefault();
+      var td = ev.target.closest('td'), tr = td.parentNode, i = Array.prototype.indexOf.call(tr.children, td), nx = tr.nextElementSibling;
+      while (nx && !(nx.children[i] && nx.children[i].querySelector('input,select'))) nx = nx.nextElementSibling;
+      if (nx) { var f = nx.children[i].querySelector('input,select'); f.focus(); if (f.select) f.select(); } else ev.target.blur();
+    });
+    return wrap;
+  }
+  function ctTr(cols, r, n, o) {
+    var tr = h('tr', { 'data-id': ctKey(r) }), calcs = [];
+    tr.appendChild(h('td', { class: 'ct-rn', text: String(n) }));
+    function refresh() { calcs.forEach(function (f) { f(); }); if (o.onChange) o.onChange(r); }
+    cols.forEach(function (c) {
+      var td = h('td', { class: 'ct-c t-' + (c.type || 'text') + (c.k === o.freeze ? ' fz' : '') }), get = c.get || function (x) { return x.d[c.k]; };
+      function setv(v) { if (c.set) c.set(r, v); else r.d[c.k] = v; ctTouch(r); refresh(); }
+      function tint() { var t = c.tint && c.tint(r); td.style.setProperty('--ct', t || 'transparent'); td.classList.toggle('tint', !!t); }
+      var ro = c.ro && c.ro(r);
+      if (c.type === 'calc' || ro) {
+        var paint = function () { var v = c.calc ? c.calc(r) : get(r); td.textContent = v == null ? '' : v; tint(); var e = c.extra && c.extra(r); if (e) td.appendChild(e); };
+        td.classList.add('ro'); if (c.type === 'calc') td.classList.add('n');
+        calcs.push(paint); paint();
+      } else if (c.type === 'sel') {
+        var s = h('select', { class: 'ct-in', 'aria-label': c.t });
+        var opts = typeof c.opts === 'function' ? c.opts(r) : c.opts;
+        if (!c.req) s.appendChild(h('option', { value: '', text: '—' }));
+        opts.forEach(function (op) {
+          if (op.g) { s.appendChild(h('optgroup', { label: op.g }, op.o.map(function (x) { return h('option', { value: x[0], text: x[1] }); }))); return; }
+          var v = Array.isArray(op) ? op : [op, op]; s.appendChild(h('option', { value: String(v[0]), text: v[1] }));
+        });
+        var cur = get(r); s.value = cur == null ? '' : String(cur);
+        if (s.value !== (cur == null ? '' : String(cur)) && cur != null && cur !== '') { s.appendChild(h('option', { value: String(cur), text: String(cur) })); s.value = String(cur); }
+        s.addEventListener('change', function () { setv(c.num ? (s.value === '' ? null : +s.value) : s.value); tint(); });
+        td.appendChild(s); tint(); calcs.push(tint);
+      } else if (c.type === 'chk') {
+        var cb = h('input', { type: 'checkbox', class: 'ct-cb', 'aria-label': c.t });
+        cb.checked = !!get(r);
+        cb.addEventListener('change', function () { setv(cb.checked); });
+        td.appendChild(cb);
+      } else if (c.type === 'num') {
+        var ni = h('input', { class: 'ct-in n', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': c.t, maxlength: '14' });
+        var show = function () { var v = ctNum(get(r)); ni.value = v == null ? '' : ctF(v); };
+        show();
+        ni.addEventListener('focus', function () { var v = ctNum(get(r)); ni.value = v == null ? '' : String(v).replace('.', ','); setTimeout(function () { try { ni.select(); } catch (e) {} }, 0); });
+        ni.addEventListener('input', function () { var v = ctNum(ni.value); if (ni.value.trim() === '' || v != null) { if (c.set) c.set(r, v); else r.d[c.k] = v; ctTouch(r); refresh(); } });
+        ni.addEventListener('blur', function () { if (ni.value.trim() !== '' && ctNum(ni.value) == null) toast('Escribe un número, por ejemplo 23,50'); show(); });
+        td.appendChild(ni);
+      } else {
+        var ti = h('input', { class: 'ct-in', type: c.type === 'date' ? 'date' : 'text', autocomplete: 'off', 'aria-label': c.t, maxlength: c.type === 'date' ? null : String(c.max || 160) });
+        ti.value = get(r) || '';
+        ti.addEventListener(c.type === 'date' ? 'change' : 'input', function () { setv(ti.value); });
+        td.appendChild(ti);
+        var ex = c.extra && c.extra(r); if (ex) td.appendChild(ex);
+      }
+      tr.appendChild(td);
+    });
+    if (o.del) tr.appendChild(h('td', { class: 'ct-x' }, (!o.canDel || o.canDel(r)) ? h('button', { class: 'ct-del', type: 'button', 'aria-label': 'Borrar fila', title: 'Borrar fila', text: '×', onclick: function () { ctDel(r); } }) : null));
+    return tr;
+  }
+  function ctRamaOpts(tipo) {
+    var L = ctRamas(), ing = L.filter(function (x) { return x.d.tipo === 'Ingreso'; }), gas = L.filter(function (x) { return x.d.tipo !== 'Ingreso'; });
+    var m = function (x) { return [x.id, x.d.nombre || 'Sin nombre']; };
+    if (tipo === 'Gasto') return gas.map(m);
+    return [{ g: 'Ingresos', o: ing.map(m) }, { g: 'Gastos', o: gas.map(m) }];
+  }
+  function ctRamaTint(r) { var x = ctRama(r.d.rama); return x ? ctColor(x.d.color) : ''; }
+  function ctSum(items) {
+    return h('div', { class: 'ct-sum' }, items.map(function (it) {
+      return h('div', { class: 'ct-sm' + (it.cls ? ' ' + it.cls : '') }, [h('span', { class: 'ct-sl', text: it.l }), h('b', { text: it.v })]);
+    }));
+  }
+
+  // ---- Hojas
+  function ctHojaMov() {
+    var box = h('div');
+    var years = {}; ctRows('mov').forEach(function (r) { var y = String(r.d.fecha || '').slice(0, 4); if (/^\d{4}$/.test(y)) years[y] = 1; });
+    years[todayStr().slice(0, 4)] = 1;
+    var ys = Object.keys(years).sort();
+    if (CT.movAnio && !years[CT.movAnio]) CT.movAnio = '';
+    var sumEl = h('div');
+    function sums() {
+      var L = ctMovs(CT.movAnio), i = 0, g = 0, pi = 0, pg = 0;
+      L.forEach(function (r) { var t = ctTotal(r) || 0; if (ctTipo(r.d.rama) === 'Ingreso') { i += t; if (r.d.estado === 'Pendiente') pi += t; } else if (r.d.rama) { g += t; if (r.d.estado === 'Pendiente') pg += t; } });
+      sumEl.textContent = '';
+      sumEl.appendChild(ctSum([{ l: 'Ingresos (con IVA)', v: ctEur(i) }, { l: 'Gastos (con IVA)', v: ctEur(g) }, { l: 'Te deben', v: ctEur(pi), cls: pi ? 'warn' : '' }, { l: 'Tienes por pagar', v: ctEur(pg), cls: pg ? 'warn' : '' }]));
+    }
+    box.appendChild(h('div', { class: 'cats ct-ys', role: 'group', 'aria-label': 'Año' }, [['', 'Todos']].concat(ys.map(function (y) { return [y, y]; })).map(function (y) {
+      return h('button', { class: 'cat' + (CT.movAnio === y[0] ? ' on' : ''), type: 'button', 'aria-pressed': CT.movAnio === y[0] ? 'true' : 'false', text: y[1], onclick: function () { CT.movAnio = y[0]; ctPaint(); } });
+    })));
+    box.appendChild(sumEl); sums();
+    var rows = ctMovs(CT.movAnio).sort(function (a, b) { var x = a.d.fecha || '9999', y = b.d.fecha || '9999'; return x < y ? -1 : x > y ? 1 : a.orden - b.orden; });
+    var cols = [
+      { k: 'fecha', t: 'Fecha', type: 'date', w: 132 },
+      { k: 'rama', t: 'Rama', type: 'sel', w: 170, opts: function () { return ctRamaOpts(); }, tint: ctRamaTint },
+      { k: 'concepto', t: 'Concepto', w: 240, max: 200 },
+      { k: 'base', t: 'Base (€, sin IVA)', type: 'num', w: 120 },
+      { k: 'iva', t: '% IVA', type: 'sel', w: 82, num: true, req: true, opts: [[21, '21%'], [10, '10%'], [4, '4%'], [0, '0%']] },
+      { k: 'ivae', t: 'IVA (€)', type: 'calc', w: 100, calc: function (r) { return r.d.base == null || r.d.base === '' ? '' : ctF(ctIva(r)); } },
+      { k: 'total', t: 'Total (€)', type: 'calc', w: 110, calc: function (r) { var t = ctTotal(r); return t == null ? '' : ctF(t); } },
+      { k: 'tipo', t: 'Tipo', type: 'calc', w: 86, calc: function (r) { return ctTipo(r.d.rama); }, tint: function (r) { var t = ctTipo(r.d.rama); return t === 'Ingreso' ? CT_COLOR.verde : t ? CT_COLOR.rojo : ''; } },
+      { k: 'estado', t: 'Estado', type: 'sel', w: 116, req: true, opts: ['Pagado', 'Pendiente'], tint: function (r) { return r.d.estado === 'Pagado' ? CT_COLOR.verde : r.d.estado === 'Pendiente' ? CT_COLOR.naranja : ''; } },
+      { k: 'forma', t: 'Forma de pago', type: 'sel', w: 136, opts: CT_FORMA },
+      { k: 'factura', t: 'Factura o justificante', w: 170, max: 160 },
+      { k: 'notas', t: 'Notas', w: 240, max: 400 }];
+    box.appendChild(ctGrid(cols, rows, { del: true, freeze: 'concepto', onChange: sums, empty: 'Todavía no hay movimientos. Pulsa «+ Añadir movimiento».' }));
+    var add = h('button', { class: 'btn sm ct-add', type: 'button', text: '+ Añadir movimiento' });
+    add.onclick = function () {
+      var f = CT.movAnio && CT.movAnio !== todayStr().slice(0, 4) ? CT.movAnio + '-01-01' : todayStr();
+      ctAdd('mov', { fecha: f, iva: 21, estado: 'Pagado' }, add).then(function (r) { if (r) { ctPaint(); ctFocus(r, 1); } });
+    };
+    box.appendChild(h('div', { class: 'bar ct-bar' }, [add, h('span', { class: 'muted small', text: 'El IVA y el total se calculan solos. «Tipo» sale de la rama.' })]));
+    return box;
+  }
+  function ctHojaFijo() {
+    var box = h('div'), sumEl = h('div');
+    function sums() {
+      var L = ctRows('fijo'), m = 0, a = 0, t = 0;
+      L.forEach(function (r) { var x = ctAlMes(r) || 0; t += x; if (r.d.activo) { m += x; a += ctAlAnio(r) || 0; } });
+      sumEl.textContent = '';
+      sumEl.appendChild(ctSum([{ l: 'Al mes (los activos)', v: ctEur(m) }, { l: 'Al año (los activos)', v: ctEur(a) }, { l: 'Al mes si los activas todos', v: ctEur(t) }]));
+    }
+    box.appendChild(sumEl); sums();
+    var cols = [
+      { k: 'concepto', t: 'Concepto', w: 230, max: 160 },
+      { k: 'rama', t: 'Rama', type: 'sel', w: 170, opts: function () { return ctRamaOpts('Gasto'); }, tint: ctRamaTint },
+      { k: 'importe', t: 'Importe (€)', type: 'num', w: 108 },
+      { k: 'cada', t: 'Cada cuánto', type: 'sel', w: 124, req: true, opts: Object.keys(CT_CADA) },
+      { k: 'mes', t: 'Al mes (€)', type: 'calc', w: 100, calc: function (r) { var v = ctAlMes(r); return v == null ? '' : ctF(v); } },
+      { k: 'anio', t: 'Al año (€)', type: 'calc', w: 100, calc: function (r) { var v = ctAlAnio(r); return v == null ? '' : ctF(v); } },
+      { k: 'activo', t: 'Activo', type: 'chk', w: 72 },
+      { k: 'proximo', t: 'Próximo pago', type: 'date', w: 132 },
+      { k: 'notas', t: 'Notas', w: 280, max: 400 }];
+    box.appendChild(ctGrid(cols, ctRows('fijo'), { del: true, freeze: 'concepto', onChange: sums, empty: 'Todavía no hay gastos fijos.' }));
+    var add = h('button', { class: 'btn sm ct-add', type: 'button', text: '+ Añadir gasto fijo' });
+    add.onclick = function () { ctAdd('fijo', { cada: 'Mensual', activo: true }, add).then(function (r) { if (r) { ctPaint(); ctFocus(r, 0); } }); };
+    box.appendChild(h('div', { class: 'bar ct-bar' }, [add, h('span', { class: 'muted small', text: 'Solo cuentan los que tienen marcado «Activo».' })]));
+    return box;
+  }
+  function ctHojaBox() {
+    var box = h('div'), sumEl = h('div'), rows = ctBoxRows();
+    function sums() {
+      var act = rows.filter(function (r) { return ctBoxVal(r, 'estado') === 'Activo'; });
+      var euros = act.reduce(function (s, r) { return s + ctN(r.d.cuota); }, 0), sin = act.filter(function (r) { return !ctPagado(r); }).length;
+      sumEl.textContent = '';
+      sumEl.appendChild(ctSum([{ l: 'Boxes activos', v: String(act.length) }, { l: 'Lo que pagan al mes (sin IVA)', v: ctEur(euros) }, { l: 'Activos sin pagar este mes', v: String(sin), cls: sin ? 'warn' : '' }]));
+    }
+    box.appendChild(sumEl); sums();
+    var get = function (k) { return function (r) { return ctBoxVal(r, k); }; };
+    var cols = [
+      { k: 'nombre', t: 'Box', w: 190, max: 60, get: get('nombre'), ro: function (r) { return !!r.app; }, extra: function (r) { return r.app ? h('span', { class: 'ct-tag', text: 'En Wodia' + (r.app.pausado ? ' · en pausa' : '') }) : null; } },
+      { k: 'ciudad', t: 'Ciudad', w: 120, max: 60, get: get('ciudad') },
+      { k: 'contacto', t: 'Contacto', w: 150, max: 80, get: get('contacto') },
+      { k: 'tel', t: 'Teléfono o correo', w: 190, max: 120, get: get('tel') },
+      { k: 'cuota', t: 'Cuota al mes (€, sin IVA)', type: 'num', w: 128 },
+      { k: 'alta', t: 'Fecha de alta', type: 'date', w: 132, get: get('alta') },
+      { k: 'estado', t: 'Estado', type: 'sel', w: 116, req: true, opts: Object.keys(CT_EST), get: get('estado'), tint: function (r) { var e = ctBoxVal(r, 'estado'); return CT_EST[e] ? ctColor(CT_EST[e]) : ''; } },
+      { k: 'pagado', t: 'Pagado este mes', type: 'sel', w: 128, req: true, opts: ['Pagado', 'Pendiente'], get: function (r) { return ctPagado(r) ? 'Pagado' : 'Pendiente'; }, set: function (r, v) { r.d.pagado = v === 'Pagado' ? ctMes() : ''; }, tint: function (r) { return ctPagado(r) ? CT_COLOR.verde : ctBoxVal(r, 'estado') === 'Activo' ? CT_COLOR.naranja : ''; } },
+      { k: 'notas', t: 'Notas', w: 260, max: 400 }];
+    box.appendChild(ctGrid(cols, rows, { del: true, freeze: 'nombre', canDel: function (r) { return !r.app; }, onChange: sums, empty: 'Todavía no hay boxes.' }));
+    var add = h('button', { class: 'btn sm ct-add', type: 'button', text: '+ Añadir box a mano' });
+    add.onclick = function () { ctAdd('box', { estado: 'De prueba', alta: todayStr() }, add).then(function (r) { if (r) { ctPaint(); ctFocus(r, 0); } }); };
+    box.appendChild(h('div', { class: 'bar ct-bar' }, [add, h('span', { class: 'muted small', text: 'Los boxes de Wodia salen solos. «Pagado este mes» se vuelve a poner en «Pendiente» cada mes.' })]));
+    return box;
+  }
+  function ctHojaRama() {
+    var box = h('div');
+    box.appendChild(h('p', { class: 'muted small ct-p', text: 'Las ramas ordenan tus ingresos y gastos. Si cambias el nombre de una, se cambia en todas sus filas.' }));
+    var cols = [
+      { k: 'nombre', t: 'Rama', w: 190, max: 40 },
+      { k: 'tipo', t: 'Tipo', type: 'sel', w: 110, req: true, opts: ['Ingreso', 'Gasto'], tint: function (r) { return r.d.tipo === 'Ingreso' ? CT_COLOR.verde : r.d.tipo ? CT_COLOR.rojo : ''; } },
+      { k: 'color', t: 'Color', type: 'sel', w: 120, req: true, opts: Object.keys(CT_COLOR).map(function (k) { return [k, k.charAt(0).toUpperCase() + k.slice(1)]; }), tint: function (r) { return ctColor(r.d.color); } },
+      { k: 'incluye', t: 'Qué incluye', w: 380, max: 200 }];
+    box.appendChild(ctGrid(cols, ctRamas(), { del: true, freeze: 'nombre' }));
+    var add = h('button', { class: 'btn sm ct-add', type: 'button', text: '+ Añadir rama' });
+    add.onclick = function () {
+      var used = {}; ctRamas().forEach(function (x) { used[x.d.color] = 1; });
+      var col = Object.keys(CT_COLOR).filter(function (k) { return !used[k]; })[0] || 'gris';
+      ctAdd('rama', { nombre: '', tipo: 'Gasto', color: col }, add).then(function (r) { if (r) { ctPaint(); ctFocus(r, 0); } });
+    };
+    box.appendChild(h('div', { class: 'bar ct-bar' }, [add]));
+    return box;
+  }
+  // Resumen del año: cada mes, por ramas, y el IVA por trimestres
+  function ctResumen(anio) {
+    var ram = ctRamas(), ing = ram.filter(function (x) { return x.d.tipo === 'Ingreso'; }), gas = ram.filter(function (x) { return x.d.tipo !== 'Ingreso'; });
+    var M = [], i;
+    for (i = 0; i < 12; i++) M.push({ mes: i, ing: 0, gas: 0, by: {}, ivaR: 0, ivaS: 0 });
+    ctMovs(anio).forEach(function (r) {
+      var m = +String(r.d.fecha).slice(5, 7) - 1; if (!(m >= 0 && m < 12) || !r.d.rama || !ctRama(r.d.rama)) return;
+      var b = ctN(r.d.base), x = M[m];
+      x.by[r.d.rama] = (x.by[r.d.rama] || 0) + b;
+      if (ctTipo(r.d.rama) === 'Ingreso') { x.ing += b; x.ivaR += ctIva(r); } else { x.gas += b; x.ivaS += ctIva(r); }
+    });
+    var acc = 0;
+    M.forEach(function (x) { x.res = x.ing - x.gas; acc += x.res; x.acc = acc; });
+    var T = { ing: 0, gas: 0, res: 0, by: {} };
+    M.forEach(function (x) { T.ing += x.ing; T.gas += x.gas; T.res += x.res; Object.keys(x.by).forEach(function (k) { T.by[k] = (T.by[k] || 0) + x.by[k]; }); });
+    return { M: M, T: T, ing: ing, gas: gas };
+  }
+  function ctAnioSel() {
+    var ys = {}, y0 = +todayStr().slice(0, 4);
+    ys[y0] = 1; ys[y0 + 1] = 1;
+    ctRows('mov').forEach(function (r) { var y = +String(r.d.fecha || '').slice(0, 4); if (y > 2000) ys[y] = 1; });
+    var s = h('select', { class: 'i ct-anio', 'aria-label': 'Año' }, Object.keys(ys).sort().map(function (y) { return h('option', { value: y, text: y }); }));
+    s.value = String(CT.anio);
+    s.addEventListener('change', function () { CT.anio = +s.value; ctPaint(); });
+    return h('label', { class: 'ct-al' }, ['Año ', s]);
+  }
+  function ctHojaResumen() {
+    var R = ctResumen(CT.anio), box = h('div');
+    box.appendChild(h('div', { class: 'ct-row' }, [ctAnioSel(), h('span', { class: 'muted small', text: 'Importes sin IVA. Salen solos de «Movimientos».' })]));
+    var rcols = R.ing.concat(R.gas);
+    var head = ['Mes', 'Ingresos', 'Gastos', 'Resultado', 'Acumulado'].concat(rcols.map(function (x) { return x.d.nombre || 'Sin nombre'; }));
+    var t = h('table', { class: 'ct-g ct-ro' });
+    t.appendChild(h('colgroup', null, [h('col', { style: 'width:40px' }), h('col', { style: 'width:110px' })].concat(head.slice(1).map(function () { return h('col', { style: 'width:118px' }); }))));
+    t.appendChild(h('thead', null, [
+      h('tr', { class: 'ct-lt' }, [h('th', { class: 'ct-rn' })].concat(head.map(function (x, i) { return h('th', { class: i ? null : 'fz', text: CT_LET.charAt(i) }); }))),
+      h('tr', { class: 'ct-hd' }, [h('th', { class: 'ct-rn', text: '1' })].concat(head.map(function (x, i) {
+        var rr = rcols[i - 5]; return h('th', { class: i ? 'n' : 'fz', style: rr ? '--ct:' + ctColor(rr.d.color) : null }, [rr ? h('i', { class: 'ct-dot', 'aria-hidden': 'true' }) : null, x]);
+      })))]));
+    var tb = h('tbody');
+    function cell(v, cls) { return h('td', { class: 'ct-c ro n' + (cls ? ' ' + cls : ''), text: v }); }
+    R.M.forEach(function (x, i) {
+      tb.appendChild(h('tr', null, [h('td', { class: 'ct-rn', text: String(i + 2) }), h('td', { class: 'ct-c ro fz', text: MN[i].charAt(0).toUpperCase() + MN[i].slice(1) }), cell(ctF(x.ing)), cell(ctF(x.gas)), cell(ctF(x.res), x.res < 0 ? 'neg' : ''), cell(ctF(x.acc), x.acc < 0 ? 'neg' : '')]
+        .concat(rcols.map(function (rr) { return cell(x.by[rr.id] ? ctF(x.by[rr.id]) : ''); }))));
+    });
+    tb.appendChild(h('tr', { class: 'ct-tot' }, [h('td', { class: 'ct-rn', text: '14' }), h('td', { class: 'ct-c ro fz', text: 'Total ' + CT.anio }), cell(ctF(R.T.ing)), cell(ctF(R.T.gas)), cell(ctF(R.T.res), R.T.res < 0 ? 'neg' : ''), cell('')]
+      .concat(rcols.map(function (rr) { return cell(ctF(R.T.by[rr.id] || 0)); }))));
+    t.appendChild(tb);
+    box.appendChild(h('div', { class: 'ct-gw' }, t));
+    // IVA por trimestre
+    box.appendChild(h('h3', { class: 'bx-h3 ct-h3', text: 'IVA por trimestre' }));
+    var q = [0, 1, 2, 3].map(function (k) { var a = { r: 0, s: 0 }; R.M.slice(k * 3, k * 3 + 3).forEach(function (x) { a.r += x.ivaR; a.s += x.ivaS; }); return a; });
+    var qt = h('table', { class: 'ct-g ct-ro' });
+    qt.appendChild(h('colgroup', null, [h('col', { style: 'width:40px' }), h('col', { style: 'width:150px' }), h('col', { style: 'width:170px' }), h('col', { style: 'width:170px' }), h('col', { style: 'width:150px' })]));
+    qt.appendChild(h('thead', null, [h('tr', { class: 'ct-hd' }, [h('th', { class: 'ct-rn' }), h('th', { text: 'Trimestre' }), h('th', { class: 'n', text: 'IVA que cobras' }), h('th', { class: 'n', text: 'IVA que pagas' }), h('th', { class: 'n', text: 'Diferencia' })])]));
+    var qb = h('tbody'), tr = 0, ts = 0;
+    q.forEach(function (a, k) { tr += a.r; ts += a.s; var d = a.r - a.s; qb.appendChild(h('tr', null, [h('td', { class: 'ct-rn', text: String(k + 1) }), h('td', { class: 'ct-c ro', text: (k + 1) + 'º trimestre' }), cell(ctF(a.r)), cell(ctF(a.s)), cell(ctF(d), d < 0 ? 'neg' : '')])); });
+    qb.appendChild(h('tr', { class: 'ct-tot' }, [h('td', { class: 'ct-rn', text: '5' }), h('td', { class: 'ct-c ro', text: 'Total ' + CT.anio }), cell(ctF(tr)), cell(ctF(ts)), cell(ctF(tr - ts), tr - ts < 0 ? 'neg' : '')]));
+    qt.appendChild(qb);
+    box.appendChild(h('div', { class: 'ct-gw' }, qt));
+    box.appendChild(h('p', { class: 'muted small ct-p', text: 'La diferencia es, en principio, lo que le pagas a Hacienda cada trimestre (si sale en negativo, te la devuelven o la compensas). Confírmalo siempre con tu gestoría.' }));
+    return box;
+  }
+  // Panel: el resumen de un vistazo, con gráficas
+  function ctHojaPanel() {
+    var R = ctResumen(CT.anio), box = h('div');
+    var fijos = 0; ctRows('fijo').forEach(function (r) { if (r.d.activo) fijos += ctAlMes(r) || 0; });
+    var bx = ctBoxRows().filter(function (r) { return ctBoxVal(r, 'estado') === 'Activo'; }).reduce(function (s, r) { return s + ctN(r.d.cuota); }, 0);
+    var deben = 0, debes = 0;
+    ctRows('mov').forEach(function (r) { if (r.d.estado !== 'Pendiente' || !r.d.rama) return; var t = ctTotal(r) || 0; if (ctTipo(r.d.rama) === 'Ingreso') deben += t; else debes += t; });
+    box.appendChild(h('div', { class: 'ct-row' }, [ctAnioSel(), h('span', { class: 'muted small', text: 'Importes sin IVA.' })]));
+    function tile(l, v, s, cls) { return h('div', { class: 'adm-t ct-t' + (cls ? ' ' + cls : '') }, [h('span', { class: 'adm-tl', text: l }), h('b', { text: v }), s ? h('span', { class: 'adm-ts', text: s }) : null]); }
+    var mg = R.T.ing ? Math.round(R.T.res / R.T.ing * 100) : null;
+    box.appendChild(h('div', { class: 'ct-ts' }, [
+      tile('Ingresos', ctEur0(R.T.ing), 'en ' + CT.anio),
+      tile('Gastos', ctEur0(R.T.gas), 'en ' + CT.anio),
+      tile('Beneficio', ctEur0(R.T.res), R.T.res < 0 ? 'pierdes dinero' : 'lo que te queda', R.T.res < 0 ? 'neg' : 'pos'),
+      tile('Margen', mg == null ? '–' : mg + ' %', 'del dinero que entra'),
+      tile('Gastos fijos', ctEur0(fijos), 'al mes, los activos'),
+      tile('Boxes', ctEur0(bx), 'al mes, los activos'),
+      tile('Te deben', ctEur0(deben), 'cobros pendientes', deben ? 'warn' : ''),
+      tile('Tienes por pagar', ctEur0(debes), 'pagos pendientes', debes ? 'warn' : '')]));
+    var d = R.M.map(function (x) { return { lab: MN[x.mes].slice(0, 3), full: MN[x.mes] + ' ' + CT.anio, ing: x.ing, gas: x.gas, res: x.res, acc: x.acc }; });
+    var c1 = h('div', { class: 'ch-box', 'data-ct': 'bars' }); c1._data = d;
+    var c2 = h('div', { class: 'ch-box', 'data-ct': 'line' }); c2._data = d;
+    box.appendChild(h('div', { class: 'ct-chs' }, [
+      h('div', { class: 'card ct-ch' }, [h('h3', { class: 'bx-h3', text: 'Ingresos y gastos por mes' }), h('div', { class: 'ch-lg' }, [h('span', null, [h('i', { class: 'ch-k rect', style: 'background:var(--ct-in)' }), 'Ingresos']), h('span', null, [h('i', { class: 'ch-k rect', style: 'background:var(--ct-out)' }), 'Gastos'])]), c1]),
+      h('div', { class: 'card ct-ch' }, [h('h3', { class: 'bx-h3', text: 'Beneficio acumulado del año' }), h('p', { class: 'muted small', style: 'margin:2px 0 0', text: 'Por encima de la raya, ganas; por debajo, pierdes.' }), c2])]));
+    function porRama(title, L) {
+      var tot = L.reduce(function (s, x) { return s + (R.T.by[x.id] || 0); }, 0);
+      return h('div', { class: 'card ct-ch' }, [h('h3', { class: 'bx-h3', text: title }), h('div', { class: 'ct-rb' }, L.map(function (x) {
+        var v = R.T.by[x.id] || 0, p = tot ? v / tot * 100 : 0;
+        return h('div', { class: 'ct-rbr', style: '--ct:' + ctColor(x.d.color) }, [
+          h('span', { class: 'ct-rbn' }, [h('i', { class: 'ct-dot', 'aria-hidden': 'true' }), x.d.nombre || 'Sin nombre']),
+          h('span', { class: 'ct-rbv', text: ctEur0(v) + (tot ? ' · ' + Math.round(p) + ' %' : '') }),
+          h('span', { class: 'ct-rbb', 'aria-hidden': 'true' }, h('i', { style: 'width:' + p.toFixed(1) + '%' }))]);
+      }))]);
+    }
+    box.appendChild(h('div', { class: 'ct-chs' }, [porRama('Ingresos por rama', R.ing), porRama('Gastos por rama', R.gas)]));
+    setTimeout(ctDrawCharts, 0);
+    return box;
+  }
+  function ctDrawCharts() { Array.prototype.forEach.call(document.querySelectorAll('.ch-box[data-ct]'), function (b) { if (b._data) (b.dataset.ct === 'bars' ? ctBars : ctLine)(b, b._data); }); }
+  var ctRz = 0;
+  function ctNarrow() { return window.innerWidth < 620; }
+  var ctWasNarrow = ctNarrow();
+  window.addEventListener('resize', function () {
+    clearTimeout(ctRz);
+    ctRz = setTimeout(function () {
+      if (S.view !== 'conta') return;
+      var n = ctNarrow(), typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('.ct-g');
+      if (n !== ctWasNarrow && !typing) { ctWasNarrow = n; ctPaint(); } else ctDrawCharts();
+    }, 150);
+  });
+  function ctTipAt(box, x, y, title, lines) {
+    var t = chTip(box); t.textContent = '';
+    t.appendChild(h('b', { class: 'ch-tt', text: title }));
+    lines.forEach(function (l) { t.appendChild(h('span', { class: 'ch-tr' }, [h('i', { class: 'ch-k rect', style: 'background:' + l[0] }), l[1] + ': ', h('strong', { text: l[2] })])); });
+    t.hidden = false;
+    var bw = box.clientWidth, tw = t.offsetWidth, th = t.offsetHeight;
+    t.style.left = Math.max(0, Math.min(bw - tw, x - tw / 2)) + 'px'; t.style.top = Math.max(0, y - th - 10) + 'px';
+  }
+  function ctTick(v) { var a = Math.abs(v); return (v < 0 ? '-' : '') + (a >= 1000 ? (Math.round(a / 100) / 10).toLocaleString('es-ES') + ' mil' : Math.round(a).toLocaleString('es-ES')); }
+  function ctScale(lo, hi) { var top = chMax(Math.max(hi, 1)), bot = lo < 0 ? -chMax(-lo) : 0; return [bot, top]; }
+  function ctBars(box, data) {
+    box.querySelectorAll('svg').forEach(function (x) { x.remove(); });
+    var W = Math.max(260, box.clientWidth || 320), H = W >= 560 ? 260 : 200, m = { l: 40, r: 4, t: 12, b: 22 }, pw = W - m.l - m.r, ph = H - m.t - m.b, n = data.length;
+    var sc = ctScale(0, Math.max.apply(null, data.map(function (d) { return Math.max(d.ing, d.gas); }))), max = sc[1];
+    var y = function (v) { return m.t + ph - v / max * ph; }, band = pw / n, bw = Math.min(14, band * 0.34);
+    var svg = sv('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'ch-svg', role: 'img', 'aria-label': 'Ingresos y gastos por mes: ' + data.map(function (d) { return d.full + ', ingresos ' + ctEur(d.ing) + ', gastos ' + ctEur(d.gas); }).join('; ') });
+    [0, max / 2, max].forEach(function (t) { svg.appendChild(sv('line', { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), class: 'ch-grid' })); svg.appendChild(sv('text', { x: m.l - 6, y: y(t) + 4, class: 'ch-ax', 'text-anchor': 'end' }, [ctTick(t)])); });
+    var gs = [];
+    data.forEach(function (d, i) {
+      var x0 = m.l + band * i + band / 2, g = sv('g', { class: 'ch-col' });
+      [[d.ing, 'var(--ct-in)', -bw - 1], [d.gas, 'var(--ct-out)', 1]].forEach(function (s) {
+        var hh = s[0] / max * ph; if (hh <= 0) return; var x = x0 + s[2], top = m.t + ph - hh, r = Math.min(3, hh, bw / 2);
+        g.appendChild(sv('path', { d: 'M' + x + ',' + (m.t + ph) + 'V' + (top + r) + 'Q' + x + ',' + top + ' ' + (x + r) + ',' + top + 'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + top + ' ' + (x + bw) + ',' + (top + r) + 'V' + (m.t + ph) + 'Z', fill: s[1] }));
+      });
+      svg.appendChild(g); gs.push(g);
+      if (band >= 22 || i % 2 === 0) svg.appendChild(sv('text', { x: x0, y: H - 6, class: 'ch-ax', 'text-anchor': 'middle' }, [d.lab]));
+      var hit = sv('rect', { x: m.l + band * i, y: m.t, width: band, height: ph, fill: 'transparent', tabindex: '0', class: 'ch-hit', 'aria-label': d.full + ': ingresos ' + ctEur(d.ing) + ', gastos ' + ctEur(d.gas) });
+      function on() { chOffFn = off; gs.forEach(function (c, j) { c.classList.toggle('dim', j !== i); }); ctTipAt(box, x0, y(Math.max(d.ing, d.gas)), d.full.charAt(0).toUpperCase() + d.full.slice(1), [['var(--ct-in)', 'Ingresos', ctEur(d.ing)], ['var(--ct-out)', 'Gastos', ctEur(d.gas)], ['transparent', 'Resultado', ctEur(d.res)]]); }
+      function off() { gs.forEach(function (c) { c.classList.remove('dim'); }); chTipHide(box); }
+      hit.addEventListener('pointerenter', on); hit.addEventListener('focus', on); hit.addEventListener('pointerleave', chLeave(off)); hit.addEventListener('blur', off);
+      svg.appendChild(hit);
+    });
+    svg.appendChild(sv('line', { x1: m.l, x2: W - m.r, y1: m.t + ph, y2: m.t + ph, class: 'ch-base' }));
+    box.insertBefore(svg, box.firstChild);
+  }
+  function ctLine(box, data) {
+    box.querySelectorAll('svg').forEach(function (x) { x.remove(); });
+    var W = Math.max(260, box.clientWidth || 320), H = W >= 560 ? 260 : 200, m = { l: 40, r: 10, t: 12, b: 22 }, pw = W - m.l - m.r, ph = H - m.t - m.b, n = data.length;
+    var vals = data.map(function (d) { return d.acc; }), sc = ctScale(Math.min.apply(null, vals.concat([0])), Math.max.apply(null, vals.concat([0])));
+    var lo = sc[0], hi = sc[1], y = function (v) { return m.t + (hi - v) / (hi - lo) * ph; }, x = function (i) { return m.l + i * pw / (n - 1); };
+    var svg = sv('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'ch-svg', role: 'img', 'aria-label': 'Beneficio acumulado: ' + data.map(function (d) { return d.full + ' ' + ctEur(d.acc); }).join(', ') });
+    (lo < 0 ? [lo, 0, hi] : [0, hi / 2, hi]).forEach(function (t) { svg.appendChild(sv('line', { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), class: t === 0 ? 'ch-base' : 'ch-grid' })); svg.appendChild(sv('text', { x: m.l - 6, y: y(t) + 4, class: 'ch-ax', 'text-anchor': 'end' }, [ctTick(t)])); });
+    [0, 3, 6, 9, 11].forEach(function (i) { svg.appendChild(sv('text', { x: x(i), y: H - 6, class: 'ch-ax', 'text-anchor': i === 0 ? 'start' : i === 11 ? 'end' : 'middle' }, [data[i].lab])); });
+    var cross = sv('line', { y1: m.t, y2: m.t + ph, class: 'ch-cross', visibility: 'hidden' }); svg.appendChild(cross);
+    svg.appendChild(sv('path', { d: data.map(function (d, i) { return (i ? 'L' : 'M') + x(i) + ',' + y(d.acc); }).join(''), class: 'ch-line', stroke: 'var(--ct-in)' }));
+    var last = data[n - 1].acc;
+    svg.appendChild(sv('circle', { cx: x(n - 1), cy: y(last), r: 4, fill: 'var(--ct-in)', class: 'ch-dot' }));
+    var dot = sv('circle', { r: 4, fill: 'var(--ct-in)', class: 'ch-dot', visibility: 'hidden' }); svg.appendChild(dot);
+    var hit = sv('rect', { x: m.l - 10, y: m.t, width: pw + 20, height: ph, fill: 'transparent', tabindex: '0', class: 'ch-hit', 'aria-label': 'Beneficio acumulado. Usa las flechas para ir mes a mes.' }), cur = n - 1;
+    function show(i) {
+      cur = Math.max(0, Math.min(n - 1, i)); chOffFn = off; var d = data[cur];
+      cross.setAttribute('x1', x(cur)); cross.setAttribute('x2', x(cur)); cross.setAttribute('visibility', 'visible');
+      dot.setAttribute('cx', x(cur)); dot.setAttribute('cy', y(d.acc)); dot.setAttribute('visibility', 'visible');
+      ctTipAt(box, x(cur), y(d.acc), d.full.charAt(0).toUpperCase() + d.full.slice(1), [['var(--ct-in)', 'Acumulado', ctEur(d.acc)], ['transparent', 'Ese mes', ctEur(d.res)]]);
+    }
+    function off() { cross.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); chTipHide(box); }
+    function at(ev) { var r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width); show(Math.round((px - m.l) / (pw / (n - 1)))); }
+    hit.addEventListener('pointermove', at); hit.addEventListener('pointerdown', at);
+    hit.addEventListener('pointerleave', chLeave(off)); hit.addEventListener('blur', off); hit.addEventListener('focus', function () { show(cur); });
+    hit.addEventListener('keydown', function (ev) { if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); show(cur + (ev.key === 'ArrowRight' ? 1 : -1)); } });
+    svg.appendChild(hit);
+    box.insertBefore(svg, box.firstChild);
+  }
+
+  // ---- La pantalla
+  function ctFocus(r, col) {
+    setTimeout(function () {
+      var tr = document.querySelector('.ct-g tr[data-id="' + ctKey(r) + '"]'); if (!tr) return;
+      var f = tr.querySelectorAll('td.ct-c')[col]; f = f && f.querySelector('input,select'); if (!f) return;
+      tr.scrollIntoView({ block: 'nearest' }); f.focus({ preventScroll: true });
+    }, 30);
+  }
+  function ctPaint() {
+    var el = document.getElementById('ct-body'); if (!el) return;
+    var gw = el.querySelector('.ct-gw'), sl = gw ? gw.scrollLeft : 0;
+    el.textContent = ''; el.appendChild(ctBody());
+    gw = el.querySelector('.ct-gw'); if (gw && sl) gw.scrollLeft = sl;
+    Array.prototype.forEach.call(document.querySelectorAll('.ct-tabs button'), function (b) { b.setAttribute('aria-pressed', b.dataset.h === CT.hoja ? 'true' : 'false'); });
+  }
+  function ctBody() {
+    var f = { panel: ctHojaPanel, resumen: ctHojaResumen, mov: ctHojaMov, fijo: ctHojaFijo, box: ctHojaBox, rama: ctHojaRama }[CT.hoja] || ctHojaPanel;
+    return f();
+  }
+  function viewConta() {
+    var wrap = h('div', { class: 'bx adm ct' });
+    var st = h('span', { class: 'ct-st', id: 'ct-st', 'aria-live': 'polite' });
+    var xl = h('button', { class: 'btn sm', type: 'button', html: ICON.down + '<span>Excel</span>', 'aria-label': 'Descargar todas las cuentas en Excel', title: 'Descargar en Excel', onclick: function () { ctFlushAll().then(ctExcel); } });
+    var re = h('button', { class: 'btn sm ghost', type: 'button', text: '↻', 'aria-label': 'Actualizar los datos', title: 'Actualizar', onclick: function () { ctFlushAll().then(function () { CT.filas = null; ctLoad(); render(); }); } });
+    wrap.appendChild(h('div', { class: 'ed-top adm-top ct-top' }, [
+      h('div', { class: 'adm-tt' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Contabilidad' }), h('p', { class: 'muted small adm-sub', text: 'Las cuentas de Wodia. Lo que escribes se guarda solo.' })]),
+      h('div', { class: 'ct-acts' }, [st, xl, re])]));
+    if (admSolo(wrap)) return wrap;
+    if (!CT.filas) {
+      if (CT.err && !CT.ld) { wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: CT.err }), h('button', { class: 'btn', type: 'button', text: 'Reintentar', onclick: function () { CT.err = ''; ctLoad(); render(); } })])); return wrap; }
+      ctLoad(); wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap;
+    }
+    wrap.appendChild(h('div', { class: 'ct-tabs', role: 'group', 'aria-label': 'Hojas' }, CT_HOJAS.map(function (x) {
+      return h('button', { type: 'button', 'data-h': x[0], 'aria-pressed': CT.hoja === x[0] ? 'true' : 'false', text: x[1], onclick: function () { if (CT.hoja === x[0]) return; ctFlushAll(); CT.hoja = x[0]; ctPaint(); } });
+    })));
+    wrap.appendChild(h('div', { id: 'ct-body' }, ctBody()));
+    setTimeout(ctStatus, 0);
+    return wrap;
+  }
+
+  // ---- Descargar en Excel (.xlsx hecho aquí mismo: un zip sin comprimir con las hojas en XML)
+  function ctCrc(u8) {
+    var t = ctCrc.t; if (!t) { t = ctCrc.t = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } }
+    var crc = 0xFFFFFFFF; for (var i = 0; i < u8.length; i++) crc = t[(crc ^ u8[i]) & 255] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function ctZip(files) {
+    var enc = new TextEncoder(), parts = [], cen = [], off = 0;
+    function u16(n) { return [n & 255, (n >>> 8) & 255]; }
+    function u32(n) { return [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255]; }
+    files.forEach(function (f) {
+      var name = enc.encode(f[0]), data = enc.encode(f[1]), crc = ctCrc(data);
+      var head = [].concat([0x50, 0x4b, 0x03, 0x04], u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
+      parts.push(new Uint8Array(head), name, data);
+      cen.push(new Uint8Array([].concat([0x50, 0x4b, 0x01, 0x02], u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(off))), name);
+      off += head.length + name.length + data.length;
+    });
+    var cs = cen.reduce(function (s, x) { return s + x.length; }, 0);
+    return new Blob(parts.concat(cen, [new Uint8Array([].concat([0x50, 0x4b, 0x05, 0x06], u16(0), u16(0), u16(files.length), u16(files.length), u32(cs), u32(off), u16(0)))]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  function ctXml(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
+  // Hoja: filas de casillas { v, s } (s: 1 título, 2 euros, 3 fecha, 4 euros en negrita, 5 título de tabla)
+  function ctSheetXml(rows, widths) {
+    function ref(c, r) { return (c >= 26 ? CT_LET.charAt(Math.floor(c / 26) - 1) : '') + CT_LET.charAt(c % 26) + (r + 1); }
+    var x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>';
+    x += '<cols>' + widths.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols><sheetData>';
+    rows.forEach(function (row, r) {
+      x += '<row r="' + (r + 1) + '">';
+      row.forEach(function (c, ci) {
+        if (c == null || c === '' || (typeof c === 'object' && (c.v == null || c.v === ''))) { if (c && c.s) x += '<c r="' + ref(ci, r) + '" s="' + c.s + '"/>'; return; }
+        var v = typeof c === 'object' ? c.v : c, s = typeof c === 'object' && c.s ? ' s="' + c.s + '"' : '';
+        if (typeof v === 'number') x += '<c r="' + ref(ci, r) + '"' + s + '><v>' + v + '</v></c>';
+        else if (typeof v === 'boolean') x += '<c r="' + ref(ci, r) + '"' + s + ' t="b"><v>' + (v ? 1 : 0) + '</v></c>';
+        else x += '<c r="' + ref(ci, r) + '"' + s + ' t="inlineStr"><is><t xml:space="preserve">' + ctXml(v) + '</t></is></c>';
+      });
+      x += '</row>';
+    });
+    return x + '</sheetData></worksheet>';
+  }
+  function ctXDate(s) { if (!s || !/^\d{4}-\d\d-\d\d/.test(s)) return ''; return { v: (Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 864e5, s: 3 }; }
+  function ctXE(n, b) { return n == null || n === '' ? '' : { v: Math.round(ctN(n) * 100) / 100, s: b ? 4 : 2 }; }
+  function ctExcel() {
+    var H = function (L) { return L.map(function (t) { return { v: t, s: 1 }; }); };
+    var sheets = [];
+    var R = ctResumen(CT.anio), rc = R.ing.concat(R.gas);
+    var res = [H(['Mes', 'Ingresos', 'Gastos', 'Resultado', 'Acumulado'].concat(rc.map(function (x) { return x.d.nombre || ''; })))];
+    R.M.forEach(function (x, i) { res.push([MN[i].charAt(0).toUpperCase() + MN[i].slice(1), ctXE(x.ing), ctXE(x.gas), ctXE(x.res), ctXE(x.acc)].concat(rc.map(function (rr) { return ctXE(x.by[rr.id] || 0); }))); });
+    res.push([{ v: 'Total ' + CT.anio, s: 1 }, ctXE(R.T.ing, 1), ctXE(R.T.gas, 1), ctXE(R.T.res, 1), ''].concat(rc.map(function (rr) { return ctXE(R.T.by[rr.id] || 0, 1); })));
+    res.push([]); res.push(H(['IVA por trimestre', 'IVA que cobras', 'IVA que pagas', 'Diferencia']));
+    [0, 1, 2, 3].forEach(function (k) { var a = 0, b = 0; R.M.slice(k * 3, k * 3 + 3).forEach(function (x) { a += x.ivaR; b += x.ivaS; }); res.push([(k + 1) + 'º trimestre', ctXE(a), ctXE(b), ctXE(a - b)]); });
+    res.push([]); res.push(['Importes sin IVA, sacados de Movimientos. Confirma el IVA con tu gestoría.']);
+    sheets.push(['Resumen ' + CT.anio, res, [18, 13, 13, 13, 13].concat(rc.map(function () { return 16; }))]);
+    var mv = [H(['Fecha', 'Rama', 'Concepto', 'Base (€, sin IVA)', '% IVA', 'IVA (€)', 'Total (€)', 'Tipo', 'Estado', 'Forma de pago', 'Factura o justificante', 'Notas'])];
+    ctRows('mov').sort(function (a, b) { return (a.d.fecha || '9') < (b.d.fecha || '9') ? -1 : 1; }).forEach(function (r) {
+      mv.push([ctXDate(r.d.fecha), ctRamaNom(r.d.rama), r.d.concepto || '', ctXE(r.d.base), r.d.iva == null ? '' : { v: ctN(r.d.iva) / 100, s: 5 }, r.d.base == null || r.d.base === '' ? '' : ctXE(ctIva(r)), ctXE(ctTotal(r)), ctTipo(r.d.rama), r.d.estado || '', r.d.forma || '', r.d.factura || '', r.d.notas || '']);
+    });
+    sheets.push(['Movimientos', mv, [12, 20, 36, 15, 8, 12, 12, 10, 11, 15, 22, 36]]);
+    var fx = [H(['Concepto', 'Rama', 'Importe (€)', 'Cada cuánto', 'Al mes (€)', 'Al año (€)', 'Activo', 'Próximo pago', 'Notas'])];
+    ctRows('fijo').forEach(function (r) { fx.push([r.d.concepto || '', ctRamaNom(r.d.rama), ctXE(r.d.importe), r.d.cada || '', ctXE(ctAlMes(r)), ctXE(ctAlAnio(r)), r.d.activo ? 'Sí' : 'No', ctXDate(r.d.proximo), r.d.notas || '']); });
+    sheets.push(['Gastos fijos', fx, [30, 20, 12, 13, 12, 12, 8, 13, 40]]);
+    var bxs = [H(['Box', 'Ciudad', 'Contacto', 'Teléfono o correo', 'Cuota al mes (€, sin IVA)', 'Fecha de alta', 'Estado', 'Pagado este mes', 'Notas'])];
+    ctBoxRows().forEach(function (r) { bxs.push([ctBoxVal(r, 'nombre') || '', ctBoxVal(r, 'ciudad') || '', ctBoxVal(r, 'contacto') || '', ctBoxVal(r, 'tel') || '', ctXE(r.d.cuota), ctXDate(ctBoxVal(r, 'alta')), ctBoxVal(r, 'estado') || '', ctPagado(r) ? 'Pagado' : 'Pendiente', r.d.notas || '']); });
+    sheets.push(['Boxes', bxs, [24, 14, 20, 26, 14, 13, 11, 14, 40]]);
+    var rm = [H(['Rama', 'Tipo', 'Qué incluye'])];
+    ctRamas().forEach(function (r) { rm.push([r.d.nombre || '', r.d.tipo || '', r.d.incluye || '']); });
+    sheets.push(['Ramas', rm, [24, 10, 60]]);
+    var files = [
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map(function (s, i) { return '<sheet name="' + ctXml(s[0]) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFE3D6"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="9" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']
+    ];
+    sheets.forEach(function (s, i) { files.push(['xl/worksheets/sheet' + (i + 1) + '.xml', ctSheetXml(s[1], s[2])]); });
+    var blob = ctZip(files), a = h('a', { href: URL.createObjectURL(blob), download: 'Wodia-contabilidad-' + todayStr() + '.xlsx' });
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    toast('Excel descargado ✓');
+  }
+
   function accountEl() {
     return h('div', { class: 'bx-acc' }, [
       h('span', { class: 'muted small', text: 'Has entrado como ' + nbUser().email }),

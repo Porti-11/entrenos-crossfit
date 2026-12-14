@@ -2043,3 +2043,115 @@ div.mb-sede{cursor:default}
 .lg-gate .lg-fold .lg-body{max-height:40vh}
 .pf-del{display:block;margin-top:14px;color:var(--danger);font-size:14px}
 .lg-box{border-color:var(--tf-warn)}
+/* ---------- Administrador: Contabilidad (como una hoja de cálculo) ---------- */
+.app.in-conta{--aw:1880px}
+:root{--ct-in:var(--acc);--ct-out:color-mix(in srgb,var(--ink) 34%,var(--card))}
+.ct-top{flex-wrap:wrap;row-gap:8px}
+.ct-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ct-acts .btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:5px}
+.ct-st{font-size:12.5px;color:var(--mute);white-space:nowrap}
+.ct-st.bad{color:var(--danger);font-weight:600}
+.ct-st .lnk{border:0;background:none;padding:0;color:inherit;text-decoration:underline;font:inherit;font-weight:700}
+.ct-tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:12px 0 12px;border-bottom:1px solid var(--line)}
+.ct-tabs::-webkit-scrollbar{display:none}
+.ct-tabs button{flex:none;border:0;background:none;padding:10px 14px 9px;font:700 14.5px/1 var(--body);color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px}
+.ct-tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.ct-sum{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
+.ct-sm{display:flex;flex-direction:column;gap:3px;padding:8px 12px;border-radius:10px;background:var(--soft);min-width:132px}
+.ct-sl{font-size:12px;color:var(--mute)}
+.ct-sm b{font:700 21px/1.1 var(--disp);font-variant-numeric:tabular-nums}
+.ct-sm.warn b{color:var(--acct,var(--acc))}
+.ct-gw{overflow:auto;max-height:max(320px,calc(100dvh - 330px));border:1px solid var(--line);border-radius:10px;background:var(--card);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.ct-g{border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:14px;width:max-content;min-width:100%}
+.ct-g th,.ct-g td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-g thead th{position:sticky;background:var(--soft);z-index:2}
+.ct-g .ct-lt th{top:0;height:22px;font:600 11px/22px var(--body);color:var(--mute);text-align:center}
+.ct-g .ct-hd th{top:22px;height:40px;padding:0 8px;font:700 12.5px/1.15 var(--body);text-align:left;color:var(--ink);white-space:normal}
+.ct-g thead tr:first-child.ct-hd th{top:0}
+.ct-g th.n{text-align:right}
+.ct-g .ct-rn{position:sticky;left:0;z-index:1;background:var(--soft);color:var(--mute);font:600 11px/1 var(--body);text-align:center;padding:0}
+.ct-g thead .ct-rn{z-index:3}
+.ct-c{position:relative;background:var(--card)}
+.ct-c.tint,.ct-c.ro.tint{background:color-mix(in srgb,var(--ct) 17%,var(--card))}
+.ct-c.ro{padding:0 8px;color:var(--ink);background:color-mix(in srgb,var(--soft) 55%,var(--card))}
+.ct-c.n,.ct-in.n{text-align:right;font-variant-numeric:tabular-nums}
+.ct-c.neg{color:var(--danger)}
+.ct-in{display:block;width:100%;height:36px;margin:0;border:0;border-radius:0;background:transparent;padding:0 8px;font-size:14px;color:var(--ink);outline:none;min-width:0}
+select.ct-in{-webkit-appearance:none;appearance:none;padding-right:22px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 13px) 16px,calc(100% - 9px) 16px;background-size:4px 4px;background-repeat:no-repeat;cursor:pointer;text-overflow:ellipsis}
+select.ct-in option,select.ct-in optgroup{background:var(--card);color:var(--ink)}
+.ct-in[type=date]{padding-right:4px}
+.ct-c:focus-within{box-shadow:inset 0 0 0 2px var(--acc)}
+.ct-cb{width:20px;height:20px;margin:8px auto;display:block;accent-color:var(--acc)}
+.ct-x{background:var(--card)}
+.ct-del{display:block;border:0;background:none;width:100%;height:36px;color:var(--mute);font-size:20px;line-height:1}
+.ct-del:hover,.ct-del:focus-visible{color:var(--danger)}
+.ct-tag{display:inline-block;margin-left:6px;font:700 10px/1 var(--body);padding:4px 6px;border-radius:99px;vertical-align:1px;background:color-mix(in srgb,var(--acc) 16%,var(--card));color:var(--acct,var(--acc))}
+.ct-empty td{padding:0 12px;color:var(--mute);font-size:13.5px;height:46px;white-space:normal}
+.ct-empty td.ct-rn{padding:0}
+.ct-tot td{font-weight:800;border-top:2px solid var(--ink)}
+.ct-tot .ct-c.ro{background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+.ct-dot{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--ct);margin-right:6px}
+.ct-bar{margin-top:10px;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.ct-p{margin:8px 2px}
+.ct-h3{margin:22px 0 8px}
+.ct-row{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:0 0 12px}
+.ct-al{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.ct-anio{width:auto;min-height:38px;padding:4px 10px}
+.ct-ys{padding-top:0;margin-bottom:6px}
+.ct-ts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:700px){.ct-ts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ct-t b{font-size:30px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ct-t.neg b{color:var(--danger)}
+.ct-t.warn b{color:var(--acct,var(--acc))}
+.ct-chs{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
+@media (min-width:900px){.ct-chs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ct-ch{margin:0;padding:14px}
+.ct-ch .bx-h3{margin:0}
+.ct-rb{display:flex;flex-direction:column;gap:11px;margin-top:12px}
+.ct-rbr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;align-items:center;font-size:14px}
+.ct-rbn{display:flex;align-items:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-rbv{font-weight:700;font-variant-numeric:tabular-nums;font-size:13.5px}
+.ct-rbb{grid-column:1/-1;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.ct-rbb i{display:block;height:100%;border-radius:4px;background:var(--ct)}
+/* barra de abajo con 8 pestañas (administrador) */
+nav.tabs .ts{display:none}
+nav.tabs.t8 button{font-size:10px;padding-left:0;padding-right:0;letter-spacing:-.015em}
+nav.tabs.t8 button svg{width:21px;height:21px}
+@media (max-width:620px){nav.tabs .tl{display:none}nav.tabs .ts{display:inline}}
+@media (max-width:360px){nav.tabs.t8 button{font-size:9.5px}}
+/* Contabilidad: columna fija al desplazar (como «inmovilizar» en Excel) */
+.ct-g .fz{position:sticky;left:40px;z-index:1;box-shadow:1px 0 0 var(--line),6px 0 8px -6px rgba(0,0,0,.28)}
+.ct-g thead .fz{z-index:3}
+.ct-g td.fz.ro,.ct-g td.fz{background:var(--card)}
+.ct-g td.fz.ro{background:color-mix(in srgb,var(--soft) 55%,var(--card))}
+.ct-tot td.fz.ro{background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+.ct-g td.fz:focus-within{box-shadow:inset 0 0 0 2px var(--acc),6px 0 8px -6px rgba(0,0,0,.28)}
+/* Ordenador: más filas a la vista y las cifras en una sola fila */
+@media (min-width:1100px){
+  .ct-g{font-size:14.5px}
+  .ct-g th,.ct-g td,.ct-in,.ct-del{height:38px}
+  .ct-in{font-size:14.5px}
+  select.ct-in{background-position:calc(100% - 13px) 17px,calc(100% - 9px) 17px}
+  .ct-gw{max-height:max(360px,calc(100dvh - 300px))}
+  .ct-sm{min-width:170px}
+}
+@media (min-width:1320px){.ct-ts{grid-template-columns:repeat(8,minmax(0,1fr))}.ct-t b{font-size:26px}}
+/* Móvil: casillas más grandes para el dedo, letra de 16 px (el iPhone no hace zoom) y menos espacio arriba */
+@media (max-width:619px){
+  .ct .adm-sub{display:none}
+  .ct-top .h{font-size:28px}
+  .ct-tabs{margin:8px -4px 10px;padding:0 4px}
+  .ct-tabs button{padding:10px 11px 9px;font-size:14px}
+  .ct-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .ct-sm{min-width:0;padding:7px 10px}
+  .ct-sm b{font-size:18px}
+  .ct-sl{font-size:11.5px}
+  .ct-g th,.ct-g td,.ct-in,.ct-del{height:42px}
+  .ct-in{font-size:16px}
+  select.ct-in{background-position:calc(100% - 13px) 19px,calc(100% - 9px) 19px}
+  .ct-cb{margin:11px auto;width:22px;height:22px}
+  .ct-gw{max-height:max(300px,calc(100dvh - 190px))}
+  .ct-t b{font-size:24px}
+  .ct-ch{padding:12px}
+  .ct-bar .muted{flex-basis:100%}
+}

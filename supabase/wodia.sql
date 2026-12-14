@@ -3060,6 +3060,86 @@ begin
   end loop;
 end $$;
 
+-- ---------- 36. Contabilidad de Wodia: solo el administrador ----------
+-- Como una hoja de cálculo: movimientos (ingresos y gastos), gastos fijos, boxes clientes y ramas.
+-- Cada fila guarda sus casillas en «datos»; las sumas, el IVA y las gráficas los calcula la app.
+-- Un box de Wodia puede tener su fila (box_id); si se borra el box, la fila se queda con el nombre que tenía.
+create table if not exists public.conta (
+  id          uuid primary key default gen_random_uuid(),
+  hoja        text not null check (hoja in ('mov', 'fijo', 'box', 'rama')),
+  datos       jsonb not null default '{}'::jsonb check (jsonb_typeof(datos) = 'object' and octet_length(datos::text) <= 4000),
+  orden       double precision not null default 0,
+  box_id      uuid references public.boxes(id) on delete set null,
+  creado      timestamptz not null default now(),
+  actualizado timestamptz not null default now()
+);
+create unique index if not exists conta_box_unico on public.conta (box_id) where box_id is not null;
+create index if not exists conta_hoja on public.conta (hoja, orden);
+alter table public.conta enable row level security;
+revoke all on public.conta from anon, authenticated;
+
+-- Todo de una vez: las filas y los boxes de Wodia (nombre, alta, si está en pausa, su primer coach y teléfono)
+create or replace function public.conta_todo() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  return json_build_object(
+    'filas', (select coalesce(json_agg(json_build_object('id', c.id, 'hoja', c.hoja, 'datos', c.datos, 'orden', c.orden, 'box_id', c.box_id, 'actualizado', c.actualizado)
+                order by c.hoja, c.orden, c.creado), '[]'::json) from public.conta c),
+    'boxes', (select coalesce(json_agg(json_build_object('id', b.id, 'nombre', b.nombre, 'creado', b.creado, 'pausado', b.pausado, 'telefono', b.telefono,
+                'coach', (select coalesce(nullif(trim(coalesce(p.nombre, '') || ' ' || coalesce(p.apellidos, '')), ''), m.nombre)
+                            from public.miembros m left join public.perfiles p on p.user_id = m.user_id
+                           where m.box_id = b.id and m.rol = 'coach' order by m.creado limit 1),
+                'email', (select lower(u.email) from public.miembros m join auth.users u on u.id = m.user_id
+                           where m.box_id = b.id and m.rol = 'coach' order by m.creado limit 1))
+                order by b.creado), '[]'::json) from public.boxes b));
+end $$;
+
+-- Guardar una fila: sin id se crea (al final de su hoja); con id se cambian sus casillas
+create or replace function public.conta_guardar(p_id uuid, p_hoja text, p_datos jsonb, p_orden double precision default null, p_box uuid default null) returns json
+language plpgsql security definer set search_path = public as $$
+declare r public.conta;
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  if p_hoja is null or p_hoja not in ('mov', 'fijo', 'box', 'rama') then raise exception 'hoja_no_valida'; end if;
+  if p_datos is null or jsonb_typeof(p_datos) <> 'object' then raise exception 'datos_no_validos'; end if;
+  if octet_length(p_datos::text) > 4000 then raise exception 'fila_muy_larga'; end if;
+  if p_box is not null and (p_hoja <> 'box' or not exists (select 1 from public.boxes b where b.id = p_box)) then raise exception 'box_no_existe'; end if;
+  if p_id is null then
+    if p_box is not null then
+      insert into public.conta (hoja, datos, orden, box_id) values (p_hoja, p_datos, coalesce(p_orden, 0), p_box)
+      on conflict (box_id) where box_id is not null do update set datos = excluded.datos, actualizado = now()
+      returning * into r;
+    else
+      insert into public.conta (hoja, datos, orden)
+      values (p_hoja, p_datos, coalesce(p_orden, (select coalesce(max(c.orden), 0) + 1 from public.conta c where c.hoja = p_hoja)))
+      returning * into r;
+    end if;
+  else
+    update public.conta set datos = p_datos, orden = coalesce(p_orden, orden), actualizado = now()
+     where id = p_id and hoja = p_hoja returning * into r;
+    if r.id is null then raise exception 'fila_no_existe'; end if;
+  end if;
+  return json_build_object('id', r.id, 'hoja', r.hoja, 'datos', r.datos, 'orden', r.orden, 'box_id', r.box_id, 'actualizado', r.actualizado);
+end $$;
+
+create or replace function public.conta_borrar(p_id uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  delete from public.conta where id = p_id;
+  return found;
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['public.conta_todo()', 'public.conta_guardar(uuid, text, jsonb, double precision, uuid)', 'public.conta_borrar(uuid)'] loop
+    execute 'revoke execute on function ' || f || ' from public, anon';
+    execute 'grant execute on function ' || f || ' to authenticated';
+  end loop;
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
