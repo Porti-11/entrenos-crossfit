@@ -2318,3 +2318,6 @@ nav.tabs.t8 button svg{width:21px;height:21px}
 .gd-bar .btn[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.gd-ring{animation:none}}
 body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:auto}
+.gd-tapa{position:fixed;pointer-events:auto;cursor:not-allowed;border-radius:14px}
+.gd-bar{justify-content:flex-start}
+.gd-sp{flex:1}

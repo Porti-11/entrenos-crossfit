@@ -2346,6 +2346,9 @@ nav.tabs.t8 button svg{width:21px;height:21px}
 .gd-bar .btn[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.gd-ring{animation:none}}
 body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:auto}
+.gd-tapa{position:fixed;pointer-events:auto;cursor:not-allowed;border-radius:14px}
+.gd-bar{justify-content:flex-start}
+.gd-sp{flex:1}
 
 </style>
 </head>
@@ -9863,39 +9866,41 @@ window.WODIA_LEGAL = {
       { el: gdQ('.bx-tabs button', 'Tarifas'), next: 1, t: 'Y en «Tarifas», lo que cobras, si llevas los cobros en Wodia.' },
       gdMiem('Ahora abre «Miembros».'),
       { el: gdQ('.bx-mems button', 'Editar box'), tap: 1, t: 'Pulsa «Editar box».' },
-      { el: gdQ('.sheet.eb label', 'Dirección'), next: 1, t: 'Rellena lo que quieras que vean tus alumnos: dirección, teléfono, WhatsApp, Instagram, web y las normas del box. Lo que dejes vacío no sale.' },
+      { el: gdQ('.sheet.eb label', 'Dirección'), next: 1, usa: 1, t: 'Escribe la dirección de tu box. Lo que dejes vacío no les sale a tus alumnos.' },
+      { el: gdQ('.sheet.eb .eb-2'), next: 1, usa: 1, t: 'Pon el teléfono, el WhatsApp, el Instagram y la web, si quieres.' },
+      { el: gdQ('.sheet.eb label', 'Normas del box'), next: 1, usa: 1, t: 'Y las normas del box: por ejemplo, que traigan toalla o que lleguen 5 minutos antes.' },
       { el: gdQ('.sheet.eb .bar .btn.pri'), tap: 1, next: 1, t: 'Cuando acabes, pulsa «Guardar».' }],
       '¡Listo! Te queda activar los avisos en Mi perfil › «Avisos» para enterarte de las solicitudes y los mensajes.'],
     alumnos: [[
       gdBox(),
-      { el: gdQ('.bx-info button', 'Invitar'), next: 1, t: 'Este es el código para tus alumnos. Pulsa «Invitar» para mandárselo por WhatsApp o por donde quieras.' },
+      { el: gdQ('.bx-info button', 'Invitar'), tap: 1, next: 1, t: 'Este es el código para tus alumnos. Pulsa «Invitar» para mandárselo por WhatsApp o por donde quieras.' },
       gdMiem(),
-      { el: gdQ('.bx-sol'), next: 1, t: 'Quien pide entrar sale en «Quieren entrar». Pulsa «Aceptar» o «Rechazar».', falta: 'Ahora no hay nadie esperando. Cuando alguien pida entrar, te saldrá aquí con «Aceptar» y «Rechazar».' },
+      { el: gdQ('.bx-sol'), tap: 1, next: 1, t: 'Quien pide entrar sale en «Quieren entrar». Pulsa «Aceptar» o «Rechazar».', falta: 'Ahora no hay nadie esperando. Cuando alguien pida entrar, te saldrá aquí con «Aceptar» y «Rechazar».' },
       { el: gdHay('.bx-mems .bx-ma', 'button.danger'), next: 1, t: 'Al lado de cada alumno tienes «Progreso», para ver cómo va, y «Quitar», para sacarlo del box.', falta: 'Cuando tengas alumnos, al lado de cada uno tendrás «Progreso» y «Quitar».' }],
       '¡Listo! Cada vez que alguien pida entrar te llegará un aviso.'],
     colores: [[
       gdBox(),
       { el: gdQ('.bx-colb'), tap: 1, t: 'Pulsa «Colores del box».' },
-      { el: gdQ('.bc-sh label', 'Subir logo'), next: 1, t: 'Sube tu logo. Se ve entero, con su forma, sin recortar.' },
-      { el: gdQ('.bc-sh .bc-pal'), next: 1, t: 'Elige el color principal: de la lista, con «Otro color» o uno sacado de tu logo.' },
-      { el: gdQ('.bc-sh .bc-sel', 'Secundario'), next: 1, t: 'Si quieres, elige un segundo color. Toca la «i» para ver cómo queda.' },
+      { el: gdQ('.bc-sh label', 'Subir logo'), next: 1, usa: 1, t: 'Sube tu logo. Se ve entero, con su forma, sin recortar.' },
+      { el: gdQ('.bc-sh .bc-pal'), next: 1, usa: 1, t: 'Elige el color principal: de la lista, con «Otro color» o uno sacado de tu logo.' },
+      { el: gdHay('.bc-sh .bc-top', '.bc-i'), next: 1, usa: 1, t: 'Si quieres, elige un segundo color. Toca la «i» para ver cómo queda.' },
       { el: gdQ('.bc-sh .bar .btn.pri'), tap: 1, next: 1, t: 'Pulsa «Guardar». Lo verán todos los de tu box.' }],
       '¡Listo! Si un día quieres quitarlos, en esa misma pantalla tienes «Volver a los colores de Wodia».'],
     horario: [[
       gdBox('Pulsa «Box». Ahí tienes todo lo de tu box.'),
       gdBx('Horario', 'Ahora pulsa «Horario». Aquí están las clases que se repiten cada semana.'),
-      { el: gdQ('.h-add .h-days'), next: 1, t: 'Marca los días en que se repite la clase. Puedes marcar varios a la vez.' },
-      { el: gdQ('.h-add label', 'Tipo de clase'), next: 1, t: 'Elige el tipo de clase. Cada tipo tiene su color en el calendario.' },
-      { el: gdQ('.h-add .row2'), next: 1, t: 'Pon a qué hora empieza y a qué hora acaba.' },
-      { el: gdQ('.h-add label', 'Plazas'), next: 1, t: 'Las plazas: cuántos caben en la clase. Si lo dejas vacío, no hay límite.' },
-      { el: gdQ('.h-add label', 'Coach'), next: 1, t: 'El coach que la da normalmente. Si un día falta, lo cambias solo para ese día desde Box › «Día».' },
+      { el: gdQ('.h-add .h-days'), next: 1, usa: 1, t: 'Marca los días en que se repite la clase. Puedes marcar varios a la vez.' },
+      { el: gdQ('.h-add label', 'Tipo de clase'), next: 1, usa: 1, t: 'Elige el tipo de clase. Cada tipo tiene su color en el calendario.' },
+      { el: gdQ('.h-add .row2'), next: 1, usa: 1, t: 'Pon a qué hora empieza y a qué hora acaba.' },
+      { el: gdQ('.h-add label', 'Plazas'), next: 1, usa: 1, t: 'Las plazas: cuántos caben en la clase. Si lo dejas vacío, no hay límite.' },
+      { el: gdQ('.h-add label', 'Coach'), next: 1, usa: 1, t: 'El coach que la da normalmente. Si un día falta, lo cambias solo para ese día desde Box › «Día».' },
       { el: gdQ('.h-add .btn.pri'), tap: 1, next: 1, chk: function () { var a = BX.hfOk || 0; return function () { return (BX.hfOk || 0) > a; }; },
         t: 'Cuando lo tengas, pulsa «Añadir clase» y se crea de verdad. Si solo estabas mirando, pulsa «Siguiente».' }],
       '¡Listo! Así se crean las clases de tu box. Las ves en esta misma pantalla, en cada día de la semana.'],
     reservas: [[
       gdBox(),
       gdBx('Horario', 'Pulsa «Horario».'),
-      { el: gdQ('.rs-aj'), next: 1, t: 'Aquí eliges hasta cuántas horas antes de la clase se pueden borrar tus alumnos. Las reservas de cada semana se abren el domingo anterior a las 20:00.' },
+      { el: gdQ('.rs-aj'), next: 1, usa: 1, t: 'Aquí eliges hasta cuántas horas antes de la clase se pueden borrar tus alumnos. Las reservas de cada semana se abren el domingo anterior a las 20:00.' },
       gdBx('Día', 'Ahora pulsa «Día».'),
       { el: gdQ('.bx-cls'), next: 1, t: 'En «Clases de este día» ves cuántas plazas quedan en cada clase. Con «Ver apuntados» ves quiénes van y la lista de espera.', falta: 'Este día no hay clases. Cámbialo con las flechas ‹ › y verás las plazas de cada clase.' }],
       '¡Listo! Si una clase se llena, los demás entran solos en la lista de espera.'],
@@ -9903,28 +9908,28 @@ window.WODIA_LEGAL = {
       gdBox(),
       gdBx('Horario', 'Pulsa «Horario».'),
       { el: gdQ('.sede-c:not(.tel-c)'), next: 1, t: 'En «Sedes» tienes tus locales. Con «+ Añadir sede» creas otro, con su nombre y su dirección.' },
-      { el: gdQ('.h-row .sede-tb'), next: 1, t: 'Este botón dice de qué sede es cada clase. Púlsalo para pasarla a otra sede.', falta: 'Cuando tengas más de una sede, cada clase tendrá un botón para elegir la suya.' },
+      { el: gdQ('.h-row .sede-tb'), next: 1, t: 'Este botón dice de qué sede es cada clase. Desde él la pasas a otra sede.', falta: 'Cuando tengas más de una sede, cada clase tendrá un botón para elegir la suya.' },
       gdBx('Día', 'Ahora pulsa «Día».'),
       { el: gdQ('#app main .sede-seg'), next: 1, t: 'Arriba eliges qué sede ver. Tus alumnos ven lo mismo y la app recuerda la suya.', falta: 'Con dos o más sedes, aquí arriba te sale un botón para cada una.' }],
       '¡Listo! El entreno del día es el mismo en todas las sedes. Si una clase hace otro, usa «Separar una clase».'],
     coach: [[
       gdBox(),
       gdBx('Horario', 'Pulsa «Horario».'),
-      { el: gdQ('.h-row .cc-btn'), next: 1, t: 'Este es el coach fijo de la clase. Púlsalo para cambiarlo para todas las semanas.', falta: 'Cuando tengas clases, cada una tendrá aquí su coach fijo.' },
+      { el: gdQ('.h-row .cc-btn'), next: 1, t: 'Este es el coach fijo de la clase. Desde aquí lo cambias para todas las semanas.', falta: 'Cuando tengas clases, cada una tendrá aquí su coach fijo.' },
       gdBx('Día', 'Ahora pulsa «Día».'),
       { el: gdQ('.bx-cls .cc-line'), tap: 1, t: 'Para cambiarlo solo este día, pulsa la línea del coach en la clase.', falta: 'Este día no hay clases. Cambia de día con las flechas ‹ › y pulsa la línea del coach de una clase.' },
-      { el: gdQ('.sheet .cc-opts'), next: 1, t: 'Elige quién la da ese día. Con «Como en el horario» vuelve el coach fijo.', falta: 'Al pulsar la línea del coach, eliges quién la da ese día. Con «Como en el horario» vuelve el coach fijo.' }],
+      { el: gdQ('.sheet .cc-opts'), next: 1, usa: 1, t: 'Elige quién la da ese día. Con «Como en el horario» vuelve el coach fijo.', falta: 'Al pulsar la línea del coach, eliges quién la da ese día. Con «Como en el horario» vuelve el coach fijo.' }],
       '¡Listo! Cuando cambias el coach de un día, en la clase sale «Solo este día».'],
     entreno: [[
       gdBox(),
       gdBx('Día', 'Pulsa «Día».'),
-      { el: gdQ('#app main .bx-day'), next: 1, t: 'Elige el día con las flechas ‹ ›.' },
+      { el: gdQ('#app main .bx-day'), next: 1, usa: 1, t: 'Elige el día con las flechas ‹ ›.' },
       { el: gdQ('.bx-cls button', '+ Añadir entreno'), tap: 1, t: 'En la clase, pulsa «+ Añadir entreno».', falta: 'Este día no hay ninguna clase sin entreno. Cambia de día con las flechas ‹ › y vuelve a empezar.' },
-      { el: gdQ('#app input.title'), next: 1, t: 'Ponle un título, por ejemplo «WOD lunes».' },
-      { el: gdQ('#app .hrsg'), next: 1, t: 'Aquí van las clases que hacen este entreno. Con «+ Otra clase» añades más.' },
-      { el: gdQ('#app .bt'), next: 1, t: 'Cada bloque tiene su tipo: Normal, Series × reps, AMRAP, EMOM, For Time, Tabata…' },
+      { el: gdQ('#app input.title'), next: 1, usa: 1, t: 'Ponle un título, por ejemplo «WOD lunes».' },
+      { el: gdQ('#app .hrsg'), next: 1, usa: 1, t: 'Aquí van las clases que hacen este entreno. Con «+ Otra clase» añades más.' },
+      { el: gdQ('#app .bt'), next: 1, usa: 1, t: 'Cada bloque tiene su tipo: Normal, Series × reps, AMRAP, EMOM, For Time, Tabata…' },
       { el: gdQ('#app .addex'), next: 1, t: 'Con «+ Ejercicio» los eliges de la biblioteca: más de 400, con su dibujo. Luego pones repeticiones, peso o % del 1RM.' },
-      { el: gdQ('.savebar .btn', 'Guardar borrador'), next: 1, t: 'Si aún no lo quieres publicar, pulsa «Guardar borrador». Solo lo ven los coaches.' }],
+      { el: gdQ('.savebar .btn', 'Guardar borrador'), tap: 1, next: 1, t: 'Si aún no lo quieres publicar, pulsa «Guardar borrador». Solo lo ven los coaches.' }],
       '¡Listo! Cuando esté terminado, publícalo: lo tienes en el tema «Publicar el entreno».'],
     publicar: [[
       gdBox(),
@@ -9936,10 +9941,11 @@ window.WODIA_LEGAL = {
       gdBox(),
       gdBx('Individuales', 'Pulsa «Individuales».'),
       { el: gdQ('.ind-top .btn.pri'), tap: 1, t: 'Pulsa «Nuevo entreno individual».' },
-      { el: gdQ('#app input.title'), next: 1, t: 'Escríbelo como cualquier entreno: título, bloques y ejercicios.' },
+      { el: gdQ('#app input.title'), next: 1, usa: 1, t: 'Ponle un título. Luego escribe los bloques y los ejercicios como en cualquier entreno.' },
       { el: gdQ('.savebar .btn.pri'), tap: 1, t: 'Cuando lo tengas, pulsa «Enviar a alumnos».' },
-      { el: gdQ('.ind-send .ind-when'), next: 1, t: 'Elige si es para «Un día» o para «Cuando quiera».', falta: 'Elige si es para un día o para cuando quiera.' },
-      { el: gdQ('.ind-send .btn.pri.wide'), tap: 1, next: 1, t: 'Marca a quién se lo mandas y pulsa este botón para enviarlo.' }],
+      { el: gdQ('.ind-send .ind-when'), next: 1, usa: 1, t: 'Elige si es para «Un día» o para «Cuando quiera».', falta: 'Elige si es para un día o para cuando quiera.' },
+      { el: function () { var a = $('.ind-send .ind-al'); return a ? a.parentElement : null; }, next: 1, usa: 1, t: 'Marca a quién se lo mandas.', falta: 'Aquí marcarás a qué alumnos se lo mandas.' },
+      { el: gdQ('.ind-send .btn.pri.wide'), tap: 1, next: 1, t: 'Pulsa este botón para enviarlo.' }],
       '¡Listo! En «Individuales» verás si lo han hecho y su resultado.'],
     resultados: [[
       gdBox(),
@@ -9950,20 +9956,20 @@ window.WODIA_LEGAL = {
       '¡Listo! Cuantos más resultados apunten tus alumnos, más completo estará el ranking.'],
     lista: [[
       gdNav('hoy', 'Pulsa «Hoy».'),
-      { el: gdQ('.as-card'), next: 1, t: 'En «Asistencia» tienes las clases de hoy. Pasa de una a otra con ‹ ›.', falta: 'Hoy no tienes clases. Cuando las haya, aquí verás la asistencia de cada una.' },
+      { el: gdQ('.as-card'), next: 1, usa: 1, t: 'En «Asistencia» tienes las clases de hoy. Pasa de una a otra con ‹ ›.', falta: 'Hoy no tienes clases. Cuando las haya, aquí verás la asistencia de cada una.' },
       { el: gdQ('.as-card button, .bx-cls button', 'Pasar lista'), tap: 1, t: 'Pulsa «Pasar lista».', falta: '«Pasar lista» sale aquí desde una hora antes de cada clase. También lo tienes en Box › «Día», en cada clase.' },
-      { el: gdQ('.ls-sheet .ls-bts'), next: 1, t: 'Marca «✓ Vino» o «✗ No vino» en cada alumno.', falta: 'Aquí marcarás «✓ Vino» o «✗ No vino» en cada alumno.' },
-      { el: gdQ('.ls-sheet button', '+ Añadir a alguien'), next: 1, t: 'Si vino alguien sin reservar, añádelo aquí.', falta: 'Si vino alguien sin reservar, también lo puedes añadir.' },
+      { el: gdQ('.ls-sheet .ls-list'), next: 1, usa: 1, t: 'Marca «✓ Vino» o «✗ No vino» en cada alumno.', falta: 'Aquí marcarás «✓ Vino» o «✗ No vino» en cada alumno.' },
+      { el: gdQ('.ls-sheet button', '+ Añadir a alguien'), tap: 1, next: 1, t: 'Si vino alguien sin reservar, añádelo aquí.', falta: 'Si vino alguien sin reservar, también lo puedes añadir.' },
       { el: gdQ('.ls-sheet .btn.pri', 'Guardar lista'), tap: 1, next: 1, t: 'Pulsa «Guardar lista». Hasta que no la guardes, no cuenta.' }],
       '¡Listo! También puedes pasar lista desde Box › «Día», en cada clase.'],
     anuncios: [[
       gdBox(),
       gdBx('Anuncios', 'Pulsa «Anuncios».'),
-      { el: gdQ('.an-new label', 'Título'), next: 1, t: 'Escribe el título del anuncio.' },
-      { el: gdQ('.an-new .an-tam'), next: 1, t: 'Elige de qué tamaño se ve el título.' },
-      { el: gdQ('.an-new label', 'Mensaje'), next: 1, t: 'Escribe el mensaje: lo que quieres contar a todo el box.' },
-      { el: gdQ('.an-new .an-seg'), next: 1, t: 'Elige «Ahora» o «Programar» para que salga otro día a una hora.' },
-      { el: gdQ('.an-new label', 'Se muestra hasta'), next: 1, t: 'Hasta este día les sale al abrir la app. Después sigue guardado en su campana.' },
+      { el: gdQ('.an-new label', 'Título'), next: 1, usa: 1, t: 'Escribe el título del anuncio.' },
+      { el: gdQ('.an-new .an-tam'), next: 1, usa: 1, t: 'Elige de qué tamaño se ve el título.' },
+      { el: gdQ('.an-new label', 'Mensaje'), next: 1, usa: 1, t: 'Escribe el mensaje: lo que quieres contar a todo el box.' },
+      { el: gdQ('.an-new .an-seg'), next: 1, usa: 1, t: 'Elige «Ahora» o «Programar» para que salga otro día a una hora.' },
+      { el: gdQ('.an-new label', 'Se muestra hasta'), next: 1, usa: 1, t: 'Hasta este día les sale al abrir la app. Después sigue guardado en su campana.' },
       { el: gdQ('.an-new .an-btns'), tap: 1, next: 1, t: 'Pulsa «Publicar ahora». Si aún no lo quieres mandar, «Guardar en borradores».' }],
       '¡Listo! A quien tenga los avisos activados le llega también al móvil.'],
     chat: [[
@@ -9974,7 +9980,7 @@ window.WODIA_LEGAL = {
     seguimiento: [[
       gdBox(),
       gdBx('Día', 'Pulsa «Día».'),
-      { el: gdQ('#app main .in-card'), next: 1, t: 'Esta tarjeta te dice quién lleva más de 2 semanas sin venir. Tócala para verlos y escribirles.', falta: 'Ahora nadie lleva más de 2 semanas sin venir. Cuando pase, te saldrá aquí arriba una tarjeta.' },
+      { el: gdQ('#app main .in-card'), next: 1, t: 'Esta tarjeta te dice quién lleva más de 2 semanas sin venir. Desde ella los ves y les puedes escribir.', falta: 'Ahora nadie lleva más de 2 semanas sin venir. Cuando pase, te saldrá aquí arriba una tarjeta.' },
       gdMiem(),
       { el: gdQ('.bx-mems button', 'Progreso'), tap: 1, t: 'Pulsa «Progreso» al lado de un alumno.', falta: 'Cuando tengas alumnos, al lado de cada uno tendrás «Progreso».' },
       { el: gdQ('#app main .pg-hn'), next: 1, t: 'Aquí ves su asistencia, sus marcas, sus resultados y los WOD que ha repetido.', falta: 'En «Progreso» verás su asistencia, sus marcas, sus resultados y los WOD que ha repetido.' }],
@@ -9990,18 +9996,18 @@ window.WODIA_LEGAL = {
       gdBox(),
       gdBx('Tarifas', 'Pulsa «Tarifas».'),
       { el: gdQ('.tf-hd .btn.pri'), tap: 1, t: 'Pulsa «+ Nueva tarifa».' },
-      { el: gdQ('.tf-ed label', 'Nombre'), next: 1, t: 'Ponle un nombre, por ejemplo «Solo mañanas».' },
-      { el: gdQ('.tf-ed label', 'Precio'), next: 1, t: 'Y el precio al mes.' },
-      { el: gdQ('.tf-ed .tf-days:not(.tf-sds)'), next: 1, t: 'Marca qué días incluye.' },
-      { el: gdQ('.tf-ed .tf-frs'), next: 1, t: 'Si es solo para unas horas, añade la franja.' },
-      { el: gdQ('.tf-ed .tf-lim'), next: 1, t: 'Y cuántas clases puede hacer por semana o por mes. Si lo dejas vacío, no hay límite.' },
+      { el: gdQ('.tf-ed label', 'Nombre'), next: 1, usa: 1, t: 'Ponle un nombre, por ejemplo «Solo mañanas».' },
+      { el: gdQ('.tf-ed label', 'Precio'), next: 1, usa: 1, t: 'Y el precio al mes.' },
+      { el: gdQ('.tf-ed .tf-days:not(.tf-sds)'), next: 1, usa: 1, t: 'Marca qué días incluye.' },
+      { el: gdQ('.tf-ed .tf-frs'), next: 1, usa: 1, t: 'Si es solo para unas horas, añade la franja.' },
+      { el: gdQ('.tf-ed .tf-lim'), next: 1, usa: 1, t: 'Y cuántas clases puede hacer por semana o por mes. Si lo dejas vacío, no hay límite.' },
       { el: gdQ('.tf-ed .bar .btn.pri'), tap: 1, next: 1, t: 'Pulsa «Guardar».' }],
       '¡Listo! Ahora asígnasela a tus alumnos: lo tienes en el tema «Cobros y pagos».'],
     pagos: [[
       gdBox(),
       gdBx('Tarifas', 'Pulsa «Tarifas».'),
       { el: gdQ('.tf-sum'), next: 1, t: 'Aquí ves cuántos están al día, pendientes, bloqueados o sin tarifa.', falta: 'Cuando tengas alumnos, aquí verás cuántos están al día, pendientes o bloqueados.' },
-      { el: gdQ('.tf-q'), next: 1, t: 'Para encontrar a alguien, escribe su nombre.', falta: 'Cuando tengas alumnos, aquí podrás buscarlos por su nombre.' },
+      { el: gdQ('.tf-q'), next: 1, usa: 1, t: 'Para encontrar a alguien, escribe su nombre.', falta: 'Cuando tengas alumnos, aquí podrás buscarlos por su nombre.' },
       { el: gdQ('.tf-row .tf-acts'), next: 1, t: '«Tarifa» le pone la tarifa y su fecha de pago. Cuando te pague, pulsa «Pagado». Con «Historial» ves todos sus pagos.', falta: 'Al lado de cada alumno tendrás «Tarifa», para ponerle la tarifa y su fecha de pago; «Pagado», para cuando te pague, e «Historial», con todos sus pagos.' }],
       '¡Listo! El día del pago al alumno le sale un aviso y tiene 7 días. Si no paga, no puede reservar hasta que pulses «Pagado».'],
     tele: [[
@@ -10014,28 +10020,28 @@ window.WODIA_LEGAL = {
     proyectar: [[
       gdNav('hoy', 'Pulsa «Hoy». Ahí tienes el entreno del día.'),
       { el: gdQ('#app main button', 'Proyectar'), tap: 1, t: 'Pulsa «Proyectar» para mandar el entreno a la tele.', falta: 'Hoy no tienes ningún entreno para proyectar. Pulsa «Siguiente» para ver el resto de pasos.' },
-      { el: gdQ('.sheet .pj-parts'), next: 1, t: 'Elige qué mandar: todo el entreno o solo una parte, como el calentamiento.', falta: 'Aquí eliges qué mandar: todo el entreno o solo una parte.' },
-      { el: gdQ('.sheet .pj-clks'), next: 1, t: '¿Quieres el reloj del WOD en grande? Elige aquí su bloque y lo manejas desde tu móvil.', falta: 'Si el entreno tiene un AMRAP, un EMOM o un For Time, aquí puedes mandar su reloj a la tele.' },
+      { el: gdQ('.sheet .pj-parts'), next: 1, usa: 1, t: 'Elige qué mandar: todo el entreno o solo una parte, como el calentamiento.', falta: 'Aquí eliges qué mandar: todo el entreno o solo una parte.' },
+      { el: gdQ('.sheet .pj-clks'), next: 1, usa: 1, t: '¿Quieres el reloj del WOD en grande? Elige aquí su bloque y lo manejas desde tu móvil.', falta: 'Si el entreno tiene un AMRAP, un EMOM o un For Time, aquí puedes mandar su reloj a la tele.' },
       { el: gdQ('.sheet .pj-opts'), tap: 1, next: 1, t: 'Y elige dónde: en esta pantalla, en la tele del box, en las de una sede o en una tele concreta. Al tocarlo, se manda.' }],
       '¡Listo! Arriba te sale una barra con dónde se está viendo. Para quitarlo, pulsa «Dejar de proyectar».'],
     reloj: [[
       gdNav('hoy', 'Pulsa «Hoy».'),
       { el: gdQ('#app main button', 'Proyectar'), tap: 1, t: 'Pulsa «Proyectar».', falta: 'Hoy no tienes ningún entreno. Pulsa «Siguiente» para ver el resto de pasos.' },
-      { el: gdQ('.sheet .pj-clks'), next: 1, t: 'En «Reloj», elige el bloque del WOD.', falta: 'Si el entreno tiene un AMRAP, un EMOM o un For Time, aquí eliges su reloj.' },
+      { el: gdQ('.sheet .pj-clks'), next: 1, usa: 1, t: 'En «Reloj», elige el bloque del WOD.', falta: 'Si el entreno tiene un AMRAP, un EMOM o un For Time, aquí eliges su reloj.' },
       { el: gdQ('.sheet .pj-opts'), tap: 1, next: 1, t: 'Elige la tele. En tu móvil se abre el cronómetro: pulsa «Empezar» y la tele arranca a la vez, después de 10 segundos de cuenta atrás.' }],
       '¡Listo! Si cierras el cronómetro, en la barra de arriba tienes «Mando» para volver a él y «Parar» para quitar el reloj.'],
     diario: [[
       gdNav('diario', 'Pulsa «Mi diario»: tus propios entrenos.'),
       { el: gdQ('#app main .btn.pri', '+ Nueva sesión'), next: 1, t: 'Con «+ Nueva sesión» apuntas un entreno tuyo. Tus alumnos no lo ven.' },
       gdNav('ex', 'Ahora pulsa «Ejercicios».'),
-      { el: gdQ('#app main .search'), next: 1, t: 'Busca cualquier ejercicio. Al tocarlo ves su dibujo, cómo se hace y qué músculos trabaja.' },
-      { el: gdQ('#app main .lc-star'), next: 1, t: 'Toca la ☆ de los que más uses: te saldrán los primeros al escribir un entreno.' },
+      { el: gdQ('#app main .search'), next: 1, usa: 1, t: 'Busca cualquier ejercicio. Al tocarlo ves su dibujo, cómo se hace y qué músculos trabaja.' },
+      { el: gdQ('#app main .lc-star'), next: 1, t: 'Toca la ☆ de los que más uses: te saldrán los primeros al escribir un entreno.', tap: 1 },
       gdNav('rm', 'Y en «Marcas» apuntas tus récords. Púlsalo.')],
       '¡Listo! Los ejercicios en los que se aguanta una postura salen quietos: pulsa «Cómo se llega» para ver el camino.'],
     movil: [[
       { el: gdQ('.av-btn'), tap: 1, t: 'Pulsa tu foto, arriba a la derecha.' },
       { el: gdQ('.pf-avisos .pf-fh'), tap: 1, salta: function () { var c = $('.pf-avisos'); return !!(c && c.classList.contains('open')); }, t: 'Abre «Avisos».' },
-      { el: gdQ('.pf-avisos'), next: 1, t: 'Actívalos para que te lleguen al móvil las solicitudes, los mensajes y los recordatorios. En iPhone, antes añade Wodia a la pantalla de inicio.' }],
+      { el: gdQ('.pf-avisos'), next: 1, usa: 1, t: 'Actívalos para que te lleguen al móvil las solicitudes, los mensajes y los recordatorios. En iPhone, antes añade Wodia a la pantalla de inicio.' }],
       '¡Listo! Para instalar Wodia: en iPhone, Compartir › «Añadir a pantalla de inicio»; en Android, menú ⋮ › «Instalar aplicación».']
   };
   GUIA.forEach(function (c) { var v = GUIA_VIVO[c.id]; if (v) { c.vivo = v[0]; c.vivoFin = v[1]; } });
@@ -10135,14 +10141,17 @@ window.WODIA_LEGAL = {
     gdStop(true);
     var root = h('div', { class: 'gd', role: 'dialog', 'aria-label': 'Guía en directo: ' + c.t });
     var bl = ['t', 'l', 'r', 'b'].map(function (k) { return h('div', { class: 'gd-bl gd-' + k }); });
-    var ring = h('div', { class: 'gd-ring', 'aria-hidden': 'true' });
+    var ring = h('div', { class: 'gd-ring', 'aria-hidden': 'true' }), tapa = h('div', { class: 'gd-tapa', 'aria-hidden': 'true' });
     var num = h('span', { class: 'gd-n' }), tx = h('p', { class: 'gd-tx', 'aria-live': 'polite' }), tip = h('p', { class: 'gd-tip muted small' });
     var nx = h('button', { class: 'btn sm pri', type: 'button', text: 'Siguiente ›' }), sal = h('button', { class: 'btn sm ghost', type: 'button', text: 'Salir' });
-    var bub = h('div', { class: 'gd-bub' }, [h('div', { class: 'gd-top' }, [h('span', { class: 'gd-ic', 'aria-hidden': 'true', html: ICON.guia }), h('b', { text: c.t }), num]), tx, tip, h('div', { class: 'gd-bar' }, [sal, nx])]);
-    bl.forEach(function (x) { root.appendChild(x); }); root.appendChild(ring); root.appendChild(bub);
+    var at = h('button', { class: 'btn sm gd-at', type: 'button', text: '‹ Atrás' });
+    var bub = h('div', { class: 'gd-bub' }, [h('div', { class: 'gd-top' }, [h('span', { class: 'gd-ic', 'aria-hidden': 'true', html: ICON.guia }), h('b', { text: c.t }), num]), tx, tip, h('div', { class: 'gd-bar' }, [sal, h('span', { class: 'gd-sp' }), at, nx])]);
+    bl.forEach(function (x) { root.appendChild(x); }); root.appendChild(ring); root.appendChild(tapa); root.appendChild(bub);
     document.body.appendChild(root); document.body.classList.add('gd-on');
-    GD = { c: c, i: -1, root: root, bl: bl, ring: ring, bub: bub, num: num, tx: tx, tip: tip, nx: nx, el: null, raf: 0, wait: 0, fin: false };
+    GD = { c: c, i: -1, root: root, bl: bl, ring: ring, tapa: tapa, bub: bub, num: num, tx: tx, tip: tip, nx: nx, at: at, el: null, raf: 0, wait: 0, fin: false, hist: [], falta: {} };
     sal.onclick = function () { gdStop(); };
+    at.onclick = function () { gdBack(); };
+    tapa.onclick = function () { GD.tip.hidden = false; GD.tip.textContent = 'En este paso solo te lo enseñamos, no hace falta pulsarlo. Pulsa «Siguiente» para seguir.'; };
     nx.onclick = function () { if (GD.fin) { gdStop(); openGuia(c.id); } else gdGo(GD.i + 1); };
     // un toque en el botón resaltado: la app hace lo suyo y luego pasamos al siguiente paso
     GD.onClick = function (ev) {
@@ -10192,9 +10201,12 @@ window.WODIA_LEGAL = {
     document.body.classList.remove('gd-on');
     GD = null;
   }
-  function gdGo(i) {
+  function gdGo(i, atras) {
     var c = GD.c, L = c.vivo;
+    if (!atras) while (i < L.length && L[i].salta && L[i].salta()) i++;
+    if (!atras && GD.i >= 0 && GD.i !== i) GD.hist.push(GD.i);
     clearInterval(GD.wait); GD.el = null; GD.i = i;
+    gdAtras();
     if (i >= L.length) {
       GD.fin = true; GD.num.textContent = '';
       GD.tx.textContent = c.vivoFin || '¡Hecho! Ya sabes hacerlo. Cuando quieras, vuelve a la guía para repasar los pasos.';
@@ -10202,7 +10214,6 @@ window.WODIA_LEGAL = {
       return;
     }
     var st = L[i];
-    if (st.salta && st.salta()) { gdGo(i + 1); return; }
     GD.fin = false;
     GD.num.textContent = (i + 1) + ' de ' + L.length;
     GD.tx.textContent = st.t;
@@ -10214,19 +10225,32 @@ window.WODIA_LEGAL = {
     function look() {
       var e = st.el();
       if (e) {
-        clearInterval(GD.wait); GD.el = e; gdScroll(e);
+        clearInterval(GD.wait); GD.el = e; gdScroll(e); gdAtras();
         if (st.tap && !st.next) { GD.tip.hidden = false; GD.tip.textContent = 'Pulsa en lo que está resaltado.'; }
         return;
       }
-      if (Date.now() - t0 > 1800) {
+      if (Date.now() - t0 > (atras && GD.falta[i] ? 0 : 1800)) {
         // no está en pantalla (por ejemplo, hoy no hay clases): se explica igual y se sigue con «Siguiente»
-        clearInterval(GD.wait);
+        clearInterval(GD.wait); GD.falta[i] = true;
         if (st.falta) { GD.tx.textContent = st.falta; GD.tip.hidden = true; }
         else { GD.tip.hidden = false; GD.tip.textContent = 'Ahora mismo no lo encuentro en tu pantalla. Pulsa «Siguiente» para seguir.'; }
         GD.nx.hidden = false;
       }
     }
     GD.wait = setInterval(look, 120); look();
+  }
+  // «Atrás»: vuelve al paso anterior si se puede ver desde aquí (si para llegar aquí se abrió una ventana, se cierra)
+  function gdPrevOk() {
+    if (!GD.hist.length) return false;
+    var j = GD.hist[GD.hist.length - 1];
+    return !!GD.falta[j] || !!GD.c.vivo[j].el();
+  }
+  function gdAtras() { GD.at.hidden = !gdPrevOk(); }
+  function gdBack() {
+    if (!gdPrevOk()) { gdAtras(); return; }
+    var j = GD.hist.pop(), e = GD.c.vivo[j].el(), m = $('.modal');
+    if (m && (!e || !m.contains(e))) closeModal();
+    gdGo(j, true);
   }
   // coloca el oscurecido, el marco y el bocadillo alrededor del botón (cada fotograma: sigue al botón si la pantalla se mueve)
   function gdPaint() {
@@ -10246,6 +10270,8 @@ window.WODIA_LEGAL = {
       bl[2].style.cssText = 'left:' + x1 + 'px;top:' + y0 + 'px;width:' + Math.max(0, W - x1) + 'px;height:' + Math.max(0, y1 - y0) + 'px';
       GD.ring.style.cssText = 'display:block;left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px';
     }
+    var stp = GD.c.vivo[GD.i], libre = stp && (stp.tap || stp.usa);
+    GD.tapa.style.cssText = r && !libre ? 'display:block;left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px' : 'display:none';
     var bb = GD.bub, bw = Math.min(360, W - 24), bh = bb.offsetHeight;
     bb.style.width = bw + 'px';
     var left, top, arrow = '';
