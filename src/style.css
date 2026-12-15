@@ -2295,3 +2295,26 @@ nav.tabs.t8 button svg{width:21px;height:21px}
   .gu-grp{break-inside:avoid;display:inline-block;width:100%}
   .gu-cap{max-width:820px;margin:0 auto}
 }
+/* ---------- Guía en directo: oscurece la pantalla menos el botón, con un bocadillo que lo explica ---------- */
+.gu-vivo{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:14px;border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card));color:inherit;font:inherit;text-align:left;cursor:pointer}
+.gu-vp{flex:none;width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--acc);color:#fff;font-size:17px;padding-left:3px}
+.gu-vivo:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.gd{position:fixed;inset:0;z-index:300;pointer-events:none}
+.gd-bl{position:fixed;background:rgba(8,8,12,.66);pointer-events:auto;touch-action:none}
+.gd-ring{position:fixed;border-radius:14px;pointer-events:none;box-shadow:0 0 0 3px var(--acc),0 0 0 9px color-mix(in srgb,var(--acc) 32%,transparent);animation:gdp 1.6s ease-in-out infinite}
+@keyframes gdp{50%{box-shadow:0 0 0 3px var(--acc),0 0 0 15px color-mix(in srgb,var(--acc) 10%,transparent)}}
+.gd-bub{position:fixed;pointer-events:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 16px 44px rgba(0,0,0,.38)}
+.gd-bub[data-arrow=up]::before,.gd-bub[data-arrow=down]::before{content:'';position:absolute;left:calc(var(--ax) - 9px);width:18px;height:18px;background:var(--card);border:1px solid var(--line);transform:rotate(45deg)}
+.gd-bub[data-arrow=up]::before{top:-10px;border-right:0;border-bottom:0}
+.gd-bub[data-arrow=down]::before{bottom:-10px;border-left:0;border-top:0}
+.gd-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;position:relative}
+.gd-top b{flex:1;min-width:0;font-size:13px;color:var(--acct,var(--acc));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gd-ic{display:inline-flex;width:18px;height:18px;color:var(--acct,var(--acc))}
+.gd-ic svg{width:100%;height:100%;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gd-n{flex:none;font-size:12px;color:var(--mute)}
+.gd-tx{margin:0;font-size:16px;line-height:1.45;position:relative}
+.gd-tip{margin:8px 0 0;position:relative}
+.gd-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;position:relative}
+.gd-bar .btn[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.gd-ring{animation:none}}
+body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:auto}

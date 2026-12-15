@@ -3677,7 +3677,18 @@
         'Pulsa «Añadir clase». Te sale en cada día que marcaste.',
         'Para cambiar una clase, usa sus botones: la sede, «Coach», «Plazas» o «Quitar» para borrarla.'],
       trucos: ['En Box › «Calendario» ves la semana con todas las clases. Pulsa una sin entreno para ponérselo.', 'Cada tipo de clase (Cross Training, Hyrox, Halterofilia…) tiene su color en el calendario.'],
-      ir: [['Box › Horario', guBox('horario')]] },
+      ir: [['Box › Horario', guBox('horario')]],
+      vivo: [
+        { el: gdQ('nav.tabs button[data-tab="box"]'), tap: 1, t: 'Pulsa «Box». Ahí tienes todo lo de tu box.' },
+        { el: gdQ('.bx-tabs button', 'Horario'), tap: 1, t: 'Ahora pulsa «Horario». Aquí están las clases que se repiten cada semana.' },
+        { el: gdQ('.h-add .h-days'), t: 'Marca los días en que se repite la clase. Puedes marcar varios a la vez.' },
+        { el: gdQ('.h-add label', 'Tipo de clase'), t: 'Elige el tipo de clase. Cada tipo tiene su color en el calendario.' },
+        { el: gdQ('.h-add .row2'), t: 'Pon a qué hora empieza y a qué hora acaba.' },
+        { el: gdQ('.h-add label', 'Plazas'), t: 'Las plazas: cuántos caben en la clase. Si lo dejas vacío, no hay límite.' },
+        { el: gdQ('.h-add label', 'Coach'), t: 'El coach que la da normalmente. Si un día falta, lo cambias solo para ese día desde Box › «Día».' },
+        { el: gdQ('.h-add .btn.pri'), tap: 1, next: 1, chk: function () { var a = BX.hfOk || 0; return function () { return (BX.hfOk || 0) > a; }; },
+          t: 'Cuando lo tengas, pulsa «Añadir clase» y se crea de verdad. Si solo estabas mirando, pulsa «Siguiente».' }],
+      vivoFin: '¡Listo! Así se crean las clases de tu box. Las ves en esta misma pantalla, en cada día de la semana.' },
     { id: 'reservas', g: 1, ico: 'mes', t: 'Reservas y lista de espera', sub: 'Cómo reservan tus alumnos',
       para: 'Tus alumnos reservan su plaza en cada clase desde la app. Tú solo eliges hasta cuándo se pueden borrar.',
       pasos: ['Las reservas de cada semana se abren el domingo anterior a las 20:00 y se cierran al empezar la clase.',
@@ -3806,6 +3817,13 @@
         'Elige dónde: la tele del box, todas las teles, las de una sede o una tele concreta.',
         'Arriba te sale una barra con dónde se está viendo.',
         'Para quitarlo, pulsa «Dejar de proyectar». Si está en varias teles, «Parar todas» o «Parar» en una.'],
+      vivo: [
+        { el: gdQ('nav.tabs button[data-tab="hoy"]'), tap: 1, t: 'Pulsa «Hoy». Ahí tienes el entreno del día.' },
+        { el: gdQ('#app main button', 'Proyectar'), tap: 1, t: 'Pulsa «Proyectar» para mandar el entreno a la tele.', falta: 'Hoy no tienes ningún entreno para proyectar. Pulsa «Siguiente» para ver el resto de pasos.' },
+        { el: gdQ('.sheet .pj-parts'), t: 'Elige qué mandar: todo el entreno o solo una parte, como el calentamiento.', falta: 'Aquí eliges qué mandar: todo el entreno o solo una parte.' },
+        { el: gdQ('.sheet .pj-clks'), t: '¿Quieres el reloj del WOD en grande? Elige aquí su bloque y lo manejas desde tu móvil.', falta: 'Si el entreno tiene un AMRAP, un EMOM o un For Time, aquí puedes mandar su reloj a la tele.' },
+        { el: gdQ('.sheet .pj-opts'), tap: 1, next: 1, t: 'Y elige dónde: en esta pantalla, en la tele del box, en las de una sede o en una tele concreta. Al tocarlo, se manda.' }],
+      vivoFin: '¡Listo! Arriba te sale una barra con dónde se está viendo. Para quitarlo, pulsa «Dejar de proyectar».',
       trucos: ['Si cambias el entreno, se cambia también en la tele.', '¿Ordenador con cable a la tele? Elige «En una ventana aparte», pasa esa ventana a la tele y pulsa «Pantalla completa». En Windows, la tecla de Windows + P › «Extender».'],
       ir: [['Box › Día', guBox('dia')]] },
     { id: 'reloj', g: 6, ico: 'timer', t: 'El reloj del WOD en la tele', sub: 'Lo manejas desde tu móvil',
@@ -3899,13 +3917,150 @@
       h('ol', { class: 'gu-pasos' }, c.pasos.map(function (p) { return h('li', { text: p }); }))]));
     if (c.trucos && c.trucos.length) wrap.appendChild(h('div', { class: 'card gu-tips' }, [h('div', { class: 'rk-h', text: 'Trucos' }),
       h('ul', null, c.trucos.map(function (p) { return h('li', { text: p }); }))]));
+    if (c.vivo) wrap.appendChild(h('button', { class: 'card gu-vivo', type: 'button', onclick: function () { gdStart(c); } }, [
+      h('span', { class: 'gu-vp', 'aria-hidden': 'true', text: '▶' }),
+      h('span', { class: 'gu-rt' }, [h('b', { text: 'Guíame en directo' }), h('span', { class: 'muted small', text: 'La app te lleva y te enseña cada botón de verdad, paso a paso.' })])]));
     if (c.ir && c.ir.length) wrap.appendChild(h('div', { class: 'bar gu-ir' }, c.ir.map(function (b, k) {
-      return h('button', { class: 'btn' + (k ? '' : ' pri'), type: 'button', text: (k ? '' : 'Ir ahí: ') + b[0] + '\u00a0›', onclick: function () { GU.volver = c.id; b[1](); } });
+      return h('button', { class: 'btn' + (k || c.vivo ? '' : ' pri'), type: 'button', text: (k ? '' : 'Ir ahí: ') + b[0] + '\u00a0›', onclick: function () { GU.volver = c.id; b[1](); } });
     })));
     wrap.appendChild(h('div', { class: 'gu-nav' }, [
       prev ? h('button', { class: 'btn ghost', type: 'button', onclick: goCap(prev) }, [h('span', { class: 'muted small', text: 'Anterior' }), h('b', { text: '‹\u00a0' + prev.t })]) : h('span'),
       next ? h('button', { class: 'btn ghost gu-next', type: 'button', onclick: goCap(next) }, [h('span', { class: 'muted small', text: 'Siguiente' }), h('b', { text: next.t + '\u00a0›' })]) : null]));
     return wrap;
+  }
+  /* ---------- Guía en directo: la app resalta el botón de verdad, lo explica en un bocadillo y sigue cuando lo pulsas ---------- */
+  var GD = null;
+  // busca un elemento visible por su selector y, si se pide, por cómo empieza su texto
+  function gdQ(sel, txt) {
+    return function () {
+      var L = document.querySelectorAll(sel);
+      for (var i = 0; i < L.length; i++) {
+        var e = L[i], r = e.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        if (txt && (e.textContent || '').replace(/\s+/g, ' ').trim().indexOf(txt) !== 0) continue;
+        return e;
+      }
+      return null;
+    };
+  }
+  function gdStart(c) {
+    gdStop(true);
+    var root = h('div', { class: 'gd', role: 'dialog', 'aria-label': 'Guía en directo: ' + c.t });
+    var bl = ['t', 'l', 'r', 'b'].map(function (k) { return h('div', { class: 'gd-bl gd-' + k }); });
+    var ring = h('div', { class: 'gd-ring', 'aria-hidden': 'true' });
+    var num = h('span', { class: 'gd-n' }), tx = h('p', { class: 'gd-tx', 'aria-live': 'polite' }), tip = h('p', { class: 'gd-tip muted small' });
+    var nx = h('button', { class: 'btn sm pri', type: 'button', text: 'Siguiente ›' }), sal = h('button', { class: 'btn sm ghost', type: 'button', text: 'Salir' });
+    var bub = h('div', { class: 'gd-bub' }, [h('div', { class: 'gd-top' }, [h('span', { class: 'gd-ic', 'aria-hidden': 'true', html: ICON.guia }), h('b', { text: c.t }), num]), tx, tip, h('div', { class: 'gd-bar' }, [sal, nx])]);
+    bl.forEach(function (x) { root.appendChild(x); }); root.appendChild(ring); root.appendChild(bub);
+    document.body.appendChild(root); document.body.classList.add('gd-on');
+    GD = { c: c, i: -1, root: root, bl: bl, ring: ring, bub: bub, num: num, tx: tx, tip: tip, nx: nx, el: null, raf: 0, wait: 0, fin: false };
+    sal.onclick = function () { gdStop(); };
+    nx.onclick = function () { if (GD.fin) { gdStop(); openGuia(c.id); } else gdGo(GD.i + 1); };
+    // un toque en el botón resaltado: la app hace lo suyo y luego pasamos al siguiente paso
+    GD.onClick = function (ev) {
+      var st = GD && GD.c.vivo[GD.i];
+      if (!st || !st.tap || !GD.el || !GD.el.contains(ev.target)) return;
+      var i = GD.i, ok = st.chk ? st.chk() : null, t0 = Date.now();
+      if (!ok) { setTimeout(function () { if (GD && GD.i === i) gdGo(i + 1); }, st.tras || 450); return; }
+      // si el paso crea algo de verdad, espera a que esté hecho (si sale un aviso, se queda en el paso para corregirlo)
+      (function mira() {
+        if (!GD || GD.i !== i) return;
+        if (ok()) { setTimeout(function () { if (GD && GD.i === i) gdGo(i + 1); }, 500); return; }
+        if (Date.now() - t0 > 1800) { GD.tip.hidden = false; GD.tip.textContent = 'Todavía no se ha hecho: mira el aviso de arriba, corrígelo y vuelve a pulsar.'; }
+        if (Date.now() - t0 < 8000) setTimeout(mira, 200);
+      })();
+    };
+    GD.onKey = function (ev) { if (ev.key === 'Escape') { ev.stopPropagation(); ev.preventDefault(); gdStop(); } };
+    document.addEventListener('click', GD.onClick, true);
+    document.addEventListener('keydown', GD.onKey, true);
+    gdGo(0);
+    (function loop() { if (!GD) return; gdPaint(); GD.raf = requestAnimationFrame(loop); })();
+  }
+  // centra el botón moviendo solo hacia arriba o abajo la parte de la pantalla que tiene scroll (sin mover nada de lado)
+  function gdScroll(e) {
+    for (var p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+      var cs = getComputedStyle(p);
+      if (!/(auto|scroll)/.test(cs.overflowY) || p.scrollHeight <= p.clientHeight + 2) continue;
+      var pr = p.getBoundingClientRect(), r = e.getBoundingClientRect();
+      var top = p.scrollTop + (r.top - pr.top) - Math.max(0, (p.clientHeight - r.height) / 2);
+      try { p.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); } catch (x) { p.scrollTop = Math.max(0, top); }
+      if (p.scrollLeft) p.scrollLeft = 0;
+      return;
+    }
+  }
+  function gdStop(quiet) {
+    if (!GD) return;
+    cancelAnimationFrame(GD.raf); clearInterval(GD.wait);
+    document.removeEventListener('click', GD.onClick, true);
+    document.removeEventListener('keydown', GD.onKey, true);
+    if (GD.root.parentNode) GD.root.parentNode.removeChild(GD.root);
+    document.body.classList.remove('gd-on');
+    GD = null;
+  }
+  function gdGo(i) {
+    var c = GD.c, L = c.vivo;
+    clearInterval(GD.wait); GD.el = null; GD.i = i;
+    if (i >= L.length) {
+      GD.fin = true; GD.num.textContent = '';
+      GD.tx.textContent = c.vivoFin || '¡Hecho! Ya sabes hacerlo. Cuando quieras, vuelve a la guía para repasar los pasos.';
+      GD.tip.hidden = true; GD.nx.hidden = false; GD.nx.textContent = 'Volver a la guía';
+      return;
+    }
+    var st = L[i];
+    GD.fin = false;
+    GD.num.textContent = (i + 1) + ' de ' + L.length;
+    GD.tx.textContent = st.t;
+    GD.tip.hidden = true;
+    GD.nx.textContent = 'Siguiente ›';
+    GD.nx.hidden = !!st.tap && !st.next;
+    // espera a que el botón esté en pantalla (la app puede tardar un poco en pintarlo)
+    var t0 = Date.now();
+    function look() {
+      var e = st.el();
+      if (e) {
+        clearInterval(GD.wait); GD.el = e; gdScroll(e);
+        if (st.tap && !st.next) { GD.tip.hidden = false; GD.tip.textContent = 'Pulsa en lo que está resaltado.'; }
+        return;
+      }
+      if (Date.now() - t0 > 2500) {
+        clearInterval(GD.wait);
+        GD.tip.hidden = false; GD.tip.textContent = st.falta || 'Ahora mismo no lo encuentro en tu pantalla. Pulsa «Siguiente» para seguir.';
+        GD.nx.hidden = false;
+      }
+    }
+    GD.wait = setInterval(look, 120); look();
+  }
+  // coloca el oscurecido, el marco y el bocadillo alrededor del botón (cada fotograma: sigue al botón si la pantalla se mueve)
+  function gdPaint() {
+    var W = window.innerWidth, H = window.innerHeight, e = GD.el, r = null;
+    if (e && !e.isConnected) { var st = GD.c.vivo[GD.i]; e = GD.el = st ? st.el() : null; }
+    if (e) { var b = e.getBoundingClientRect(); if (b.width && b.height) r = { x: b.left - 6, y: b.top - 6, w: b.width + 12, h: b.height + 12 }; }
+    var bl = GD.bl;
+    if (!r) {
+      bl[0].style.cssText = 'left:0;top:0;width:' + W + 'px;height:' + H + 'px';
+      bl[1].style.cssText = bl[2].style.cssText = bl[3].style.cssText = 'display:none';
+      GD.ring.style.display = 'none';
+    } else {
+      var x0 = Math.max(0, r.x), y0 = Math.max(0, r.y), x1 = Math.min(W, r.x + r.w), y1 = Math.min(H, r.y + r.h);
+      bl[0].style.cssText = 'left:0;top:0;width:' + W + 'px;height:' + y0 + 'px';
+      bl[3].style.cssText = 'left:0;top:' + y1 + 'px;width:' + W + 'px;height:' + Math.max(0, H - y1) + 'px';
+      bl[1].style.cssText = 'left:0;top:' + y0 + 'px;width:' + x0 + 'px;height:' + Math.max(0, y1 - y0) + 'px';
+      bl[2].style.cssText = 'left:' + x1 + 'px;top:' + y0 + 'px;width:' + Math.max(0, W - x1) + 'px;height:' + Math.max(0, y1 - y0) + 'px';
+      GD.ring.style.cssText = 'display:block;left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px';
+    }
+    var bb = GD.bub, bw = Math.min(360, W - 24), bh = bb.offsetHeight;
+    bb.style.width = bw + 'px';
+    var left, top, arrow = '';
+    if (!r) { left = (W - bw) / 2; top = (H - bh) / 2; }
+    else {
+      left = Math.max(12, Math.min(W - bw - 12, r.x + r.w / 2 - bw / 2));
+      if (r.y + r.h + 14 + bh < H - 8) { top = r.y + r.h + 14; arrow = 'up'; }
+      else if (r.y - 14 - bh > 8) { top = r.y - 14 - bh; arrow = 'down'; }
+      else { top = Math.max(8, H - bh - 12); }
+      bb.style.setProperty('--ax', Math.max(18, Math.min(bw - 18, r.x + r.w / 2 - left)) + 'px');
+    }
+    bb.style.left = left + 'px'; bb.style.top = top + 'px';
+    bb.setAttribute('data-arrow', arrow);
   }
   // Barra para volver al tema después de pulsar «Ir ahí»
   function guVolverBar() {
@@ -4388,7 +4543,7 @@
 
   /* ---------- el box ---------- */
   var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0, hor: [], weeks: {}, tab: 'dia', wk: '', mes: '', resv: {}, resvLd: {}, rsOpen: {} };
-  BX.reset = function () { BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; BX.tf = null; BX.tfs = null; BX.tfF = 'todos'; BX.tfQ = ''; BX.sedes = []; BX.sedeF = null; BX.teles = []; };
+  BX.reset = function () { BX.hf = null; BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; BX.tf = null; BX.tfs = null; BX.tfF = 'todos'; BX.tfQ = ''; BX.sedes = []; BX.sedeF = null; BX.teles = []; };
   /* ---------- Alumno de un box: solo ve lo que publica su box ---------- */
   function stuCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_alumno') === u.id; } catch (e) { return false; } }
   function stuMode() {
@@ -6391,9 +6546,10 @@
           } })]);
       }))));
     })(dw);
-    // añadir clase
-    var days = {}, dsel = h('div', { class: 'seg seg-w h-days', role: 'group', 'aria-label': 'Días' }, ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(function (l, i) {
-      return h('button', { type: 'button', 'aria-pressed': 'false', text: l, 'aria-label': DLF[i], onclick: function (ev) { days[i + 1] = !days[i + 1]; ev.currentTarget.setAttribute('aria-pressed', days[i + 1] ? 'true' : 'false'); } });
+    // añadir clase (lo que vas rellenando se guarda en BX.hf: no se pierde si la pantalla se vuelve a pintar)
+    var F = BX.hf || (BX.hf = { days: {} }), days = F.days;
+    var dsel = h('div', { class: 'seg seg-w h-days', role: 'group', 'aria-label': 'Días' }, ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(function (l, i) {
+      return h('button', { type: 'button', 'aria-pressed': days[i + 1] ? 'true' : 'false', text: l, 'aria-label': DLF[i], onclick: function (ev) { days[i + 1] = !days[i + 1]; ev.currentTarget.setAttribute('aria-pressed', days[i + 1] ? 'true' : 'false'); } });
     }));
     var tipo = h('select', { class: 'i', 'aria-label': 'Tipo de clase' }, DISC.map(function (o) { return h('option', { value: o[0], text: o[1] }); }));
     var ini = h('input', { class: 'i', type: 'time', value: '19:00', 'aria-label': 'Empieza' }), fin = h('input', { class: 'i', type: 'time', value: '20:00', 'aria-label': 'Acaba' });
@@ -6403,6 +6559,11 @@
     var plz = h('input', { class: 'i', type: 'number', inputmode: 'numeric', min: '1', max: '200', value: '12', placeholder: 'Sin límite', 'aria-label': 'Plazas' });
     var ssel = (BX.sedes || []).length ? h('select', { class: 'i', 'aria-label': 'Sede de la clase' }, BX.sedes.map(function (x) { return h('option', { value: x.id, text: x.nombre }); }).concat([h('option', { value: '', text: 'Sin sede' })])) : null;
     if (ssel) ssel.value = sedeF() !== 'todas' ? sedeF() : BX.sedes[0].id;
+    [['tipo', tipo], ['ini', ini], ['fin', fin], ['nom', nom], ['plz', plz], ['coach', csel], ['sede', ssel]].forEach(function (x) {
+      var el = x[1]; if (!el) return;
+      if (F[x[0]] != null && (el.tagName !== 'SELECT' || [].some.call(el.options, function (o) { return o.value === F[x[0]]; }))) el.value = F[x[0]];
+      ['input', 'change'].forEach(function (ev) { el.addEventListener(ev, function () { F[x[0]] = el.value; if (x[0] === 'ini') F.fin = fin.value; }); });
+    });
     var add = h('button', { class: 'btn pri wide', type: 'button', text: 'Añadir clase' });
     add.onclick = function () {
       var ds = Object.keys(days).filter(function (k) { return days[k]; }).map(Number);
@@ -6414,7 +6575,7 @@
       busy(add, 'Añadiendo…');
       nbUpsert('horario', ds.map(function (dw) { return { box_id: BX.cur.id, dia: dw, disc: tipo.value, nombre: nom.value.trim(), inicio: a1, fin: b1, plazas: pz, coach_id: csel.value || null, sede_id: ssel && ssel.value ? ssel.value : null }; })).then(function () {
         return nbSelect('horario', 'select=*&box_id=eq.' + BX.cur.id + '&order=dia,inicio');
-      }).then(function (r) { BX.hor = r; toast(plural(ds.length, 'clase añadida', 'clases añadidas') + ' ✓'); render(); }, function (e) { unbusy(add); toast(nbMsg(e)); });
+      }).then(function (r) { BX.hor = r; BX.hf = null; BX.hfOk = (BX.hfOk || 0) + 1; toast(plural(ds.length, 'clase añadida', 'clases añadidas') + ' ✓'); render(); }, function (e) { unbusy(add); toast(nbMsg(e)); });
     };
     wrap.appendChild(h('div', { class: 'card h-add' }, [h('h3', { class: 'bx-h3', text: '+ Añadir clase' }),
       h('div', { class: 'f' }, ['Días', dsel]),
