@@ -3348,7 +3348,7 @@
     { g: 'Tu box', r: ['alumno'], q: '¿Cómo hablo con mi coach?', a: 'Con el bocadillo de arriba. Tu coach te contesta ahí mismo y te llega un aviso.' },
     { g: 'Tu box', r: ['alumno'], q: '¿Dónde veo los anuncios del box?', a: 'En Mi box y en la campana de avisos.' },
     { g: 'Tu box', r: ['alumno'], q: '¿Por qué la app tiene otros colores?', a: 'Porque tu box ha puesto sus colores y su logo. Los ves mientras estás en tu box; si sales, vuelven los de Wodia (naranja y negro, con su logo de fondo).' },
-    { g: 'Tu box', r: ['alumno'], q: '¿Cómo salgo de mi box o me cambio a otro?', a: 'En Mi box, abajo del todo, pulsa «Salir del box». Para entrar en otro, pide su código y ponlo en Box.' },
+    { g: 'Tu box', r: ['alumno'], q: '¿Cómo salgo de mi box o me cambio a otro?', a: 'En Mi box, abajo del todo, pulsa «Salir del box». Se quitan tus resultados de su ranking y el box deja de ver tus reservas y tu asistencia; lo que sí guarda es el registro de tus pagos, por si vuelves o lo necesita para sus cuentas. Para entrar en otro, pide su código y ponlo en Box.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo publico el entreno del día?', a: 'En Box elige el día y escribe el entreno. Se guarda solo como borrador (lo ven los demás coaches, no los alumnos) hasta que pulses «Publicar».' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Y si cambio un entreno ya publicado?', a: 'Los alumnos siguen viendo el de antes hasta que pulses «Publicar cambios».' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Qué pasa si se me olvida publicar?', a: 'A las 21:00 te avisamos si el entreno de mañana sigue en borrador o tiene cambios sin publicar.' },
@@ -5244,7 +5244,7 @@
         });
       } }),
       h('button', { class: 'btn sm danger', type: 'button', text: 'Salir del box', onclick: function () {
-        ask({ title: 'Salir del box', text: 'Dejarás de ver los entrenos de ' + BX.cur.nombre + ' y se quitarán tus resultados del ranking. Tu diario no se toca.', ok: 'Salir', danger: true }).then(function (ok) {
+        ask({ title: 'Salir del box', text: 'Dejarás de ver los entrenos de ' + BX.cur.nombre + ' y se quitarán tus resultados del ranking. El box guarda el registro de tus pagos. Tu diario no se toca.', ok: 'Salir', danger: true }).then(function (ok) {
           if (ok) nbRpc('quitar_miembro', { p_box: BX.cur.id, p_user: nbUser().id }).then(function () { try { localStorage.removeItem('cf_box'); } catch (e) {} BX.reset(); return boxLoad(); }).then(function () { toast('Has salido del box'); }, function (e) { toast(nbMsg(e)); });
         });
       } })

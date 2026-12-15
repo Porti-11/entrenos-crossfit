@@ -1,6 +1,6 @@
-/* Textos legales de Wodia (versión 2026-12-12). Se generan con tools/legal_md2js.py desde el documento «Textos legales». */
+/* Textos legales de Wodia (versión 2026-12-15). Se generan con tools/legal_md2js.py desde el documento «Textos legales». */
 window.WODIA_LEGAL = {
-"ver": "2026-12-12",
+"ver": "2026-12-15",
 "docs": {
 "aviso": {
 "t": "Aviso legal",
@@ -213,7 +213,7 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
-"Si borras tu cuenta, borramos tus datos en un máximo de 30 días. Las copias de seguridad de los servidores se borran solas poco después. Si sales de un box, ese box deja de ver tus datos y se quitan tus resultados de su ranking."
+"Si borras tu cuenta, borramos tus datos en un máximo de 30 días. Las copias de seguridad de los servidores se borran solas poco después. Si sales de un box, se quitan tus resultados de su ranking y el box deja de ver tus reservas, tu asistencia, tu programación individual y tus chats con él. Lo que sí guarda es el registro de tus pagos, con tu nombre, por si vuelves o lo necesita para sus cuentas. El box puede borrarlo cuando quiera, y se borra si borras tu cuenta."
 ],
 [
 "p",
