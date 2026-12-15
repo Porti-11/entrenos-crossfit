@@ -338,6 +338,11 @@ nav.tabs button{font-size:11.5px}
 .pjo-bar .ico{display:inline-flex;width:20px;height:20px}
 .pjo-bar .ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8}
 .pjo-bar .btn{background:#fff;color:#1a1a1a;border-color:#fff;flex:none}
+.pjo-bar.multi{flex-direction:column;align-items:stretch;gap:4px;padding:8px 10px 6px 14px}
+.pjo-bar .pjo-top{display:flex;align-items:center;gap:10px}
+.pjo-bar .pjo-list{list-style:none;margin:0;padding:0 0 0 30px;display:flex;flex-direction:column;gap:4px;font-weight:500}
+.pjo-bar .pjo-list li{display:flex;align-items:center;gap:8px;min-width:0}
+.pjo-bar .pjo-list .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.7);padding:2px 10px}
 .pj-pick{display:flex;flex-wrap:wrap;gap:.8em;justify-content:center;margin-top:1em}
 .pj-pickb{display:flex;flex-direction:column;align-items:flex-start;gap:.4em;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:.4em solid var(--dc);border-radius:.8em;padding:.8em 1.2em;font:600 1.2em/1.2 var(--body);text-align:left;max-width:22em}
 .pj-pickb b{font:700 1.3em/1.1 var(--disp);letter-spacing:.03em;text-transform:uppercase}
