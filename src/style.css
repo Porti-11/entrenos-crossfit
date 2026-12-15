@@ -2117,6 +2117,11 @@ select.ct-in option,select.ct-in optgroup{background:var(--card);color:var(--ink
 .ct-t b{font-size:30px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ct-t.neg b{color:var(--danger)}
 .ct-t.warn b{color:var(--acct,var(--acc))}
+.ct-go{font:inherit;color:inherit;text-align:left;border:0;cursor:pointer;width:100%;transition:background .15s}
+.ct-go:hover,.ct-go:focus-visible{background:color-mix(in srgb,var(--acc) 9%,var(--soft))}
+.ct-go .adm-ts{color:var(--mute)}
+.ct-apw{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.ct-ap{min-height:28px;padding:0 10px;font-size:12.5px}
 .ct-chs{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
 @media (min-width:900px){.ct-chs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ct-ch{margin:0;padding:14px}

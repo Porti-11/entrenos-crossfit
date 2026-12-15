@@ -3219,7 +3219,7 @@
         { ico: 'admin', t: 'Resumen', p: 'Cuánta gente abre Wodia cada día y cada semana, las altas nuevas y cuántas cuentas y boxes hay.' },
         { ico: 'abox', t: 'Boxes', p: 'Da de alta los gimnasios y sus coaches. Un semáforo te dice si cada box lo usa de verdad, y arriba te llegan las peticiones de «Quiero Wodia en mi box» y las del formulario de la web. Con «Colores» le pones su logo y sus colores. Si hace falta, pon un box en pausa o dalo de baja.' },
         { ico: 'acta', t: 'Cuentas', p: 'Busca a cualquier persona, mira cuándo entró por última vez y, si te lo piden, borra su cuenta.' },
-        { ico: 'conta', t: 'Contabilidad', p: 'Las cuentas de Wodia como en un Excel: ingresos y gastos, gastos fijos, lo que paga cada box y el IVA de cada trimestre. Se guarda solo y con «Excel» te lo bajas para la gestoría.' },
+        { ico: 'conta', t: 'Contabilidad', p: 'Las cuentas de Wodia como en un Excel: ingresos y gastos, gastos fijos, lo que paga cada box y el IVA de cada trimestre. Las hojas están enlazadas: al poner un box en «Pagado» o pulsar «Apuntar pago» en un gasto fijo, se apunta solo en «Movimientos» y sale en el Resumen. Se guarda solo y con «Excel» te lo bajas, con fórmulas, para la gestoría.' },
         { ico: 'adudas', t: 'Dudas', p: 'Las preguntas que la gente te manda desde «Preguntas frecuentes». Tu respuesta les llega a su campana.' },
         { ico: 'anuevos', t: 'Ejercicios nuevos', p: 'Cuando alguien crea o escribe un ejercicio que no está en Wodia, te llega aquí. Elige cuáles añadir y pídele a Claude que los dibuje.' },
         { ico: 'compes', t: 'Tribu', p: 'Publica competiciones y tiendas para toda la gente de Wodia.' }
@@ -8317,7 +8317,57 @@
     if (k === 'estado') return b.pausado ? 'En pausa' : 'De prueba';
     return '';
   }
-  function ctPagado(r) { return r.d.pagado === ctMes(); }
+  // ---- Enlaces entre hojas: el cobro de un box y el pago de un gasto fijo se apuntan solos en «Movimientos»
+  function ctBoxKey(r) { return r.box_id || r.id || ''; }
+  function ctBoxMovs(r, mes) { var k = ctBoxKey(r); return k ? ctRows('mov').filter(function (m) { return m.d.box === k && (!mes || m.d.boxMes === mes); }) : []; }
+  function ctPagado(r) { return r.d.pagado === ctMes() || ctBoxMovs(r, ctMes()).length > 0; }
+  function ctCobrado(r, anio) { return ctBoxMovs(r).filter(function (m) { return String(m.d.fecha || '').slice(0, 4) === String(anio); }).reduce(function (s, m) { return s + ctN(m.d.base); }, 0); }
+  function ctMesTxt(m) { return MN[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4); }
+  // La rama que toca: la que se llama así y, si no, la primera de ingresos o de gastos
+  function ctRamaDe(nombre, tipo) {
+    var L = ctRamas(), n = nombre.toLowerCase(), i;
+    for (i = 0; i < L.length; i++) if ((L[i].d.nombre || '').trim().toLowerCase() === n) return L[i].id;
+    for (i = 0; i < L.length; i++) if ((L[i].d.tipo === 'Ingreso') === (tipo === 'Ingreso')) return L[i].id;
+    return '';
+  }
+  function ctCobrarBox(r) {
+    if (ctNum(r.d.cuota) == null) { toast('Pon primero la cuota de este box'); return Promise.resolve(false); }
+    var k = ctBoxKey(r), save = Promise.resolve();
+    if (!r.id && !r.box_id) return Promise.resolve(false);
+    return save.then(function () {
+      return ctAdd('mov', { fecha: todayStr(), rama: ctRamaDe('Boxes', 'Ingreso'), concepto: 'Cuota de ' + (ctBoxVal(r, 'nombre') || 'box') + ' · ' + ctMesTxt(ctMes()), base: ctN(r.d.cuota), iva: 21, estado: 'Pagado', box: k, boxMes: ctMes() });
+    }).then(function (m) { if (m) toast('Cobro apuntado en «Movimientos» ✓'); return !!m; });
+  }
+  function ctDescobrarBox(r) {
+    var L = ctBoxMovs(r, ctMes());
+    function legacy() { if (r.d.pagado === ctMes()) { r.d.pagado = ''; ctTouch(r); } }
+    if (!L.length) { legacy(); return Promise.resolve(true); }
+    return ask({ title: 'Quitar el cobro', text: 'Se quita de «Movimientos» el cobro de ' + ctMesTxt(ctMes()) + ' de «' + (ctBoxVal(r, 'nombre') || 'este box') + '».', ok: 'Quitar', danger: true }).then(function (ok) {
+      if (!ok) return false;
+      return Promise.all(L.map(function (m) { return nbRpc('conta_borrar', { p_id: m.id }); })).then(function () {
+        CT.filas = CT.filas.filter(function (x) { return L.indexOf(x) < 0; }); legacy(); toast('Cobro quitado'); return true;
+      }, function (e) { toast(nbMsg(e)); return false; });
+    });
+  }
+  // Gastos fijos: «Apuntar pago» lo pasa a «Movimientos» y adelanta el próximo pago
+  function ctSumaMes(f, n) {
+    var y = +f.slice(0, 4), m = +f.slice(5, 7) - 1 + n, d = +f.slice(8, 10), t = new Date(Date.UTC(y, m, 1));
+    var last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+    t.setUTCDate(Math.min(d, last)); return t.toISOString().slice(0, 10);
+  }
+  function ctFijoMovs(r) { return r.id ? ctRows('mov').filter(function (m) { return m.d.fijo === r.id; }) : []; }
+  function ctFijoToca(r) { return !!(r.d.activo && r.d.proximo && r.d.proximo <= todayStr()); }
+  function ctApuntarFijo(r, btn) {
+    if (ctNum(r.d.importe) == null) { toast('Pon primero el importe'); return; }
+    var hoy = todayStr(), p = /^\d{4}-\d\d-\d\d$/.test(r.d.proximo || '') ? r.d.proximo : '';
+    ctAdd('mov', { fecha: p && p <= hoy ? p : hoy, rama: r.d.rama || ctRamaDe('Otros gastos', 'Gasto'), concepto: r.d.concepto || 'Gasto fijo', base: ctN(r.d.importe), iva: r.d.iva == null ? 21 : ctN(r.d.iva), estado: 'Pagado', fijo: r.id }, btn).then(function (m) {
+      if (!m) return;
+      var n = { 'Mensual': 1, 'Trimestral': 3, 'Anual': 12 }[r.d.cada];
+      if (n) r.d.proximo = ctSumaMes(p || hoy, n); else if (r.d.cada === 'Una vez') { r.d.activo = false; r.d.proximo = ''; }
+      ctTouch(r); ctPaint(); toast('Pago apuntado en «Movimientos» ✓');
+    });
+  }
+  function ctGo(hoja) { ctFlushAll(); CT.hoja = hoja; ctPaint(); var t = document.querySelector('.ct-tabs'); if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: 'start' }); }
   function ctMovs(anio) { return ctRows('mov').filter(function (r) { return !anio || String(r.d.fecha || '').slice(0, 4) === String(anio); }); }
 
   function ctLoad() {
@@ -8491,20 +8541,20 @@
     if (CT.movAnio && !years[CT.movAnio]) CT.movAnio = '';
     var sumEl = h('div');
     function sums() {
-      var L = ctMovs(CT.movAnio), i = 0, g = 0, pi = 0, pg = 0;
-      L.forEach(function (r) { var t = ctTotal(r) || 0; if (ctTipo(r.d.rama) === 'Ingreso') { i += t; if (r.d.estado === 'Pendiente') pi += t; } else if (r.d.rama) { g += t; if (r.d.estado === 'Pendiente') pg += t; } });
+      var L = ctMovs(CT.movAnio), i = 0, g = 0, pi = 0, pg = 0, sin = 0;
+      L.forEach(function (r) { var t = ctTotal(r) || 0; if (!ctRama(r.d.rama)) { if (t) sin++; return; } if (ctTipo(r.d.rama) === 'Ingreso') { i += t; if (r.d.estado === 'Pendiente') pi += t; } else { g += t; if (r.d.estado === 'Pendiente') pg += t; } });
       sumEl.textContent = '';
-      sumEl.appendChild(ctSum([{ l: 'Ingresos (con IVA)', v: ctEur(i) }, { l: 'Gastos (con IVA)', v: ctEur(g) }, { l: 'Te deben', v: ctEur(pi), cls: pi ? 'warn' : '' }, { l: 'Tienes por pagar', v: ctEur(pg), cls: pg ? 'warn' : '' }]));
+      sumEl.appendChild(ctSum([{ l: 'Ingresos (con IVA)', v: ctEur(i) }, { l: 'Gastos (con IVA)', v: ctEur(g) }, { l: 'Te deben', v: ctEur(pi), cls: pi ? 'warn' : '' }, { l: 'Tienes por pagar', v: ctEur(pg), cls: pg ? 'warn' : '' }].concat(sin ? [{ l: 'Sin rama: no cuentan', v: String(sin), cls: 'warn' }] : [])));
     }
     box.appendChild(h('div', { class: 'cats ct-ys', role: 'group', 'aria-label': 'Año' }, [['', 'Todos']].concat(ys.map(function (y) { return [y, y]; })).map(function (y) {
-      return h('button', { class: 'cat' + (CT.movAnio === y[0] ? ' on' : ''), type: 'button', 'aria-pressed': CT.movAnio === y[0] ? 'true' : 'false', text: y[1], onclick: function () { CT.movAnio = y[0]; ctPaint(); } });
+      return h('button', { class: 'cat' + (CT.movAnio === y[0] ? ' on' : ''), type: 'button', 'aria-pressed': CT.movAnio === y[0] ? 'true' : 'false', text: y[1], onclick: function () { CT.movAnio = y[0]; if (y[0]) CT.anio = +y[0]; ctPaint(); } });
     })));
     box.appendChild(sumEl); sums();
     var rows = ctMovs(CT.movAnio).sort(function (a, b) { var x = a.d.fecha || '9999', y = b.d.fecha || '9999'; return x < y ? -1 : x > y ? 1 : a.orden - b.orden; });
     var cols = [
       { k: 'fecha', t: 'Fecha', type: 'date', w: 132 },
-      { k: 'rama', t: 'Rama', type: 'sel', w: 170, opts: function () { return ctRamaOpts(); }, tint: ctRamaTint },
-      { k: 'concepto', t: 'Concepto', w: 240, max: 200 },
+      { k: 'rama', t: 'Rama', type: 'sel', w: 170, opts: function () { return ctRamaOpts(); }, tint: function (r) { return ctRamaTint(r) || (ctNum(r.d.base) ? CT_COLOR.rojo : ''); } },
+      { k: 'concepto', t: 'Concepto', w: 240, max: 200, extra: function (r) { return r.d.box ? h('span', { class: 'ct-tag', text: 'Box' }) : r.d.fijo ? h('span', { class: 'ct-tag', text: 'Fijo' }) : null; } },
       { k: 'base', t: 'Base (€, sin IVA)', type: 'num', w: 120 },
       { k: 'iva', t: '% IVA', type: 'sel', w: 82, num: true, req: true, opts: [[21, '21%'], [10, '10%'], [4, '4%'], [0, '0%']] },
       { k: 'ivae', t: 'IVA (€)', type: 'calc', w: 100, calc: function (r) { return r.d.base == null || r.d.base === '' ? '' : ctF(ctIva(r)); } },
@@ -8520,32 +8570,39 @@
       var f = CT.movAnio && CT.movAnio !== todayStr().slice(0, 4) ? CT.movAnio + '-01-01' : todayStr();
       ctAdd('mov', { fecha: f, iva: 21, estado: 'Pagado' }, add).then(function (r) { if (r) { ctPaint(); ctFocus(r, 1); } });
     };
-    box.appendChild(h('div', { class: 'bar ct-bar' }, [add, h('span', { class: 'muted small', text: 'El IVA y el total se calculan solos. «Tipo» sale de la rama.' })]));
+    box.appendChild(h('div', { class: 'bar ct-bar' }, [add, h('span', { class: 'muted small', text: 'El IVA y el total se calculan solos. «Tipo» sale de la rama. Los cobros de «Boxes» y los pagos de «Gastos fijos» se apuntan aquí solos.' })]));
     return box;
   }
   function ctHojaFijo() {
     var box = h('div'), sumEl = h('div');
     function sums() {
-      var L = ctRows('fijo'), m = 0, a = 0, t = 0;
-      L.forEach(function (r) { var x = ctAlMes(r) || 0; t += x; if (r.d.activo) { m += x; a += ctAlAnio(r) || 0; } });
+      var L = ctRows('fijo'), m = 0, a = 0, t = 0, toca = 0;
+      L.forEach(function (r) { var x = ctAlMes(r) || 0; t += x; if (r.d.activo) { m += x; a += ctAlAnio(r) || 0; } if (ctFijoToca(r)) toca++; });
       sumEl.textContent = '';
-      sumEl.appendChild(ctSum([{ l: 'Al mes (los activos)', v: ctEur(m) }, { l: 'Al año (los activos)', v: ctEur(a) }, { l: 'Al mes si los activas todos', v: ctEur(t) }]));
+      sumEl.appendChild(ctSum([{ l: 'Al mes (los activos)', v: ctEur(m) }, { l: 'Al año (los activos)', v: ctEur(a) }, { l: 'Al mes si los activas todos', v: ctEur(t) }, { l: 'Pagos por apuntar', v: String(toca), cls: toca ? 'warn' : '' }]));
     }
     box.appendChild(sumEl); sums();
     var cols = [
       { k: 'concepto', t: 'Concepto', w: 230, max: 160 },
       { k: 'rama', t: 'Rama', type: 'sel', w: 170, opts: function () { return ctRamaOpts('Gasto'); }, tint: ctRamaTint },
-      { k: 'importe', t: 'Importe (€)', type: 'num', w: 108 },
+      { k: 'importe', t: 'Importe (€, sin IVA)', type: 'num', w: 120 },
+      { k: 'iva', t: '% IVA', type: 'sel', w: 82, num: true, req: true, opts: [[21, '21%'], [10, '10%'], [4, '4%'], [0, '0%']], get: function (r) { return r.d.iva == null ? 21 : r.d.iva; } },
       { k: 'cada', t: 'Cada cuánto', type: 'sel', w: 124, req: true, opts: Object.keys(CT_CADA) },
       { k: 'mes', t: 'Al mes (€)', type: 'calc', w: 100, calc: function (r) { var v = ctAlMes(r); return v == null ? '' : ctF(v); } },
       { k: 'anio', t: 'Al año (€)', type: 'calc', w: 100, calc: function (r) { var v = ctAlAnio(r); return v == null ? '' : ctF(v); } },
       { k: 'activo', t: 'Activo', type: 'chk', w: 72 },
-      { k: 'proximo', t: 'Próximo pago', type: 'date', w: 132 },
+      { k: 'proximo', t: 'Próximo pago', type: 'date', w: 132, tint: function (r) { return ctFijoToca(r) ? CT_COLOR.naranja : ''; } },
+      { k: 'apunta', t: 'En «Movimientos»', type: 'calc', w: 190, calc: function () { return ''; }, extra: function (r) {
+        var L = ctFijoMovs(r).sort(function (a, b) { return (a.d.fecha || '') < (b.d.fecha || '') ? 1 : -1; }), toca = ctFijoToca(r);
+        var b = h('button', { class: 'btn sm ct-ap' + (toca ? '' : ' ghost'), type: 'button', text: '+ Apuntar pago', title: 'Apuntar este pago en «Movimientos»' });
+        b.onclick = function () { ctApuntarFijo(r, b); };
+        return h('span', { class: 'ct-apw' }, [b, L.length ? h('span', { class: 'muted small', text: 'Último: ' + ctFechaTxt(L[0].d.fecha) }) : null]);
+      } },
       { k: 'notas', t: 'Notas', w: 280, max: 400 }];
     box.appendChild(ctGrid(cols, ctRows('fijo'), { del: true, freeze: 'concepto', onChange: sums, empty: 'Todavía no hay gastos fijos.' }));
     var add = h('button', { class: 'btn sm ct-add', type: 'button', text: '+ Añadir gasto fijo' });
     add.onclick = function () { ctAdd('fijo', { cada: 'Mensual', activo: true }, add).then(function (r) { if (r) { ctPaint(); ctFocus(r, 0); } }); };
-    box.appendChild(h('div', { class: 'bar ct-bar' }, [add, h('span', { class: 'muted small', text: 'Solo cuentan los que tienen marcado «Activo».' })]));
+    box.appendChild(h('div', { class: 'bar ct-bar' }, [add, h('span', { class: 'muted small', text: 'Solo cuentan los que tienen marcado «Activo». «Apuntar pago» lo pasa a «Movimientos» y adelanta el próximo pago.' })]));
     return box;
   }
   function ctHojaBox() {
@@ -8566,12 +8623,16 @@
       { k: 'cuota', t: 'Cuota al mes (€, sin IVA)', type: 'num', w: 128 },
       { k: 'alta', t: 'Fecha de alta', type: 'date', w: 132, get: get('alta') },
       { k: 'estado', t: 'Estado', type: 'sel', w: 116, req: true, opts: Object.keys(CT_EST), get: get('estado'), tint: function (r) { var e = ctBoxVal(r, 'estado'); return CT_EST[e] ? ctColor(CT_EST[e]) : ''; } },
-      { k: 'pagado', t: 'Pagado este mes', type: 'sel', w: 128, req: true, opts: ['Pagado', 'Pendiente'], get: function (r) { return ctPagado(r) ? 'Pagado' : 'Pendiente'; }, set: function (r, v) { r.d.pagado = v === 'Pagado' ? ctMes() : ''; }, tint: function (r) { return ctPagado(r) ? CT_COLOR.verde : ctBoxVal(r, 'estado') === 'Activo' ? CT_COLOR.naranja : ''; } },
+      { k: 'pagado', t: 'Pagado este mes', type: 'sel', w: 128, req: true, opts: ['Pagado', 'Pendiente'], get: function (r) { return ctPagado(r) ? 'Pagado' : 'Pendiente'; }, set: function (r, v) {
+        if ((v === 'Pagado') === ctPagado(r)) return;
+        (v === 'Pagado' ? ctCobrarBox(r) : ctDescobrarBox(r)).then(function () { ctPaint(); });
+      }, tint: function (r) { return ctPagado(r) ? CT_COLOR.verde : ctBoxVal(r, 'estado') === 'Activo' ? CT_COLOR.naranja : ''; } },
+      { k: 'cobrado', t: 'Cobrado en ' + CT.anio + ' (€, sin IVA)', type: 'calc', w: 140, calc: function (r) { var v = ctCobrado(r, CT.anio); return v ? ctF(v) : ''; } },
       { k: 'notas', t: 'Notas', w: 260, max: 400 }];
     box.appendChild(ctGrid(cols, rows, { del: true, freeze: 'nombre', canDel: function (r) { return !r.app; }, onChange: sums, empty: 'Todavía no hay boxes.' }));
     var add = h('button', { class: 'btn sm ct-add', type: 'button', text: '+ Añadir box a mano' });
     add.onclick = function () { ctAdd('box', { estado: 'De prueba', alta: todayStr() }, add).then(function (r) { if (r) { ctPaint(); ctFocus(r, 0); } }); };
-    box.appendChild(h('div', { class: 'bar ct-bar' }, [add, h('span', { class: 'muted small', text: 'Los boxes de Wodia salen solos. «Pagado este mes» se vuelve a poner en «Pendiente» cada mes.' })]));
+    box.appendChild(h('div', { class: 'bar ct-bar' }, [add, h('span', { class: 'muted small', text: 'Los boxes de Wodia salen solos. Al poner «Pagado», el cobro se apunta solo en «Movimientos» con su cuota. Cada mes vuelve a «Pendiente».' })]));
     return box;
   }
   function ctHojaRama() {
@@ -8581,6 +8642,8 @@
       { k: 'nombre', t: 'Rama', w: 190, max: 40 },
       { k: 'tipo', t: 'Tipo', type: 'sel', w: 110, req: true, opts: ['Ingreso', 'Gasto'], tint: function (r) { return r.d.tipo === 'Ingreso' ? CT_COLOR.verde : r.d.tipo ? CT_COLOR.rojo : ''; } },
       { k: 'color', t: 'Color', type: 'sel', w: 120, req: true, opts: Object.keys(CT_COLOR).map(function (k) { return [k, k.charAt(0).toUpperCase() + k.slice(1)]; }), tint: function (r) { return ctColor(r.d.color); } },
+      { k: 'suma', t: 'En ' + CT.anio + ' (€, sin IVA)', type: 'calc', w: 130, calc: function (r) { var v = ctMovs(CT.anio).reduce(function (s, m) { return s + (m.d.rama === r.id ? ctN(m.d.base) : 0); }, 0); return v ? ctF(v) : ''; } },
+      { k: 'filas', t: 'Movimientos', type: 'calc', w: 104, calc: function (r) { var n = ctRows('mov').filter(function (m) { return m.d.rama === r.id; }).length; return n ? String(n) : ''; } },
       { k: 'incluye', t: 'Qué incluye', w: 380, max: 200 }];
     box.appendChild(ctGrid(cols, ctRamas(), { del: true, freeze: 'nombre' }));
     var add = h('button', { class: 'btn sm ct-add', type: 'button', text: '+ Añadir rama' });
@@ -8615,7 +8678,7 @@
     ctRows('mov').forEach(function (r) { var y = +String(r.d.fecha || '').slice(0, 4); if (y > 2000) ys[y] = 1; });
     var s = h('select', { class: 'i ct-anio', 'aria-label': 'Año' }, Object.keys(ys).sort().map(function (y) { return h('option', { value: y, text: y }); }));
     s.value = String(CT.anio);
-    s.addEventListener('change', function () { CT.anio = +s.value; ctPaint(); });
+    s.addEventListener('change', function () { CT.anio = +s.value; if (CT.movAnio) CT.movAnio = s.value; ctPaint(); });
     return h('label', { class: 'ct-al' }, ['Año ', s]);
   }
   function ctHojaResumen() {
@@ -8659,20 +8722,20 @@
     var R = ctResumen(CT.anio), box = h('div');
     var fijos = 0; ctRows('fijo').forEach(function (r) { if (r.d.activo) fijos += ctAlMes(r) || 0; });
     var bx = ctBoxRows().filter(function (r) { return ctBoxVal(r, 'estado') === 'Activo'; }).reduce(function (s, r) { return s + ctN(r.d.cuota); }, 0);
-    var deben = 0, debes = 0;
-    ctRows('mov').forEach(function (r) { if (r.d.estado !== 'Pendiente' || !r.d.rama) return; var t = ctTotal(r) || 0; if (ctTipo(r.d.rama) === 'Ingreso') deben += t; else debes += t; });
-    box.appendChild(h('div', { class: 'ct-row' }, [ctAnioSel(), h('span', { class: 'muted small', text: 'Importes sin IVA.' })]));
-    function tile(l, v, s, cls) { return h('div', { class: 'adm-t ct-t' + (cls ? ' ' + cls : '') }, [h('span', { class: 'adm-tl', text: l }), h('b', { text: v }), s ? h('span', { class: 'adm-ts', text: s }) : null]); }
+    var deben = 0, debes = 0, sinPagar = ctBoxRows().filter(function (r) { return ctBoxVal(r, 'estado') === 'Activo' && !ctPagado(r); }).length, toca = ctRows('fijo').filter(ctFijoToca).length;
+    ctRows('mov').forEach(function (r) { if (r.d.estado !== 'Pendiente' || !ctRama(r.d.rama)) return; var t = ctTotal(r) || 0; if (ctTipo(r.d.rama) === 'Ingreso') deben += t; else debes += t; });
+    box.appendChild(h('div', { class: 'ct-row' }, [ctAnioSel(), h('span', { class: 'muted small', text: 'Importes sin IVA. Toca un recuadro para ver de dónde sale.' })]));
+    function tile(l, v, s, cls, go) { return h('button', { type: 'button', class: 'adm-t ct-t ct-go' + (cls ? ' ' + cls : ''), title: 'Ver en «' + { mov: 'Movimientos', resumen: 'Resumen', fijo: 'Gastos fijos', box: 'Boxes' }[go] + '»', onclick: function () { ctGo(go); } }, [h('span', { class: 'adm-tl', text: l }), h('b', { text: v }), s ? h('span', { class: 'adm-ts', text: s }) : null]); }
     var mg = R.T.ing ? Math.round(R.T.res / R.T.ing * 100) : null;
     box.appendChild(h('div', { class: 'ct-ts' }, [
-      tile('Ingresos', ctEur0(R.T.ing), 'en ' + CT.anio),
-      tile('Gastos', ctEur0(R.T.gas), 'en ' + CT.anio),
-      tile('Beneficio', ctEur0(R.T.res), R.T.res < 0 ? 'pierdes dinero' : 'lo que te queda', R.T.res < 0 ? 'neg' : 'pos'),
-      tile('Margen', mg == null ? '–' : mg + ' %', 'del dinero que entra'),
-      tile('Gastos fijos', ctEur0(fijos), 'al mes, los activos'),
-      tile('Boxes', ctEur0(bx), 'al mes, los activos'),
-      tile('Te deben', ctEur0(deben), 'cobros pendientes', deben ? 'warn' : ''),
-      tile('Tienes por pagar', ctEur0(debes), 'pagos pendientes', debes ? 'warn' : '')]));
+      tile('Ingresos', ctEur0(R.T.ing), 'en ' + CT.anio, '', 'mov'),
+      tile('Gastos', ctEur0(R.T.gas), 'en ' + CT.anio, '', 'mov'),
+      tile('Beneficio', ctEur0(R.T.res), R.T.res < 0 ? 'pierdes dinero' : 'lo que te queda', R.T.res < 0 ? 'neg' : 'pos', 'resumen'),
+      tile('Margen', mg == null ? '–' : mg + ' %', 'del dinero que entra', '', 'resumen'),
+      tile('Gastos fijos', ctEur0(fijos), toca ? plural(toca, 'pago', 'pagos') + ' por apuntar' : 'al mes, los activos', toca ? 'warn' : '', 'fijo'),
+      tile('Boxes', ctEur0(bx), sinPagar ? plural(sinPagar, 'box', 'boxes') + ' sin pagar este mes' : 'al mes, los activos', sinPagar ? 'warn' : '', 'box'),
+      tile('Te deben', ctEur0(deben), 'cobros pendientes, con IVA', deben ? 'warn' : '', 'mov'),
+      tile('Tienes por pagar', ctEur0(debes), 'pagos pendientes, con IVA', debes ? 'warn' : '', 'mov')]));
     var d = R.M.map(function (x) { return { lab: MN[x.mes].slice(0, 3), full: MN[x.mes] + ' ' + CT.anio, ing: x.ing, gas: x.gas, res: x.res, acc: x.acc }; });
     var c1 = h('div', { class: 'ch-box', 'data-ct': 'bars' }); c1._data = d;
     var c2 = h('div', { class: 'ch-box', 'data-ct': 'line' }); c2._data = d;
@@ -8838,6 +8901,11 @@
     rows.forEach(function (row, r) {
       x += '<row r="' + (r + 1) + '">';
       row.forEach(function (c, ci) {
+        if (c && typeof c === 'object' && c.f) {
+          var fv = c.v, str = typeof fv === 'string';
+          x += '<c r="' + ref(ci, r) + '"' + (c.s ? ' s="' + c.s + '"' : '') + (str ? ' t="str"' : '') + '><f>' + ctXml(c.f) + '</f>' + (typeof fv === 'number' && isFinite(fv) ? '<v>' + fv + '</v>' : str ? '<v>' + ctXml(fv) + '</v>' : '') + '</c>';
+          return;
+        }
         if (c == null || c === '' || (typeof c === 'object' && (c.v == null || c.v === ''))) { if (c && c.s) x += '<c r="' + ref(ci, r) + '" s="' + c.s + '"/>'; return; }
         var v = typeof c === 'object' ? c.v : c, s = typeof c === 'object' && c.s ? ' s="' + c.s + '"' : '';
         if (typeof v === 'number') x += '<c r="' + ref(ci, r) + '"' + s + '><v>' + v + '</v></c>';
@@ -8850,35 +8918,81 @@
   }
   function ctXDate(s) { if (!s || !/^\d{4}-\d\d-\d\d/.test(s)) return ''; return { v: (Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 864e5, s: 3 }; }
   function ctXE(n, b) { return n == null || n === '' ? '' : { v: Math.round(ctN(n) * 100) / 100, s: b ? 4 : 2 }; }
+  // Las hojas del Excel van enlazadas con fórmulas: el Resumen suma «Movimientos», el «Tipo» sale de «Ramas»…
+  function ctCol(c) { return (c >= 26 ? CT_LET.charAt(Math.floor(c / 26) - 1) : '') + CT_LET.charAt(c % 26); }
+  function ctFE(f, v, b) { return { f: f, v: Math.round((+v || 0) * 100) / 100, s: b ? 4 : 2 }; }
+  function ctEntre(y, m1, m2) { return 'Movimientos!$A:$A,">="&DATE(' + y + ',' + m1 + ',1),Movimientos!$A:$A,"<"&DATE(' + y + ',' + m2 + ',1)'; }
   function ctExcel() {
     var H = function (L) { return L.map(function (t) { return { v: t, s: 1 }; }); };
-    var sheets = [];
-    var R = ctResumen(CT.anio), rc = R.ing.concat(R.gas);
+    var sheets = [], Y = CT.anio;
+    var R = ctResumen(Y), rc = R.ing.concat(R.gas);
     var res = [H(['Mes', 'Ingresos', 'Gastos', 'Resultado', 'Acumulado'].concat(rc.map(function (x) { return x.d.nombre || ''; })))];
-    R.M.forEach(function (x, i) { res.push([MN[i].charAt(0).toUpperCase() + MN[i].slice(1), ctXE(x.ing), ctXE(x.gas), ctXE(x.res), ctXE(x.acc)].concat(rc.map(function (rr) { return ctXE(x.by[rr.id] || 0); }))); });
-    res.push([{ v: 'Total ' + CT.anio, s: 1 }, ctXE(R.T.ing, 1), ctXE(R.T.gas, 1), ctXE(R.T.res, 1), ''].concat(rc.map(function (rr) { return ctXE(R.T.by[rr.id] || 0, 1); })));
-    res.push([]); res.push(H(['IVA por trimestre', 'IVA que cobras', 'IVA que pagas', 'Diferencia']));
-    [0, 1, 2, 3].forEach(function (k) { var a = 0, b = 0; R.M.slice(k * 3, k * 3 + 3).forEach(function (x) { a += x.ivaR; b += x.ivaS; }); res.push([(k + 1) + 'º trimestre', ctXE(a), ctXE(b), ctXE(a - b)]); });
-    res.push([]); res.push(['Importes sin IVA, sacados de Movimientos. Confirma el IVA con tu gestoría.']);
-    sheets.push(['Resumen ' + CT.anio, res, [18, 13, 13, 13, 13].concat(rc.map(function () { return 16; }))]);
-    var mv = [H(['Fecha', 'Rama', 'Concepto', 'Base (€, sin IVA)', '% IVA', 'IVA (€)', 'Total (€)', 'Tipo', 'Estado', 'Forma de pago', 'Factura o justificante', 'Notas'])];
-    ctRows('mov').sort(function (a, b) { return (a.d.fecha || '9') < (b.d.fecha || '9') ? -1 : 1; }).forEach(function (r) {
-      mv.push([ctXDate(r.d.fecha), ctRamaNom(r.d.rama), r.d.concepto || '', ctXE(r.d.base), r.d.iva == null ? '' : { v: ctN(r.d.iva) / 100, s: 5 }, r.d.base == null || r.d.base === '' ? '' : ctXE(ctIva(r)), ctXE(ctTotal(r)), ctTipo(r.d.rama), r.d.estado || '', r.d.forma || '', r.d.factura || '', r.d.notas || '']);
+    R.M.forEach(function (x, i) {
+      var n = i + 2, m = i + 1;
+      res.push([MN[i].charAt(0).toUpperCase() + MN[i].slice(1),
+        ctFE('SUMIFS(Movimientos!$D:$D,Movimientos!$H:$H,"Ingreso",' + ctEntre(Y, m, m + 1) + ')', x.ing),
+        ctFE('SUMIFS(Movimientos!$D:$D,Movimientos!$H:$H,"Gasto",' + ctEntre(Y, m, m + 1) + ')', x.gas),
+        ctFE('B' + n + '-C' + n, x.res),
+        ctFE(n === 2 ? 'D2' : 'E' + (n - 1) + '+D' + n, x.acc)]
+        .concat(rc.map(function (rr, j) { return ctFE('SUMIFS(Movimientos!$D:$D,Movimientos!$B:$B,' + ctCol(5 + j) + '$1,' + ctEntre(Y, m, m + 1) + ')', x.by[rr.id] || 0); })));
     });
-    sheets.push(['Movimientos', mv, [12, 20, 36, 15, 8, 12, 12, 10, 11, 15, 22, 36]]);
-    var fx = [H(['Concepto', 'Rama', 'Importe (€)', 'Cada cuánto', 'Al mes (€)', 'Al año (€)', 'Activo', 'Próximo pago', 'Notas'])];
-    ctRows('fijo').forEach(function (r) { fx.push([r.d.concepto || '', ctRamaNom(r.d.rama), ctXE(r.d.importe), r.d.cada || '', ctXE(ctAlMes(r)), ctXE(ctAlAnio(r)), r.d.activo ? 'Sí' : 'No', ctXDate(r.d.proximo), r.d.notas || '']); });
-    sheets.push(['Gastos fijos', fx, [30, 20, 12, 13, 12, 12, 8, 13, 40]]);
-    var bxs = [H(['Box', 'Ciudad', 'Contacto', 'Teléfono o correo', 'Cuota al mes (€, sin IVA)', 'Fecha de alta', 'Estado', 'Pagado este mes', 'Notas'])];
-    ctBoxRows().forEach(function (r) { bxs.push([ctBoxVal(r, 'nombre') || '', ctBoxVal(r, 'ciudad') || '', ctBoxVal(r, 'contacto') || '', ctBoxVal(r, 'tel') || '', ctXE(r.d.cuota), ctXDate(ctBoxVal(r, 'alta')), ctBoxVal(r, 'estado') || '', ctPagado(r) ? 'Pagado' : 'Pendiente', r.d.notas || '']); });
-    sheets.push(['Boxes', bxs, [24, 14, 20, 26, 14, 13, 11, 14, 40]]);
-    var rm = [H(['Rama', 'Tipo', 'Qué incluye'])];
-    ctRamas().forEach(function (r) { rm.push([r.d.nombre || '', r.d.tipo || '', r.d.incluye || '']); });
-    sheets.push(['Ramas', rm, [24, 10, 60]]);
+    res.push([{ v: 'Total ' + Y, s: 1 }, ctFE('SUM(B2:B13)', R.T.ing, 1), ctFE('SUM(C2:C13)', R.T.gas, 1), ctFE('SUM(D2:D13)', R.T.res, 1), '']
+      .concat(rc.map(function (rr, j) { var L = ctCol(5 + j); return ctFE('SUM(' + L + '2:' + L + '13)', R.T.by[rr.id] || 0, 1); })));
+    res.push([]); res.push(H(['IVA por trimestre', 'IVA que cobras', 'IVA que pagas', 'Diferencia']));
+    [0, 1, 2, 3].forEach(function (k) {
+      var a = 0, b = 0, n = 17 + k; R.M.slice(k * 3, k * 3 + 3).forEach(function (x) { a += x.ivaR; b += x.ivaS; });
+      res.push([(k + 1) + 'º trimestre',
+        ctFE('SUMIFS(Movimientos!$F:$F,Movimientos!$H:$H,"Ingreso",' + ctEntre(Y, k * 3 + 1, k * 3 + 4) + ')', a),
+        ctFE('SUMIFS(Movimientos!$F:$F,Movimientos!$H:$H,"Gasto",' + ctEntre(Y, k * 3 + 1, k * 3 + 4) + ')', b),
+        ctFE('B' + n + '-C' + n, a - b)]);
+    });
+    res.push([]); res.push(['Importes sin IVA. Todo sale de la hoja «Movimientos»: si cambias algo allí, esto se recalcula solo. Confirma el IVA con tu gestoría.']);
+    sheets.push(['Resumen ' + Y, res, [18, 13, 13, 13, 13].concat(rc.map(function () { return 16; }))]);
+    // Movimientos: el IVA, el total y el tipo son fórmulas; la columna «Box» enlaza con la hoja «Boxes»
+    var bnom = {}; ctBoxRows().forEach(function (r) { var k = ctBoxKey(r); if (k) bnom[k] = ctBoxVal(r, 'nombre') || ''; });
+    var fnom = {}; ctRows('fijo').forEach(function (r) { fnom[r.id] = r.d.concepto || ''; });
+    var mv = [H(['Fecha', 'Rama', 'Concepto', 'Base (€, sin IVA)', '% IVA', 'IVA (€)', 'Total (€)', 'Tipo', 'Estado', 'Forma de pago', 'Factura o justificante', 'Notas', 'Box', 'Gasto fijo'])];
+    ctRows('mov').sort(function (a, b) { return (a.d.fecha || '9') < (b.d.fecha || '9') ? -1 : 1; }).forEach(function (r, i) {
+      var n = i + 2, hay = !(r.d.base == null || r.d.base === '');
+      mv.push([ctXDate(r.d.fecha), ctRamaNom(r.d.rama), r.d.concepto || '', ctXE(r.d.base), r.d.iva == null ? '' : { v: ctN(r.d.iva) / 100, s: 5 },
+        { f: 'IF(D' + n + '="","",ROUND(D' + n + '*E' + n + ',2))', v: hay ? ctIva(r) : '', s: 2 },
+        { f: 'IF(D' + n + '="","",D' + n + '+F' + n + ')', v: hay ? ctTotal(r) : '', s: 2 },
+        { f: 'IFERROR(VLOOKUP(B' + n + ',Ramas!$A:$B,2,FALSE),"")', v: ctTipo(r.d.rama) },
+        r.d.estado || '', r.d.forma || '', r.d.factura || '', r.d.notas || '', r.d.box ? (bnom[r.d.box] || '') : '', r.d.fijo ? (fnom[r.d.fijo] || '') : '']);
+    });
+    sheets.push(['Movimientos', mv, [12, 20, 36, 15, 8, 12, 12, 10, 11, 15, 22, 36, 22, 26]]);
+    var fx = [H(['Concepto', 'Rama', 'Importe (€, sin IVA)', '% IVA', 'Cada cuánto', 'Al mes (€)', 'Al año (€)', 'Activo', 'Próximo pago', 'Pagado en ' + Y + ' (€)', 'Notas'])], fL = ctRows('fijo');
+    fL.forEach(function (r, i) {
+      var n = i + 2, pag = ctFijoMovs(r).filter(function (m) { return String(m.d.fecha || '').slice(0, 4) === String(Y); }).reduce(function (s, m) { return s + ctN(m.d.base); }, 0);
+      fx.push([r.d.concepto || '', ctRamaNom(r.d.rama), ctXE(r.d.importe), { v: (r.d.iva == null ? 21 : ctN(r.d.iva)) / 100, s: 5 }, r.d.cada || '',
+        { f: 'IF(C' + n + '="","",IF(E' + n + '="Mensual",C' + n + ',IF(E' + n + '="Trimestral",C' + n + '/3,IF(E' + n + '="Anual",C' + n + '/12,0))))', v: ctAlMes(r) == null ? '' : ctAlMes(r), s: 2 },
+        { f: 'IF(C' + n + '="","",IF(E' + n + '="Mensual",C' + n + '*12,IF(E' + n + '="Trimestral",C' + n + '*4,C' + n + ')))', v: ctAlAnio(r) == null ? '' : ctAlAnio(r), s: 2 },
+        r.d.activo ? 'Sí' : 'No', ctXDate(r.d.proximo),
+        ctFE('SUMIFS(Movimientos!$D:$D,Movimientos!$N:$N,A' + n + ',' + ctEntre(Y, 1, 13) + ')', pag), r.d.notas || '']);
+    });
+    if (fL.length) {
+      var fe = fL.length + 1, fm = 0, fa = 0; fL.forEach(function (r) { if (r.d.activo) { fm += ctAlMes(r) || 0; fa += ctAlAnio(r) || 0; } });
+      fx.push([]); fx.push([{ v: 'Total de los activos', s: 1 }, '', '', '', '', ctFE('SUMIFS(F2:F' + fe + ',H2:H' + fe + ',"Sí")', fm, 1), ctFE('SUMIFS(G2:G' + fe + ',H2:H' + fe + ',"Sí")', fa, 1)]);
+    }
+    sheets.push(['Gastos fijos', fx, [30, 20, 14, 8, 13, 12, 12, 8, 13, 14, 40]]);
+    var bxs = [H(['Box', 'Ciudad', 'Contacto', 'Teléfono o correo', 'Cuota al mes (€, sin IVA)', 'Fecha de alta', 'Estado', 'Pagado este mes', 'Cobrado en ' + Y + ' (€, sin IVA)', 'Notas'])];
+    ctBoxRows().forEach(function (r, i) {
+      var n = i + 2;
+      bxs.push([ctBoxVal(r, 'nombre') || '', ctBoxVal(r, 'ciudad') || '', ctBoxVal(r, 'contacto') || '', ctBoxVal(r, 'tel') || '', ctXE(r.d.cuota), ctXDate(ctBoxVal(r, 'alta')), ctBoxVal(r, 'estado') || '', ctPagado(r) ? 'Pagado' : 'Pendiente',
+        ctFE('SUMIFS(Movimientos!$D:$D,Movimientos!$M:$M,A' + n + ',' + ctEntre(Y, 1, 13) + ')', ctCobrado(r, Y)), r.d.notas || '']);
+    });
+    sheets.push(['Boxes', bxs, [24, 14, 20, 26, 14, 13, 11, 14, 16, 40]]);
+    var rm = [H(['Rama', 'Tipo', 'Qué incluye', 'En ' + Y + ' (€, sin IVA)'])];
+    ctRamas().forEach(function (r, i) {
+      var n = i + 2, v = ctMovs(Y).reduce(function (s, m) { return s + (m.d.rama === r.id ? ctN(m.d.base) : 0); }, 0);
+      rm.push([r.d.nombre || '', r.d.tipo || '', r.d.incluye || '', ctFE('SUMIFS(Movimientos!$D:$D,Movimientos!$B:$B,A' + n + ',' + ctEntre(Y, 1, 13) + ')', v)]);
+    });
+    sheets.push(['Ramas', rm, [24, 10, 60, 16]]);
+
     var files = [
       ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>'],
       ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
-      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map(function (s, i) { return '<sheet name="' + ctXml(s[0]) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>'],
+      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map(function (s, i) { return '<sheet name="' + ctXml(s[0]) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>'],
       ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
       ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFE3D6"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="9" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']
     ];
