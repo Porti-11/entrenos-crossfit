@@ -2155,6 +2155,10 @@ select.ct-in option,select.ct-in optgroup{background:var(--card);color:var(--ink
 .ct-go .adm-ts{color:var(--mute)}
 .ct-apw{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .ct-ap{min-height:28px;padding:0 10px;font-size:12.5px}
+.ct-pf{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-weight:600}
+.ct-pl{display:flex;flex-direction:column;max-height:260px;overflow:auto}
+.ct-pi{display:flex;align-items:center;gap:12px;padding:2px 0 2px 2px;border-bottom:1px solid var(--line)}
+.ct-pi .ct-del{width:40px;flex:none}
 .ct-chs{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
 @media (min-width:900px){.ct-chs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ct-ch{margin:0;padding:14px}
@@ -9122,7 +9126,7 @@ window.WODIA_LEGAL = {
         { ico: 'admin', t: 'Resumen', p: 'Cuánta gente abre Wodia cada día y cada semana, las altas nuevas y cuántas cuentas y boxes hay.' },
         { ico: 'abox', t: 'Boxes', p: 'Da de alta los gimnasios y sus coaches. Un semáforo te dice si cada box lo usa de verdad, y arriba te llegan las peticiones de «Quiero Wodia en mi box» y las del formulario de la web. Con «Colores» le pones su logo y sus colores. Si hace falta, pon un box en pausa o dalo de baja.' },
         { ico: 'acta', t: 'Cuentas', p: 'Busca a cualquier persona, mira cuándo entró por última vez y, si te lo piden, borra su cuenta.' },
-        { ico: 'conta', t: 'Contabilidad', p: 'Las cuentas de Wodia como en un Excel: ingresos y gastos, gastos fijos, lo que paga cada box y el IVA de cada trimestre. Las hojas están enlazadas: al poner un box en «Pagado» o pulsar «Apuntar pago» en un gasto fijo, se apunta solo en «Movimientos» y sale en el Resumen. Se guarda solo y con «Excel» te lo bajas, con fórmulas, para la gestoría.' },
+        { ico: 'conta', t: 'Contabilidad', p: 'Las cuentas de Wodia como en un Excel: ingresos y gastos, gastos fijos, lo que paga cada box y el IVA de cada trimestre. Las hojas están enlazadas: al poner un box en «Pagado» o pulsar «Apuntar pago» en un gasto fijo (con la fecha que quieras, y lo puedes borrar), se apunta solo en «Movimientos» y sale en el Resumen. Se guarda solo y con «Excel» te lo bajas, con fórmulas, para la gestoría.' },
         { ico: 'adudas', t: 'Dudas', p: 'Las preguntas que la gente te manda desde «Preguntas frecuentes». Tu respuesta les llega a su campana.' },
         { ico: 'anuevos', t: 'Ejercicios nuevos', p: 'Cuando alguien crea o escribe un ejercicio que no está en Wodia, te llega aquí. Elige cuáles añadir y pídele a Claude que los dibuje.' },
         { ico: 'compes', t: 'Tribu', p: 'Publica competiciones y tiendas para toda la gente de Wodia.' }
@@ -14261,15 +14265,59 @@ window.WODIA_LEGAL = {
   }
   function ctFijoMovs(r) { return r.id ? ctRows('mov').filter(function (m) { return m.d.fijo === r.id; }) : []; }
   function ctFijoToca(r) { return !!(r.d.activo && r.d.proximo && r.d.proximo <= todayStr()); }
-  function ctApuntarFijo(r, btn) {
+  // Apunta el pago con la fecha que elijas (por si no te dio tiempo ese día) y adelanta el próximo pago
+  function ctApuntarFijo(r, fecha, btn) {
+    var hoy = todayStr(), p = /^\d{4}-\d\d-\d\d$/.test(r.d.proximo || '') ? r.d.proximo : '', n = { 'Mensual': 1, 'Trimestral': 3, 'Anual': 12 }[r.d.cada];
+    var antes = { prox: r.d.proximo || '', activo: !!r.d.activo };
+    var nuevo = n ? ctSumaMes(p || fecha || hoy, n) : r.d.cada === 'Una vez' ? '' : (r.d.proximo || '');
+    return ctAdd('mov', { fecha: fecha || hoy, rama: r.d.rama || ctRamaDe('Otros gastos', 'Gasto'), concepto: r.d.concepto || 'Gasto fijo', base: ctN(r.d.importe), iva: r.d.iva == null ? 21 : ctN(r.d.iva), estado: 'Pagado', fijo: r.id, proxAntes: antes.prox, proxDespues: nuevo, activoAntes: antes.activo }, btn).then(function (m) {
+      if (!m) return null;
+      r.d.proximo = nuevo; if (r.d.cada === 'Una vez') r.d.activo = false;
+      ctTouch(r); toast('Pago apuntado en «Movimientos» ✓'); return m;
+    });
+  }
+  // Borra un pago apuntado; si era el último, el próximo pago vuelve a como estaba
+  function ctBorrarPagoFijo(r, m) {
+    return ask({ title: 'Borrar el pago', text: 'Se borra de «Movimientos» el pago del ' + ctFechaTxt(m.d.fecha) + ' de «' + (r.d.concepto || 'este gasto fijo') + '». No se puede deshacer.', ok: 'Borrar', danger: true }).then(function (ok) {
+      if (!ok) return false;
+      return nbRpc('conta_borrar', { p_id: m.id }).then(function () {
+        CT.filas = CT.filas.filter(function (x) { return x !== m; });
+        if (Object.prototype.hasOwnProperty.call(m.d, 'proxDespues') && (r.d.proximo || '') === (m.d.proxDespues || '')) {
+          r.d.proximo = m.d.proxAntes || ''; if (m.d.activoAntes) r.d.activo = true; ctTouch(r);
+        }
+        toast('Pago borrado'); return true;
+      }, function (e) { toast(nbMsg(e)); return false; });
+    });
+  }
+  // La ventana de los pagos de un gasto fijo: apuntar uno (con su fecha) y ver o borrar los ya apuntados
+  function ctPagosFijo(r) {
     if (ctNum(r.d.importe) == null) { toast('Pon primero el importe'); return; }
     var hoy = todayStr(), p = /^\d{4}-\d\d-\d\d$/.test(r.d.proximo || '') ? r.d.proximo : '';
-    ctAdd('mov', { fecha: p && p <= hoy ? p : hoy, rama: r.d.rama || ctRamaDe('Otros gastos', 'Gasto'), concepto: r.d.concepto || 'Gasto fijo', base: ctN(r.d.importe), iva: r.d.iva == null ? 21 : ctN(r.d.iva), estado: 'Pagado', fijo: r.id }, btn).then(function (m) {
-      if (!m) return;
-      var n = { 'Mensual': 1, 'Trimestral': 3, 'Anual': 12 }[r.d.cada];
-      if (n) r.d.proximo = ctSumaMes(p || hoy, n); else if (r.d.cada === 'Una vez') { r.d.activo = false; r.d.proximo = ''; }
-      ctTouch(r); ctPaint(); toast('Pago apuntado en «Movimientos» ✓');
-    });
+    var fi = h('input', { class: 'i', type: 'date', value: p && p <= hoy ? p : hoy, 'aria-label': 'Fecha del pago' });
+    var lista = h('div', { class: 'ct-pl' });
+    function pinta() {
+      lista.textContent = '';
+      var L = ctFijoMovs(r).sort(function (a, b) { return (a.d.fecha || '') < (b.d.fecha || '') ? 1 : -1; });
+      if (!L.length) { lista.appendChild(h('p', { class: 'muted small', text: 'Todavía no has apuntado ningún pago.' })); return; }
+      L.forEach(function (m) {
+        lista.appendChild(h('div', { class: 'ct-pi' }, [
+          h('span', { class: 'grow', text: ctFechaTxt(m.d.fecha) }), h('b', { text: ctEur(ctN(m.d.base)) }),
+          h('button', { class: 'ct-del', type: 'button', text: '×', 'aria-label': 'Borrar el pago del ' + ctFechaTxt(m.d.fecha), title: 'Borrar este pago', onclick: function () { ctBorrarPagoFijo(r, m).then(function (ok) { if (ok) ctPaint(); ctPagosFijo(r); }); } })]));
+      });
+    }
+    var ap = h('button', { class: 'btn pri grow', type: 'button', text: 'Apuntar pago' });
+    ap.onclick = function () {
+      if (!/^\d{4}-\d\d-\d\d$/.test(fi.value)) { fi.focus(); toast('Elige la fecha del pago'); return; }
+      ctApuntarFijo(r, fi.value, ap).then(function (m) { if (m) { pinta(); ctPaint(); fi.value = hoy; } });
+    };
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
+      h('h3', { text: 'Pagos de «' + (r.d.concepto || 'Gasto fijo') + '»' }),
+      h('p', { class: 'muted small', text: ctEur(ctN(r.d.importe)) + ' sin IVA · ' + (r.d.cada || '') + '. Si no lo apuntaste el día que pagaste, cambia la fecha.' }),
+      h('label', { class: 'ct-pf' }, ['Fecha del pago', fi]),
+      h('div', { class: 'bar', style: 'margin-top:10px' }, [ap, h('button', { class: 'btn ghost', type: 'button', text: 'Cerrar', onclick: closeModal })]),
+      h('h3', { class: 'bx-h3', style: 'margin-top:18px', text: 'Ya apuntados' }), lista]));
+    pinta();
   }
   function ctGo(hoja) { ctFlushAll(); CT.hoja = hoja; ctPaint(); var t = document.querySelector('.ct-tabs'); if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: 'start' }); }
   function ctMovs(anio) { return ctRows('mov').filter(function (r) { return !anio || String(r.d.fecha || '').slice(0, 4) === String(anio); }); }
@@ -14498,15 +14546,15 @@ window.WODIA_LEGAL = {
       { k: 'proximo', t: 'Próximo pago', type: 'date', w: 132, tint: function (r) { return ctFijoToca(r) ? CT_COLOR.naranja : ''; } },
       { k: 'apunta', t: 'En «Movimientos»', type: 'calc', w: 190, calc: function () { return ''; }, extra: function (r) {
         var L = ctFijoMovs(r).sort(function (a, b) { return (a.d.fecha || '') < (b.d.fecha || '') ? 1 : -1; }), toca = ctFijoToca(r);
-        var b = h('button', { class: 'btn sm ct-ap' + (toca ? '' : ' ghost'), type: 'button', text: '+ Apuntar pago', title: 'Apuntar este pago en «Movimientos»' });
-        b.onclick = function () { ctApuntarFijo(r, b); };
-        return h('span', { class: 'ct-apw' }, [b, L.length ? h('span', { class: 'muted small', text: 'Último: ' + ctFechaTxt(L[0].d.fecha) }) : null]);
+        var b = h('button', { class: 'btn sm ct-ap' + (toca ? '' : ' ghost'), type: 'button', text: '+ Apuntar pago', title: 'Apuntar un pago, con su fecha, en «Movimientos»' });
+        b.onclick = function () { ctPagosFijo(r); };
+        return h('span', { class: 'ct-apw' }, [b, L.length ? h('button', { class: 'lnk small', type: 'button', text: 'Último: ' + ctFechaTxt(L[0].d.fecha), title: 'Ver o borrar los pagos apuntados', onclick: function () { ctPagosFijo(r); } }) : null]);
       } },
       { k: 'notas', t: 'Notas', w: 280, max: 400 }];
     box.appendChild(ctGrid(cols, ctRows('fijo'), { del: true, freeze: 'concepto', onChange: sums, empty: 'Todavía no hay gastos fijos.' }));
     var add = h('button', { class: 'btn sm ct-add', type: 'button', text: '+ Añadir gasto fijo' });
     add.onclick = function () { ctAdd('fijo', { cada: 'Mensual', activo: true }, add).then(function (r) { if (r) { ctPaint(); ctFocus(r, 0); } }); };
-    box.appendChild(h('div', { class: 'bar ct-bar' }, [add, h('span', { class: 'muted small', text: 'Solo cuentan los que tienen marcado «Activo». «Apuntar pago» lo pasa a «Movimientos» y adelanta el próximo pago.' })]));
+    box.appendChild(h('div', { class: 'bar ct-bar' }, [add, h('span', { class: 'muted small', text: 'Solo cuentan los que tienen marcado «Activo». «Apuntar pago» lo pasa a «Movimientos» con la fecha que elijas y adelanta el próximo pago. Ahí mismo puedes borrar un pago apuntado.' })]));
     return box;
   }
   function ctHojaBox() {
