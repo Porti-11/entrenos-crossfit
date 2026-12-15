@@ -2143,6 +2143,7 @@
     if (PJ.unsub) { try { PJ.unsub(); } catch (e) {} PJ.unsub = null; }
     try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
     pjTvStop();
+    pjClkStop(); PJ.clk = null;
     PJ.el.remove(); PJ.el = null; PJ.sesId = null; PJ.tv = false; PJ.rs = null;
     if (PJ.solo) { try { window.close(); } catch (e) {} }
     document.body.classList.remove('noscroll');
@@ -2207,6 +2208,8 @@
     var s = PJ.sesId ? findSes(PJ.sesId) : null, el = PJ.el;
     PJ.lastJson = s ? JSON.stringify(serialize(s)) : '';
     el.textContent = '';
+    if (PJ.clk) { drawClk(); return; }
+    pjClkStop();
     if (!s) {
       var today = todayStr(), list = (byDay()[today] || []);
       el.className = 'proj wait' + (el.classList.contains('idle') ? ' idle' : '') + pjBx();
@@ -2246,13 +2249,86 @@
   /* El entreno que llega de fuera: de la tele del box (por internet) o de la ventana principal (ventana aparte) */
   function pjShowRemote(d) {
     if (!d || typeof d !== 'object') return;
+    if (d.pjreloj && typeof d.pjreloj === 'object') { pjClkSet(d.pjreloj); return; }
+    if (PJ.clk) { pjClkStop(); PJ.clk = null; }
     var src = String(d.pjid || ''), s = normSes('pj-remoto', d);
     if (src !== PJ.rsSrc || PJ.sesId !== s.id) PJ.focus = -1;
     if (typeof d.pjfocus === 'number' && d.pjfocus >= -1) PJ.focus = Math.floor(d.pjfocus);   // el coach ha mandado solo una parte (o todo: -1)
     PJ.rs = s; PJ.rsSrc = src; PJ.sesId = s.id; PJ.lastJson = '';
     drawProj(); pjWake();
   }
-  function pjNoRemote() { if (!PJ.rs) return; PJ.rs = null; PJ.rsSrc = ''; PJ.sesId = null; PJ.focus = -1; drawProj(); }
+  function pjNoRemote() {
+    if (PJ.clk) { pjClkStop(); PJ.clk = null; drawProj(); }
+    if (!PJ.rs) return; PJ.rs = null; PJ.rsSrc = ''; PJ.sesId = null; PJ.focus = -1; drawProj();
+  }
+  /* El reloj que manda el coach: la tele cuenta sola con la hora de este aparato y se pone al día con cada cambio */
+  function pjClkSet(c) {
+    var P = c.plan && typeof c.plan === 'object' ? c.plan : {}, ph = Array.isArray(P.phases) ? P.phases.slice(0, 400) : [];
+    var plan = { title: str(P.title, 60) || 'Cronómetro', tag: str(P.tag, 120), kind: str(P.kind, 20), up: !!P.up, cap: Math.max(0, toNum(P.cap, 0)), result: P.result === 'time' || P.result === 'rounds' || P.result === 'minute' ? P.result : null,
+      exs: (Array.isArray(P.exs) ? P.exs : []).slice(0, 20).map(function (x) { return str(x, 80); }),
+      phases: ph.map(function (q) { q = q && typeof q === 'object' ? q : {}; return { d: Math.max(1, toNum(q.d, 60)), lab: str(q.lab, 40), k: q.k === 'rest' ? 'rest' : 'work', ex: Math.floor(toNum(q.ex, -1)), sub: str(q.sub, 60) }; }) };
+    if (!plan.phases.length) plan.phases = [{ d: 99 * 3600, lab: 'CRONÓMETRO', k: 'work', ex: -1, sub: '' }];
+    var est = ['listo', 'marcha', 'pausa', 'fin'].indexOf(c.estado) >= 0 ? c.estado : 'listo';
+    var nu = { plan: plan, estado: est, base: Math.max(0, toNum(c.base, 0)), desde: toNum(c.desde, 0), res: c.res && typeof c.res === 'object' ? { val: str(c.res.val, 40), why: str(c.res.why, 10), total: toNum(c.res.total, 0) } : null };
+    var same = PJ.clk && JSON.stringify(PJ.clk.plan) === JSON.stringify(plan);
+    PJ.clk = nu; PJ.rs = null; PJ.sesId = null;
+    if (!same || !PJ.cr) drawProj(); else pjClkTick();
+    pjWake();
+  }
+  function pjClkStop() { if (PJ.clkIv) { clearInterval(PJ.clkIv); PJ.clkIv = 0; } PJ.cr = null; }
+  function drawClk() {
+    var c = PJ.clk, P = c.plan, el = PJ.el;
+    el.className = 'proj clk' + (el.classList.contains('idle') ? ' idle' : '') + pjBx();
+    el.style.cssText = '';
+    var r = PJ.cr = { lab: h('div', { class: 'tm-lab' }), time: h('div', { class: 'tm-time', 'aria-live': 'off' }), sub: h('div', { class: 'tm-sub' }), bar: h('i'), mark: '' };
+    r.box = h('div', { class: 'pj-tmr' }, [
+      h('header', { class: 'tm-h' }, [h('div', { class: 'tm-tt' }, [h('div', { class: 'tm-brand', html: brandHTML() }), h('div', { class: 'tm-name', text: P.title }), P.tag ? h('div', { class: 'tm-tag', text: P.tag }) : null]), pjControls(null, 0)]),
+      h('main', { class: 'tm-mid' }, [r.lab, r.time, h('div', { class: 'tm-bar' }, r.bar), r.sub])
+    ]);
+    if (P.exs.length) { r.exs = h('div', { class: 'tm-exs' }, P.exs.map(function (x) { return h('span', { text: x }); })); r.box.appendChild(r.exs); }
+    el.appendChild(r.box);
+    pjClkTick();
+    if (!PJ.clkIv) PJ.clkIv = setInterval(pjClkTick, 200);
+  }
+  function pjClkTick() {
+    var c = PJ.clk, r = PJ.cr;
+    if (!c || !r || !PJ.el) { pjClkStop(); return; }
+    var P = c.plan, ms = c.base + (c.estado === 'marcha' ? Date.now() - c.desde : 0), k = 'prep', mark = '', run = c.estado === 'marcha';
+    var st = c.estado === 'fin' ? { end: true, total: c.res ? c.res.total : ms / 1000 - TM_PREP } : tmAt(P, ms / 1000);
+    if (c.estado === 'listo') {
+      r.lab.textContent = 'LISTO'; r.time.textContent = fmtT(P.up ? 0 : P.phases[0].d);
+      r.sub.textContent = 'El coach lo pone en marcha desde su móvil'; r.bar.style.width = '0%';
+    } else if (st.end) {
+      k = 'end'; mark = 'end';
+      var cap = c.res ? c.res.why === 'cap' : !!st.capped;
+      var early = !!(c.res && c.res.why === 'stop');   // el coach le ha dado a «Terminar»
+      r.lab.textContent = cap ? 'TIME CAP' : early ? 'FIN' : '¡TIEMPO!';
+      r.time.textContent = P.result === 'time' && !cap ? (c.res && c.res.val ? c.res.val : fmtT(st.total)) : P.up ? fmtT(cap ? P.cap : st.total) : early ? fmtT(st.total) : '0:00';
+      r.sub.textContent = P.result === 'time' && !cap ? 'Tiempo final' : early && !P.up ? 'Tiempo hecho' : 'Se acabó'; r.bar.style.width = '100%';
+      if (run && r.mark && r.mark !== 'end') horn();
+    } else if (st.prep) {
+      var n = Math.ceil(st.left);
+      r.lab.textContent = c.estado === 'pausa' ? 'EN PAUSA' : 'PREPÁRATE'; r.time.textContent = String(n);
+      r.sub.textContent = c.estado === 'pausa' ? 'El coach lo ha parado un momento' : 'Empieza en ' + n + ' s';
+      r.bar.style.width = ((1 - st.left / TM_PREP) * 100) + '%';
+      mark = 'p' + n; if (run && mark !== r.mark && n <= 3 && n >= 1) beep(660, 0.14);
+    } else {
+      var ph = st.ph; k = ph.k;
+      r.lab.textContent = c.estado === 'pausa' ? 'EN PAUSA' : ph.lab;
+      r.time.textContent = P.up ? fmtT(st.el) : fmtT(Math.ceil(st.left - 0.0001));
+      r.sub.textContent = c.estado === 'pausa' ? ph.lab + (ph.sub ? ' · ' + ph.sub : '') : (ph.sub || '') + (P.up && P.cap ? (ph.sub ? ' · ' : '') + 'Límite ' + fmtT(P.cap) : '');
+      r.bar.style.width = (P.up ? (P.cap ? st.el / P.cap : 0) : st.el / ph.d) * 100 + '%';
+      if (r.exs) Array.prototype.forEach.call(r.exs.children, function (x, j) { x.classList.toggle('on', j === ph.ex); });
+      var sec = Math.ceil(st.left);
+      mark = 'f' + st.i + (!P.up && ph.d >= 10 && sec <= 3 ? '-' + sec : '');
+      if (run && mark !== r.mark && r.mark) {
+        if (r.mark.split('-')[0] !== 'f' + st.i) beep(ph.k === 'rest' ? 520 : 990, 0.5, 0.25); else beep(660, 0.14);
+      }
+    }
+    r.box.dataset.k = c.estado === 'pausa' ? 'prep' : k;
+    r.box.classList.toggle('paused', c.estado === 'pausa');
+    r.mark = mark;
+  }
   /* Modo pantalla con Wodia en la tele: pregunta cada pocos segundos si el coach ha mandado algo */
   function pjTvOk() { return !!(CLOUD && nbOn() && BX.cur && BX.me && (BX.me.rol === 'coach' || BX.me.rol === 'alumno')); }
   function pjTvSede() {
@@ -2311,7 +2387,8 @@
     return h('div', { class: 'pj-tvi' }, kids);
   }
   function pjLock() { try { if (navigator.wakeLock && !PJ.wl && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(function (l) { PJ.wl = l; l.addEventListener('release', function () { PJ.wl = null; }); }, function () {}); } catch (e) {} }
-  function pjTvStart() { pjTvStop(); if (!CLOUD) return; PJ.poll = setInterval(pjTvTick, 4000); pjTvTick(); }
+  // pregunta cada 4 s; con un reloj en pantalla, cada segundo (para que la pausa y el empezar lleguen enseguida)
+  function pjTvStart() { pjTvStop(); if (!CLOUD) return; PJ.poll = setInterval(function () { if (Date.now() - (PJ.tvLast || 0) >= (PJ.clk && PJ.clk.estado !== 'fin' ? 900 : 3900)) pjTvTick(); }, 500); pjTvTick(); }
   function pjTvStop() {
     if (PJ.poll) { clearInterval(PJ.poll); PJ.poll = 0; }
     PJ.tvAt = null; PJ.tvKey = ''; PJ.tvBusy = false;
@@ -2324,7 +2401,7 @@
     var key = !pjTvOk() ? 'fuera' : sedesOn() && !pjTvSede() ? 'sin-sede' : BX.cur.id + '|' + (pjTvSede() || '') + '|' + (tele || '');
     if (key !== PJ.tvKey) { PJ.tvKey = key; PJ.tvAt = null; if (!PJ.sesId) drawProj(); }
     if (key === 'fuera' || key === 'sin-sede' || document.visibilityState === 'hidden') return;
-    PJ.tvBusy = true;
+    PJ.tvBusy = true; PJ.tvLast = Date.now();
     (tele ? nbRpc('pantalla_ver_tele', { p_box: BX.cur.id, p_sede: pjTvSede(), p_tele: tele, p_desde: PJ.tvAt })
       : nbRpc('pantalla_ver', { p_box: BX.cur.id, p_sede: pjTvSede(), p_desde: PJ.tvAt })).then(function (r) {
       PJ.tvBusy = false;
@@ -2348,14 +2425,14 @@
       var v = JSON.parse(localStorage.getItem('cf_proyectando') || 'null'); if (!v || v.modo !== 'tv' || !v.box) return;
       var ts = Array.isArray(v.teles) ? v.teles : okId(v.id) ? [{ sede: v.sede || null, id: v.id, t: v.t, j: v.j }] : [];   // antes: una sola tele
       ts = ts.filter(function (x) { return x && okId(x.id) && typeof x.j === 'string'; }).map(function (x) {
-        return { sede: x.sede || null, tele: x.tele || null, part: typeof x.part === 'number' ? x.part : -1, pn: String(x.pn || ''), id: x.id, t: String(x.t || ''), j: x.j };
+        return { sede: x.sede || null, tele: x.tele || null, part: typeof x.part === 'number' ? x.part : -1, clk: typeof x.clk === 'number' ? x.clk : -1, pn: String(x.pn || ''), id: x.id, t: String(x.t || ''), j: x.j };
       });
       if (ts.length) PJO = { modo: 'tv', box: v.box, teles: ts };
     } catch (e) {}
   }
   function pjoSave() {
     try {
-      if (PJO && PJO.modo === 'tv' && PJO.teles.length) localStorage.setItem('cf_proyectando', JSON.stringify({ modo: 'tv', box: PJO.box, teles: PJO.teles.map(function (x) { return { sede: x.sede, tele: x.tele, part: x.part, pn: x.pn, id: x.id, t: x.t, j: x.j }; }) }));
+      if (PJO && PJO.modo === 'tv' && PJO.teles.length) localStorage.setItem('cf_proyectando', JSON.stringify({ modo: 'tv', box: PJO.box, teles: PJO.teles.map(function (x) { return { sede: x.sede, tele: x.tele, part: x.part, clk: x.clk, pn: x.pn, id: x.id, t: x.t, j: x.j }; }) }));
       else localStorage.removeItem('cf_proyectando');
     } catch (e) {}
   }
@@ -2366,6 +2443,20 @@
     var muchas = telesDe(x.sede).length > 0;
     if (corto) return sd ? sd.nombre + (muchas ? ' (todas)' : '') : muchas ? 'Todas las teles' : 'Tele del box';
     return (muchas ? 'En las teles' : 'En la tele') + (sd ? ' de ' + sd.nombre : ' del box');
+  }
+  // ¿este sitio (sede entera o tele) está en la lista?
+  function pjSame(x, list) { return list.some(function (y) { return x.tele ? y.tele === x.tele : !y.tele && (y.sede || null) === (x.sede || null); }); }
+  // apunta lo mandado a esos sitios (lo de antes en esos sitios se olvida; si es una sede, también lo de sus teles)
+  function pjoPut(box, sitios, entry) {
+    if (PJO && PJO.modo === 'win') pjoStop(true);
+    if (!PJO || PJO.modo !== 'tv' || PJO.box !== box) PJO = { modo: 'tv', box: box, teles: [] };
+    sitios.forEach(function (x) {
+      PJO.teles = PJO.teles.filter(function (y) { return x.tele ? y.tele !== x.tele : (y.sede || null) !== (x.sede || null); });
+      PJO.teles.push(Object.assign({ sede: x.sede || null, tele: x.tele || null }, entry));
+    });
+    // lo que ya no lleva el reloj deja de recibir el mando
+    if (TM.cast) TM.cast.sitios = TM.cast.sitios.filter(function (y) { return PJO.teles.some(function (z) { return z.clk >= 0 && pjSame(z, [y]); }); });
+    pjoSave();
   }
   function pjPartName(s, part) { var bl = part >= 0 ? projBlocks(s)[part] : null; return bl ? (bl.nombre || 'Bloque ' + (part + 1)) : ''; }
   function pjPayload(s, part) { var d = pjData(s); d.pjfocus = part >= 0 ? part : -1; return d; }
@@ -2395,41 +2486,63 @@
   function projAsk(s) {
     var win = pjWinOk(), tv = boxCoach();
     if (!win && !tv) { openProj(s.id, false); return; }
-    var part = -1, bl = projBlocks(s);
+    var part = -1, clk = -1, bl = projBlocks(s);
+    // bloques con reloj (AMRAP, EMOM, For Time… o con sus minutos): su cronómetro se puede mandar a las teles
+    var relojes = tv ? s.bloques.map(function (b, i) { return { b: b, i: i }; }).filter(function (x) { return x.b.tipo || pnum(x.b.min) > 0; }) : [];
     function opt(t, p, fn, extra) { return h('div', { class: 'pj-optw' }, [h('button', { class: 'pj-opt', type: 'button', onclick: function () { closeModal(); fn(); } }, [h('b', { text: t }), h('span', { class: 'muted small', text: p })]), extra || null]); }
+    function send(sitios) { if (clk >= 0) projClk(s, clk, sitios); else projTv(s, sitios, part); }
     // las teles con nombre de una sede: botones para mandar solo a una
     function chips(sede) {
       var tl = telesDe(sede); if (!tl.length) return null;
       return h('div', { class: 'pj-tels', role: 'group', 'aria-label': 'Solo en una tele' }, [h('span', { class: 'muted small', text: 'Solo en:' })].concat(tl.map(function (x) {
-        return h('button', { class: 'chip pj-tel', type: 'button', text: x.nombre, onclick: function () { closeModal(); projTv(s, [{ sede: sede, tele: x.id }], part); } });
+        return h('button', { class: 'chip pj-tel', type: 'button', text: x.nombre, onclick: function () { closeModal(); send([{ sede: sede, tele: x.id }]); } });
       })));
     }
     function grupo(sede) { return telesDe(sede).length ? 'En todas sus teles a la vez. ' : ''; }
-    var kids = [opt('En esta pantalla', 'El entreno ocupa toda la pantalla. Para volver a la app, pulsa «Salir».', function () { openProj(s.id, false); if (part >= 0) { PJ.focus = part; drawProj(); } })];
-    if (tv) {
-      if (sedesOn() && BX.sedes.length > 1) kids.push(opt('En todas las teles', 'Las teles de todas las sedes a la vez (' + BX.sedes.map(function (x) { return x.nombre; }).join(', ') + '). Si cambias el entreno, se cambia en todas, y las paras todas juntas.', function () { projTv(s, BX.sedes.map(function (x) { return { sede: x.id, tele: null }; }), part); }));
-      if (sedesOn()) BX.sedes.forEach(function (x) { kids.push(opt((telesDe(x.id).length ? 'En las teles de ' : 'En la tele de ') + x.nombre, grupo(x.id) + 'Con Wodia abierta en «Modo pantalla». Tú sigues usando la app.', function () { projTv(s, [{ sede: x.id, tele: null }], part); }, chips(x.id))); });
-      else kids.push(opt(telesDe(null).length ? 'En las teles del box' : 'En la tele del box', grupo(null) + 'Con Wodia abierta en «Modo pantalla». Tú sigues usando la app.', function () { projTv(s, [{ sede: null, tele: null }], part); }, chips(null)));
+    var where = h('div', { class: 'pj-opts' });
+    function paintWhere() {
+      where.textContent = '';
+      var kids = [opt('En esta pantalla', clk >= 0 ? 'El cronómetro de este bloque, en este aparato.' : 'El entreno ocupa toda la pantalla. Para volver a la app, pulsa «Salir».', function () {
+        if (clk >= 0) { openTimer(tmFromBlock(s, clk)); return; }
+        openProj(s.id, false); if (part >= 0) { PJ.focus = part; drawProj(); }
+      })];
+      var cue = clk >= 0 ? 'Lo pones en marcha desde este móvil. ' : '';
+      if (tv) {
+        if (sedesOn() && BX.sedes.length > 1) kids.push(opt('En todas las teles', 'Las teles de todas las sedes a la vez (' + BX.sedes.map(function (x) { return x.nombre; }).join(', ') + '). ' + (cue || 'Si cambias el entreno, se cambia en todas, y las paras todas juntas.'), function () { send(BX.sedes.map(function (x) { return { sede: x.id, tele: null }; })); }));
+        if (sedesOn()) BX.sedes.forEach(function (x) { kids.push(opt((telesDe(x.id).length ? 'En las teles de ' : 'En la tele de ') + x.nombre, grupo(x.id) + (cue || 'Con Wodia abierta en «Modo pantalla». Tú sigues usando la app.'), function () { send([{ sede: x.id, tele: null }]); }, chips(x.id))); });
+        else kids.push(opt(telesDe(null).length ? 'En las teles del box' : 'En la tele del box', grupo(null) + (cue || 'Con Wodia abierta en «Modo pantalla». Tú sigues usando la app.'), function () { send([{ sede: null, tele: null }]); }, chips(null)));
+      }
+      if (win && clk < 0) kids.push(opt('En una ventana aparte', 'Para el ordenador conectado a la tele: pasa la ventana a la tele y sigue trabajando aquí.', function () { projWin(s, part); }));
+      kids.forEach(function (k) { where.appendChild(k); });
     }
-    if (win) kids.push(opt('En una ventana aparte', 'Para el ordenador conectado a la tele: pasa la ventana a la tele y sigue trabajando aquí.', function () { projWin(s, part); }));
-    // qué se manda: todo el entreno o un bloque
-    var parts = null;
-    if (bl.length > 1) {
-      parts = h('div', { class: 'seg seg-w pj-parts', role: 'group', 'aria-label': 'Qué mandar' });
-      var paint = function () {
+    // qué se manda: todo el entreno, un bloque o el reloj de un bloque
+    var parts = null, clks = null;
+    function paintWhat() {
+      if (parts) {
         parts.textContent = '';
         [{ i: -1, n: 'Todo' }].concat(bl.map(function (b, i) { return { i: i, n: b.nombre || 'Bloque ' + (i + 1) }; })).forEach(function (o) {
-          parts.appendChild(h('button', { type: 'button', 'aria-pressed': part === o.i ? 'true' : 'false', text: o.n, onclick: function () { part = o.i; paint(); } }));
+          parts.appendChild(h('button', { type: 'button', 'aria-pressed': clk < 0 && part === o.i ? 'true' : 'false', text: o.n, onclick: function () { part = o.i; clk = -1; paintWhat(); paintWhere(); } }));
         });
-      };
-      paint();
+      }
+      if (clks) {
+        clks.textContent = '';
+        clks.appendChild(h('span', { class: 'muted small', text: 'Reloj:' }));
+        relojes.forEach(function (x) {
+          clks.appendChild(h('button', { class: 'chip pj-tel pj-clk', type: 'button', 'aria-pressed': clk === x.i ? 'true' : 'false', onclick: function () { clk = clk === x.i ? -1 : x.i; paintWhat(); paintWhere(); } },
+            [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.timer }), x.b.nombre || 'Bloque ' + (x.i + 1)]));
+        });
+      }
     }
+    if (bl.length > 1) parts = h('div', { class: 'seg seg-w pj-parts', role: 'group', 'aria-label': 'Qué mandar' });
+    if (relojes.length) clks = h('div', { class: 'pj-tels pj-clks', role: 'group', 'aria-label': 'Mandar el reloj de un bloque' });
+    paintWhat(); paintWhere();
+    var what = parts || clks;
     openModal(h('div', { class: 'sheet' }, [
       h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
       h('h3', { text: 'Proyectar' }), h('p', { class: 'muted small', style: 'margin:0 0 10px', text: '«' + pjTitle(s) + '»' }),
-      parts ? h('div', { class: 'rk-h eb-h', text: 'Qué' }) : null, parts,
-      parts ? h('div', { class: 'rk-h eb-h', text: 'Dónde' }) : null,
-      h('div', { class: 'pj-opts' }, kids)]));
+      what ? h('div', { class: 'rk-h eb-h', text: 'Qué' }) : null, parts, clks,
+      what ? h('div', { class: 'rk-h eb-h', text: 'Dónde' }) : null,
+      where]));
   }
   // manda el entreno (o una parte) a sedes enteras o a teles con nombre; este aparato las recuerda para cambiarlas y pararlas.
   // Mandar a una sede vale para todas sus teles y les quita lo suyo (igual que hace la base de datos).
@@ -2441,18 +2554,41 @@
       return call.then(function () { return x; }, function (e) { err = err || e; return null; });
     })).then(function (ok) {
       ok = ok.filter(Boolean);
-      if (ok.length) {
-        if (PJO && PJO.modo === 'win') pjoStop(true);
-        if (!PJO || PJO.modo !== 'tv' || PJO.box !== box) PJO = { modo: 'tv', box: box, teles: [] };
-        ok.forEach(function (x) {
-          PJO.teles = PJO.teles.filter(function (y) { return x.tele ? y.tele !== x.tele : (y.sede || null) !== (x.sede || null); });
-          PJO.teles.push({ sede: x.sede || null, tele: x.tele || null, part: part, pn: pjPartName(s, part), id: s.id, t: pjTitleP(s, part), j: j });
-        });
-        pjoSave(); render();
-      }
+      if (ok.length) { pjoPut(box, ok, { part: part, clk: -1, pn: pjPartName(s, part), id: s.id, t: pjTitleP(s, part), j: j }); render(); }
       if (err) toast((ok.length ? 'No llegó a todas las teles. ' : '') + nbMsg(err));
       else toast((ok.length > 1 ? 'En todas las teles ✓' : 'En la tele ✓') + ' Puedes seguir usando la app');
     });
+  }
+  // el reloj de un bloque en las teles: se abre el cronómetro en este móvil y hace de mando
+  function projClk(s, bi, sitios) {
+    var box = BX.cur.id, P = tmFromBlock(s, bi), err = null, name = s.bloques[bi].nombre || 'Bloque ' + (bi + 1);
+    openTimer(P); TM.cast = { box: box, sid: s.id, bi: bi, sitios: [] };
+    var d = tmCastData(), j = JSON.stringify(d);
+    Promise.all(sitios.map(function (x) {
+      var call = x.tele ? nbRpc('pantalla_enviar_tele', { p_box: box, p_tele: x.tele, p_sesion: d }) : nbRpc('pantalla_enviar', { p_box: box, p_sede: x.sede, p_sesion: d });
+      return call.then(function () { return x; }, function (e) { err = err || e; return null; });
+    })).then(function (ok) {
+      ok = ok.filter(Boolean);
+      if (ok.length) {
+        pjoPut(box, ok, { part: -1, clk: bi, pn: 'Reloj · ' + name, id: s.id, t: pjTitle(s) + ' · Reloj de ' + name, j: j });
+        if (TM.cast && TM.cast.sid === s.id && TM.cast.bi === bi) { TM.cast.sitios = TM.cast.sitios.concat(ok.filter(function (x) { return !pjSame(x, TM.cast.sitios); })); tmDraw(); }
+        render();
+      }
+      if (err) toast((ok.length ? 'No llegó a todas las teles. ' : '') + nbMsg(err));
+      else toast('Reloj en la tele ✓ Pulsa «Empezar» cuando estéis listos');
+    });
+  }
+  // volver a abrir el mando de un reloj que está en las teles (por ejemplo, después de cerrar el cronómetro)
+  function tmCastOpen(x) {
+    var d = null; try { d = JSON.parse(x.j).pjreloj; } catch (e) {}
+    if (!d || !d.plan || !Array.isArray(d.plan.phases)) return;
+    var P = Object.assign({}, d.plan, { sid: x.id, bi: d.bi });
+    openTimer(P);
+    TM.started = d.estado !== 'listo'; TM.done = d.estado === 'fin'; TM.res = d.res || null;
+    TM.acc = (+d.base || 0) + (d.estado === 'marcha' ? Math.max(0, Date.now() - (+d.desde || Date.now())) : 0);
+    if (d.estado === 'marcha') { TM.run = true; TM.t0 = performance.now(); if (!TM.iv) TM.iv = setInterval(tmTick, 100); }
+    TM.cast = { box: PJO.box, sid: x.id, bi: d.bi, sitios: PJO.teles.filter(function (y) { return y.clk === x.clk && y.id === x.id; }).map(function (y) { return { sede: y.sede, tele: y.tele }; }) };
+    tmDraw();
   }
   function projWin(s, part) {
     part = typeof part === 'number' ? part : -1;
@@ -2475,6 +2611,7 @@
     }
     var o = PJO, ch = false;
     o.teles.forEach(function (x) {
+      if (x.clk >= 0) return;   // el reloj lo manda el cronómetro
       var s2 = sesById(x.id); if (!s2) return;
       var j2 = JSON.stringify(pjPayload(s2, x.part)); if (j2 === x.j) return;
       x.j = j2; x.t = pjTitleP(s2, x.part); x.pn = pjPartName(s2, x.part); x.cambio = true; ch = true;
@@ -2506,6 +2643,7 @@
     var gone = function (x) { return stop.indexOf(x) >= 0 || (x.tele && stop.some(function (y) { return !y.tele && (y.sede || null) === (x.sede || null); })); };
     o.teles = o.teles.filter(function (x) { return !gone(x); });
     if (!o.teles.length) { clearTimeout(o.tm); PJO = null; }
+    if (TM.cast) TM.cast.sitios = TM.cast.sitios.filter(function (y) { return PJO && PJO.teles.some(function (z) { return z.clk >= 0 && pjSame(z, [y]); }); });
     pjoSave();
     // si se paran todas: primero las sedes (paran también sus teles); las teles sueltas, solo si su sede no se para
     var calls = stop.filter(function (x) { return !x.tele || !stop.some(function (y) { return !y.tele && (y.sede || null) === (x.sede || null); }); });
@@ -2524,8 +2662,9 @@
     if (o.modo === 'win' || o.teles.length < 2) {
       var x = o.modo === 'win' ? o : o.teles[0];
       return h('div', { class: 'pjo-bar', role: 'status' }, [tv,
-        h('span', { class: 'grow', text: (o.modo === 'win' ? 'En la ventana aparte' : pjWhere(x, false)) + ': «' + x.t + '»' }),
-        h('button', { class: 'btn sm', type: 'button', text: 'Dejar de proyectar', onclick: function () { pjoStop(false); } })]);
+        h('span', { class: 'grow', text: (o.modo === 'win' ? 'En la ventana aparte' : pjWhere(x, false)) + ': «' + (x.clk >= 0 ? x.pn : x.t) + '»' }),
+        x.clk >= 0 ? h('button', { class: 'btn sm', type: 'button', text: 'Mando', 'aria-label': 'Abrir el mando del reloj', onclick: function () { tmCastOpen(x); } }) : null,
+        h('button', { class: 'btn sm', type: 'button', text: x.clk >= 0 ? 'Parar' : 'Dejar de proyectar', onclick: function () { pjoStop(false); } })]);
     }
     // varias teles: cada una con su botón y uno para pararlas todas
     return h('div', { class: 'pjo-bar multi', role: 'status' }, [
@@ -2533,6 +2672,7 @@
         h('button', { class: 'btn sm', type: 'button', text: 'Parar todas', onclick: function () { pjoStop(false); } })]),
       h('ul', { class: 'pjo-list' }, o.teles.map(function (x) {
         return h('li', null, [h('span', { class: 'grow', text: pjWhere(x, true) + ': «' + (x.pn || x.t) + '»' }),
+          x.clk >= 0 ? h('button', { class: 'btn sm ghost', type: 'button', text: 'Mando', 'aria-label': 'Abrir el mando del reloj', onclick: function () { tmCastOpen(x); } }) : null,
           h('button', { class: 'btn sm ghost', type: 'button', text: 'Parar', 'aria-label': 'Dejar de proyectar ' + pjWhere(x, false).toLowerCase(), onclick: function () { pjoStop(false, { sede: x.sede, tele: x.tele }); } })]);
       }))]);
   }
@@ -3314,7 +3454,7 @@
       ];
     } },
     { k: 'teles', roles: ['coach'], cards: function () {
-      return [{ ico: 'tv', t: 'Novedad: cada tele con su nombre', p: 'Si en el box hay varias teles, ponle nombre a cada una en «Modo pantalla». Luego, en «Proyectar», eliges qué mandar (todo o una parte, como el calentamiento) y a qué tele.' }];
+      return [{ ico: 'tv', t: 'Novedad: cada tele con su nombre', p: 'Si en el box hay varias teles, ponle nombre a cada una en «Modo pantalla». Luego, en «Proyectar», eliges qué mandar (todo, una parte o el reloj del WOD, que pones en marcha desde tu móvil) y a qué tele.' }];
     } },
     { k: 'ejent', cards: function () {
       return [{ ico: 'ex', fig: ['back-lever', 'human-flag'], t: 'Novedad: cómo se llega a cada postura', p: 'Los ejercicios en los que se aguanta una postura (planchas, palancas, planche, banderas…) salen quietos. Ábrelo en Ejercicios y pulsa «Cómo se llega»: verás el camino hasta la postura y los pasos uno a uno.' }];
@@ -3378,7 +3518,7 @@
         { ico: 'box', t: 'Box', p: 'Escribe el entreno de cada día: se queda en borrador hasta que lo publicas. Aquí también montas el horario de clases y aceptas a los alumnos que piden entrar con el código del box. Con «Colores del box» pones tu logo y tus colores.' },
         { ico: 'hoy', t: 'Hoy y pasar lista', p: 'Las clases del día y quién va a cada una. Desde una hora antes de la clase puedes pasar lista y guardarla con un botón.' },
         { ico: 'mega', t: 'Anuncios y chat', p: 'Manda anuncios a todo el box, al momento o programados, y contesta a tus alumnos por el chat. La campana te avisa de lo que tienes pendiente.' },
-        { ico: 'tv', t: 'Seguimiento y tele', p: 'Ves la asistencia y el progreso de cada alumno, y te avisamos de quién lleva tiempo sin venir. Con «Proyectar» pones el entreno (o solo una parte) en la tele del box, en una tele concreta o en todas a la vez, y sigues usando la app.', x: 'Si la tele va con cable al ordenador: pulsa la tecla de Windows + P y elige «Extender» (en Mac, que no esté en «Duplicar»). Si no, la tele copia lo que ves en el ordenador.' },
+        { ico: 'tv', t: 'Seguimiento y tele', p: 'Ves la asistencia y el progreso de cada alumno, y te avisamos de quién lleva tiempo sin venir. Con «Proyectar» pones el entreno (o solo una parte, o el reloj del WOD) en la tele del box, en una tele concreta o en todas a la vez, y sigues usando la app.', x: 'Si la tele va con cable al ordenador: pulsa la tecla de Windows + P y elige «Extender» (en Mac, que no esté en «Duplicar»). Si no, la tele copia lo que ves en el ordenador.' },
         { ico: 'card', t: 'Tarifas y pagos', p: 'En Box, «Tarifas»: crea tus tarifas con su precio y lo que incluyen, asígnalas a tus alumnos y marca quién ha pagado.' },
         sedesOn() ? { ico: 'pin', t: 'Tus sedes', p: 'En Box, «Horario», cada clase es de una sede y arriba eliges cuál ver. El entreno del día es el mismo en todas.' } : null,
         { ico: 'diario', t: 'Mi diario', p: 'Tus propios entrenos, aparte de los del box. Al escribir cualquier entreno, tus ejercicios favoritos te salen los primeros.' },
@@ -3508,7 +3648,8 @@
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo mandar un entreno a un solo alumno?', a: 'Sí: desde el entreno, en «Enviar a alumnos», eliges a quién. Solo lo ven ellos, y tú ves si lo han hecho y su resultado.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo usar Wodia en el ordenador?', a: 'Sí. Abre Wodia en el navegador del ordenador y entra con tu cuenta. En una pantalla grande ocupa toda la pantalla y el menú flota abajo, en una barra redondeada, así es más cómodo preparar los entrenos y llevar el box.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo poner el entreno en las teles de dos sedes a la vez?', a: 'Sí. Pulsa «Proyectar» › «En todas las teles» y sale en la tele de cada sede. Si cambias el entreno, se cambia en todas. En la barra de arriba pulsa «Parar todas» para quitarlo de todas, o «Parar» al lado de una sede para quitarlo solo de esa.' },
-    { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo mandar algo distinto a cada tele?', a: 'Sí. En cada tele, en «Modo pantalla», ponle un nombre (por ejemplo «Tele del rack»). Luego, al pulsar «Proyectar», arriba eliges qué mandar: todo el entreno o solo una parte, como el calentamiento. Y debajo de cada sede salen sus teles: pulsa una para mandárselo solo a ella. Si lo mandas a toda la sede, les llega a todas sus teles. Las teles con nombre las ves en Box › Horario, donde puedes cambiarles el nombre o quitarlas.' },
+    { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo poner el reloj del WOD en la tele?', a: 'Sí. Pulsa «Proyectar», en «Reloj» elige el bloque (por ejemplo el WOD) y luego la tele o las teles. En tu móvil se abre el cronómetro: al pulsar «Empezar», la tele hace la cuenta atrás de 10 segundos y arranca a la vez. «Pausa», «Seguir», «Reiniciar» y «Terminar» también llegan a la tele. Si cierras el cronómetro, el reloj sigue en la tele: vuelve a abrirlo con «Mando» en la barra de arriba, o quítalo con «Parar». La tele cuenta con su propia hora: tenla con la hora automática.' },
+    { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo mandar algo distinto a cada tele?', a: 'Sí. En cada tele, en «Modo pantalla», ponle un nombre (por ejemplo «Tele del rack»). Luego, al pulsar «Proyectar», arriba eliges qué mandar: todo el entreno, solo una parte (como el calentamiento) o el reloj de un bloque. Y debajo de cada sede salen sus teles: pulsa una para mandárselo solo a ella. Si lo mandas a toda la sede, les llega a todas sus teles. Las teles con nombre las ves en Box › Horario, donde puedes cambiarles el nombre o quitarlas.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo pongo el entreno en la tele del box?', a: 'Pulsa «Proyectar» en el entreno y elige dónde. «En la tele del box»: abre Wodia en la tele (Smart TV, Fire TV, tablet u ordenador), entra con tu cuenta de coach y, en «Mi diario», pulsa «Usar este dispositivo como pantalla (TV)». Después mandas el entreno desde tu móvil y sigues usando la app. Si el box tiene varias sedes, en cada tele eliges de qué sede es, y con «En todas las teles» lo mandas a todas a la vez. Si hay varias teles, ponle nombre a cada una y podrás mandar algo distinto a cada tele. «En una ventana aparte»: si tienes un ordenador con cable a la tele, pasa esa ventana a la tele y pulsa «Pantalla completa»; en el ordenador sigues trabajando. Para eso la tele tiene que ser una segunda pantalla y no una copia: en Windows, pulsa la tecla de Windows + P y elige «Extender»; en Mac, en Ajustes › Pantallas, que la tele no esté en «Duplicar». «En esta pantalla»: el entreno ocupa todo el aparato hasta que pulsas «Salir». Para quitarlo de la tele, pulsa «Dejar de proyectar» en la barra de arriba; si está en varias teles, «Parar todas» o «Parar» en cada una. Ojo: si la tele solo copia la pantalla del móvil (Chromecast o AirPlay), enseña lo mismo que ves en el móvil.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo monto el horario de clases?', a: 'En Box, en el horario, pulsa «+ Añadir clase» con su día, hora y plazas. Se repite cada semana.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo entran mis alumnos?', a: 'Dales el código del box (lo tienes en Mi perfil, en «Mi box»). Lo ponen en Box y te llega su solicitud para que la aceptes.' },
@@ -9651,10 +9792,15 @@
   /* Estado en cada momento: cuenta atrás inicial, fase actual o final */
   function tmNow() { return TM.acc + (TM.run ? performance.now() - TM.t0 : 0); }
   function tmState() {
-    var P = TM.plan, t = tmNow() / 1000;
+    var t = tmNow() / 1000;
+    if (t < TM_PREP) return { prep: true, left: TM_PREP - t };
+    if (TM.done) return { end: true, total: TM.res ? TM.res.total : t - TM_PREP };
+    return tmAt(TM.plan, t);
+  }
+  // t: segundos desde «Empezar», con la cuenta atrás de 10 s (lo usan este móvil y la tele)
+  function tmAt(P, t) {
     if (t < TM_PREP) return { prep: true, left: TM_PREP - t };
     var x = t - TM_PREP, acc = 0, i;
-    if (TM.done) return { end: true, total: TM.res ? TM.res.total : x };
     for (i = 0; i < P.phases.length; i++) {
       var d = P.phases[i].d;
       if (x < acc + d) return { i: i, el: x - acc, left: acc + d - x, total: x, rest: P.up ? 0 : P.phases.slice(i + 1).reduce(function (a, q) { return a + q.d; }, acc + d - x), ph: P.phases[i] };
@@ -9699,10 +9845,10 @@
     TM.run = true; TM.t0 = performance.now();
     try { if (navigator.wakeLock && !TM.wake) navigator.wakeLock.request('screen').then(function (w) { TM.wake = w; }, function () {}); } catch (e) {}
     if (!TM.iv) TM.iv = setInterval(tmTick, 100);
-    tmDraw();
+    tmDraw(); tmCast();
   }
-  function tmPause() { if (!TM.run) return; TM.acc = tmNow(); TM.run = false; tmDraw(); }
-  function tmReset() { TM.run = false; TM.acc = 0; TM.started = false; TM.done = false; TM.rounds = 0; TM.mark = ''; TM.res = null; tmDraw(); }
+  function tmPause() { if (!TM.run) return; TM.acc = tmNow(); TM.run = false; tmDraw(); tmCast(); }
+  function tmReset() { TM.run = false; TM.acc = 0; TM.started = false; TM.done = false; TM.rounds = 0; TM.mark = ''; TM.res = null; tmDraw(); tmCast(); }
   function tmFinish(why) {
     var st = tmState(), P = TM.plan, total = st.prep ? 0 : (st.end ? st.total : st.total);
     TM.acc = tmNow(); TM.run = false; TM.done = true;
@@ -9712,9 +9858,26 @@
     else if (P.result === 'minute') val = String(Math.max(0, (st.i || 0)));
     TM.res = { total: total, val: val, why: why };
     if (why !== 'stop') horn();
-    tmDraw();
+    tmDraw(); tmCast();
+  }
+  /* El reloj en las teles: este cronómetro es el mando. Cada cambio (empezar, pausa, seguir, reiniciar, terminar) llega a las teles,
+     que cuentan solas con la hora de su aparato. TM.cast = { box, sid, bi, sitios: [{ sede, tele }] } */
+  function tmCastPlan(P) { return { title: P.title, tag: P.tag, kind: P.kind, phases: P.phases, up: P.up, cap: P.cap, rounds: P.rounds, roundsTotal: P.roundsTotal, result: P.result, exs: P.exs }; }
+  function tmCastData() {
+    var c = TM.cast;
+    return { pjid: c.sid, pjreloj: { plan: tmCastPlan(TM.plan), bi: c.bi, estado: TM.done ? 'fin' : TM.run ? 'marcha' : TM.started ? 'pausa' : 'listo',
+      base: Math.round(TM.acc), desde: TM.run ? Math.round(Date.now() - (performance.now() - TM.t0)) : 0, res: TM.res ? { val: TM.res.val, why: TM.res.why, total: TM.res.total } : null } };
+  }
+  function tmCast() {
+    var c = TM.cast; if (!c || !c.sitios.length || !nbOn()) return;
+    var d = tmCastData(), j = JSON.stringify(d);
+    c.sitios.forEach(function (x) {
+      (x.tele ? nbRpc('pantalla_enviar_tele', { p_box: c.box, p_tele: x.tele, p_sesion: d }) : nbRpc('pantalla_enviar', { p_box: c.box, p_sede: x.sede, p_sesion: d })).catch(function (e) { toast(nbMsg(e)); });
+    });
+    if (PJO && PJO.modo === 'tv') { PJO.teles.forEach(function (y) { if (y.clk >= 0 && pjSame(y, c.sitios)) y.j = j; }); pjoSave(); }
   }
   function closeTimer() {
+    TM.cast = null;
     if (TM.iv) { clearInterval(TM.iv); TM.iv = 0; }
     try { if (TM.wake) TM.wake.release(); } catch (e) {}
     TM.wake = null; TM.run = false;
@@ -9734,7 +9897,8 @@
     el.textContent = '';
     var mute = tmMuted();
     el.appendChild(h('header', { class: 'tm-h' }, [
-      h('div', { class: 'tm-tt' }, [h('div', { class: 'tm-brand', html: brandHTML() }), h('div', { class: 'tm-name', text: P.title }), P.tag ? h('div', { class: 'tm-tag', text: P.tag }) : null]),
+      h('div', { class: 'tm-tt' }, [h('div', { class: 'tm-brand', html: brandHTML() }), h('div', { class: 'tm-name', text: P.title }), P.tag ? h('div', { class: 'tm-tag', text: P.tag }) : null,
+        TM.cast && TM.cast.sitios.length ? h('div', { class: 'tm-cast' }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv }), 'También en: ' + TM.cast.sitios.map(function (x) { return pjWhere(x, true); }).join(', ')]) : null]),
       h('div', { class: 'tm-ctl' }, [
         h('button', { class: 'tm-ib', type: 'button', 'aria-label': mute ? 'Activar sonido' : 'Silenciar', title: mute ? 'Activar sonido' : 'Silenciar', html: mute ? ICON.mute : ICON.sound, onclick: function () { tmSetMute(!tmMuted()); tmDraw(); } }),
         h('button', { class: 'tm-ib', type: 'button', 'aria-label': 'Cerrar cronómetro', title: 'Cerrar', text: '✕', onclick: closeTimer })

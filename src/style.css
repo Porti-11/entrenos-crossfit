@@ -343,6 +343,20 @@ nav.tabs button{font-size:11.5px}
 .chip.pj-tel{cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;padding:7px 11px}
 .chip.pj-tel:hover,.chip.pj-tel:focus-visible{border-color:var(--acc);color:var(--acc)}
 .pj-parts{margin:0 0 4px;flex-wrap:wrap}
+.pj-clks{padding-left:0;margin:2px 0 6px}
+.chip.pj-clk{display:inline-flex;align-items:center;gap:6px}
+.chip.pj-clk .ico{display:inline-flex;width:15px;height:15px}
+.chip.pj-clk .ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2}
+.chip.pj-clk[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1a0e07}
+/* el reloj en la tele: como el cronómetro, a toda pantalla */
+.proj.clk{padding:0}
+.pj-tmr{flex:1 1 auto;display:flex;flex-direction:column;gap:2vh;padding:2.4vh 2.4vw;min-height:0}
+.pj-tmr[data-k=rest] .tm-lab{color:var(--rest,#4c8dff)}
+.pj-tmr[data-k=prep] .tm-lab{color:var(--ink)}
+.pj-tmr[data-k=rest] .tm-bar i{background:var(--rest,#4c8dff)}
+.pj-tmr .tm-time{font-size:clamp(120px,min(34vw,52vh),640px)}
+.pj-tmr.paused .tm-time{opacity:.55}
+.pj-tmr .tm-exs{justify-content:center;padding-bottom:1vh}
 .tel-c .tel-ico{display:inline-flex;width:22px;height:22px;color:var(--mute);flex:none}
 .tel-c .tel-ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8}
 .tel-c .rk-h{display:flex;align-items:center;gap:6px;margin-top:8px}
@@ -469,6 +483,9 @@ nav.tabs button{font-size:11px}
 .tm-brand .lg{width:28px;height:28px}
 .tm-name{font:700 clamp(20px,3vw,34px)/1.05 var(--disp);letter-spacing:.04em;text-transform:uppercase}
 .tm-tag{color:var(--mute);font-weight:600;font-size:clamp(13px,1.6vw,18px)}
+.tm-cast{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin-top:2px;padding:4px 10px;border-radius:99px;background:rgba(255,106,43,.14);color:var(--acc);font-weight:700;font-size:13px}
+.tm-cast .ico{display:inline-flex;width:16px;height:16px}
+.tm-cast .ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8}
 .tm-ctl{display:flex;gap:8px}
 .tm-ib{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;font-size:18px;padding:0}
 .tm-mid{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vh;text-align:center;min-height:0}
