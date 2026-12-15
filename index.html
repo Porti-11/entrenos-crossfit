@@ -2215,6 +2215,25 @@ nav.tabs.t8 button svg{width:21px;height:21px}
 .adm-pth{flex-wrap:wrap;justify-content:flex-start}
 .adm-pth b{flex:1 1 auto;min-width:0}
 .adm-ptweb{background:color-mix(in srgb,var(--acc) 16%,var(--card));color:var(--acct,var(--acc));border-color:transparent}
+/* ---------- Ordenador: todo el ancho y el menú flotando abajo, redondeado, como el Dock de un Mac ---------- */
+@media (min-width:1100px){
+  :root{--aw:1900px;--pl:32px;--pr:32px}
+  .app>main{padding-bottom:118px}
+  .app:not(:has(>nav.tabs))>main{padding-bottom:28px}
+  .app>nav.tabs{position:fixed;left:50%;right:auto;bottom:18px;transform:translateX(-50%);z-index:8;width:auto;padding:8px;border:1px solid var(--line);border-radius:24px;
+    background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 14px 40px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.12)}
+  nav.tabs .in{width:auto;max-width:none;gap:4px}
+  nav.tabs button,nav.tabs.t7 button,nav.tabs.t8 button{flex:none;width:86px;padding:9px 4px 11px;border-radius:16px;font:600 12px/1.1 var(--body);letter-spacing:0;transition:transform .18s cubic-bezier(.3,1.6,.5,1),background .15s}
+  nav.tabs button svg,nav.tabs.t7 button svg,nav.tabs.t8 button svg{width:26px;height:26px}
+  nav.tabs button:hover{background:var(--soft);color:var(--ink);transform:translateY(-4px) scale(1.07)}
+  nav.tabs button[aria-current=true]{background:color-mix(in srgb,var(--acc) 15%,var(--card))}
+  nav.tabs .tl{display:inline}nav.tabs .ts{display:none}
+  :root.dz nav.tabs button[aria-current=true]::after{top:auto;bottom:3px;left:50%;right:auto;width:5px;height:5px;border-radius:50%;transform:translateX(-50%)}
+  .toast{bottom:120px}
+}
+@media (min-width:1100px) and (prefers-reduced-motion:reduce){nav.tabs button:hover{transform:none}}
+@media (min-width:1500px){.lib{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (min-width:1800px){.lib{grid-template-columns:repeat(7,minmax(0,1fr))}}
 
 </style>
 </head>
@@ -9232,6 +9251,7 @@ window.WODIA_LEGAL = {
     { g: 'Entrenos del box', r: ['coach'], q: '¿Qué pasa si se me olvida publicar?', a: 'A las 21:00 te avisamos si el entreno de mañana sigue en borrador o tiene cambios sin publicar.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Una clase puede tener un entreno distinto?', a: 'Sí: en el entreno pulsa «Separar una clase» y ponle el suyo.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo mandar un entreno a un solo alumno?', a: 'Sí: desde el entreno, en «Enviar a alumnos», eliges a quién. Solo lo ven ellos, y tú ves si lo han hecho y su resultado.' },
+    { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo usar Wodia en el ordenador?', a: 'Sí. Abre Wodia en el navegador del ordenador y entra con tu cuenta. En una pantalla grande ocupa toda la pantalla y el menú flota abajo, en una barra redondeada, así es más cómodo preparar los entrenos y llevar el box.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo pongo el entreno en la tele del box?', a: 'Pulsa «Proyectar» en el entreno y elige dónde. «En la tele del box»: abre Wodia en la tele (Smart TV, Fire TV, tablet u ordenador), entra con tu cuenta de coach y, en «Mi diario», pulsa «Usar este dispositivo como pantalla (TV)». Después mandas el entreno desde tu móvil y sigues usando la app. Si el box tiene varias sedes, en cada tele eliges de qué sede es. «En una ventana aparte»: si tienes un ordenador con cable a la tele, pasa esa ventana a la tele y pulsa «Pantalla completa»; en el ordenador sigues trabajando. Para eso la tele tiene que ser una segunda pantalla y no una copia: en Windows, pulsa la tecla de Windows + P y elige «Extender»; en Mac, en Ajustes › Pantallas, que la tele no esté en «Duplicar». «En esta pantalla»: el entreno ocupa todo el aparato hasta que pulsas «Salir». Para quitarlo de la tele, pulsa «Dejar de proyectar» en la barra de arriba. Ojo: si la tele solo copia la pantalla del móvil (Chromecast o AirPlay), enseña lo mismo que ves en el móvil.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo monto el horario de clases?', a: 'En Box, en el horario, pulsa «+ Añadir clase» con su día, hora y plazas. Se repite cada semana.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo entran mis alumnos?', a: 'Dales el código del box (lo tienes en Mi perfil, en «Mi box»). Lo ponen en Box y te llega su solicitud para que la aceptes.' },
