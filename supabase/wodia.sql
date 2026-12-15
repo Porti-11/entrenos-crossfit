@@ -3293,6 +3293,167 @@ end $$;
 revoke execute on function public.peticion_web(text, text, text, text, text, text, text, text) from public;
 grant execute on function public.peticion_web(text, text, text, text, text, text, text, text) to anon, authenticated;
 
+-- ---------- 39. Teles con nombre: varias teles en una sede, y a cada una se le puede mandar algo distinto ----------
+-- Cada tele se pone nombre ella misma la primera vez («Tele del rack»). El coach puede mandar a todas las de una sede
+-- (como antes) o a una sola por su nombre. Lo que se manda a una sede vale para todas sus teles y les quita lo suyo;
+-- lo que se manda a una tele es solo para ella, hasta que se para o se manda algo a toda su sede.
+-- En «pantallas», la clave de una tele es 't:' + su id. Si la tele está «apagada», no enseña nada aunque su sede tenga algo.
+create table if not exists public.teles (
+  id      uuid primary key default gen_random_uuid(),
+  box_id  uuid not null references public.boxes(id) on delete cascade,
+  sede_id uuid references public.sedes(id) on delete cascade,   -- null = box sin sedes
+  nombre  text not null check (char_length(btrim(nombre)) between 1 and 30),
+  creado  timestamptz not null default now(),
+  visto   timestamptz                                            -- la última vez que preguntó si había algo
+);
+create unique index if not exists teles_nombre on public.teles (box_id, coalesce(sede_id::text, ''), lower(btrim(nombre)));
+alter table public.teles enable row level security;
+revoke all on public.teles from anon, authenticated;
+grant select on public.teles to authenticated;
+drop policy if exists teles_ver on public.teles;
+create policy teles_ver on public.teles for select to authenticated using (public.es_miembro(box_id));
+
+alter table public.pantallas add column if not exists apagada boolean not null default false;
+
+-- al quitar una tele (o su sede, o el box) se borra también lo que tenía mandado
+create or replace function public.teles_al_borrar() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.pantallas where box_id = old.box_id and clave = 't:' || old.id::text;
+  return old;
+end $$;
+drop trigger if exists teles_al_borrar on public.teles;
+create trigger teles_al_borrar after delete on public.teles for each row execute function public.teles_al_borrar();
+
+-- la tele de este box (y de esta sede): si no, error
+create or replace function public.tele_de(p_box uuid, p_tele uuid) returns public.teles
+language plpgsql stable security definer set search_path = public as $$
+declare t public.teles;
+begin
+  select * into t from public.teles where id = p_tele and box_id = p_box;
+  if t.id is null then raise exception 'tele_no_existe'; end if;
+  return t;
+end $$;
+
+-- la propia tele se apunta con su nombre (si ya hay una con ese nombre en la sede, es esa)
+create or replace function public.tele_crear(p_box uuid, p_sede uuid, p_nombre text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare n text := btrim(coalesce(p_nombre, '')); r uuid;
+begin
+  if not (public.es_miembro(p_box) or public.es_coach(p_box)) then raise exception 'no_eres_del_box'; end if;
+  if char_length(n) < 1 or char_length(n) > 30 then raise exception 'tele_nombre_no_valido'; end if;
+  perform public.pantalla_clave(p_box, p_sede);   -- comprueba que la sede es de este box
+  select id into r from public.teles where box_id = p_box and coalesce(sede_id::text, '') = coalesce(p_sede::text, '') and lower(btrim(nombre)) = lower(n);
+  if r is not null then return r; end if;
+  if (select count(*) from public.teles where box_id = p_box) >= 30 then raise exception 'demasiadas_teles'; end if;
+  insert into public.teles (box_id, sede_id, nombre, visto) values (p_box, p_sede, n, now()) returning id into r;
+  return r;
+end $$;
+
+create or replace function public.tele_renombrar(p_box uuid, p_tele uuid, p_nombre text) returns void
+language plpgsql security definer set search_path = public as $$
+declare n text := btrim(coalesce(p_nombre, '')); t public.teles;
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if char_length(n) < 1 or char_length(n) > 30 then raise exception 'tele_nombre_no_valido'; end if;
+  t := public.tele_de(p_box, p_tele);
+  if exists (select 1 from public.teles where box_id = p_box and id <> t.id and coalesce(sede_id::text, '') = coalesce(t.sede_id::text, '') and lower(btrim(nombre)) = lower(n)) then raise exception 'tele_repetida'; end if;
+  update public.teles set nombre = n where id = t.id;
+end $$;
+
+create or replace function public.tele_borrar(p_box uuid, p_tele uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  perform public.tele_de(p_box, p_tele);
+  delete from public.teles where id = p_tele;
+end $$;
+
+-- mandar a una sede (o al box sin sedes) vale para todas sus teles: se les quita lo suyo
+create or replace function public.pantalla_enviar(p_box uuid, p_sede uuid, p_sesion jsonb) returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare k text; t timestamptz := clock_timestamp();
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if p_sesion is null or jsonb_typeof(p_sesion) <> 'object' then raise exception 'datos_no_validos'; end if;
+  if octet_length(p_sesion::text) > 200000 then raise exception 'entreno_muy_largo'; end if;
+  k := public.pantalla_clave(p_box, p_sede);
+  insert into public.pantallas (box_id, clave, sesion, enviado, por) values (p_box, k, p_sesion, t, auth.uid())
+  on conflict (box_id, clave) do update set sesion = excluded.sesion, enviado = excluded.enviado, por = excluded.por, apagada = false;
+  delete from public.pantallas p using public.teles x
+   where p.box_id = p_box and x.box_id = p_box and coalesce(x.sede_id::text, '') = k and p.clave = 't:' || x.id::text;
+  return t;
+end $$;
+
+create or replace function public.pantalla_parar(p_box uuid, p_sede uuid) returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare k text; t timestamptz := clock_timestamp();
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  k := public.pantalla_clave(p_box, p_sede);
+  update public.pantallas set sesion = null, enviado = t, por = auth.uid() where box_id = p_box and clave = k;
+  delete from public.pantallas p using public.teles x
+   where p.box_id = p_box and x.box_id = p_box and coalesce(x.sede_id::text, '') = k and p.clave = 't:' || x.id::text;
+  return t;
+end $$;
+
+-- mandar a una sola tele, o pararla (se queda apagada aunque su sede tenga algo)
+create or replace function public.pantalla_enviar_tele(p_box uuid, p_tele uuid, p_sesion jsonb) returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare t timestamptz := clock_timestamp();
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if p_sesion is null or jsonb_typeof(p_sesion) <> 'object' then raise exception 'datos_no_validos'; end if;
+  if octet_length(p_sesion::text) > 200000 then raise exception 'entreno_muy_largo'; end if;
+  perform public.tele_de(p_box, p_tele);
+  insert into public.pantallas (box_id, clave, sesion, enviado, por, apagada) values (p_box, 't:' || p_tele::text, p_sesion, t, auth.uid(), false)
+  on conflict (box_id, clave) do update set sesion = excluded.sesion, enviado = excluded.enviado, por = excluded.por, apagada = false;
+  return t;
+end $$;
+
+create or replace function public.pantalla_parar_tele(p_box uuid, p_tele uuid) returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare t timestamptz := clock_timestamp();
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  perform public.tele_de(p_box, p_tele);
+  insert into public.pantallas (box_id, clave, sesion, enviado, por, apagada) values (p_box, 't:' || p_tele::text, null, t, auth.uid(), true)
+  on conflict (box_id, clave) do update set sesion = null, enviado = excluded.enviado, por = excluded.por, apagada = true;
+  return t;
+end $$;
+
+-- lo que tiene que enseñar una tele con nombre: lo suyo si tiene, si no lo de su sede
+create or replace function public.pantalla_ver_tele(p_box uuid, p_sede uuid, p_tele uuid, p_desde timestamptz default null) returns json
+language plpgsql security definer set search_path = public as $$
+declare x public.teles; g public.pantallas; m public.pantallas; e timestamptz; s jsonb;
+begin
+  if not (public.es_miembro(p_box) or public.es_coach(p_box)) then raise exception 'no_eres_del_box'; end if;
+  x := public.tele_de(p_box, p_tele);
+  if coalesce(x.sede_id::text, '') <> coalesce(p_sede::text, '') then raise exception 'tele_de_otra_sede'; end if;
+  if x.visto is null or x.visto < now() - interval '2 minutes' then update public.teles set visto = now() where id = x.id; end if;
+  select * into g from public.pantallas where box_id = p_box and clave = public.pantalla_clave(p_box, p_sede);
+  select * into m from public.pantallas where box_id = p_box and clave = 't:' || p_tele::text;
+  e := greatest(g.enviado, m.enviado);
+  if e is null then return json_build_object('enviado', null, 'sesion', null); end if;
+  if p_desde is not null and e <= p_desde then return json_build_object('enviado', e, 'igual', true); end if;
+  s := case when m.box_id is not null and (m.sesion is not null or m.apagada) then m.sesion else g.sesion end;
+  return json_build_object('enviado', e, 'sesion', s, 'propia', m.box_id is not null and m.sesion is not null);
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['public.tele_de(uuid, uuid)', 'public.teles_al_borrar()'] loop
+    execute 'revoke execute on function ' || f || ' from public, anon, authenticated';
+  end loop;
+  foreach f in array array['public.tele_crear(uuid, uuid, text)', 'public.tele_renombrar(uuid, uuid, text)', 'public.tele_borrar(uuid, uuid)',
+    'public.pantalla_enviar(uuid, uuid, jsonb)', 'public.pantalla_parar(uuid, uuid)',
+    'public.pantalla_enviar_tele(uuid, uuid, jsonb)', 'public.pantalla_parar_tele(uuid, uuid)', 'public.pantalla_ver_tele(uuid, uuid, uuid, timestamptz)'] loop
+    execute 'revoke execute on function ' || f || ' from public, anon';
+    execute 'grant execute on function ' || f || ' to authenticated';
+  end loop;
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
