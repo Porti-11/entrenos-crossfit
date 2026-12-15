@@ -3455,8 +3455,13 @@
         CLOUD ? { ico: 'anuevos', t: '¿Falta algún ejercicio?', p: 'Créalo en Ejercicios con «+ Añadir»' + (escribe ? ' o escríbelo en tu entreno' : '') + '. Nos llega a nosotros y, si lo añadimos a Wodia con su dibujo, te avisamos en la campana.' } : null
       ];
     } },
+    { k: 'guia-directo', roles: ['coach'], cards: function () {
+      // quien aún no ha visto la novedad de la guía la ve con esto incluido: esta no le sale después
+      if (!novSeen('guia')) { try { localStorage.setItem(novKey('guia-directo'), '1'); } catch (e) {} return []; }
+      return CLOUD ? [{ ico: 'guia', t: 'Novedad: la guía te lo enseña en directo', p: 'En cada tema de la «Guía completa del box» tienes «▶ Guíame en directo»: la app te lleva a la pantalla, oscurece todo menos el botón que toca y te explica qué hace, paso a paso, mientras lo haces tú.', btn: ['Abrir la guía', function () { closeModal(); openGuia(); }] }] : [];
+    } },
     { k: 'guia', roles: ['coach'], cards: function () {
-      return CLOUD ? [{ ico: 'guia', t: 'Novedad: guía completa del box', p: 'Cada cosa que puedes hacer en tu box, paso a paso: publicar entrenos, horario, reservas, tarifas, anuncios, la tele… Con un botón para ir directo a esa pantalla. Está en tu perfil › «Cómo funciona Wodia».', btn: ['Abrir la guía', function () { closeModal(); openGuia(); }] }] : [];
+      return CLOUD ? [{ ico: 'guia', t: 'Novedad: guía completa del box', p: 'Cada cosa que puedes hacer en tu box, paso a paso: publicar entrenos, horario, reservas, tarifas, anuncios, la tele… Y con «▶ Guíame en directo», la app te lo enseña sobre la pantalla, señalando cada botón. Está en tu perfil › «Cómo funciona Wodia».', btn: ['Abrir la guía', function () { closeModal(); openGuia(); }] }] : [];
     } },
     { k: 'teles', roles: ['coach'], cards: function () {
       return [{ ico: 'tv', t: 'Novedad: cada tele con su nombre', p: 'Si en el box hay varias teles, ponle nombre a cada una en «Modo pantalla». Luego, en «Proyectar», eliges qué mandar (todo, una parte o el reloj del WOD, que pones en marcha desde tu móvil) y a qué tele.' }];
@@ -3506,7 +3511,7 @@
     var on = CLOUD && nbOn(), box = BX.cur ? BX.cur.nombre : 'tu box';
     var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 400 ejercicios con su dibujo en movimiento, cómo se hacen y cómo ir progresando. Los que llevan «2 vistas» se ven también desde otro sitio (de frente, de lado o desde arriba). Los de aguantar una postura (planchas, palancas…) salen quietos: pulsa «Cómo se llega» para ver cómo llegar a ella. Toca la ☆ de los que más uses y te saldrán arriba.' };
     var FIN = { ico: 'compes', t: on ? 'Tribu y tu perfil' : 'Copia de tus entrenos', p: on ? 'En Tribu tienes competiciones y tiendas recomendadas. Arriba a la derecha está tu perfil, por apartados: toca uno para abrirlo. Ahí tienes tus datos, tus avisos' + (r === 'alumno' ? ', tu privacidad, la copia de seguridad' : '') + ' y este tutorial, por si lo quieres volver a ver.' : 'En Copia puedes descargar una copia de todos tus entrenos y recuperarla cuando quieras. Desde ahí también puedes volver a ver este tutorial.' };
-    var GUIA_FIN = { ico: 'guia', t: 'Y para verlo todo paso a paso…', p: 'Tienes la «Guía completa del box»: cada cosa explicada paso a paso (publicar entrenos, horario, reservas, tarifas, anuncios, la tele…) y un botón para ir directo a esa pantalla. Está en tu perfil (tu foto, arriba a la derecha) › «Cómo funciona Wodia».', btn: ['Abrir la guía ahora', function () { closeModal(); openGuia(); }] };
+    var GUIA_FIN = { ico: 'guia', t: 'Y para verlo todo paso a paso…', p: 'Tienes la «Guía completa del box»: cada cosa explicada paso a paso (publicar entrenos, horario, reservas, tarifas, anuncios, la tele…) y, si quieres, la app te lo enseña en directo, señalando cada botón. Está en tu perfil (tu foto, arriba a la derecha) › «Cómo funciona Wodia».', btn: ['Abrir la guía ahora', function () { closeModal(); openGuia(); }] };
     var C = {
       alumno: [
         { brand: 1, t: 'Bienvenido a Wodia', p: 'Aquí tienes los entrenos de ' + box + ', tus clases y tu progreso. Te enseñamos lo básico en un minuto.' },
@@ -3677,24 +3682,13 @@
         'Pulsa «Añadir clase». Te sale en cada día que marcaste.',
         'Para cambiar una clase, usa sus botones: la sede, «Coach», «Plazas» o «Quitar» para borrarla.'],
       trucos: ['En Box › «Calendario» ves la semana con todas las clases. Pulsa una sin entreno para ponérselo.', 'Cada tipo de clase (Cross Training, Hyrox, Halterofilia…) tiene su color en el calendario.'],
-      ir: [['Box › Horario', guBox('horario')]],
-      vivo: [
-        { el: gdQ('nav.tabs button[data-tab="box"]'), tap: 1, t: 'Pulsa «Box». Ahí tienes todo lo de tu box.' },
-        { el: gdQ('.bx-tabs button', 'Horario'), tap: 1, t: 'Ahora pulsa «Horario». Aquí están las clases que se repiten cada semana.' },
-        { el: gdQ('.h-add .h-days'), t: 'Marca los días en que se repite la clase. Puedes marcar varios a la vez.' },
-        { el: gdQ('.h-add label', 'Tipo de clase'), t: 'Elige el tipo de clase. Cada tipo tiene su color en el calendario.' },
-        { el: gdQ('.h-add .row2'), t: 'Pon a qué hora empieza y a qué hora acaba.' },
-        { el: gdQ('.h-add label', 'Plazas'), t: 'Las plazas: cuántos caben en la clase. Si lo dejas vacío, no hay límite.' },
-        { el: gdQ('.h-add label', 'Coach'), t: 'El coach que la da normalmente. Si un día falta, lo cambias solo para ese día desde Box › «Día».' },
-        { el: gdQ('.h-add .btn.pri'), tap: 1, next: 1, chk: function () { var a = BX.hfOk || 0; return function () { return (BX.hfOk || 0) > a; }; },
-          t: 'Cuando lo tengas, pulsa «Añadir clase» y se crea de verdad. Si solo estabas mirando, pulsa «Siguiente».' }],
-      vivoFin: '¡Listo! Así se crean las clases de tu box. Las ves en esta misma pantalla, en cada día de la semana.' },
+      ir: [['Box › Horario', guBox('horario')]] },
     { id: 'reservas', g: 1, ico: 'mes', t: 'Reservas y lista de espera', sub: 'Cómo reservan tus alumnos',
       para: 'Tus alumnos reservan su plaza en cada clase desde la app. Tú solo eliges hasta cuándo se pueden borrar.',
       pasos: ['Las reservas de cada semana se abren el domingo anterior a las 20:00 y se cierran al empezar la clase.',
         'Si una clase se llena, los demás se apuntan a la lista de espera y entran solos cuando alguien se borra.',
         'En Box › «Horario», en «Reservas», elige hasta cuántas horas antes de la clase se pueden borrar.',
-        'En Box › «Día», en «Clases de este día», ves cuántos van a cada clase y quiénes son.'],
+        'En Box › «Día», en «Clases de este día», ves cuántas plazas quedan en cada clase. Con «Ver apuntados» ves quiénes van y la lista de espera.'],
       trucos: ['Si un alumno tiene una tarifa, solo puede reservar las clases que entran en ella. En vez de «Reservar» le sale por qué.'],
       ir: [['Box › Horario', guBox('horario')]] },
     { id: 'sedes', g: 1, ico: 'pin', t: 'Varias sedes', sub: 'Si tu box tiene más de un local',
@@ -3733,8 +3727,8 @@
     { id: 'individual', g: 2, ico: 'send', t: 'Entrenos individuales', sub: 'Un entreno solo para un alumno',
       para: 'Para quien prepara una competición, vuelve de una lesión o entrena por su cuenta.',
       pasos: ['Ve a Box › «Individuales» y pulsa «Nuevo entreno individual».',
-        'Escríbelo como cualquier entreno y elige a quién se lo mandas, y si es para «Un día» o «Cuando quiera».',
-        'Pulsa «Enviar a alumnos». Solo lo ven ellos y los coaches del box.',
+        'Escríbelo como cualquier entreno y pulsa «Enviar a alumnos».',
+        'Elige si es para «Un día» o «Cuando quiera», marca a quién se lo mandas y pulsa el botón de abajo para enviarlo. Solo lo ven ellos y los coaches del box.',
         'En «Individuales» ves si lo han hecho y su resultado.'],
       trucos: ['También puedes mandar cualquier entreno de tu diario con el botón «Enviar a alumnos».'],
       ir: [['Box › Individuales', guBox('ind')]] },
@@ -3743,7 +3737,7 @@
       pasos: ['Cada alumno apunta su resultado en el entreno del box, en RX o en Escalado.',
         'Tú lo ves debajo de cada entreno, en Box › «Día»: el ranking del box, con RX y Escalado por separado.',
         'Para ver la evolución de un alumno, pulsa «Progreso» al lado de su nombre en «Miembros».'],
-      trucos: ['Anima a tus alumnos a completar su perfil con su nombre y una foto: así se ven bien en el ranking.'],
+      trucos: ['Anima a tus alumnos a completar su perfil con su nombre y una foto: así se ven bien en el ranking.', 'Si han puesto si son mujer u hombre en su perfil, el ranking se puede ver por separado.'],
       ir: [['Box › Día', guBox('dia')]] },
     { id: 'lista', g: 3, ico: 'hoy', t: 'Hoy y pasar lista', sub: 'Las clases del día y quién ha venido',
       para: 'En «Hoy» tienes a mano tu próxima clase y la asistencia de cada clase del día.',
@@ -3817,13 +3811,6 @@
         'Elige dónde: la tele del box, todas las teles, las de una sede o una tele concreta.',
         'Arriba te sale una barra con dónde se está viendo.',
         'Para quitarlo, pulsa «Dejar de proyectar». Si está en varias teles, «Parar todas» o «Parar» en una.'],
-      vivo: [
-        { el: gdQ('nav.tabs button[data-tab="hoy"]'), tap: 1, t: 'Pulsa «Hoy». Ahí tienes el entreno del día.' },
-        { el: gdQ('#app main button', 'Proyectar'), tap: 1, t: 'Pulsa «Proyectar» para mandar el entreno a la tele.', falta: 'Hoy no tienes ningún entreno para proyectar. Pulsa «Siguiente» para ver el resto de pasos.' },
-        { el: gdQ('.sheet .pj-parts'), t: 'Elige qué mandar: todo el entreno o solo una parte, como el calentamiento.', falta: 'Aquí eliges qué mandar: todo el entreno o solo una parte.' },
-        { el: gdQ('.sheet .pj-clks'), t: '¿Quieres el reloj del WOD en grande? Elige aquí su bloque y lo manejas desde tu móvil.', falta: 'Si el entreno tiene un AMRAP, un EMOM o un For Time, aquí puedes mandar su reloj a la tele.' },
-        { el: gdQ('.sheet .pj-opts'), tap: 1, next: 1, t: 'Y elige dónde: en esta pantalla, en la tele del box, en las de una sede o en una tele concreta. Al tocarlo, se manda.' }],
-      vivoFin: '¡Listo! Arriba te sale una barra con dónde se está viendo. Para quitarlo, pulsa «Dejar de proyectar».',
       trucos: ['Si cambias el entreno, se cambia también en la tele.', '¿Ordenador con cable a la tele? Elige «En una ventana aparte», pasa esa ventana a la tele y pulsa «Pantalla completa». En Windows, la tecla de Windows + P › «Extender».'],
       ir: [['Box › Día', guBox('dia')]] },
     { id: 'reloj', g: 6, ico: 'timer', t: 'El reloj del WOD en la tele', sub: 'Lo manejas desde tu móvil',
@@ -3851,6 +3838,198 @@
         '¿Llevas más de una cuenta? En Mi perfil › «Cuentas en este aparato», pulsa «+ Añadir otra cuenta» y pasas de una a otra sin cerrar sesión.'],
       ir: [['Mi perfil › Avisos', function () { openPerfil('avisos'); }]] }
   ];
+  // Guía en directo de cada tema: [pasos, mensaje final]. Cada paso: qué resaltar (el), qué decir (t), tap = sigue al pulsarlo, next = con «Siguiente»
+  function gdNav(tab, t) { return { el: gdQ('nav.tabs button[data-tab="' + tab + '"]'), tap: 1, t: t }; }
+  function gdBx(name, t) { return { el: gdQ('.bx-tabs button', name), tap: 1, t: t }; }
+  function gdBox(t) { return gdNav('box', t || 'Pulsa «Box». Desde aquí llevas todo tu box.'); }
+  function gdMiem(t) { return { el: gdQ('.bx-mems > summary'), tap: 1, salta: function () { var d = $('.bx-mems'); return !!(d && d.open); }, t: t || 'Abre «Miembros»: ahí están todos los de tu box.' }; }
+  function gdCard(sel, titulo) { return function () { var L = document.querySelectorAll(sel); for (var i = 0; i < L.length; i++) { var t = L[i].querySelector('h3'); if (t && t.textContent.trim().toLowerCase() === titulo.toLowerCase() && L[i].getBoundingClientRect().height) return L[i]; } return null; }; }
+  function gdHay(sel, dentro) { return function () { var L = document.querySelectorAll(sel); for (var i = 0; i < L.length; i++) if (L[i].querySelector(dentro) && L[i].getBoundingClientRect().height) return L[i]; return null; }; }
+  var GUIA_VIVO = {
+    empezar: [[
+      gdBox(),
+      { el: gdQ('.bx-colb'), next: 1, t: 'Con «Colores del box» pones tu logo y tus colores. Lo tienes explicado en el tema «Colores y logo».' },
+      { el: gdQ('.bx-info button', 'Invitar'), next: 1, t: 'Este es el código de tu box. Con «Invitar» se lo mandas a tus alumnos.' },
+      { el: gdQ('.bx-tabs button', 'Horario'), next: 1, t: 'En «Horario» creas tus clases.' },
+      { el: gdQ('.bx-tabs button', 'Tarifas'), next: 1, t: 'Y en «Tarifas», lo que cobras, si llevas los cobros en Wodia.' },
+      gdMiem('Ahora abre «Miembros».'),
+      { el: gdQ('.bx-mems button', 'Editar box'), tap: 1, t: 'Pulsa «Editar box».' },
+      { el: gdQ('.sheet.eb label', 'Dirección'), next: 1, t: 'Rellena lo que quieras que vean tus alumnos: dirección, teléfono, WhatsApp, Instagram, web y las normas del box. Lo que dejes vacío no sale.' },
+      { el: gdQ('.sheet.eb .bar .btn.pri'), tap: 1, next: 1, t: 'Cuando acabes, pulsa «Guardar».' }],
+      '¡Listo! Te queda activar los avisos en Mi perfil › «Avisos» para enterarte de las solicitudes y los mensajes.'],
+    alumnos: [[
+      gdBox(),
+      { el: gdQ('.bx-info button', 'Invitar'), next: 1, t: 'Este es el código para tus alumnos. Pulsa «Invitar» para mandárselo por WhatsApp o por donde quieras.' },
+      gdMiem(),
+      { el: gdQ('.bx-sol'), next: 1, t: 'Quien pide entrar sale en «Quieren entrar». Pulsa «Aceptar» o «Rechazar».', falta: 'Ahora no hay nadie esperando. Cuando alguien pida entrar, te saldrá aquí con «Aceptar» y «Rechazar».' },
+      { el: gdHay('.bx-mems .bx-ma', 'button.danger'), next: 1, t: 'Al lado de cada alumno tienes «Progreso», para ver cómo va, y «Quitar», para sacarlo del box.', falta: 'Cuando tengas alumnos, al lado de cada uno tendrás «Progreso» y «Quitar».' }],
+      '¡Listo! Cada vez que alguien pida entrar te llegará un aviso.'],
+    colores: [[
+      gdBox(),
+      { el: gdQ('.bx-colb'), tap: 1, t: 'Pulsa «Colores del box».' },
+      { el: gdQ('.bc-sh label', 'Subir logo'), next: 1, t: 'Sube tu logo. Se ve entero, con su forma, sin recortar.' },
+      { el: gdQ('.bc-sh .bc-pal'), next: 1, t: 'Elige el color principal: de la lista, con «Otro color» o uno sacado de tu logo.' },
+      { el: gdQ('.bc-sh .bc-sel', 'Secundario'), next: 1, t: 'Si quieres, elige un segundo color. Toca la «i» para ver cómo queda.' },
+      { el: gdQ('.bc-sh .bar .btn.pri'), tap: 1, next: 1, t: 'Pulsa «Guardar». Lo verán todos los de tu box.' }],
+      '¡Listo! Si un día quieres quitarlos, en esa misma pantalla tienes «Volver a los colores de Wodia».'],
+    horario: [[
+      gdBox('Pulsa «Box». Ahí tienes todo lo de tu box.'),
+      gdBx('Horario', 'Ahora pulsa «Horario». Aquí están las clases que se repiten cada semana.'),
+      { el: gdQ('.h-add .h-days'), next: 1, t: 'Marca los días en que se repite la clase. Puedes marcar varios a la vez.' },
+      { el: gdQ('.h-add label', 'Tipo de clase'), next: 1, t: 'Elige el tipo de clase. Cada tipo tiene su color en el calendario.' },
+      { el: gdQ('.h-add .row2'), next: 1, t: 'Pon a qué hora empieza y a qué hora acaba.' },
+      { el: gdQ('.h-add label', 'Plazas'), next: 1, t: 'Las plazas: cuántos caben en la clase. Si lo dejas vacío, no hay límite.' },
+      { el: gdQ('.h-add label', 'Coach'), next: 1, t: 'El coach que la da normalmente. Si un día falta, lo cambias solo para ese día desde Box › «Día».' },
+      { el: gdQ('.h-add .btn.pri'), tap: 1, next: 1, chk: function () { var a = BX.hfOk || 0; return function () { return (BX.hfOk || 0) > a; }; },
+        t: 'Cuando lo tengas, pulsa «Añadir clase» y se crea de verdad. Si solo estabas mirando, pulsa «Siguiente».' }],
+      '¡Listo! Así se crean las clases de tu box. Las ves en esta misma pantalla, en cada día de la semana.'],
+    reservas: [[
+      gdBox(),
+      gdBx('Horario', 'Pulsa «Horario».'),
+      { el: gdQ('.rs-aj'), next: 1, t: 'Aquí eliges hasta cuántas horas antes de la clase se pueden borrar tus alumnos. Las reservas de cada semana se abren el domingo anterior a las 20:00.' },
+      gdBx('Día', 'Ahora pulsa «Día».'),
+      { el: gdQ('.bx-cls'), next: 1, t: 'En «Clases de este día» ves cuántas plazas quedan en cada clase. Con «Ver apuntados» ves quiénes van y la lista de espera.', falta: 'Este día no hay clases. Cámbialo con las flechas ‹ › y verás las plazas de cada clase.' }],
+      '¡Listo! Si una clase se llena, los demás entran solos en la lista de espera.'],
+    sedes: [[
+      gdBox(),
+      gdBx('Horario', 'Pulsa «Horario».'),
+      { el: gdQ('.sede-c:not(.tel-c)'), next: 1, t: 'En «Sedes» tienes tus locales. Con «+ Añadir sede» creas otro, con su nombre y su dirección.' },
+      { el: gdQ('.h-row .sede-tb'), next: 1, t: 'Este botón dice de qué sede es cada clase. Púlsalo para pasarla a otra sede.', falta: 'Cuando tengas más de una sede, cada clase tendrá un botón para elegir la suya.' },
+      gdBx('Día', 'Ahora pulsa «Día».'),
+      { el: gdQ('#app main .sede-seg'), next: 1, t: 'Arriba eliges qué sede ver. Tus alumnos ven lo mismo y la app recuerda la suya.', falta: 'Con dos o más sedes, aquí arriba te sale un botón para cada una.' }],
+      '¡Listo! El entreno del día es el mismo en todas las sedes. Si una clase hace otro, usa «Separar una clase».'],
+    coach: [[
+      gdBox(),
+      gdBx('Horario', 'Pulsa «Horario».'),
+      { el: gdQ('.h-row .cc-btn'), next: 1, t: 'Este es el coach fijo de la clase. Púlsalo para cambiarlo para todas las semanas.', falta: 'Cuando tengas clases, cada una tendrá aquí su coach fijo.' },
+      gdBx('Día', 'Ahora pulsa «Día».'),
+      { el: gdQ('.bx-cls .cc-line'), tap: 1, t: 'Para cambiarlo solo este día, pulsa la línea del coach en la clase.', falta: 'Este día no hay clases. Cambia de día con las flechas ‹ › y pulsa la línea del coach de una clase.' },
+      { el: gdQ('.sheet .cc-opts'), next: 1, t: 'Elige quién la da ese día. Con «Como en el horario» vuelve el coach fijo.', falta: 'Al pulsar la línea del coach, eliges quién la da ese día. Con «Como en el horario» vuelve el coach fijo.' }],
+      '¡Listo! Cuando cambias el coach de un día, en la clase sale «Solo este día».'],
+    entreno: [[
+      gdBox(),
+      gdBx('Día', 'Pulsa «Día».'),
+      { el: gdQ('#app main .bx-day'), next: 1, t: 'Elige el día con las flechas ‹ ›.' },
+      { el: gdQ('.bx-cls button', '+ Añadir entreno'), tap: 1, t: 'En la clase, pulsa «+ Añadir entreno».', falta: 'Este día no hay ninguna clase sin entreno. Cambia de día con las flechas ‹ › y vuelve a empezar.' },
+      { el: gdQ('#app input.title'), next: 1, t: 'Ponle un título, por ejemplo «WOD lunes».' },
+      { el: gdQ('#app .hrsg'), next: 1, t: 'Aquí van las clases que hacen este entreno. Con «+ Otra clase» añades más.' },
+      { el: gdQ('#app .bt'), next: 1, t: 'Cada bloque tiene su tipo: Normal, Series × reps, AMRAP, EMOM, For Time, Tabata…' },
+      { el: gdQ('#app .addex'), next: 1, t: 'Con «+ Ejercicio» los eliges de la biblioteca: más de 400, con su dibujo. Luego pones repeticiones, peso o % del 1RM.' },
+      { el: gdQ('.savebar .btn', 'Guardar borrador'), next: 1, t: 'Si aún no lo quieres publicar, pulsa «Guardar borrador». Solo lo ven los coaches.' }],
+      '¡Listo! Cuando esté terminado, publícalo: lo tienes en el tema «Publicar el entreno».'],
+    publicar: [[
+      gdBox(),
+      gdBx('Día', 'Pulsa «Día».'),
+      { el: gdQ('.bx-cls .dr-go'), tap: 1, t: 'Este entreno está en borrador. Púlsalo para abrirlo.', falta: 'Este día no tienes ningún borrador. Escribe uno con «+ Añadir entreno» (tema «Escribir el entreno»).' },
+      { el: gdQ('.savebar .btn.pri'), tap: 1, next: 1, t: 'Pulsa «Publicar». Tus alumnos lo verán desde 24 horas antes de su clase.', falta: 'Dentro del borrador, abajo, tienes «Publicar». Tus alumnos lo verán desde 24 horas antes de su clase.' }],
+      '¡Listo! Si luego lo cambias, tus alumnos verán los cambios cuando pulses «Publicar cambios».'],
+    individual: [[
+      gdBox(),
+      gdBx('Individuales', 'Pulsa «Individuales».'),
+      { el: gdQ('.ind-top .btn.pri'), tap: 1, t: 'Pulsa «Nuevo entreno individual».' },
+      { el: gdQ('#app input.title'), next: 1, t: 'Escríbelo como cualquier entreno: título, bloques y ejercicios.' },
+      { el: gdQ('.savebar .btn.pri'), tap: 1, t: 'Cuando lo tengas, pulsa «Enviar a alumnos».' },
+      { el: gdQ('.ind-send .ind-when'), next: 1, t: 'Elige si es para «Un día» o para «Cuando quiera».', falta: 'Elige si es para un día o para cuando quiera.' },
+      { el: gdQ('.ind-send .btn.pri.wide'), tap: 1, next: 1, t: 'Marca a quién se lo mandas y pulsa este botón para enviarlo.' }],
+      '¡Listo! En «Individuales» verás si lo han hecho y su resultado.'],
+    resultados: [[
+      gdBox(),
+      gdBx('Día', 'Pulsa «Día».'),
+      { el: gdQ('#app main .rk, #app main .rk-empty'), next: 1, t: 'Debajo de cada entreno publicado está el ranking del box, con RX y Escalado por separado.', falta: 'Este día no hay ningún entreno publicado. Cuando lo haya, debajo verás el ranking.' },
+      gdMiem(),
+      { el: gdQ('.bx-mems button', 'Progreso'), next: 1, t: 'Con «Progreso» ves cómo va cada alumno: asistencia, marcas y resultados.', falta: 'Cuando tengas alumnos, al lado de cada uno tendrás «Progreso».' }],
+      '¡Listo! Cuantos más resultados apunten tus alumnos, más completo estará el ranking.'],
+    lista: [[
+      gdNav('hoy', 'Pulsa «Hoy».'),
+      { el: gdQ('.as-card'), next: 1, t: 'En «Asistencia» tienes las clases de hoy. Pasa de una a otra con ‹ ›.', falta: 'Hoy no tienes clases. Cuando las haya, aquí verás la asistencia de cada una.' },
+      { el: gdQ('.as-card button, .bx-cls button', 'Pasar lista'), tap: 1, t: 'Pulsa «Pasar lista».', falta: '«Pasar lista» sale aquí desde una hora antes de cada clase. También lo tienes en Box › «Día», en cada clase.' },
+      { el: gdQ('.ls-sheet .ls-bts'), next: 1, t: 'Marca «✓ Vino» o «✗ No vino» en cada alumno.', falta: 'Aquí marcarás «✓ Vino» o «✗ No vino» en cada alumno.' },
+      { el: gdQ('.ls-sheet button', '+ Añadir a alguien'), next: 1, t: 'Si vino alguien sin reservar, añádelo aquí.', falta: 'Si vino alguien sin reservar, también lo puedes añadir.' },
+      { el: gdQ('.ls-sheet .btn.pri', 'Guardar lista'), tap: 1, next: 1, t: 'Pulsa «Guardar lista». Hasta que no la guardes, no cuenta.' }],
+      '¡Listo! También puedes pasar lista desde Box › «Día», en cada clase.'],
+    anuncios: [[
+      gdBox(),
+      gdBx('Anuncios', 'Pulsa «Anuncios».'),
+      { el: gdQ('.an-new label', 'Título'), next: 1, t: 'Escribe el título del anuncio.' },
+      { el: gdQ('.an-new .an-tam'), next: 1, t: 'Elige de qué tamaño se ve el título.' },
+      { el: gdQ('.an-new label', 'Mensaje'), next: 1, t: 'Escribe el mensaje: lo que quieres contar a todo el box.' },
+      { el: gdQ('.an-new .an-seg'), next: 1, t: 'Elige «Ahora» o «Programar» para que salga otro día a una hora.' },
+      { el: gdQ('.an-new label', 'Se muestra hasta'), next: 1, t: 'Hasta este día les sale al abrir la app. Después sigue guardado en su campana.' },
+      { el: gdQ('.an-new .an-btns'), tap: 1, next: 1, t: 'Pulsa «Publicar ahora». Si aún no lo quieres mandar, «Guardar en borradores».' }],
+      '¡Listo! A quien tenga los avisos activados le llega también al móvil.'],
+    chat: [[
+      { el: gdQ('.chat-b'), tap: 1, t: 'Pulsa el bocadillo de arriba: ahí están tus mensajes.' },
+      { el: gdQ('#app main button', '+ Escribir a un alumno'), next: 1, t: 'Con «+ Escribir a un alumno» empiezas una conversación. Las que esperan respuesta salen las primeras.' },
+      { el: gdQ('.bell'), next: 1, t: 'Y la campana te avisa de lo que tienes pendiente: solicitudes, mensajes y avisos.' }],
+      '¡Listo! Tus alumnos también te pueden escribir desde su app.'],
+    seguimiento: [[
+      gdBox(),
+      gdBx('Día', 'Pulsa «Día».'),
+      { el: gdQ('#app main .in-card'), next: 1, t: 'Esta tarjeta te dice quién lleva más de 2 semanas sin venir. Tócala para verlos y escribirles.', falta: 'Ahora nadie lleva más de 2 semanas sin venir. Cuando pase, te saldrá aquí arriba una tarjeta.' },
+      gdMiem(),
+      { el: gdQ('.bx-mems button', 'Progreso'), tap: 1, t: 'Pulsa «Progreso» al lado de un alumno.', falta: 'Cuando tengas alumnos, al lado de cada uno tendrás «Progreso».' },
+      { el: gdQ('#app main .pg-hn'), next: 1, t: 'Aquí ves su asistencia, sus marcas, sus resultados y los WOD que ha repetido.', falta: 'En «Progreso» verás su asistencia, sus marcas, sus resultados y los WOD que ha repetido.' }],
+      '¡Listo! Los lunes te mandamos además un aviso con quién lleva tiempo sin venir.'],
+    salir: [[
+      gdBox(),
+      gdMiem(),
+      { el: gdQ('.bx-mems button.danger', 'Quitar'), next: 1, t: 'Con «Quitar» sacas a un alumno del box. Antes te pregunta si estás seguro.', falta: 'Cuando tengas alumnos, al lado de cada uno tendrás «Quitar».' },
+      gdBx('Tarifas', 'Ahora pulsa «Tarifas».'),
+      { el: gdCard('.tf-c', 'Antiguos alumnos'), next: 1, t: 'En «Antiguos alumnos» se guardan los pagos de quien se va. Si vuelve, recupera su historial.', falta: 'Cuando quites a alguien que tenía pagos, saldrá aquí, en «Antiguos alumnos».' }],
+      '¡Listo! Si un alumno borra su cuenta de Wodia, sus pagos se borran con ella.'],
+    tarifas: [[
+      gdBox(),
+      gdBx('Tarifas', 'Pulsa «Tarifas».'),
+      { el: gdQ('.tf-hd .btn.pri'), tap: 1, t: 'Pulsa «+ Nueva tarifa».' },
+      { el: gdQ('.tf-ed label', 'Nombre'), next: 1, t: 'Ponle un nombre, por ejemplo «Solo mañanas».' },
+      { el: gdQ('.tf-ed label', 'Precio'), next: 1, t: 'Y el precio al mes.' },
+      { el: gdQ('.tf-ed .tf-days:not(.tf-sds)'), next: 1, t: 'Marca qué días incluye.' },
+      { el: gdQ('.tf-ed .tf-frs'), next: 1, t: 'Si es solo para unas horas, añade la franja.' },
+      { el: gdQ('.tf-ed .tf-lim'), next: 1, t: 'Y cuántas clases puede hacer por semana o por mes. Si lo dejas vacío, no hay límite.' },
+      { el: gdQ('.tf-ed .bar .btn.pri'), tap: 1, next: 1, t: 'Pulsa «Guardar».' }],
+      '¡Listo! Ahora asígnasela a tus alumnos: lo tienes en el tema «Cobros y pagos».'],
+    pagos: [[
+      gdBox(),
+      gdBx('Tarifas', 'Pulsa «Tarifas».'),
+      { el: gdQ('.tf-sum'), next: 1, t: 'Aquí ves cuántos están al día, pendientes, bloqueados o sin tarifa.', falta: 'Cuando tengas alumnos, aquí verás cuántos están al día, pendientes o bloqueados.' },
+      { el: gdQ('.tf-q'), next: 1, t: 'Para encontrar a alguien, escribe su nombre.', falta: 'Cuando tengas alumnos, aquí podrás buscarlos por su nombre.' },
+      { el: gdQ('.tf-row .tf-acts'), next: 1, t: '«Tarifa» le pone la tarifa y su fecha de pago. Cuando te pague, pulsa «Pagado». Con «Historial» ves todos sus pagos.', falta: 'Al lado de cada alumno tendrás «Tarifa», para ponerle la tarifa y su fecha de pago; «Pagado», para cuando te pague, e «Historial», con todos sus pagos.' }],
+      '¡Listo! El día del pago al alumno le sale un aviso y tiene 7 días. Si no paga, no puede reservar hasta que pulses «Pagado».'],
+    tele: [[
+      gdNav('diario', 'Pulsa «Mi diario».'),
+      { el: gdQ('.tvbtn'), next: 1, t: 'En la tele, pulsa «Usar este dispositivo como pantalla (TV)». Hazlo en la tele, no en tu móvil.' },
+      gdBox(),
+      gdBx('Horario', 'Pulsa «Horario».'),
+      { el: gdQ('.tel-c'), next: 1, t: 'Aquí tienes tus teles con nombre: puedes cambiárselo o quitarlas.', falta: 'Cuando pongas nombre a tus teles, aquí podrás cambiárselo o quitarlas.' }],
+      '¡Listo! Cuando la tele esté en «Modo pantalla», mándale el entreno con «Proyectar».'],
+    proyectar: [[
+      gdNav('hoy', 'Pulsa «Hoy». Ahí tienes el entreno del día.'),
+      { el: gdQ('#app main button', 'Proyectar'), tap: 1, t: 'Pulsa «Proyectar» para mandar el entreno a la tele.', falta: 'Hoy no tienes ningún entreno para proyectar. Pulsa «Siguiente» para ver el resto de pasos.' },
+      { el: gdQ('.sheet .pj-parts'), next: 1, t: 'Elige qué mandar: todo el entreno o solo una parte, como el calentamiento.', falta: 'Aquí eliges qué mandar: todo el entreno o solo una parte.' },
+      { el: gdQ('.sheet .pj-clks'), next: 1, t: '¿Quieres el reloj del WOD en grande? Elige aquí su bloque y lo manejas desde tu móvil.', falta: 'Si el entreno tiene un AMRAP, un EMOM o un For Time, aquí puedes mandar su reloj a la tele.' },
+      { el: gdQ('.sheet .pj-opts'), tap: 1, next: 1, t: 'Y elige dónde: en esta pantalla, en la tele del box, en las de una sede o en una tele concreta. Al tocarlo, se manda.' }],
+      '¡Listo! Arriba te sale una barra con dónde se está viendo. Para quitarlo, pulsa «Dejar de proyectar».'],
+    reloj: [[
+      gdNav('hoy', 'Pulsa «Hoy».'),
+      { el: gdQ('#app main button', 'Proyectar'), tap: 1, t: 'Pulsa «Proyectar».', falta: 'Hoy no tienes ningún entreno. Pulsa «Siguiente» para ver el resto de pasos.' },
+      { el: gdQ('.sheet .pj-clks'), next: 1, t: 'En «Reloj», elige el bloque del WOD.', falta: 'Si el entreno tiene un AMRAP, un EMOM o un For Time, aquí eliges su reloj.' },
+      { el: gdQ('.sheet .pj-opts'), tap: 1, next: 1, t: 'Elige la tele. En tu móvil se abre el cronómetro: pulsa «Empezar» y la tele arranca a la vez, después de 10 segundos de cuenta atrás.' }],
+      '¡Listo! Si cierras el cronómetro, en la barra de arriba tienes «Mando» para volver a él y «Parar» para quitar el reloj.'],
+    diario: [[
+      gdNav('diario', 'Pulsa «Mi diario»: tus propios entrenos.'),
+      { el: gdQ('#app main .btn.pri', '+ Nueva sesión'), next: 1, t: 'Con «+ Nueva sesión» apuntas un entreno tuyo. Tus alumnos no lo ven.' },
+      gdNav('ex', 'Ahora pulsa «Ejercicios».'),
+      { el: gdQ('#app main .search'), next: 1, t: 'Busca cualquier ejercicio. Al tocarlo ves su dibujo, cómo se hace y qué músculos trabaja.' },
+      { el: gdQ('#app main .lc-star'), next: 1, t: 'Toca la ☆ de los que más uses: te saldrán los primeros al escribir un entreno.' },
+      gdNav('rm', 'Y en «Marcas» apuntas tus récords. Púlsalo.')],
+      '¡Listo! Los ejercicios en los que se aguanta una postura salen quietos: pulsa «Cómo se llega» para ver el camino.'],
+    movil: [[
+      { el: gdQ('.av-btn'), tap: 1, t: 'Pulsa tu foto, arriba a la derecha.' },
+      { el: gdQ('.pf-avisos .pf-fh'), tap: 1, salta: function () { var c = $('.pf-avisos'); return !!(c && c.classList.contains('open')); }, t: 'Abre «Avisos».' },
+      { el: gdQ('.pf-avisos'), next: 1, t: 'Actívalos para que te lleguen al móvil las solicitudes, los mensajes y los recordatorios. En iPhone, antes añade Wodia a la pantalla de inicio.' }],
+      '¡Listo! Para instalar Wodia: en iPhone, Compartir › «Añadir a pantalla de inicio»; en Android, menú ⋮ › «Instalar aplicación».']
+  };
+  GUIA.forEach(function (c) { var v = GUIA_VIVO[c.id]; if (v) { c.vivo = v[0]; c.vivoFin = v[1]; } });
   function guList() { return GUIA.filter(function (c) { return !c.on || c.on(); }); }
   function openGuia(cap) { if (S.view !== 'guia') GU.ret = S.view; GU.cap = cap || null; GU.volver = null; GU.q = ''; S.view = 'guia'; render(); scrTo(0); }
   function guBack() { S.view = GU.ret && GU.ret !== 'guia' ? GU.ret : 'perfil'; GU.cap = null; render(); scrTo(0); }
@@ -3866,7 +4045,7 @@
     wrap.appendChild(h('div', { class: 'card gu-intro' }, [
       h('span', { class: 'gu-ib', 'aria-hidden': 'true', html: ICON.guia }),
       h('div', { class: 'gu-it' }, [h('b', { text: 'Todo lo que puedes hacer en tu box, paso a paso' }),
-        h('p', { class: 'muted small', text: 'Toca un tema para ver para qué sirve y cómo se hace. Con «Ir ahí» vas directo a esa pantalla, y abajo te sale un botón para volver aquí.' }),
+        h('p', { class: 'muted small', text: 'Toca un tema para ver para qué sirve y cómo se hace. Con «▶ Guíame en directo» la app te lleva y te va señalando cada botón de verdad.' }),
         h('div', { class: 'gu-prog' }, [h('span', { class: 'gu-bar', role: 'img', 'aria-label': 'Has visto ' + n + ' de ' + L.length + ' temas' }, h('i', { style: 'width:' + Math.round(n * 100 / L.length) + '%' })),
           h('span', { class: 'muted small', text: n ? 'Has visto ' + n + ' de ' + L.length : L.length + ' temas' })])])]));
     var q = h('input', { class: 'i gu-q', type: 'search', placeholder: 'Busca qué quieres hacer', 'aria-label': 'Buscar en la guía', autocomplete: 'off', value: GU.q || '' });
@@ -3978,14 +4157,21 @@
   }
   // centra el botón moviendo solo hacia arriba o abajo la parte de la pantalla que tiene scroll (sin mover nada de lado)
   function gdScroll(e) {
+    var did = false;
     for (var p = e.parentElement; p && p !== document.body; p = p.parentElement) {
-      var cs = getComputedStyle(p);
-      if (!/(auto|scroll)/.test(cs.overflowY) || p.scrollHeight <= p.clientHeight + 2) continue;
-      var pr = p.getBoundingClientRect(), r = e.getBoundingClientRect();
+      var cs = getComputedStyle(p), pr, r;
+      // tiras que se mueven de lado (como las pestañas de Box): que el botón quede a la vista
+      if (/(auto|scroll)/.test(cs.overflowX) && p.scrollWidth > p.clientWidth + 2) {
+        pr = p.getBoundingClientRect(); r = e.getBoundingClientRect();
+        var left = p.scrollLeft + (r.left - pr.left) - Math.max(0, (p.clientWidth - r.width) / 2);
+        p.scrollLeft = Math.max(0, left);
+      }
+      if (did || !/(auto|scroll)/.test(cs.overflowY) || p.scrollHeight <= p.clientHeight + 2) continue;
+      pr = p.getBoundingClientRect(); r = e.getBoundingClientRect();
       var top = p.scrollTop + (r.top - pr.top) - Math.max(0, (p.clientHeight - r.height) / 2);
       try { p.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); } catch (x) { p.scrollTop = Math.max(0, top); }
-      if (p.scrollLeft) p.scrollLeft = 0;
-      return;
+      if (p.scrollLeft && !/(auto|scroll)/.test(cs.overflowX)) p.scrollLeft = 0;
+      did = true;
     }
   }
   function gdStop(quiet) {
@@ -4007,6 +4193,7 @@
       return;
     }
     var st = L[i];
+    if (st.salta && st.salta()) { gdGo(i + 1); return; }
     GD.fin = false;
     GD.num.textContent = (i + 1) + ' de ' + L.length;
     GD.tx.textContent = st.t;
@@ -4022,9 +4209,11 @@
         if (st.tap && !st.next) { GD.tip.hidden = false; GD.tip.textContent = 'Pulsa en lo que está resaltado.'; }
         return;
       }
-      if (Date.now() - t0 > 2500) {
+      if (Date.now() - t0 > 1800) {
+        // no está en pantalla (por ejemplo, hoy no hay clases): se explica igual y se sigue con «Siguiente»
         clearInterval(GD.wait);
-        GD.tip.hidden = false; GD.tip.textContent = st.falta || 'Ahora mismo no lo encuentro en tu pantalla. Pulsa «Siguiente» para seguir.';
+        if (st.falta) { GD.tx.textContent = st.falta; GD.tip.hidden = true; }
+        else { GD.tip.hidden = false; GD.tip.textContent = 'Ahora mismo no lo encuentro en tu pantalla. Pulsa «Siguiente» para seguir.'; }
         GD.nx.hidden = false;
       }
     }
@@ -4147,7 +4336,7 @@
     { g: 'La app', q: '¿Cómo pongo Wodia en el móvil como una app?', a: 'Abre Wodia en el navegador y añádela a la pantalla de inicio. En iPhone: Compartir → «Añadir a pantalla de inicio». En Android: menú ⋮ → «Instalar aplicación».' },
     { g: 'La app', r: ['alumno', 'coach'], q: '¿Cómo hago que me lleguen los avisos al móvil?', a: 'En Mi perfil, en «Avisos», actívalos. En iPhone, antes tienes que añadir Wodia a la pantalla de inicio.' },
     { g: 'La app', q: '¿Puedo volver a ver el tutorial?', a: function () { return 'Sí: en Mi perfil, toca «Cómo funciona Wodia» y pulsa «Ver el tutorial».' + (faqRole() === 'coach' ? ' Ahí también tienes la «Guía completa del box», con cada cosa paso a paso.' : ''); } },
-    { g: 'La app', r: ['coach'], q: '¿Hay una guía para aprender a llevar mi box?', a: 'Sí: la «Guía completa del box». Está en Mi perfil › «Cómo funciona Wodia». Explica cada cosa paso a paso (publicar entrenos, horario, reservas, tarifas, anuncios, la tele…) y tiene un botón «Ir ahí» que te lleva a esa pantalla. Abajo te sale un botón para volver a los pasos.' }
+    { g: 'La app', r: ['coach'], q: '¿Hay una guía para aprender a llevar mi box?', a: 'Sí: la «Guía completa del box». Está en Mi perfil › «Cómo funciona Wodia». Explica cada cosa paso a paso (publicar entrenos, horario, reservas, tarifas, anuncios, la tele…) y tiene un botón «Ir ahí» que te lleva a esa pantalla. Con «Guíame en directo», la app te lleva ella misma y te va señalando cada botón de verdad mientras lo haces.' }
   ];
   function faqRole() { var r = tutRole(); return r === 'admin' ? 'coach' : r || 'libre'; }
   function goFaq() { if (S.view !== 'faq') S.faqRet = S.view; S.view = 'faq'; NB.dudas = null; render(); scrTo(0); }
