@@ -2269,6 +2269,60 @@ nav.tabs.t8 button svg{width:21px;height:21px}
 @media (min-width:1100px) and (prefers-reduced-motion:reduce){nav.tabs button:hover{transform:none}}
 @media (min-width:1500px){.lib{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media (min-width:1800px){.lib{grid-template-columns:repeat(7,minmax(0,1fr))}}
+/* ---------- Guía completa del box (coaches): índice por temas, pasos numerados y barra para volver ---------- */
+.gu-intro{display:flex;gap:12px;align-items:flex-start;margin-top:12px}
+.gu-ib,.gu-ri,.gu-hi,.gu-vi{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;background:color-mix(in srgb,var(--acc) 14%,var(--card));color:var(--acct,var(--acc))}
+.gu-ib{width:44px;height:44px}
+.gu-ri{width:38px;height:38px;border-radius:11px}
+.gu-hi{width:52px;height:52px;border-radius:14px}
+.gu-vi{width:34px;height:34px;border-radius:10px}
+.gu-ib svg,.gu-ri svg,.gu-hi svg,.gu-vi svg{width:58%;height:58%;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.gu-it{flex:1;min-width:0}
+.gu-it>b{display:block;line-height:1.3}
+.gu-it>p{margin:4px 0 0;line-height:1.45}
+.gu-prog{display:flex;align-items:center;gap:10px;margin-top:10px}
+.gu-bar{flex:1;height:6px;border-radius:6px;background:var(--soft);overflow:hidden}
+.gu-bar>i{display:block;height:100%;border-radius:6px;background:var(--acc);min-width:0}
+.gu-q{margin-top:14px}
+.gu-card{padding-top:2px;padding-bottom:2px}
+.gu-row,.gu-link{display:flex;align-items:center;gap:12px;width:100%;padding:11px 2px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-top:1px solid var(--line)}
+.gu-card .gu-row:first-child{border-top:0}
+.gu-row:focus-visible,.gu-link:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:10px}
+.gu-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.gu-rt b{line-height:1.3}
+.gu-rt .small{line-height:1.35}
+.gu-ok{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:color-mix(in srgb,#1f9d55 16%,var(--card));color:#1f9d55}
+.gu-link{margin-top:12px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line));background:color-mix(in srgb,var(--acc) 6%,var(--card))}
+.gu-hd{display:flex;gap:14px;align-items:center;margin:14px 0 12px}
+.gu-cap .card{margin-top:12px}
+.gu-para p{margin:4px 0 0;line-height:1.5}
+.gu-pasos{list-style:none;counter-reset:gp;margin:8px 0 2px;padding:0}
+.gu-pasos li{counter-increment:gp;position:relative;padding:0 0 14px 40px;line-height:1.5}
+.gu-pasos li:last-child{padding-bottom:4px}
+.gu-pasos li::before{content:counter(gp);position:absolute;left:0;top:-2px;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--acc);color:#fff;font:700 14px/1 var(--body)}
+.gu-pasos li:not(:last-child)::after{content:'';position:absolute;left:13px;top:30px;bottom:2px;width:2px;border-radius:2px;background:color-mix(in srgb,var(--acc) 25%,var(--line))}
+.gu-tips{background:color-mix(in srgb,#e0a800 9%,var(--card));border-color:color-mix(in srgb,#e0a800 35%,var(--line))}
+.gu-tips ul{margin:6px 0 2px;padding-left:20px}
+.gu-tips li{line-height:1.5;margin-bottom:6px}
+.gu-tips li:last-child{margin-bottom:0}
+.gu-ir{margin-top:14px;flex-wrap:wrap}
+.gu-ir .btn{flex:1 1 auto}
+.gu-nav{display:flex;justify-content:space-between;gap:10px;margin:18px 0 6px}
+.gu-nav .btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;max-width:49%;text-align:left;height:auto;white-space:normal}
+.gu-nav .gu-next{align-items:flex-end;text-align:right;margin-left:auto}
+.gu-nav .btn b{line-height:1.25}
+.tut-btn{margin-top:12px}
+.gu-vol{flex:none;display:flex;align-items:center;gap:10px;width:calc(min(100%,var(--aw)) - var(--pl) - var(--pr));margin:0 auto 8px;padding:7px 8px 7px 8px;border-radius:16px;background:var(--card);border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));box-shadow:0 6px 20px rgba(0,0,0,.14)}
+.gu-vt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.gu-vt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gu-vx{flex:none;width:34px;height:34px;border:0;border-radius:10px;background:none;color:var(--mute);font-size:16px;cursor:pointer}
+.gu-vx:hover{background:var(--soft)}
+@media (min-width:1100px){.gu-vol{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);width:min(560px,calc(100% - 64px));margin:0;z-index:7}}
+@media (min-width:900px){
+  .gu-list{columns:2;column-gap:22px}
+  .gu-grp{break-inside:avoid;display:inline-block;width:100%}
+  .gu-cap{max-width:820px;margin:0 auto}
+}
 
 </style>
 </head>
@@ -8015,11 +8069,13 @@ window.WODIA_LEGAL = {
     if (stu && (S.view === 'ses' || S.view === 'mes')) { calSet(S.view === 'ses' ? 'semana' : 'mes'); S.view = 'cal'; }
     if (!stu && !adm && S.view === 'cal') S.view = diarioVista() === 'mes' ? 'mes' : 'ses';
     if (!stu && (S.view === 'ses' || S.view === 'mes')) diarioSet(S.view === 'mes' ? 'mes' : 'semana');
-    var v = S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'plus' && CLOUD ? viewPlus() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'conta' && CLOUD ? viewConta() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    if (S.view === 'guia' && !(CLOUD && tutRole() === 'coach')) S.view = 'perfil';
+    var v = S.view === 'guia' ? viewGuia() : S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'plus' && CLOUD ? viewPlus() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'conta' && CLOUD ? viewConta() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     var conv = chInConv();
     app.appendChild(h('main', null, conv ? v : [h('div', { class: 'dz-bg', 'aria-hidden': 'true' }, [h('i'), dzLogo()]), v]));
     app.classList.toggle('in-chat', conv);
     app.classList.toggle('in-conta', S.view === 'conta' && !conv);
+    if (GU.volver && S.view !== 'guia' && !conv) { var gvb = guVolverBar(); if (gvb) app.appendChild(gvb); }
     if (!conv) app.appendChild(tabs());
     Array.prototype.forEach.call(app.querySelectorAll('.wk-strip'), function (el) {
       var w = el.getAttribute('data-w');
@@ -9385,6 +9441,9 @@ window.WODIA_LEGAL = {
         CLOUD ? { ico: 'anuevos', t: '¿Falta algún ejercicio?', p: 'Créalo en Ejercicios con «+ Añadir»' + (escribe ? ' o escríbelo en tu entreno' : '') + '. Nos llega a nosotros y, si lo añadimos a Wodia con su dibujo, te avisamos en la campana.' } : null
       ];
     } },
+    { k: 'guia', roles: ['coach'], cards: function () {
+      return CLOUD ? [{ ico: 'guia', t: 'Novedad: guía completa del box', p: 'Cada cosa que puedes hacer en tu box, paso a paso: publicar entrenos, horario, reservas, tarifas, anuncios, la tele… Con un botón para ir directo a esa pantalla. Está en tu perfil › «Cómo funciona Wodia».', btn: ['Abrir la guía', function () { closeModal(); openGuia(); }] }] : [];
+    } },
     { k: 'teles', roles: ['coach'], cards: function () {
       return [{ ico: 'tv', t: 'Novedad: cada tele con su nombre', p: 'Si en el box hay varias teles, ponle nombre a cada una en «Modo pantalla». Luego, en «Proyectar», eliges qué mandar (todo, una parte o el reloj del WOD, que pones en marcha desde tu móvil) y a qué tele.' }];
     } },
@@ -9433,6 +9492,7 @@ window.WODIA_LEGAL = {
     var on = CLOUD && nbOn(), box = BX.cur ? BX.cur.nombre : 'tu box';
     var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 400 ejercicios con su dibujo en movimiento, cómo se hacen y cómo ir progresando. Los que llevan «2 vistas» se ven también desde otro sitio (de frente, de lado o desde arriba). Los de aguantar una postura (planchas, palancas…) salen quietos: pulsa «Cómo se llega» para ver cómo llegar a ella. Toca la ☆ de los que más uses y te saldrán arriba.' };
     var FIN = { ico: 'compes', t: on ? 'Tribu y tu perfil' : 'Copia de tus entrenos', p: on ? 'En Tribu tienes competiciones y tiendas recomendadas. Arriba a la derecha está tu perfil, por apartados: toca uno para abrirlo. Ahí tienes tus datos, tus avisos' + (r === 'alumno' ? ', tu privacidad, la copia de seguridad' : '') + ' y este tutorial, por si lo quieres volver a ver.' : 'En Copia puedes descargar una copia de todos tus entrenos y recuperarla cuando quieras. Desde ahí también puedes volver a ver este tutorial.' };
+    var GUIA_FIN = { ico: 'guia', t: 'Y para verlo todo paso a paso…', p: 'Tienes la «Guía completa del box»: cada cosa explicada paso a paso (publicar entrenos, horario, reservas, tarifas, anuncios, la tele…) y un botón para ir directo a esa pantalla. Está en tu perfil (tu foto, arriba a la derecha) › «Cómo funciona Wodia».', btn: ['Abrir la guía ahora', function () { closeModal(); openGuia(); }] };
     var C = {
       alumno: [
         { brand: 1, t: 'Bienvenido a Wodia', p: 'Aquí tienes los entrenos de ' + box + ', tus clases y tu progreso. Te enseñamos lo básico en un minuto.' },
@@ -9455,7 +9515,8 @@ window.WODIA_LEGAL = {
         sedesOn() ? { ico: 'pin', t: 'Tus sedes', p: 'En Box, «Horario», cada clase es de una sede y arriba eliges cuál ver. El entreno del día es el mismo en todas.' } : null,
         { ico: 'diario', t: 'Mi diario', p: 'Tus propios entrenos, aparte de los del box. Al escribir cualquier entreno, tus ejercicios favoritos te salen los primeros.' },
         EJ,
-        FIN
+        FIN,
+        GUIA_FIN
       ],
       libre: [
         { brand: 1, t: 'Bienvenido a Wodia', p: 'Tu diario de entrenos: apuntas lo que haces, ves cómo mejoras y aprendes cada ejercicio. Te lo enseñamos en un minuto.' },
@@ -9484,15 +9545,16 @@ window.WODIA_LEGAL = {
     opt = opt || {};
     var cards = opt.cards || tutCards(r), i = 0, n = cards.length;
     var ill = h('div', { class: 'tut-ill', 'aria-hidden': 'true' }), tt = h('h3', { class: 'tut-t', id: 'tut-t' }), pp = h('p', { class: 'tut-p' }), px = h('p', { class: 'tut-x', hidden: true });
-    var step = h('p', { class: 'muted small tut-n' }), dots = h('div', { class: 'tut-dots' });
+    var step = h('p', { class: 'muted small tut-n' }), dots = h('div', { class: 'tut-dots' }), pb = h('button', { class: 'btn tut-btn', type: 'button', hidden: true });
     var prev = h('button', { class: 'btn ghost', type: 'button', text: '‹ Anterior' }), next = h('button', { class: 'btn pri grow', type: 'button' });
     var skip = h('button', { class: 'btn ghost tut-skip', type: 'button', text: 'Saltar' });
-    var body = h('div', { class: 'tut-body', 'aria-live': 'polite' }, [ill, step, tt, pp, px]);
+    var body = h('div', { class: 'tut-body', 'aria-live': 'polite' }, [ill, step, tt, pp, px, pb]);
     function paint() {
       var c = cards[i];
       ill.innerHTML = c.brand ? '<span class="tut-brand brand">' + brandHTML() + '</span>' : '<span class="tut-ico">' + (ICON[c.ico] || '') + '</span>' + (c.fig ? '<span class="tut-figs">' + tutEx(c.fig) + '</span>' : '');
       ill.className = 'tut-ill' + (c.fig ? ' con-fig' : '');
       tt.textContent = c.t; pp.textContent = c.p; px.textContent = c.x || ''; px.hidden = !c.x; step.textContent = (i + 1) + ' de ' + n;
+      pb.hidden = !c.btn; pb.textContent = c.btn ? c.btn[0] : ''; pb.onclick = c.btn ? c.btn[1] : null;
       prev.hidden = i === 0; skip.hidden = i === n - 1;
       next.textContent = i === n - 1 ? (opt.fin || '¡Empezar!') : 'Siguiente ›';
       dots.textContent = '';
@@ -9543,10 +9605,303 @@ window.WODIA_LEGAL = {
       h('button', { class: 'btn', type: 'button', text: 'Abrir copia de seguridad', onclick: function () { S.cpRet = 'perfil'; S.view = 'cp'; render(); scrTo(0); } })]);
   }
   function tutCard() {
+    var co = CLOUD && tutRole() === 'coach';
     return h('div', { class: 'card pf-tut' }, [
       h('h3', { class: 'bx-h3', text: 'Cómo funciona Wodia' }),
-      h('p', { class: 'muted small', style: 'margin:0 0 10px', text: 'Un repaso rápido de todo lo que puedes hacer en la app.' }),
-      h('button', { class: 'btn', type: 'button', text: 'Ver el tutorial', onclick: function () { openTutorial(tutRole() || 'libre'); } })]);
+      h('p', { class: 'muted small', style: 'margin:0 0 10px', text: co ? 'El tutorial es un repaso rápido de la app. En la guía completa del box tienes cada cosa paso a paso, con un botón para ir directo a esa pantalla.' : 'Un repaso rápido de todo lo que puedes hacer en la app.' }),
+      h('div', { class: 'bar' }, [
+        co ? h('button', { class: 'btn pri', type: 'button', text: 'Guía completa del box', onclick: function () { openGuia(); } }) : null,
+        h('button', { class: 'btn', type: 'button', text: 'Ver el tutorial', onclick: function () { openTutorial(tutRole() || 'libre'); } })])]);
+  }
+  /* ---------- Guía completa del box (coaches y dueños): cada tema con para qué sirve, los pasos, trucos y un botón «Ir ahí» ---------- */
+  var GU = { cap: null, ret: 'perfil', volver: null, q: '' };
+  // Los que ya ha abierto (en este aparato), para marcarlos con ✓
+  function guVistos() { try { var v = JSON.parse(localStorage.getItem('cf_guia_vistos') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function guVisto(id) { var v = guVistos(); if (v.indexOf(id) >= 0) return; v.push(id); try { localStorage.setItem('cf_guia_vistos', JSON.stringify(v)); } catch (e) {} }
+  // Los botones «Ir ahí»: llevan a la pantalla y dejan abajo una barra para volver al tema
+  function guBox(t, then) { return function () { S.view = 'box'; BX.tab = t; render(); scrTo(0); boxRefresh(); bxTabLoad(t); if (then) setTimeout(then, 80); }; }
+  function guTab(id) { return function () { var b = document.querySelector('nav.tabs button[data-tab="' + id + '"]'); if (b) b.click(); else { S.view = id === 'diario' ? (diarioVista() === 'mes' ? 'mes' : 'ses') : id; render(); scrTo(0); } }; }
+  function guMiembros() {
+    BX.memOpen = true; var d = $('.bx-mems'); if (d) d.open = true;
+    [60, 900].forEach(function (t) { setTimeout(function () { var e = $('.bx-mems'); if (e && S.view === 'box') { e.open = true; e.scrollIntoView({ block: 'start' }); } }, t); });
+  }
+  function guModal(fn) { return guBox('dia', function () { if (BX.cur) fn(BX.cur, function () { return boxLoad(); }); }); }
+  var GUIA_G = ['Para empezar', 'Las clases', 'Los entrenos', 'El día a día', 'Tus alumnos', 'Cobros', 'La tele del box', 'Más cosas'];
+  var GUIA = [
+    { id: 'empezar', g: 0, ico: 'box', t: 'Prepara tu box', sub: 'Lo primero, antes de que entren tus alumnos',
+      para: 'En unos minutos dejas tu box listo para que tus alumnos entren, reserven y vean los entrenos.',
+      pasos: ['Ve a Box. Abajo del todo, en «Miembros», pulsa «Editar box» y rellena lo que quieras que vean tus alumnos: dirección, teléfono, WhatsApp, Instagram, web y las normas del box.',
+        'Pulsa «Colores del box» y pon tu logo y tus colores.',
+        'En la pestaña «Horario», crea tus clases. Si tienes varios locales, crea antes las sedes.',
+        'Si vas a llevar los cobros en Wodia, crea tus tarifas en la pestaña «Tarifas».',
+        'Pulsa «Invitar» para mandar a tus alumnos el código del box.',
+        'En Mi perfil › «Avisos», activa los avisos al móvil para enterarte de las solicitudes y los mensajes.'],
+      trucos: ['Lo que dejes vacío en «Editar box» no les sale a tus alumnos.', 'Preparar los entrenos y llevar el box es más cómodo en el ordenador: abre Wodia en el navegador y entra con tu cuenta.'],
+      ir: [['Editar box', guModal(function (b, cb) { editBox(b, cb); })], ['Colores del box', guModal(function (b, cb) { boxColores(b, cb); })]] },
+    { id: 'alumnos', g: 0, ico: 'user', t: 'Que entren tus alumnos', sub: 'El código del box, las solicitudes y los miembros',
+      para: 'Tus alumnos entran con el código de tu box y tú decides a quién aceptas.',
+      pasos: ['En Box, arriba, tienes el código para tus alumnos. Pulsa «Invitar» para mandárselo por WhatsApp o por donde quieras.',
+        'Cada alumno se crea su cuenta, entra en Box y pone el código.',
+        'Te llega un aviso y en Box sale «1 solicitud nueva». Púlsalo y, en «Quieren entrar», pulsa «Aceptar» o «Rechazar».',
+        'En «Miembros» ves a todos los de tu box. Al lado de cada alumno tienes «Progreso» y «Quitar».'],
+      trucos: ['Si cambias el código en «Editar box», el antiguo deja de valer para pedir entrar, pero los que ya están siguen dentro.', '¿Quieres otro coach en tu box? Escríbenos desde Preguntas frecuentes, en «¿No encuentras tu duda?», con su correo.'],
+      ir: [['Box › Miembros', guBox('dia', guMiembros)]] },
+    { id: 'colores', g: 0, ico: 'star', t: 'Colores y logo', sub: 'Wodia con el estilo de tu box',
+      para: 'Tus alumnos verán la app con tu logo y tus colores.',
+      pasos: ['En Box, arriba, pulsa «Colores del box».',
+        'Sube tu logo. Se ve entero, con su forma, sin recortar.',
+        'Elige el color principal: de la lista, con «Otro color» o uno sacado de tu logo. Va en los botones, el día elegido, los iconos y los números.',
+        'Si quieres, elige un segundo color para los títulos, los bordes de las tarjetas y el fondo de arriba. Toca la «i» para ver cómo queda.',
+        'Guarda. Lo verán todos los de tu box.'],
+      trucos: ['Si un color es muy oscuro, de noche la app lo aclara sola para que se vea.', 'Puedes poner el logo también como tu foto: en Mi perfil › «Mis datos», pulsa «Poner foto» y marca «Logo».'],
+      ir: [['Colores del box', guModal(function (b, cb) { boxColores(b, cb); })]] },
+    { id: 'horario', g: 1, ico: 'cal', t: 'El horario de clases', sub: 'Crear las clases y sus plazas',
+      para: 'Las clases se repiten cada semana. Con ellas tus alumnos reservan y tú pones el entreno a cada una.',
+      pasos: ['Ve a Box › «Horario» y baja hasta «+ Añadir clase».',
+        'Marca los días (L, M, X…), elige el tipo de clase y pon a qué hora empieza y a qué hora acaba.',
+        'Si quieres, ponle un nombre, las plazas (vacío = sin límite), el coach y la sede.',
+        'Pulsa «Añadir clase». Te sale en cada día que marcaste.',
+        'Para cambiar una clase, usa sus botones: la sede, «Coach», «Plazas» o «Quitar» para borrarla.'],
+      trucos: ['En Box › «Calendario» ves la semana con todas las clases. Pulsa una sin entreno para ponérselo.', 'Cada tipo de clase (Cross Training, Hyrox, Halterofilia…) tiene su color en el calendario.'],
+      ir: [['Box › Horario', guBox('horario')]] },
+    { id: 'reservas', g: 1, ico: 'mes', t: 'Reservas y lista de espera', sub: 'Cómo reservan tus alumnos',
+      para: 'Tus alumnos reservan su plaza en cada clase desde la app. Tú solo eliges hasta cuándo se pueden borrar.',
+      pasos: ['Las reservas de cada semana se abren el domingo anterior a las 20:00 y se cierran al empezar la clase.',
+        'Si una clase se llena, los demás se apuntan a la lista de espera y entran solos cuando alguien se borra.',
+        'En Box › «Horario», en «Reservas», elige hasta cuántas horas antes de la clase se pueden borrar.',
+        'En Box › «Día», en «Clases de este día», ves cuántos van a cada clase y quiénes son.'],
+      trucos: ['Si un alumno tiene una tarifa, solo puede reservar las clases que entran en ella. En vez de «Reservar» le sale por qué.'],
+      ir: [['Box › Horario', guBox('horario')]] },
+    { id: 'sedes', g: 1, ico: 'pin', t: 'Varias sedes', sub: 'Si tu box tiene más de un local',
+      para: 'Cada clase es de una sede y tus alumnos eligen cuál ver. El entreno del día es el mismo en todas.',
+      pasos: ['En Box › «Horario», en «Sedes», pulsa «+ Añadir sede» y ponle su nombre y su dirección.',
+        'La primera sede se queda con las clases que ya tenías.',
+        'Para pasar una clase a otra sede, pulsa el botón de la sede en esa clase (por ejemplo «Centro ▾») y elige la otra.',
+        'Tus alumnos verán arriba un botón para cada sede, y la app recuerda la suya. En «Todas» ven las de todas las sedes.'],
+      trucos: ['¿Una clase de una sede hace otro entreno? Ábrelo y pulsa «Separar una clase».', 'En «Tarifas» puedes hacer tarifas solo para una sede.'],
+      ir: [['Box › Horario', guBox('horario')]] },
+    { id: 'coach', g: 1, ico: 'user', t: 'Quién da cada clase', sub: 'El coach fijo y los cambios de un solo día',
+      para: 'Cada clase puede tener su coach fijo, y si alguien falta lo cambias solo para ese día.',
+      pasos: ['Al crear la clase en Box › «Horario», elige su coach. Queda para todas las semanas.',
+        'Para cambiar el coach fijo, en «Horario» pulsa «Coach» en esa clase.',
+        'Para cambiarlo solo un día: en Box › «Día», en esa clase, pulsa la línea del coach («Cambiar») y elige quién la da. Saldrá «Solo este día».',
+        'Para quitar al coach marcado, púlsalo otra vez.'],
+      ir: [['Box › Día', guBox('dia')]] },
+    { id: 'entreno', g: 2, ico: 'diario', t: 'Escribir el entreno', sub: 'Por bloques, con sus ejercicios',
+      para: 'Cada clase tiene su entreno. Mientras lo escribes es un borrador: solo lo ven los coaches.',
+      pasos: ['Ve a Box › «Día» y elige el día con las flechas ‹ ›.',
+        'En «Clases de este día», pulsa «+ Añadir entreno» en la clase.',
+        'Ponle título y escríbelo por bloques: calentamiento, fuerza, WOD… En cada bloque eliges el tipo: Normal, Series × reps, AMRAP, EMOM, For Time, Tabata…',
+        'Añade los ejercicios de la biblioteca (más de 400, con su dibujo) y pon las repeticiones, el peso o un % del 1RM.',
+        'En «Clases (inicio y fin)» añade todas las clases que hacen ese mismo entreno.',
+        'Si aún no lo quieres publicar, pulsa «Guardar borrador». En la clase saldrá «Borrador · seguir» para seguir otro rato.'],
+      trucos: ['Se guarda solo mientras escribes. Los demás coaches lo ven y saben quién lo editó el último.', 'En Box › «Calendario», «Copiar la semana anterior» repite los entrenos de la semana pasada en los mismos días y horas.'],
+      ir: [['Box › Día', guBox('dia')], ['Box › Calendario', guBox('cal')]] },
+    { id: 'publicar', g: 2, ico: 'send', t: 'Publicar el entreno', sub: 'Cuándo lo ven tus alumnos',
+      para: 'Tus alumnos solo ven el entreno cuando lo publicas, y desde el día antes de su clase.',
+      pasos: ['Cuando el entreno esté listo, ábrelo y pulsa «Publicar».',
+        'Tus alumnos lo ven desde 24 horas antes de su clase. Hasta entonces les sale «Se verá…» con el día y la hora.',
+        'Si cambias un entreno ya publicado, siguen viendo el de antes hasta que pulses «Publicar cambios».',
+        'Si te arrepientes de los cambios, pulsa «Descartar cambios».'],
+      trucos: ['A las 21:00 te avisamos si el entreno de mañana sigue en borrador o tiene cambios sin publicar.', '¿Una clase hace otra cosa ese día? En el entreno pulsa «Separar una clase» y ponle el suyo.'],
+      ir: [['Box › Día', guBox('dia')]] },
+    { id: 'individual', g: 2, ico: 'send', t: 'Entrenos individuales', sub: 'Un entreno solo para un alumno',
+      para: 'Para quien prepara una competición, vuelve de una lesión o entrena por su cuenta.',
+      pasos: ['Ve a Box › «Individuales» y pulsa «Nuevo entreno individual».',
+        'Escríbelo como cualquier entreno y elige a quién se lo mandas, y si es para «Un día» o «Cuando quiera».',
+        'Pulsa «Enviar a alumnos». Solo lo ven ellos y los coaches del box.',
+        'En «Individuales» ves si lo han hecho y su resultado.'],
+      trucos: ['También puedes mandar cualquier entreno de tu diario con el botón «Enviar a alumnos».'],
+      ir: [['Box › Individuales', guBox('ind')]] },
+    { id: 'resultados', g: 2, ico: 'star', t: 'Resultados y ranking', sub: 'Cómo les ha ido a tus alumnos',
+      para: 'Tus alumnos apuntan su resultado y se comparan en el ranking del box.',
+      pasos: ['Cada alumno apunta su resultado en el entreno del box, en RX o en Escalado.',
+        'Tú lo ves debajo de cada entreno, en Box › «Día»: el ranking del box, con RX y Escalado por separado.',
+        'Para ver la evolución de un alumno, pulsa «Progreso» al lado de su nombre en «Miembros».'],
+      trucos: ['Anima a tus alumnos a completar su perfil con su nombre y una foto: así se ven bien en el ranking.'],
+      ir: [['Box › Día', guBox('dia')]] },
+    { id: 'lista', g: 3, ico: 'hoy', t: 'Hoy y pasar lista', sub: 'Las clases del día y quién ha venido',
+      para: 'En «Hoy» tienes a mano tu próxima clase y la asistencia de cada clase del día.',
+      pasos: ['Abre «Hoy». En la tarjeta «Asistencia» pasas de una clase a otra con ‹ ›.',
+        'Desde una hora antes de la clase pulsa «Pasar lista».',
+        'Marca «✓ Vino» o «✗ No vino». Si vino alguien sin reservar, pulsa «+ Añadir a alguien que vino sin reservar».',
+        'Pulsa «Guardar lista». Hasta que no la guardes, no cuenta.'],
+      trucos: ['También puedes pasar lista desde Box › «Día», en la propia clase.'],
+      ir: [['Hoy', guTab('hoy')]] },
+    { id: 'anuncios', g: 3, ico: 'mega', t: 'Anuncios', sub: 'Avisar a todo el box',
+      para: 'Un horario de verano, una quedada, un cierre por festivo… Les sale a todos al abrir la app.',
+      pasos: ['Ve a Box › «Anuncios».',
+        'Escribe el título (elige su tamaño) y el mensaje.',
+        'Elige «Ahora» o «Programar» para que salga otro día a una hora.',
+        'En «Se muestra hasta» decides hasta qué día les sale al abrir la app.',
+        'Pulsa «Publicar ahora». Si aún no lo quieres mandar, «Guardar en borradores».'],
+      trucos: ['Después de esa fecha sigue guardado en su campana.', 'A quien tenga los avisos activados le llega también al móvil.'],
+      ir: [['Box › Anuncios', guBox('anuncios')]] },
+    { id: 'chat', g: 3, ico: 'chat', t: 'Chat con tus alumnos', sub: 'Mensajes uno a uno',
+      para: 'Tus alumnos te pueden escribir y tú les contestas desde la app.',
+      pasos: ['Arriba, el bocadillo abre todas tus conversaciones. Las que esperan respuesta salen primero.',
+        'Para escribir a alguien, pulsa «+ Escribir a un alumno».',
+        'La campana de arriba te avisa de lo que tienes pendiente.'],
+      trucos: ['Tu diario es solo tuyo: tus alumnos solo ven lo que publicas en Box.'],
+      ir: [['Chat', function () { chOpen(); }]], on: function () { return chOn(); } },
+    { id: 'seguimiento', g: 4, ico: 'eye', t: 'Seguimiento de tus alumnos', sub: 'Su progreso y quién lleva tiempo sin venir',
+      para: 'Ves cómo va cada alumno y te enteras a tiempo de quién ha dejado de venir.',
+      pasos: ['En Box › «Miembros», pulsa «Progreso» al lado de un alumno: su asistencia, sus marcas, sus resultados y los WOD que ha repetido.',
+        'Si alguien lleva más de 2 semanas sin venir, en Box › «Día» te sale una tarjeta con quién es. Tócala para verlos a todos.',
+        'Desde ahí pulsa «Escribirle» para mandarle un mensaje, o «Progreso».'],
+      trucos: ['Además, los lunes te mandamos un aviso con quién lleva tiempo sin venir. Un mensaje a tiempo ayuda a que no se vayan.'],
+      ir: [['Box › Miembros', guBox('dia', guMiembros)]] },
+    { id: 'salir', g: 4, ico: 'user', t: 'Cuando un alumno se va', sub: 'Quitarlo del box y sus pagos',
+      para: 'Si un alumno deja el box, lo quitas y su historial de pagos se queda guardado.',
+      pasos: ['En Box › «Miembros», pulsa «Quitar» al lado del alumno.',
+        'Sale del box y sus resultados se quitan del ranking.',
+        'Sus pagos se guardan: los ves en «Tarifas» › «Antiguos alumnos». Si vuelve al box, recupera su historial.',
+        'Si ya no lo necesitas, ábrelo en «Antiguos alumnos» y pulsa «Borrar historial».'],
+      trucos: ['Si un alumno borra su cuenta de Wodia, sus pagos se borran con ella.'],
+      ir: [['Box › Miembros', guBox('dia', guMiembros)]] },
+    { id: 'tarifas', g: 5, ico: 'card', t: 'Tarifas', sub: 'Lo que cuesta cada cuota y lo que incluye',
+      para: 'Cada tarifa tiene su precio al mes y lo que incluye. Así cada alumno solo reserva lo que paga.',
+      pasos: ['Ve a Box › «Tarifas» y pulsa «+ Nueva tarifa».',
+        'Ponle nombre y precio al mes.',
+        'Marca lo que incluye: días, franjas horarias y número de clases por semana o por mes. Si tienes sedes, puedes hacerla solo para una.',
+        'Guárdala. Puedes tener todas las que quieras.'],
+      trucos: ['Quien no tenga tarifa puede reservar todo, como siempre.'],
+      ir: [['Box › Tarifas', guBox('tarifas')]] },
+    { id: 'pagos', g: 5, ico: 'card', t: 'Cobros y pagos', sub: 'Quién ha pagado y quién no',
+      para: 'Llevas al día quién ha pagado, y la app avisa sola a quien le toca pagar.',
+      pasos: ['En Box › «Tarifas», en «Alumnos y pagos», asigna una tarifa a cada alumno con su fecha de pago.',
+        'Cuando te pague, pulsa «Pagado».',
+        'El día del pago al alumno le sale un aviso y tiene 7 días. Si no paga, no puede reservar hasta que pulses «Pagado».',
+        'Ahí ves quién está al día, quién está pendiente y quién está bloqueado. Para encontrar a alguien, escribe su nombre en el buscador.',
+        'Con «Historial» ves todos los pagos.'],
+      trucos: ['El buscador también busca en «Antiguos alumnos».'],
+      ir: [['Box › Tarifas', guBox('tarifas')]] },
+    { id: 'tele', g: 6, ico: 'tv', t: 'Prepara la tele', sub: 'Una vez, en cada tele del box',
+      para: 'Cualquier tele con navegador (Smart TV, Fire TV, una tablet o un ordenador) sirve de pantalla del box.',
+      pasos: ['En la tele, abre Wodia y entra con tu cuenta de coach.',
+        'En «Mi diario», pulsa «Usar este dispositivo como pantalla (TV)».',
+        'Si tu box tiene varias sedes, elige de qué sede es esa tele.',
+        'Si hay varias teles, ponle un nombre a cada una (por ejemplo «Tele del rack»). Así podrás mandar algo distinto a cada una.',
+        'Listo: la tele se queda esperando lo que le mandes desde tu móvil.'],
+      trucos: ['Las teles con nombre las ves en Box › «Horario», donde puedes cambiarles el nombre o quitarlas.'],
+      ir: [['Mi diario', guTab('diario')]] },
+    { id: 'proyectar', g: 6, ico: 'cast', t: 'Mandar el entreno a la tele', sub: 'Todo, una parte o a una tele concreta',
+      para: 'Mandas el entreno desde tu móvil y sigues usando la app mientras se ve en la tele.',
+      pasos: ['Abre el entreno (en «Hoy» o en Box › «Día») y pulsa «Proyectar».',
+        'Arriba elige qué mandar: todo el entreno o solo una parte, como el calentamiento.',
+        'Elige dónde: la tele del box, todas las teles, las de una sede o una tele concreta.',
+        'Arriba te sale una barra con dónde se está viendo.',
+        'Para quitarlo, pulsa «Dejar de proyectar». Si está en varias teles, «Parar todas» o «Parar» en una.'],
+      trucos: ['Si cambias el entreno, se cambia también en la tele.', '¿Ordenador con cable a la tele? Elige «En una ventana aparte», pasa esa ventana a la tele y pulsa «Pantalla completa». En Windows, la tecla de Windows + P › «Extender».'],
+      ir: [['Box › Día', guBox('dia')]] },
+    { id: 'reloj', g: 6, ico: 'timer', t: 'El reloj del WOD en la tele', sub: 'Lo manejas desde tu móvil',
+      para: 'La tele enseña el reloj en grande y tú lo arrancas, lo paras o lo reinicias desde tu móvil.',
+      pasos: ['Pulsa «Proyectar» y, en «Reloj», elige el bloque (por ejemplo el WOD).',
+        'Elige la tele o las teles. En tu móvil se abre el cronómetro.',
+        'Pulsa «Empezar»: la tele hace la cuenta atrás de 10 segundos y arranca a la vez.',
+        '«Pausa», «Seguir», «Reiniciar» y «Terminar» también llegan a la tele.',
+        'Si cierras el cronómetro, el reloj sigue en la tele. Vuelve a abrirlo con «Mando» en la barra de arriba, o quítalo con «Parar».'],
+      trucos: ['La tele cuenta con su propia hora: tenla con la hora automática.'],
+      ir: [['Box › Día', guBox('dia')]] },
+    { id: 'diario', g: 7, ico: 'ex', t: 'Tu diario y los ejercicios', sub: 'Tus entrenos y la biblioteca',
+      para: 'Además de llevar el box, Wodia es tu diario de entrenos.',
+      pasos: ['«Mi diario» es solo tuyo: apunta ahí tus propios entrenos. Desde un entreno del box puedes pulsar «Guardar en mi diario».',
+        'En «Ejercicios» tienes más de 400 con su dibujo, cómo se hacen y qué músculos trabajan.',
+        'Toca la ☆ de los que más uses: te saldrán los primeros al escribir un entreno.',
+        'Los de aguantar una postura (planchas, palancas…) salen quietos: pulsa «Cómo se llega» para ver cómo llegar a ella.',
+        'En «Marcas» apuntas tus récords.'],
+      ir: [['Ejercicios', guTab('ex')], ['Mi diario', guTab('diario')]] },
+    { id: 'movil', g: 7, ico: 'phone', t: 'Wodia en el móvil y el ordenador', sub: 'Instalarla, los avisos y varias cuentas',
+      para: 'Wodia funciona en el móvil, en la tablet y en el ordenador, con la misma cuenta.',
+      pasos: ['Instálala en el móvil. En iPhone: Compartir › «Añadir a pantalla de inicio». En Android: menú ⋮ › «Instalar aplicación».',
+        'Activa los avisos en Mi perfil › «Avisos». En iPhone, antes añádela a la pantalla de inicio.',
+        'En el ordenador, abre Wodia en el navegador y entra con tu cuenta. Ocupa toda la pantalla y el menú flota abajo.',
+        '¿Llevas más de una cuenta? En Mi perfil › «Cuentas en este aparato», pulsa «+ Añadir otra cuenta» y pasas de una a otra sin cerrar sesión.'],
+      ir: [['Mi perfil › Avisos', function () { openPerfil('avisos'); }]] }
+  ];
+  function guList() { return GUIA.filter(function (c) { return !c.on || c.on(); }); }
+  function openGuia(cap) { if (S.view !== 'guia') GU.ret = S.view; GU.cap = cap || null; GU.volver = null; GU.q = ''; S.view = 'guia'; render(); scrTo(0); }
+  function guBack() { S.view = GU.ret && GU.ret !== 'guia' ? GU.ret : 'perfil'; GU.cap = null; render(); scrTo(0); }
+  function viewGuia() {
+    var L = guList(), c = null;
+    L.forEach(function (x) { if (x.id === GU.cap) c = x; });
+    return c ? viewGuiaCap(c, L) : viewGuiaIdx(L);
+  }
+  function viewGuiaIdx(L) {
+    var wrap = h('div', { class: 'bx gu' }), seen = guVistos(), n = L.filter(function (x) { return seen.indexOf(x.id) >= 0; }).length;
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Guía del box' }),
+      h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: guBack })]));
+    wrap.appendChild(h('div', { class: 'card gu-intro' }, [
+      h('span', { class: 'gu-ib', 'aria-hidden': 'true', html: ICON.guia }),
+      h('div', { class: 'gu-it' }, [h('b', { text: 'Todo lo que puedes hacer en tu box, paso a paso' }),
+        h('p', { class: 'muted small', text: 'Toca un tema para ver para qué sirve y cómo se hace. Con «Ir ahí» vas directo a esa pantalla, y abajo te sale un botón para volver aquí.' }),
+        h('div', { class: 'gu-prog' }, [h('span', { class: 'gu-bar', role: 'img', 'aria-label': 'Has visto ' + n + ' de ' + L.length + ' temas' }, h('i', { style: 'width:' + Math.round(n * 100 / L.length) + '%' })),
+          h('span', { class: 'muted small', text: n ? 'Has visto ' + n + ' de ' + L.length : L.length + ' temas' })])])]));
+    var q = h('input', { class: 'i gu-q', type: 'search', placeholder: 'Busca qué quieres hacer', 'aria-label': 'Buscar en la guía', autocomplete: 'off', value: GU.q || '' });
+    var listEl = h('div', { class: 'gu-list' }), none = h('p', { class: 'muted faq-none', hidden: 'hidden' });
+    function row(x) {
+      var ok = seen.indexOf(x.id) >= 0;
+      return h('button', { class: 'gu-row', type: 'button', onclick: function () { GU.cap = x.id; render(); scrTo(0); } }, [
+        h('span', { class: 'gu-ri', 'aria-hidden': 'true', html: ICON[x.ico] || ICON.guia }),
+        h('span', { class: 'gu-rt' }, [h('b', { text: x.t }), h('span', { class: 'muted small', text: x.sub })]),
+        ok ? h('span', { class: 'gu-ok', role: 'img', 'aria-label': 'Visto', text: '✓' }) : null,
+        h('span', { class: 'cp-go', 'aria-hidden': 'true', text: '›' })]);
+    }
+    function paint() {
+      var t = norm(q.value); GU.q = q.value;
+      listEl.textContent = '';
+      var hits = L.filter(function (x) { return !t || norm([x.t, x.sub, x.para].concat(x.pasos, x.trucos || []).join(' ')).indexOf(t) >= 0; });
+      // primero los que lo llevan en el título
+      if (t) hits = hits.filter(function (x) { return norm(x.t + ' ' + x.sub).indexOf(t) >= 0; }).concat(hits.filter(function (x) { return norm(x.t + ' ' + x.sub).indexOf(t) < 0; }));
+      if (t) { if (hits.length) listEl.appendChild(h('div', { class: 'card gu-card' }, hits.map(row))); }
+      else GUIA_G.forEach(function (g, i) {
+        var gs = hits.filter(function (x) { return x.g === i; });
+        if (!gs.length) return;
+        listEl.appendChild(h('div', { class: 'gu-grp' }, [h('h3', { class: 'bx-h3 faq-g', text: g }), h('div', { class: 'card gu-card' }, gs.map(row))]));
+      });
+      none.hidden = !!hits.length;
+      none.textContent = hits.length ? '' : 'No hay ningún tema con «' + q.value.trim() + '». Mira en las preguntas frecuentes o escríbenos tu duda.';
+    }
+    q.addEventListener('input', paint);
+    wrap.appendChild(q); wrap.appendChild(none); wrap.appendChild(listEl);
+    wrap.appendChild(h('div', { class: 'bar', style: 'margin-top:16px' }, [
+      h('button', { class: 'btn', type: 'button', text: 'Ver el tutorial corto', onclick: function () { openTutorial(tutRole() || 'coach'); } }),
+      h('button', { class: 'btn', type: 'button', text: 'Preguntas frecuentes', onclick: goFaq })]));
+    paint();
+    return wrap;
+  }
+  function viewGuiaCap(c, L) {
+    guVisto(c.id);
+    var i = L.indexOf(c), prev = L[i - 1], next = L[i + 1];
+    function goCap(x) { return function () { GU.cap = x.id; render(); scrTo(0); }; }
+    var wrap = h('div', { class: 'bx gu gu-cap' });
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [
+      h('button', { class: 'btn sm', type: 'button', text: '‹ Todos los temas', onclick: function () { GU.cap = null; render(); scrTo(0); } }),
+      h('span', { class: 'muted small', text: GUIA_G[c.g] + ' · ' + (i + 1) + ' de ' + L.length })]));
+    wrap.appendChild(h('div', { class: 'gu-hd' }, [h('span', { class: 'gu-hi', 'aria-hidden': 'true', html: ICON[c.ico] || ICON.guia }),
+      h('div', null, [h('h2', { class: 'h', style: 'margin:0', text: c.t }), h('p', { class: 'muted', style: 'margin:2px 0 0', text: c.sub })])]));
+    wrap.appendChild(h('div', { class: 'card gu-para' }, [h('div', { class: 'rk-h', text: 'Para qué sirve' }), h('p', { text: c.para })]));
+    wrap.appendChild(h('div', { class: 'card' }, [h('div', { class: 'rk-h', text: 'Paso a paso' }),
+      h('ol', { class: 'gu-pasos' }, c.pasos.map(function (p) { return h('li', { text: p }); }))]));
+    if (c.trucos && c.trucos.length) wrap.appendChild(h('div', { class: 'card gu-tips' }, [h('div', { class: 'rk-h', text: 'Trucos' }),
+      h('ul', null, c.trucos.map(function (p) { return h('li', { text: p }); }))]));
+    if (c.ir && c.ir.length) wrap.appendChild(h('div', { class: 'bar gu-ir' }, c.ir.map(function (b, k) {
+      return h('button', { class: 'btn' + (k ? '' : ' pri'), type: 'button', text: (k ? '' : 'Ir ahí: ') + b[0] + '\u00a0›', onclick: function () { GU.volver = c.id; b[1](); } });
+    })));
+    wrap.appendChild(h('div', { class: 'gu-nav' }, [
+      prev ? h('button', { class: 'btn ghost', type: 'button', onclick: goCap(prev) }, [h('span', { class: 'muted small', text: 'Anterior' }), h('b', { text: '‹\u00a0' + prev.t })]) : h('span'),
+      next ? h('button', { class: 'btn ghost gu-next', type: 'button', onclick: goCap(next) }, [h('span', { class: 'muted small', text: 'Siguiente' }), h('b', { text: next.t + '\u00a0›' })]) : null]));
+    return wrap;
+  }
+  // Barra para volver al tema después de pulsar «Ir ahí»
+  function guVolverBar() {
+    var c = null; GUIA.forEach(function (x) { if (x.id === GU.volver) c = x; });
+    if (!c) { GU.volver = null; return null; }
+    return h('div', { class: 'gu-vol', role: 'region', 'aria-label': 'Guía del box' }, [
+      h('span', { class: 'gu-vi', 'aria-hidden': 'true', html: ICON.guia }),
+      h('span', { class: 'gu-vt' }, [h('span', { class: 'muted small', text: 'Guía del box' }), h('b', { text: c.t })]),
+      h('button', { class: 'btn sm pri', type: 'button', text: '‹ Ver los pasos', onclick: function () { var id = GU.volver; GU.volver = null; S.view = 'guia'; GU.cap = id; render(); scrTo(0); } }),
+      h('button', { class: 'gu-vx', type: 'button', 'aria-label': 'Cerrar la barra de la guía', text: '✕', onclick: function () { GU.volver = null; render(); } })]);
   }
   /* ---------- Preguntas frecuentes (desde Mi perfil) y dudas que llegan al administrador ---------- */
   // r: a quién le sale (alumno, coach, libre); sin r, a todos
@@ -9588,7 +9943,7 @@ window.WODIA_LEGAL = {
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Hasta cuándo se pueden borrar de una clase?', a: 'Lo eliges tú en el horario, en «Horas para borrarse».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo paso lista?', a: 'En Hoy, en la tarjeta «Asistencia», desde una hora antes de la clase. Marca quién vino y pulsa «Guardar lista».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo cambiar el coach de una clase solo un día?', a: 'Sí: toca la clase y en «Coach de esta clase» elige quién la da ese día.' },
-    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé quién lleva tiempo sin venir?', a: 'En Box tienes «Hace tiempo que no vienen». Además, los lunes te mandamos un aviso.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé quién lleva tiempo sin venir?', a: 'Si alguien lleva más de 2 semanas sin venir, en Box › «Día» te sale una tarjeta: tócala para ver quién es, escribirle o ver su progreso. Además, los lunes te mandamos un aviso.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo añado a otro coach?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», con su correo y lo damos de alta en tu box.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo funcionan las tarifas?', a: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen: días, franjas horarias y número de clases por semana o por mes. Luego, en «Alumnos y pagos», asigna una a cada alumno con su fecha de pago. Quien no tenga tarifa puede reservar todo, como siempre. Para encontrar rápido a un alumno, escribe su nombre en el buscador de «Alumnos y pagos»: también busca en «Antiguos alumnos».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa con los pagos de un alumno que se va del box?', a: 'Se guardan. En Box, pestaña «Tarifas», lo verás en «Antiguos alumnos» con todos sus pagos, y si vuelve al box recupera su historial. Si ya no lo necesitas, ábrelo y pulsa «Borrar historial». Con «Historial» ves también todos los pagos de los alumnos que siguen en el box. Si un alumno borra su cuenta de Wodia, sus pagos se borran con ella.' },
@@ -9622,7 +9977,8 @@ window.WODIA_LEGAL = {
     { g: 'Tu cuenta', q: '¿Cómo borro mi cuenta?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», y la borramos con todos tus datos.' },
     { g: 'La app', q: '¿Cómo pongo Wodia en el móvil como una app?', a: 'Abre Wodia en el navegador y añádela a la pantalla de inicio. En iPhone: Compartir → «Añadir a pantalla de inicio». En Android: menú ⋮ → «Instalar aplicación».' },
     { g: 'La app', r: ['alumno', 'coach'], q: '¿Cómo hago que me lleguen los avisos al móvil?', a: 'En Mi perfil, en «Avisos», actívalos. En iPhone, antes tienes que añadir Wodia a la pantalla de inicio.' },
-    { g: 'La app', q: '¿Puedo volver a ver el tutorial?', a: 'Sí: en Mi perfil, toca «Cómo funciona Wodia» y pulsa «Ver el tutorial».' }
+    { g: 'La app', q: '¿Puedo volver a ver el tutorial?', a: function () { return 'Sí: en Mi perfil, toca «Cómo funciona Wodia» y pulsa «Ver el tutorial».' + (faqRole() === 'coach' ? ' Ahí también tienes la «Guía completa del box», con cada cosa paso a paso.' : ''); } },
+    { g: 'La app', r: ['coach'], q: '¿Hay una guía para aprender a llevar mi box?', a: 'Sí: la «Guía completa del box». Está en Mi perfil › «Cómo funciona Wodia». Explica cada cosa paso a paso (publicar entrenos, horario, reservas, tarifas, anuncios, la tele…) y tiene un botón «Ir ahí» que te lleva a esa pantalla. Abajo te sale un botón para volver a los pasos.' }
   ];
   function faqRole() { var r = tutRole(); return r === 'admin' ? 'coach' : r || 'libre'; }
   function goFaq() { if (S.view !== 'faq') S.faqRet = S.view; S.view = 'faq'; NB.dudas = null; render(); scrTo(0); }
@@ -9680,6 +10036,10 @@ window.WODIA_LEGAL = {
       none.textContent = groups.length ? '' : 'No hay ninguna pregunta con «' + q.value.trim() + '». Escríbenos tu duda aquí abajo.';
     }
     q.addEventListener('input', paint);
+    if (role === 'coach' && tutRole() === 'coach') wrap.appendChild(h('button', { class: 'card gu-link', type: 'button', onclick: function () { openGuia(); } }, [
+      h('span', { class: 'gu-ri', 'aria-hidden': 'true', html: ICON.guia }),
+      h('span', { class: 'gu-rt' }, [h('b', { text: '¿Lo prefieres paso a paso?' }), h('span', { class: 'muted small', text: 'Guía completa del box: cada cosa explicada y un botón para ir directo.' })]),
+      h('span', { class: 'cp-go', 'aria-hidden': 'true', text: '›' })]));
     wrap.appendChild(q); wrap.appendChild(none); wrap.appendChild(listEl);
     // ¿No encuentras tu duda?
     var ta = h('textarea', { class: 'i faq-ta', maxlength: '1000', placeholder: 'Cuéntanos qué te pasa o qué no encuentras', 'aria-label': 'Tu duda' });
@@ -11478,7 +11838,8 @@ window.WODIA_LEGAL = {
         });
       } })
     ]));
-    wrap.appendChild(h('details', { class: 'card bx-mems' }, memKids));
+    // abierta o cerrada se mantiene aunque la pantalla se vuelva a pintar
+    wrap.appendChild(h('details', { class: 'card bx-mems', open: BX.memOpen ? '' : null, ontoggle: function (ev) { BX.memOpen = ev.currentTarget.open; } }, memKids));
     wrap.appendChild(accountEl());
     return wrap;
   }
@@ -11666,13 +12027,15 @@ window.WODIA_LEGAL = {
     if (boxCoach()) opts.push(['horario', 'Horario'], ['anuncios', 'Anuncios'], ['ind', 'Individuales'], ['tarifas', 'Tarifas']);
     return tabsFit(h('div', { class: 'seg seg-w bx-tabs', role: 'tablist' }, opts.map(function (o) {
       return h('button', { type: 'button', role: 'tab', 'aria-pressed': (BX.tab || 'dia') === o[0] ? 'true' : 'false', text: o[1], onclick: function () {
-        BX.tab = o[0]; render();
-        if (o[0] === 'anuncios') anLoadBox(true).then(function () { rerender(false); }, function () {});
-        if (o[0] === 'ind') indLoad(true).then(function () { rerender(false); }, function () {});
-        if (o[0] === 'tarifas') tfsLoad(true).then(function () { rerender(false); });
-        if (o[0] === 'dia' || o[0] === 'ind') drLoad(true).then(function () { rerender(false); }, function () {});
+        BX.tab = o[0]; render(); bxTabLoad(o[0]);
       } });
     })));
+  }
+  function bxTabLoad(t) {
+    if (t === 'anuncios') anLoadBox(true).then(function () { rerender(false); }, function () {});
+    if (t === 'ind') indLoad(true).then(function () { rerender(false); }, function () {});
+    if (t === 'tarifas') tfsLoad(true).then(function () { rerender(false); });
+    if (t === 'dia' || t === 'ind') drLoad(true).then(function () { rerender(false); }, function () {});
   }
   /* ---------- Calendario del box: semana o mes ---------- */
   function calVista() { var v = null; try { v = localStorage.getItem('cf_cal'); } catch (e) {} return v === 'mes' ? 'mes' : 'semana'; }
