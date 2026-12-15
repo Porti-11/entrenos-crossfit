@@ -349,6 +349,31 @@
     return M;
   }
   function period(ex) { return motion(ex).total; }
+  /* Cómo se llega a una postura que se aguanta (plancha, palancas, banderas…).
+     ex.ent = { f: [posturas de antes], lab: [qué se hace en cada una; null = paso de paso, sin fotograma], d: [segundos hasta la siguiente],
+                end: postura final (si no, la del ejercicio), ik }. Hasta 5 fotogramas antes de la postura final.
+     Devuelve un ejercicio que va de la primera postura a la final una sola vez (quien lo usa para al llegar). */
+  var EC = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  function entry(ex) {
+    if (!ex || typeof ex !== 'object' || !ex.ent || !Array.isArray(ex.ent.f) || !ex.ent.f.length) return null;
+    if (EC && EC.has(ex)) return EC.get(ex);
+    var en = ex.ent, hold = en.end || (Array.isArray(ex.f) ? ex.f[0] : null);
+    if (!hold || typeof hold !== 'object') return null;
+    var labs = Array.isArray(en.lab) ? en.lab : [], d = Array.isArray(en.d) ? en.d : [], md = Math.max(0.2, Math.min(3, num(en.md, 0.9)));
+    var fs = [], lab = [], steps = [];
+    en.f.slice(0, 24).forEach(function (p, k) {
+      if (!p || typeof p !== 'object') return;
+      var dk = Math.max(0.1, Math.min(3, num(d[k], md)));
+      if (fs.length && (labs[k] === null || fs.length >= 5)) { steps.push({ p: p, d: dk }); return; }
+      steps.push({ i: fs.length, d: dk }); fs.push(p); lab.push(String(labs[k] || ''));
+    });
+    if (!fs.length) return null;
+    fs.push(hold); lab.push((ex.lab && ex.lab[0]) || 'Postura');
+    var o = { id: ex.id, n: ex.n, cat: ex.cat, f: fs, lab: lab, loop: false, ik: en.ik || ex.ik, ng: ex.ng,
+      m: [{ i: 0, d: 0.4 }].concat(steps, [{ i: fs.length - 1, d: 0 }]) };
+    if (EC) EC.set(ex, o);
+    return o;
+  }
   function pose(ex, t) {
     var M = motion(ex), st = M.steps, n = st.length, i;
     if (!n) return {};
@@ -411,6 +436,6 @@
   }
   function svgKey(ex, i, opts) { return svgFrame(ex, (ex.f || [])[i] || {}, opts); }
 
-  var Fig = { LEN: LEN, solve: solve, draw: draw, mix: mix, seq: seq, at: at, blend: blend, motion: motion, period: period, pose: pose, view: view, svgFrame: svgFrame, svgKey: svgKey, LIB: [] };
+  var Fig = { LEN: LEN, solve: solve, draw: draw, mix: mix, seq: seq, at: at, blend: blend, motion: motion, period: period, entry: entry, pose: pose, view: view, svgFrame: svgFrame, svgKey: svgKey, LIB: [] };
   if (typeof module !== 'undefined' && module.exports) module.exports = Fig; else root.Fig = Fig;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -374,7 +374,7 @@
         loop: hasF ? c.loop : !!(base && base.loop), custom: true, also: base ? base.also : undefined, para: base ? base.para : undefined,
         m: hasF ? (c.m.length ? c.m : undefined) : (base ? base.m : undefined), md: hasF ? (c.md || undefined) : (base ? base.md : undefined),
         ti: hasF ? (c.ti == null ? undefined : c.ti) : (base ? base.ti : undefined), ik: hasF ? (c.ik.length ? c.ik : undefined) : (base ? base.ik : undefined),
-        v2: hasF ? undefined : (base ? base.v2 : undefined)
+        v2: hasF ? undefined : (base ? base.v2 : undefined), ent: hasF ? undefined : (base ? base.ent : undefined)
       };
       if (!base) order.push(c.id);
       map[c.id] = o;
@@ -504,15 +504,18 @@
   function exFams(ex) { return (Fig.FAM || []).filter(function (f) { return f.s.indexOf(ex.id) >= 0; }); }
 
   /* ---------- animación del detalle ---------- */
-  var anim = { raf: 0, ex: null, host: null, t: 0, prev: 0, playing: false, speed: 1 };
-  function stopAnim() { anim.playing = false; if (anim.raf) cancelAnimationFrame(anim.raf); anim.raf = 0; }
+  // once: segundos que dura si se ve una sola vez (cómo se llega a una postura); end: lo que pasa al acabar
+  var anim = { raf: 0, ex: null, host: null, t: 0, prev: 0, playing: false, speed: 1, once: 0, end: null };
+  function stopAnim() { anim.playing = false; anim.once = 0; anim.end = null; if (anim.raf) cancelAnimationFrame(anim.raf); anim.raf = 0; }
   function drawAnim() { try { anim.host.innerHTML = Fig.svgFrame(anim.ex, Fig.pose(anim.ex, anim.t), { cls: 'fig', label: anim.ex.n }); } catch (e) {} }
   function startAnim() {
     if (!anim.ex || !anim.host) return;
-    stopAnim(); anim.playing = true; anim.prev = performance.now();
+    var once = anim.once, end = anim.end;
+    stopAnim(); anim.once = once; anim.end = end; anim.playing = true; anim.prev = performance.now();
     (function tick(now) {
       if (!anim.playing) return;
       anim.t += Math.min(0.1, Math.max(0, (now - anim.prev) / 1000)) * anim.speed; anim.prev = now;
+      if (anim.once && anim.t >= anim.once) { var cb = anim.end; stopAnim(); if (cb) cb(); return; }
       drawAnim();
       anim.raf = requestAnimationFrame(tick);
     })(anim.prev);
@@ -592,7 +595,7 @@
     if (!ex._v2) {
       var o = {}, k; for (k in ex) if (k !== '_v2') o[k] = ex[k];
       ['f', 'lab', 'loop', 'm', 'md', 'ti', 'ik', 'ng'].forEach(function (k2) { o[k2] = ex.v2[k2]; });
-      o.v2 = null; ex._v2 = o;
+      o.v2 = null; o.ent = null; ex._v2 = o;
     }
     return ex._v2;
   }
@@ -629,6 +632,29 @@
           picBox.appendChild(h('div', { class: 'bar' }, [pb, sb]));
           anim.ex = e2; anim.host = st; anim.t = 0; cur = { e: e2, st: st };
           if (live && !reduce) startAnim();
+        } else if (Fig.entry(e2)) {
+          // postura que se aguanta: sale quieta y, al pulsar, se ve cómo se llega a ella (una vez)
+          var en = Fig.entry(e2), last = en.f.length - 1, T = Fig.period(en);
+          var still = function () { try { st.innerHTML = Fig.svgFrame(en, en.f[last], { cls: 'fig', label: e2.n }); } catch (e) {} };
+          still();
+          var eb = h('button', { class: 'btn sm pri', type: 'button', text: '▶ Cómo se llega' });
+          var play = function () {
+            if (anim.playing) return;
+            anim.ex = en; anim.host = st; anim.t = 0; anim.speed = 1; anim.once = T;
+            anim.end = function () { still(); eb.disabled = false; eb.textContent = '↻ Verlo otra vez'; st.classList.remove('is-playing'); };
+            eb.disabled = true; st.classList.add('is-playing'); startAnim();
+          };
+          eb.addEventListener('click', play);
+          st.classList.add('ent-st'); st.setAttribute('title', 'Pulsa para ver cómo se llega');
+          st.addEventListener('click', play);
+          picBox.appendChild(h('div', { class: 'bar' }, [eb]));
+          var efr = h('div', { class: 'frames' });
+          en.f.forEach(function (p, i) {
+            var svg = ''; try { svg = Fig.svgFrame(en, p, { cls: 'fig', label: e2.n }); } catch (e) {}
+            efr.appendChild(h('figure', i === last ? { class: 'is-end' } : null, [h('div', { html: svg }), h('figcaption', { text: (i + 1) + (en.lab[i] ? ' · ' + en.lab[i] : '') })]));
+          });
+          picBox.appendChild(efr);
+          return;
         } else st.innerHTML = figHTML(e2, 0);
         var fr = h('div', { class: 'frames' });
         e2.f.forEach(function (_, i) {
@@ -3138,6 +3164,9 @@
         CLOUD ? { ico: 'anuevos', t: '¿Falta algún ejercicio?', p: 'Créalo en Ejercicios con «+ Añadir»' + (escribe ? ' o escríbelo en tu entreno' : '') + '. Nos llega a nosotros y, si lo añadimos a Wodia con su dibujo, te avisamos en la campana.' } : null
       ];
     } },
+    { k: 'ejent', cards: function () {
+      return [{ ico: 'ex', fig: ['back-lever', 'human-flag'], t: 'Novedad: cómo se llega a cada postura', p: 'Los ejercicios en los que se aguanta una postura (planchas, palancas, planche, banderas…) salen quietos. Ábrelo en Ejercicios y pulsa «Cómo se llega»: verás el camino hasta la postura y los pasos uno a uno.' }];
+    } },
     { k: 'tarifas', roles: ['coach'], cards: function () {
       return CLOUD ? [{ ico: 'card', t: 'Novedad: tarifas y pagos', p: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen (días, horario y número de clases). Asigna una a cada alumno y marca quién ha pagado: si alguien no paga en 7 días, no puede reservar.' }] : [];
     } },
@@ -3178,7 +3207,7 @@
   function tutEx(ids) { return ids.map(function (id) { var p = String(id).split(':'), e = Fig.catById && Fig.catById[p[0]]; if (e && p[1] === '2') e = exV2(e); return e && hasPic(e) ? '<span class="tut-fig">' + thumbHTML(e) + '</span>' : ''; }).join(''); }
   function tutCards(r) {
     var on = CLOUD && nbOn(), box = BX.cur ? BX.cur.nombre : 'tu box';
-    var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 400 ejercicios con su dibujo en movimiento, cómo se hacen y cómo ir progresando. Los que llevan «2 vistas» se ven también desde otro sitio (de frente, de lado o desde arriba). Toca la ☆ de los que más uses y te saldrán arriba.' };
+    var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 400 ejercicios con su dibujo en movimiento, cómo se hacen y cómo ir progresando. Los que llevan «2 vistas» se ven también desde otro sitio (de frente, de lado o desde arriba). Los de aguantar una postura (planchas, palancas…) salen quietos: pulsa «Cómo se llega» para ver cómo llegar a ella. Toca la ☆ de los que más uses y te saldrán arriba.' };
     var FIN = { ico: 'compes', t: on ? 'Tribu y tu perfil' : 'Copia de tus entrenos', p: on ? 'En Tribu tienes competiciones y tiendas recomendadas. Arriba a la derecha está tu perfil, por apartados: toca uno para abrirlo. Ahí tienes tus datos, tus avisos' + (r === 'alumno' ? ', tu privacidad, la copia de seguridad' : '') + ' y este tutorial, por si lo quieres volver a ver.' : 'En Copia puedes descargar una copia de todos tus entrenos y recuperarla cuando quieras. Desde ahí también puedes volver a ver este tutorial.' };
     var C = {
       alumno: [
@@ -3348,6 +3377,7 @@
     { g: 'Cronómetro', q: '¿Hay cronómetro para el calentamiento?', a: 'Sí. Todos los bloques tienen su botón «Cronómetro». En un bloque «Normal», como el calentamiento o la vuelta a la calma, hace una cuenta atrás de los minutos del bloque; si no tiene minutos, cuenta hacia arriba. En AMRAP, EMOM, For Time… va según el tipo.' },
     { g: 'Ejercicios', q: '¿Cómo veo bien cómo se hace un ejercicio?', a: 'Ábrelo en Ejercicios: el dibujo se mueve solo, con «Lento» lo ves más despacio y debajo tienes los pasos uno a uno. En «Información» pone cómo se hace y qué músculos trabaja.' },
     { g: 'Ejercicios', q: '¿Qué significa «2 vistas»?', a: 'Que ese ejercicio se puede ver desde dos sitios: de lado, de frente o desde arriba. Ábrelo y, encima del dibujo, pulsa la vista que quieras; para volver, pulsa la otra.' },
+    { g: 'Ejercicios', q: '¿Por qué algunos dibujos no se mueven?', a: 'Porque en esos ejercicios se aguanta una postura sin moverse: planchas, palancas, planche, banderas, colgados y estiramientos. Ábrelo y pulsa «Cómo se llega» (o toca el dibujo): verás cómo se llega a esa postura y, debajo, los pasos uno a uno.' },
     { g: 'Ejercicios', q: '¿Cómo marco un ejercicio como favorito?', a: 'En Ejercicios, toca la ☆ de su tarjeta. Te sale arriba, en «Mis favoritos».' },
     { g: 'Ejercicios', q: '¿Puedo añadir un ejercicio que no está?', a: CLOUD ? 'Sí: en Ejercicios pulsa «+ Añadir». Se guarda en tu lista sin dibujo y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos en la campana y ya te sale dibujado.' : 'Sí: en Ejercicios pulsa «+ Añadir». Se guarda en tu lista, sin dibujo.' },
     { g: 'Ejercicios', r: ['coach', 'libre'], q: '¿Y si escribo en un entreno un ejercicio que no está?', a: CLOUD ? 'Se guarda tal cual lo escribes y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos y en tus entrenos ya sale dibujado.' : 'Se guarda tal cual lo escribes, sin dibujo.' },

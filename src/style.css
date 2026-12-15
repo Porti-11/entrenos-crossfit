@@ -125,6 +125,11 @@ textarea.i{min-height:72px;resize:vertical}
 .frames figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;text-align:center}
 .frames figure svg{width:100%;height:120px}
 .frames figcaption{font:600 12px/1.2 var(--body);color:var(--mute);margin-top:2px}
+/* postura que se aguanta: al tocar el dibujo se ve cómo se llega */
+.stage.ent-st{cursor:pointer}
+.stage.ent-st.is-playing{cursor:default}
+.frames figure.is-end{border-color:var(--acc)}
+.frames figure.is-end figcaption{color:var(--ink)}
 .tip{margin:14px 0 6px;font-size:16px}
 .nodraw{background:var(--card);border:1.5px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--mute);margin:14px 0}
 /* dibujo */

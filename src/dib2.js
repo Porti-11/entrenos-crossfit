@@ -125,7 +125,7 @@
   D('ghd-hip-extension', { lab: ['Abajo', 'Recto'], f: [{ fl: 1, hip: [0, -86], b: 10, L: { t: [64, -110], s: -1 }, ft: 150, A: { a: [190, 20] }, P: [{ k: 'ghd', x: 0, y: -80 }] }, { fl: 1, hip: [0, -86], b: 290, L: { t: [64, -110], s: -1 }, ft: 150, A: { a: [290, 290] }, P: [{ k: 'ghd', x: 0, y: -80 }] }], md: 0.7 });
   D('reverse-hyper', { lab: ['Piernas abajo', 'Piernas arriba'], f: [{ hip: [-10, -86], b: 90, L: { t: [-16, -4], s: 1 }, ft: 90, A: { t: [70, -60], s: -1 }, P: [{ k: 'bench', x0: -14, x1: 80, h: 76 }] },
     { hip: [-10, -86], b: 90, L: { t: [-94, -92], s: 1 }, ft: 180, A: { t: [70, -60], s: -1 }, P: [{ k: 'bench', x0: -14, x1: 80, h: 76 }] }], md: 0.6 });
-  D('copenhagen-plank', { lab: ['Posición'], ti: 0, f: [{ hip: [-25, -34], b: 83, L: { t: [-109, -44], s: 1 }, ft: 0, A: { t: [52, -4], s: 1 }, P: [{ k: 'bench', x0: -150, x1: -96, h: 40 }] }] });
+  D('copenhagen-plank', { lab: ['Posición'], ti: 0, f: [{ hip: [-25, -38], b: 83, L: { t: [-109, -44], s: 1 }, ft: 0, A: { a: [0, 90] }, P: [{ k: 'bench', x0: -150, x1: -96, h: 40 }] }] });
 
   /* ---------- Movilidad ---------- */
   D('scap-push-up', { lab: ['Escápulas juntas', 'Escápulas separadas'], f: [{ hip: [-19.8, -37], b: 107, L: { t: [-102, -14], s: 1 }, ft: -25, A: { t: [36, -3], s: -1 } }, { hip: [-19.8, -42], b: 109, L: { t: [-102, -14], s: 1 }, ft: -25, A: { t: [36, -3], s: -1 } }], md: 0.5 });
@@ -134,7 +134,7 @@
   D('thoracic-rotation', { lab: ['Codo abajo', 'Codo arriba'], f: [cp(QUAD, { A2: { r: [6, 20], s: -1 } }), cp(QUAD, { A2: { r: [-6, -30], s: -1 } })], md: 0.8 });
   D('deep-squat-hold', { lab: ['Abajo'], ti: 0, f: [{ hip: [-14, -30], b: 162, L: { t: [0, -4], s: 1 }, A: { r: [34, 26], s: -1 } }] });
   D('squat-sky-reach', { lab: ['Abajo', 'Brazo al cielo'], f: [{ hip: [-14, -30], b: 162, L: { t: [0, -4], s: 1 }, A: { r: [34, 26], s: -1 } }, { hip: [-14, -30], b: 162, L: { t: [0, -4], s: 1 }, A: { r: [4, -54], s: -1 } }], md: 0.8 });
-  D('couch-stretch', { lab: ['Posición'], ti: 0, f: [{ hip: [-4, -54], b: 176, L: { t: [30, -4], s: 1 }, L2: { t: [-46, -54], s: 1 }, ft2: 180, A: { r: [26, 30], s: -1 }, P: [{ k: 'wall', x: -60, h: 140, nm: 1 }] }] });
+  D('couch-stretch', { lab: ['Posición'], ti: 0, f: [{ hip: [-40, -46], b: 170, L: { t: [4, -4], s: 1 }, L2: { t: [-55, -46], s: 1 }, ft2: 180, A: { t: [0, -52], s: -1 }, P: [{ k: 'wall', x: -60, h: 140, nm: 1 }] }] });
   D('pigeon-stretch', { lab: ['Posición'], ti: 0, f: [{ hip: [-6, -24], b: 135, L: { t: [-4, -8], s: 1 }, ft: -90, L2: { t: [-88, -6], s: 1 }, ft2: -90, A: { t: [36, -4], s: -1 } }] });
   D('ninety-ninety', { lab: ['Rodillas arriba', 'Rodillas a un lado'], f: [{ hip: [0, -10], b: 176, L: { t: [50, -4], s: 1 }, L2: { t: [46, -4], s: 1 }, A: { t: [-22, -10], s: -1 } }, { hip: [0, -10], b: 180, L: { t: [4, -6], s: 1 }, ft: -90, L2: { t: [-48, -6], s: -1 }, ft2: -90, A: { t: [-22, -10], s: -1 } }], md: 0.9 });
   D('wrist-prep', { lab: ['Atrás', 'Adelante'], loop: true, f: [cp(QUAD, { hip: [-36, -46], b: 102, L: { t: [-78, -6], s: 1 } }), cp(QUAD, { hip: [-24, -48], b: 92, L: { t: [-66, -6], s: 1 } })], md: 0.7 });

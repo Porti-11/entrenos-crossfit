@@ -153,6 +153,11 @@ textarea.i{min-height:72px;resize:vertical}
 .frames figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;text-align:center}
 .frames figure svg{width:100%;height:120px}
 .frames figcaption{font:600 12px/1.2 var(--body);color:var(--mute);margin-top:2px}
+/* postura que se aguanta: al tocar el dibujo se ve cómo se llega */
+.stage.ent-st{cursor:pointer}
+.stage.ent-st.is-playing{cursor:default}
+.frames figure.is-end{border-color:var(--acc)}
+.frames figure.is-end figcaption{color:var(--ink)}
 .tip{margin:14px 0 6px;font-size:16px}
 .nodraw{background:var(--card);border:1.5px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--mute);margin:14px 0}
 /* dibujo */
@@ -2564,6 +2569,31 @@ nav.tabs.t8 button svg{width:21px;height:21px}
     return M;
   }
   function period(ex) { return motion(ex).total; }
+  /* Cómo se llega a una postura que se aguanta (plancha, palancas, banderas…).
+     ex.ent = { f: [posturas de antes], lab: [qué se hace en cada una; null = paso de paso, sin fotograma], d: [segundos hasta la siguiente],
+                end: postura final (si no, la del ejercicio), ik }. Hasta 5 fotogramas antes de la postura final.
+     Devuelve un ejercicio que va de la primera postura a la final una sola vez (quien lo usa para al llegar). */
+  var EC = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  function entry(ex) {
+    if (!ex || typeof ex !== 'object' || !ex.ent || !Array.isArray(ex.ent.f) || !ex.ent.f.length) return null;
+    if (EC && EC.has(ex)) return EC.get(ex);
+    var en = ex.ent, hold = en.end || (Array.isArray(ex.f) ? ex.f[0] : null);
+    if (!hold || typeof hold !== 'object') return null;
+    var labs = Array.isArray(en.lab) ? en.lab : [], d = Array.isArray(en.d) ? en.d : [], md = Math.max(0.2, Math.min(3, num(en.md, 0.9)));
+    var fs = [], lab = [], steps = [];
+    en.f.slice(0, 24).forEach(function (p, k) {
+      if (!p || typeof p !== 'object') return;
+      var dk = Math.max(0.1, Math.min(3, num(d[k], md)));
+      if (fs.length && (labs[k] === null || fs.length >= 5)) { steps.push({ p: p, d: dk }); return; }
+      steps.push({ i: fs.length, d: dk }); fs.push(p); lab.push(String(labs[k] || ''));
+    });
+    if (!fs.length) return null;
+    fs.push(hold); lab.push((ex.lab && ex.lab[0]) || 'Postura');
+    var o = { id: ex.id, n: ex.n, cat: ex.cat, f: fs, lab: lab, loop: false, ik: en.ik || ex.ik, ng: ex.ng,
+      m: [{ i: 0, d: 0.4 }].concat(steps, [{ i: fs.length - 1, d: 0 }]) };
+    if (EC) EC.set(ex, o);
+    return o;
+  }
   function pose(ex, t) {
     var M = motion(ex), st = M.steps, n = st.length, i;
     if (!n) return {};
@@ -2626,7 +2656,7 @@ nav.tabs.t8 button svg{width:21px;height:21px}
   }
   function svgKey(ex, i, opts) { return svgFrame(ex, (ex.f || [])[i] || {}, opts); }
 
-  var Fig = { LEN: LEN, solve: solve, draw: draw, mix: mix, seq: seq, at: at, blend: blend, motion: motion, period: period, pose: pose, view: view, svgFrame: svgFrame, svgKey: svgKey, LIB: [] };
+  var Fig = { LEN: LEN, solve: solve, draw: draw, mix: mix, seq: seq, at: at, blend: blend, motion: motion, period: period, entry: entry, pose: pose, view: view, svgFrame: svgFrame, svgKey: svgKey, LIB: [] };
   if (typeof module !== 'undefined' && module.exports) module.exports = Fig; else root.Fig = Fig;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -4052,7 +4082,7 @@ nav.tabs.t8 button svg{width:21px;height:21px}
     { hip: [-15.3, -31], b: 80, L: { t: [-100, -46], s: 1 }, ft: -30, A: { t: [38, -3], s: -1 }, P: [{ k: 'box', x0: -140, x1: -86, h: 40 }] }], md: 0.6 });
   var STAND = F({ A: { r: [3, 54], s: -1 } });
   D('up-down', { lab: ['De pie', 'Manos al suelo', 'Tumbado'], f: [STAND, { hip: [-20, -30], b: 115, L: { t: [0, -8], s: 1 }, ft: 60, A: { t: [36, -3], s: -1 } }, { hip: [-12, -12], b: 92, L: { t: [-96, -10], s: 1 }, ft: -25, A: { t: [30, -3], s: -1 } }], md: 0.45 });
-  var SIDE_PL = { hip: [-30, -22], b: 103, L: { t: [-112, -6], s: 1 }, ft: 0, A: { a: [0, 90] }, A2: { a: [180, 180] } };
+  var SIDE_PL = { hip: [-30, -22], b: 103, L: { t: [-112, -6], s: 1 }, ft: 180, A: { a: [0, 90] }, A2: { a: [180, 180] } };
   D('side-plank', { lab: ['Posición'], ti: 0, f: [SIDE_PL] });
   D('knee-plank', { lab: ['Posición'], ti: 0, f: [{ hip: [-24, -26], b: 102, L: { t: [-94, -32], s: 1 }, ft: -40, A: { t: [46, -5], s: -1 } }] });
   D('plank-shoulder-taps', { lab: ['Plancha alta', 'Toque de hombro'], loop: true, f: [cp(PU_UP, { L: { t: [-102, -14], s: 1 }, A2: { r: [0, 54], s: -1 } }), cp(PU_UP, { A2: { r: [12, 6], s: 1 } })], md: 0.5 });
@@ -4252,7 +4282,7 @@ nav.tabs.t8 button svg{width:21px;height:21px}
   D('ghd-hip-extension', { lab: ['Abajo', 'Recto'], f: [{ fl: 1, hip: [0, -86], b: 10, L: { t: [64, -110], s: -1 }, ft: 150, A: { a: [190, 20] }, P: [{ k: 'ghd', x: 0, y: -80 }] }, { fl: 1, hip: [0, -86], b: 290, L: { t: [64, -110], s: -1 }, ft: 150, A: { a: [290, 290] }, P: [{ k: 'ghd', x: 0, y: -80 }] }], md: 0.7 });
   D('reverse-hyper', { lab: ['Piernas abajo', 'Piernas arriba'], f: [{ hip: [-10, -86], b: 90, L: { t: [-16, -4], s: 1 }, ft: 90, A: { t: [70, -60], s: -1 }, P: [{ k: 'bench', x0: -14, x1: 80, h: 76 }] },
     { hip: [-10, -86], b: 90, L: { t: [-94, -92], s: 1 }, ft: 180, A: { t: [70, -60], s: -1 }, P: [{ k: 'bench', x0: -14, x1: 80, h: 76 }] }], md: 0.6 });
-  D('copenhagen-plank', { lab: ['Posición'], ti: 0, f: [{ hip: [-25, -34], b: 83, L: { t: [-109, -44], s: 1 }, ft: 0, A: { t: [52, -4], s: 1 }, P: [{ k: 'bench', x0: -150, x1: -96, h: 40 }] }] });
+  D('copenhagen-plank', { lab: ['Posición'], ti: 0, f: [{ hip: [-25, -38], b: 83, L: { t: [-109, -44], s: 1 }, ft: 0, A: { a: [0, 90] }, P: [{ k: 'bench', x0: -150, x1: -96, h: 40 }] }] });
 
   /* ---------- Movilidad ---------- */
   D('scap-push-up', { lab: ['Escápulas juntas', 'Escápulas separadas'], f: [{ hip: [-19.8, -37], b: 107, L: { t: [-102, -14], s: 1 }, ft: -25, A: { t: [36, -3], s: -1 } }, { hip: [-19.8, -42], b: 109, L: { t: [-102, -14], s: 1 }, ft: -25, A: { t: [36, -3], s: -1 } }], md: 0.5 });
@@ -4261,7 +4291,7 @@ nav.tabs.t8 button svg{width:21px;height:21px}
   D('thoracic-rotation', { lab: ['Codo abajo', 'Codo arriba'], f: [cp(QUAD, { A2: { r: [6, 20], s: -1 } }), cp(QUAD, { A2: { r: [-6, -30], s: -1 } })], md: 0.8 });
   D('deep-squat-hold', { lab: ['Abajo'], ti: 0, f: [{ hip: [-14, -30], b: 162, L: { t: [0, -4], s: 1 }, A: { r: [34, 26], s: -1 } }] });
   D('squat-sky-reach', { lab: ['Abajo', 'Brazo al cielo'], f: [{ hip: [-14, -30], b: 162, L: { t: [0, -4], s: 1 }, A: { r: [34, 26], s: -1 } }, { hip: [-14, -30], b: 162, L: { t: [0, -4], s: 1 }, A: { r: [4, -54], s: -1 } }], md: 0.8 });
-  D('couch-stretch', { lab: ['Posición'], ti: 0, f: [{ hip: [-4, -54], b: 176, L: { t: [30, -4], s: 1 }, L2: { t: [-46, -54], s: 1 }, ft2: 180, A: { r: [26, 30], s: -1 }, P: [{ k: 'wall', x: -60, h: 140, nm: 1 }] }] });
+  D('couch-stretch', { lab: ['Posición'], ti: 0, f: [{ hip: [-40, -46], b: 170, L: { t: [4, -4], s: 1 }, L2: { t: [-55, -46], s: 1 }, ft2: 180, A: { t: [0, -52], s: -1 }, P: [{ k: 'wall', x: -60, h: 140, nm: 1 }] }] });
   D('pigeon-stretch', { lab: ['Posición'], ti: 0, f: [{ hip: [-6, -24], b: 135, L: { t: [-4, -8], s: 1 }, ft: -90, L2: { t: [-88, -6], s: 1 }, ft2: -90, A: { t: [36, -4], s: -1 } }] });
   D('ninety-ninety', { lab: ['Rodillas arriba', 'Rodillas a un lado'], f: [{ hip: [0, -10], b: 176, L: { t: [50, -4], s: 1 }, L2: { t: [46, -4], s: 1 }, A: { t: [-22, -10], s: -1 } }, { hip: [0, -10], b: 180, L: { t: [4, -6], s: 1 }, ft: -90, L2: { t: [-48, -6], s: -1 }, ft2: -90, A: { t: [-22, -10], s: -1 } }], md: 0.9 });
   D('wrist-prep', { lab: ['Atrás', 'Adelante'], loop: true, f: [cp(QUAD, { hip: [-36, -46], b: 102, L: { t: [-78, -6], s: 1 } }), cp(QUAD, { hip: [-24, -48], b: 92, L: { t: [-66, -6], s: 1 } })], md: 0.7 });
@@ -4395,11 +4425,11 @@ nav.tabs.t8 button svg{width:21px;height:21px}
   D('flexion-arquero', { lab: ['Arriba', 'Abajo hacia un brazo'], f: [cp(fr('flexion', 0), { A2: { r: [0, 54], s: -1 } }), cp(fr('flexion', 1), { A2: { t: [89, -4], s: -1 } })], md: 0.6 });
   D('flexion-una-mano', { lab: ['Arriba', 'Abajo'], f: [cp(fr('flexion', 0), { A2: { t: [-12, -50], s: 1 } }), cp(fr('flexion', 1), { A2: { t: [-12, -28], s: 1 } })], md: 0.7 });
   D('planche-lean', { lab: ['Hombros adelante'], ti: 0, f: [{ hip: [-19.8, -38.9], b: 107, L: { t: [-102, -14], s: 1 }, ft: -25, A: { t: [6, -6], s: -1 } }] });
-  D('frog-stand', { lab: ['Rodillas en los codos'], ti: 0, f: [{ hip: [-4, -66], b: 55, hd: 20, L: { t: [-8, -60], s: 1 }, ft: -60, A: { t: [30, -3], s: 1 } }] });
-  var PL = { hip: [-6, -60], b: 94, A: { t: [40, -8], s: -1 } };
-  D('tuck-planche', { lab: ['Rodillas al pecho'], ti: 0, f: [cp(PL, { L: { t: [-8, -46], s: 1 }, ft: -90 })] });
+  D('frog-stand', { lab: ['Rodillas en los codos'], ti: 0, f: [{ hip: [8, -68], b: 62, hd: 25, L: { t: [-4, -52], s: 1 }, ft: 300, A: { t: [30, -3], s: -1 } }] });   // codos atrás y rodillas apoyadas en ellos
+  var PL = { hip: [-6, -54], b: 92, A: { t: [24, -6], s: -1 } };   // hombros por delante de las manos
+  D('tuck-planche', { lab: ['Rodillas al pecho'], ti: 0, f: [cp(PL, { L: { t: [-8, -42], s: 1 }, ft: -90 })] });
   D('adv-tuck-planche', { lab: ['Espalda plana'], ti: 0, f: [cp(PL, { L: { t: [-70, -22], s: 1 }, ft: -90 })] });
-  var PLS = { hip: [-10, -62], b: 92, L: { t: [-96, -60], s: 1 }, ft: -90, A: { t: [40, -8], s: -1 } };
+  var PLS = { hip: [-6, -54], b: 92, L: { t: [-92, -52], s: 1 }, ft: -90, A: { t: [24, -6], s: -1 } };
   D('straddle-planche', { lab: ['Piernas abiertas'], ti: 0, f: [PLS] });
   D('planche', { lab: ['Cuerpo recto'], ti: 0, f: [PLS] });
   D('press-handstand', { lab: ['Manos en el suelo', 'Cadera arriba', 'Pino'], md: 0.8, f: [{ hip: [-23, -98], b: 40, L: { t: [-26, -14], s: 1 }, ft: 30, A: { t: [10, -3], s: -1 } },
@@ -4417,16 +4447,16 @@ nav.tabs.t8 button svg{width:21px;height:21px}
   D('skin-the-cat', { lab: ['Colgado', 'Boca abajo', 'Colgado de espaldas'], md: 0.9, f: [HANGR, { hip: [0, -206], b: 0, L: { t: [-6, -290], s: 1 }, ft: 180, A: { t: [6, -208], s: -1 }, P: [RING(6)] }, GERM] });
   D('german-hang', { lab: ['Colgado de espaldas'], ti: 0, f: [GERM] });
   var FL = { fl: 1, hip: [-62, -164], b: 90, hd: 0, A: { t: [8, -215], s: 1 }, P: [PB] };
-  var FLT = cp(FL, { L: { t: [-62, -150], s: 1 }, ft: 0 });
+  var FLT = cp(FL, { L: { t: [-64, -196], s: -1 }, ft: 270 });   // boca arriba: las rodillas van hacia el pecho (arriba)
   var FLA = cp(FL, { L: { t: [-104, -120], s: -1 }, ft: -90 });
   var FLS = cp(FL, { L: { t: [-148, -166], s: 1 }, ft: -132 });
   D('tuck-front-lever', { lab: ['Rodillas al pecho'], ti: 0, f: [FLT] });
   D('adv-tuck-front-lever', { lab: ['Espalda plana'], ti: 0, f: [FLA] });
-  D('one-leg-front-lever', { lab: ['Una pierna estirada'], ti: 0, f: [cp(FLS, { L2: { t: [-62, -150], s: 1 }, ft2: 0 })] });
+  D('one-leg-front-lever', { lab: ['Una pierna estirada'], ti: 0, f: [cp(FLS, { L2: { t: [-64, -196], s: -1 }, ft2: 270 })] });
   D('straddle-front-lever', { lab: ['Piernas abiertas'], ti: 0, f: [FLS] });
-  var ROWUP = { hip: [-52, -200], b: 90, hd: 0, fl: 1, A: { t: [8, -215], s: 1 }, P: [PB] };
-  D('tuck-front-lever-row', { lab: ['Brazos estirados', 'Pecho a la barra'], md: 0.7, f: [FLT, cp(ROWUP, { L: { t: [-52, -186], s: 1 }, ft: 0 })] });
-  D('front-lever-row', { lab: ['Brazos estirados', 'Pecho a la barra'], md: 0.7, f: [FLS, cp(ROWUP, { L: { t: [-138, -202], s: 1 }, ft: -132 })] });
+  var ROWUP = { hip: [-30, -200], b: 90, hd: 0, fl: 1, A: { t: [8, -215], s: 1 }, P: [PB] };   // pecho a la barra: los hombros pasan la barra
+  D('tuck-front-lever-row', { lab: ['Brazos estirados', 'Pecho a la barra'], md: 0.7, f: [FLT, cp(ROWUP, { L: { t: [-32, -232], s: -1 }, ft: 270 })] });
+  D('front-lever-row', { lab: ['Brazos estirados', 'Pecho a la barra'], md: 0.7, f: [FLS, cp(ROWUP, { L: { t: [-116, -202], s: 1 }, ft: -132 })] });
   var BL = { hip: [-22, -170], b: 90, A: { t: [8, -215], s: -1 }, P: [PB] };
   D('tuck-back-lever', { lab: ['Rodillas al pecho'], ti: 0, f: [cp(BL, { L: { t: [-22, -156], s: 1 }, ft: 0 })] });
   D('adv-tuck-back-lever', { lab: ['Espalda plana'], ti: 0, f: [cp(BL, { L: { t: [-64, -126], s: 1 }, ft: -90 })] });
@@ -5000,6 +5030,170 @@ nav.tabs.t8 button svg{width:21px;height:21px}
     V2('pegboard', 'De frente', { lab: ['Clavija derecha arriba', 'Clavija izquierda arriba'], loop: true, md: 0.7, f: [a, b] });
   })();
 
+})(typeof window !== 'undefined' ? window.Fig : require('./engine.js'));
+
+/* Cómo se llega a las posturas que se aguantan (planchas, palancas, planche, banderas, colgados y estiramientos).
+   En la app salen quietas; al pulsar «Cómo se llega» se ve el camino hasta la postura, una vez, y se quedan en ella. */
+(function (Fig) {
+  'use strict';
+  var byId = Fig.catById || {};
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function cp(base, o) { var r = clone(base); Object.keys(o || {}).forEach(function (k) { r[k] = clone(o[k]); }); return r; }
+  function fr(id, i) { var s = byId[id]; return clone(s && s.f && s.f[i] || {}); }
+  // pone el camino: pasos [[postura, qué se hace, segundos hasta el siguiente], …]; o.end: postura final si no es la del ejercicio
+  function E(id, steps, o) {
+    var e = byId[id]; if (!e || !e.f || !e.f.length) return; o = o || {};
+    e.ent = { f: steps.map(function (s) { return clone(s[0]); }), lab: steps.map(function (s) { return s[1]; }), d: steps.map(function (s) { return s[2]; }) };
+    if (o.end) e.ent.end = clone(o.end);
+    if (o.ik) e.ent.ik = o.ik;
+  }
+  // la misma postura vista desde el otro lado (espejo sobre la línea x = cx)
+  function MX(p, cx) {
+    var q = clone(p), c2 = 2 * (cx || 0);
+    q.hip = [c2 - q.hip[0], q.hip[1]]; q.b = (360 - (q.b == null ? 180 : q.b)) % 360;
+    if (!p.fr) q.fl = p.fl ? 0 : 1;
+    if (q.hd) q.hd = -q.hd;
+    ['A', 'A2', 'L', 'L2'].forEach(function (k) {
+      var l = q[k]; if (!l) return;
+      if (l.t) l.t = [c2 - l.t[0], l.t[1]]; if (l.r) l.r = [-l.r[0], l.r[1]];
+      if (l.a) l.a = [(360 - l.a[0]) % 360, (360 - l.a[1]) % 360]; l.s = -(l.s == null ? 1 : l.s);
+    });
+    if (q.ft != null) q.ft = (360 - q.ft) % 360; if (q.ft2 != null) q.ft2 = (360 - q.ft2) % 360;
+    (q.P || []).forEach(function (pr) {
+      if (Array.isArray(pr.at)) pr.at = [c2 - pr.at[0], pr.at[1]];
+      if (pr.k === 'wall' && pr.x != null) pr.x = c2 - pr.x;
+      if (pr.k === 'ln') { pr.a = [c2 - pr.a[0], pr.a[1]]; pr.z = [c2 - pr.z[0], pr.z[1]]; }
+      if (pr.o) pr.o = [-pr.o[0], pr.o[1]];
+    });
+    return q;
+  }
+  var ARMS_DOWN = { r: [3, 54], s: -1 };
+
+  /* ---------- Colgado de la barra ---------- */
+  var PB = { k: 'pbar', x: 8, y: -215 };
+  var BAR_STAND = { hip: [8, -89.5], b: 180, L: { t: [8, -4] }, A: ARMS_DOWN, P: [PB] };
+  var BAR_READY = { hip: [6, -78], b: 174, L: { t: [8, -4], s: 1 }, A: { r: [-2, -54], s: -1 }, P: [PB] };
+  var BAR_JUMP = { hip: [8, -108], b: 180, L: { t: [12, -30], s: 1 }, ft: 60, A: { t: [8, -214], s: -1 }, P: [PB] };
+  E('dead-hang', [[BAR_STAND, 'De pie bajo la barra', 0.6], [BAR_READY, 'Brazos arriba', 0.45], [BAR_JUMP, 'Saltas y agarras', 0.6]]);
+
+  /* ---------- Anillas: colgado con agarre falso ---------- */
+  var RINGF = function (x, y) { return { k: 'rings', at: [x, y], x: x, top: -300 }; };
+  var RING_STAND = cp(BAR_STAND, { P: [RINGF(8, -210)] });
+  var RING_READY = cp(BAR_READY, { P: [RINGF(8, -210)] });
+  var RING_JUMP = cp(BAR_JUMP, { A: { t: [8, -210], s: -1 }, P: [RINGF(8, -210)] });
+  var fg = byId['false-grip-hang'] && byId['false-grip-hang'].f[0];
+  if (fg) E('false-grip-hang', [[RING_STAND, 'De pie bajo las anillas', 0.6], [RING_READY, 'Brazos arriba', 0.45], [RING_JUMP, 'Muñeca por encima de la anilla', 0.6]],
+    { end: cp(fg, { P: [RINGF(8, -210)] }) });
+
+  /* ---------- Apoyo en paralelas ---------- */
+  var PBARS = { k: 'pbars', x: 8, y: -118 };
+  E('support-hold', [
+    [{ hip: [4, -89.5], b: 180, L: { t: [4, -4] }, A: ARMS_DOWN, P: [PBARS] }, 'De pie entre las barras', 0.55],
+    [{ hip: [2, -80], b: 176, L: { t: [6, -4], s: 1 }, A: { t: [8, -118], s: -1 }, P: [PBARS] }, 'Manos en las barras', 0.4],
+    [{ hip: [4, -110], b: 178, L: { t: [-4, -36], s: 1 }, ft: 40, A: { t: [8, -118], s: -1 }, P: [PBARS] }, 'Saltas y empujas', 0.5]
+  ]);
+
+  // desplaza una postura en horizontal (cadera y pies o manos que no van a la barra)
+  function SX(p, dx) {
+    var q = clone(p); q.hip = [q.hip[0] + dx, q.hip[1]];
+    ['L', 'L2'].forEach(function (k) { if (q[k] && q[k].t) q[k].t = [q[k].t[0] + dx, q[k].t[1]]; });
+    return q;
+  }
+
+  /* ---------- Vuelta en la barra: colgado mirando a la derecha ----------
+     Rodillas al pecho, cadera arriba (boca arriba), boca abajo y, por detrás, boca abajo con las piernas a la izquierda.
+     Visto desde el otro lado (espejo) es el camino de las palancas de frente y del German hang. */
+  var HANG_R = { hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] };
+  var TUCK_R = { hip: [4, -120], b: 190, L: { t: [16, -114], s: 1 }, ft: 40, A: { t: [8, -214], s: -1 }, P: [PB] };
+  var FLT = fr('tuck-front-lever', 0);
+  var UP_R = SX(MX(FLT, 8), -24);                       // rodillas al pecho y cadera arriba, pegado a la barra
+  var INV_R = { hip: [12, -212], b: 0, L: { t: [6, -214], s: 1 }, ft: 250, A: { t: [8, -215], s: -1 }, P: [PB] };
+  var MID_UP = { hip: [41, -199], b: 315, L: { t: [39, -216], s: 1 }, ft: 170, A: { t: [8, -215], s: -1 }, P: [PB] };
+  var MID_R = { hip: [-13, -200], b: 45, L: { t: [-17, -196], s: 1 }, ft: 300, A: { t: [8, -215], s: -1 }, P: [PB] };   // de paso: los hombros siguen bajo la barra
+  var BLT = fr('tuck-back-lever', 0);
+
+  /* ---------- Palancas de frente (boca arriba, piernas a la izquierda) ---------- */
+  var HANG_L = MX(HANG_R, 8), TUCK_L = MX(TUCK_R, 8);
+  E('tuck-front-lever', [[HANG_L, 'Colgado', 0.6], [TUCK_L, 'Subes las rodillas', 0.9]]);
+  ['adv-tuck-front-lever', 'one-leg-front-lever', 'straddle-front-lever'].forEach(function (id) {
+    E(id, [[HANG_L, 'Colgado', 0.6], [TUCK_L, 'Subes las rodillas', 0.9], [FLT, 'Cuerpo horizontal', 0.9]]);
+  });
+
+  /* ---------- Palancas de espalda (boca abajo, piernas a la izquierda) ---------- */
+  var BACK = [[HANG_R, 'Colgado', 0.6], [TUCK_R, 'Subes las rodillas', 0.8], [UP_R, 'Cadera arriba', 0.45], [MID_UP, null, 0.45], [INV_R, 'Boca abajo', 0.5], [MID_R, null, 0.5]];
+  E('tuck-back-lever', BACK);
+  ['adv-tuck-back-lever', 'straddle-back-lever', 'back-lever'].forEach(function (id) {
+    E(id, BACK.concat([[BLT, 'Bajas con las rodillas dobladas', 0.9]]));
+  });
+
+  /* ---------- German hang (anillas): la misma vuelta vista desde el otro lado, y se baja hasta colgar ---------- */
+  var RH = { k: 'rings', at: 'hand', x: 8, top: -300 };
+  function ringsL(p) { var q = MX(p, 8); q.P = [clone(RH)]; ['A', 'A2'].forEach(function (k) { if (q[k] && q[k].t) q[k].t = [8, -212]; }); return q; }
+  E('german-hang', [
+    [ringsL(HANG_R), 'Colgado', 0.6], [ringsL(TUCK_R), 'Subes las rodillas', 0.8], [ringsL(UP_R), 'Cadera arriba', 0.45], [ringsL(MID_UP), null, 0.45],
+    [ringsL(INV_R), 'Boca abajo', 0.5], [ringsL(MID_R), null, 0.5], [ringsL(BLT), 'Bajas las piernas por detrás', 0.9]
+  ]);
+
+  /* ---------- Planchas en el suelo ---------- */
+  var KNEEL = { hip: [-60, -48], b: 180, L: { t: [-102, -6], s: 1 }, ft: 270, A: ARMS_DOWN };            // de rodillas, erguido
+  var KP = fr('knee-plank', 0);
+  E('plancha', [[KNEEL, 'De rodillas', 0.8], [KP, 'Antebrazos al suelo', 0.8]], { ik: ['L'] });
+  E('knee-plank', [[KNEEL, 'De rodillas', 0.9]]);
+  E('side-plank', [[{ hip: [-30, -8], b: 120, L: { t: [-114, -6], s: 1 }, ft: 180, A: { a: [0, 90] }, A2: { a: [180, 180] } }, 'De lado, sobre el antebrazo', 0.9]], { ik: ['L'] });
+  var BENCH = { k: 'bench', x0: -150, x1: -96, h: 40 };
+  E('copenhagen-plank', [[{ hip: [-30, -12], b: 113, L: { t: [-109, -44], s: 1 }, ft: 0, A: { a: [0, 90] }, P: [BENCH] }, 'De lado, pie de arriba en el banco', 0.9]], { ik: ['L'] });
+  E('hollow-hold', [
+    [{ hip: [0, -8], b: 270, L: { t: [86, -6], s: 1 }, ft: 180, A: { a: [90, 90] } }, 'Tumbado boca arriba', 0.35],
+    [{ hip: [0, -8], b: 270, L: { t: [86, -6], s: 1 }, ft: 180, A: { a: [180, 180] } }, null, 0.35],
+    [{ hip: [0, -8], b: 270, L: { t: [86, -6], s: 1 }, ft: 180, A: { a: [270, 270] } }, 'Brazos atrás', 0.8]
+  ]);
+  E('arch-hold', [[fr('superman', 0), 'Tumbado boca abajo', 0.9]]);
+
+  /* ---------- Pino con el pecho a la pared: como el wall walk, visto desde el otro lado ---------- */
+  function wallW(i) { var q = MX(fr('wall-walk', i), -41); (q.P || []).forEach(function (pr) { if (pr.k === 'wall') pr.nm = 1; }); return q; }
+  E('pino-nariz-pared', [[wallW(0), 'Plancha con los pies en la pared', 0.9], [wallW(1), 'Subes los pies y acercas las manos', 0.9], [wallW(2), null, 0.5]], { ik: ['L', 'A'] });
+
+  /* ---------- Planche y frog stand ---------- */
+  var QUAD_H = { hip: [-44, -48], b: 106, L: { t: [-86, -6], s: 1 }, ft: 270, A: { t: [6, -6], s: -1 } };   // de rodillas, manos en el suelo
+  var PLANK_H = { hip: [-43.7, -38.9], b: 107, L: { t: [-126, -14], s: 1 }, ft: -25, A: { t: [6, -6], s: -1 } }; // plancha, manos bajo los hombros
+  E('planche-lean', [[QUAD_H, 'De rodillas, manos al suelo', 0.7], [PLANK_H, 'Plancha', 0.9]], { ik: ['L', 'A'] });
+  var SQ_HANDS = { hip: [-14, -32], b: 118, L: { t: [0, -6], s: 1 }, ft: 66, A: { t: [24, -6], s: -1 } };     // en cuclillas, manos delante
+  var LEAN_T = { hip: [-6, -42], b: 100, L: { t: [-4, -6], s: 1 }, ft: 66, A: { t: [24, -6], s: -1 } };      // hombros adelante, de puntillas
+  var TPL = fr('tuck-planche', 0), APL = fr('adv-tuck-planche', 0);
+  E('tuck-planche', [[SQ_HANDS, 'En cuclillas, manos al suelo', 0.8], [LEAN_T, 'Hombros adelante', 0.8]], { ik: ['L', 'A'] });
+  E('adv-tuck-planche', [[SQ_HANDS, 'En cuclillas, manos al suelo', 0.8], [LEAN_T, 'Hombros adelante', 0.8], [TPL, 'Rodillas al pecho', 0.9]], { ik: ['L', 'A'] });
+  ['straddle-planche', 'planche'].forEach(function (id) {
+    E(id, [[SQ_HANDS, 'En cuclillas, manos al suelo', 0.8], [LEAN_T, 'Hombros adelante', 0.8], [TPL, 'Rodillas al pecho', 0.8], [APL, 'Espalda plana', 0.9]], { ik: ['L', 'A'] });
+  });
+  E('frog-stand', [
+    [{ hip: [-4, -34], b: 115, L: { t: [6, -4], s: 1 }, A: { t: [30, -3], s: -1 } }, 'En cuclillas, manos al suelo', 0.8],
+    [{ hip: [4, -52], b: 74, hd: 20, L: { t: [2, -6], s: 1 }, ft: 66, A: { t: [30, -3], s: -1 } }, 'Rodillas en los codos, pies en el suelo', 0.9]
+  ], { ik: ['A'] });
+
+  /* ---------- Banderas (de frente, en la barra vertical) ---------- */
+  var POLE = { k: 'ln', a: [0, 0], z: [0, -260] };
+  E('vertical-flag', [
+    [{ fr: 1, hip: [26, -89.5], b: 180, L: { t: [28, -4], s: 1 }, A: { t: [0, -130], s: -1 }, A2: { t: [36, -92], s: 1 }, P: [POLE] }, 'Agarras la barra', 0.7],
+    [{ fr: 1, hip: [34, -58], b: 210, L: { t: [34, -4], s: 1 }, A: { t: [0, -130], s: -1 }, A2: { t: [0, -50], s: 1 }, P: [POLE] }, 'Te agachas y agarras abajo', 0.7],
+    [{ fr: 1, hip: [58, -134], b: 315, L: { t: [96, -200], s: 1 }, ft: 135, A: { t: [0, -130], s: -1 }, A2: { t: [0, -50], s: 1 }, P: [POLE] }, 'Pateas hacia arriba', 0.8]
+  ]);
+  E('human-flag', [
+    [{ fr: 1, hip: [20, -96], b: 180, L: { t: [24, -10], s: 1 }, ft: 0, A: { t: [0, -200], s: -1 }, A2: { t: [0, -100], s: 1 }, P: [POLE] }, 'Una mano arriba y otra abajo', 0.7],
+    [{ fr: 1, hip: [57, -111], b: 225, L: { t: [116, -52], s: 1 }, ft: 45, A: { t: [0, -200], s: -1 }, A2: { t: [0, -100], s: 1 }, P: [POLE] }, 'Saltas y subes las piernas de lado', 0.8]
+  ]);
+
+  /* ---------- Estiramientos ---------- */
+  E('deep-squat-hold', [[{ hip: [0, -89.5], b: 180, L: { t: [0, -4] }, A: ARMS_DOWN }, 'De pie', 1.1]]);
+  var WALL = { k: 'wall', x: -60, h: 140, nm: 1 };
+  E('couch-stretch', [
+    [{ hip: [-20, -46], b: 92, L: { t: [-58, -8], s: 1 }, ft: 180, L2: { t: [-58, -8], s: 1 }, ft2: 180, A: { t: [32, -4], s: -1 }, P: [WALL] }, 'A cuatro patas, de espaldas a la pared', 0.9],
+    [{ hip: [-40, -46], b: 105, L: { t: [4, -4], s: 1 }, L2: { t: [-55, -46], s: 1 }, ft2: 180, A: { t: [14, -4], s: -1 }, P: [WALL] }, 'Rodilla contra la pared y el pie arriba', 0.9]
+  ], { ik: ['L', 'L2', 'A'] });
+  E('pigeon-stretch', [
+    [{ hip: [-14, -39], b: 107, L: { t: [-96, -14], s: 1 }, ft: -25, L2: { t: [-96, -14], s: 1 }, ft2: -25, A: { t: [36, -5], s: -1 } }, 'Plancha', 0.8],
+    [{ hip: [-13, -42], b: 108, L: { t: [-30, -16], s: 1 }, ft: -40, L2: { t: [-95, -14], s: 1 }, ft2: -25, A: { t: [36, -5], s: -1 } }, null, 0.45],
+    [{ hip: [-12, -40], b: 110, L: { t: [10, -22], s: 1 }, ft: -90, L2: { t: [-94, -14], s: 1 }, ft2: -25, A: { t: [36, -5], s: -1 } }, 'Rodilla hacia la mano', 0.9]
+  ], { ik: ['L', 'L2', 'A'] });
 })(typeof window !== 'undefined' ? window.Fig : require('./engine.js'));
 
 /* Textos legales de Wodia (versión 2026-12-12). Se generan con tools/legal_md2js.py desde el documento «Textos legales». */
@@ -6054,7 +6248,7 @@ window.WODIA_LEGAL = {
         loop: hasF ? c.loop : !!(base && base.loop), custom: true, also: base ? base.also : undefined, para: base ? base.para : undefined,
         m: hasF ? (c.m.length ? c.m : undefined) : (base ? base.m : undefined), md: hasF ? (c.md || undefined) : (base ? base.md : undefined),
         ti: hasF ? (c.ti == null ? undefined : c.ti) : (base ? base.ti : undefined), ik: hasF ? (c.ik.length ? c.ik : undefined) : (base ? base.ik : undefined),
-        v2: hasF ? undefined : (base ? base.v2 : undefined)
+        v2: hasF ? undefined : (base ? base.v2 : undefined), ent: hasF ? undefined : (base ? base.ent : undefined)
       };
       if (!base) order.push(c.id);
       map[c.id] = o;
@@ -6184,15 +6378,18 @@ window.WODIA_LEGAL = {
   function exFams(ex) { return (Fig.FAM || []).filter(function (f) { return f.s.indexOf(ex.id) >= 0; }); }
 
   /* ---------- animación del detalle ---------- */
-  var anim = { raf: 0, ex: null, host: null, t: 0, prev: 0, playing: false, speed: 1 };
-  function stopAnim() { anim.playing = false; if (anim.raf) cancelAnimationFrame(anim.raf); anim.raf = 0; }
+  // once: segundos que dura si se ve una sola vez (cómo se llega a una postura); end: lo que pasa al acabar
+  var anim = { raf: 0, ex: null, host: null, t: 0, prev: 0, playing: false, speed: 1, once: 0, end: null };
+  function stopAnim() { anim.playing = false; anim.once = 0; anim.end = null; if (anim.raf) cancelAnimationFrame(anim.raf); anim.raf = 0; }
   function drawAnim() { try { anim.host.innerHTML = Fig.svgFrame(anim.ex, Fig.pose(anim.ex, anim.t), { cls: 'fig', label: anim.ex.n }); } catch (e) {} }
   function startAnim() {
     if (!anim.ex || !anim.host) return;
-    stopAnim(); anim.playing = true; anim.prev = performance.now();
+    var once = anim.once, end = anim.end;
+    stopAnim(); anim.once = once; anim.end = end; anim.playing = true; anim.prev = performance.now();
     (function tick(now) {
       if (!anim.playing) return;
       anim.t += Math.min(0.1, Math.max(0, (now - anim.prev) / 1000)) * anim.speed; anim.prev = now;
+      if (anim.once && anim.t >= anim.once) { var cb = anim.end; stopAnim(); if (cb) cb(); return; }
       drawAnim();
       anim.raf = requestAnimationFrame(tick);
     })(anim.prev);
@@ -6272,7 +6469,7 @@ window.WODIA_LEGAL = {
     if (!ex._v2) {
       var o = {}, k; for (k in ex) if (k !== '_v2') o[k] = ex[k];
       ['f', 'lab', 'loop', 'm', 'md', 'ti', 'ik', 'ng'].forEach(function (k2) { o[k2] = ex.v2[k2]; });
-      o.v2 = null; ex._v2 = o;
+      o.v2 = null; o.ent = null; ex._v2 = o;
     }
     return ex._v2;
   }
@@ -6309,6 +6506,29 @@ window.WODIA_LEGAL = {
           picBox.appendChild(h('div', { class: 'bar' }, [pb, sb]));
           anim.ex = e2; anim.host = st; anim.t = 0; cur = { e: e2, st: st };
           if (live && !reduce) startAnim();
+        } else if (Fig.entry(e2)) {
+          // postura que se aguanta: sale quieta y, al pulsar, se ve cómo se llega a ella (una vez)
+          var en = Fig.entry(e2), last = en.f.length - 1, T = Fig.period(en);
+          var still = function () { try { st.innerHTML = Fig.svgFrame(en, en.f[last], { cls: 'fig', label: e2.n }); } catch (e) {} };
+          still();
+          var eb = h('button', { class: 'btn sm pri', type: 'button', text: '▶ Cómo se llega' });
+          var play = function () {
+            if (anim.playing) return;
+            anim.ex = en; anim.host = st; anim.t = 0; anim.speed = 1; anim.once = T;
+            anim.end = function () { still(); eb.disabled = false; eb.textContent = '↻ Verlo otra vez'; st.classList.remove('is-playing'); };
+            eb.disabled = true; st.classList.add('is-playing'); startAnim();
+          };
+          eb.addEventListener('click', play);
+          st.classList.add('ent-st'); st.setAttribute('title', 'Pulsa para ver cómo se llega');
+          st.addEventListener('click', play);
+          picBox.appendChild(h('div', { class: 'bar' }, [eb]));
+          var efr = h('div', { class: 'frames' });
+          en.f.forEach(function (p, i) {
+            var svg = ''; try { svg = Fig.svgFrame(en, p, { cls: 'fig', label: e2.n }); } catch (e) {}
+            efr.appendChild(h('figure', i === last ? { class: 'is-end' } : null, [h('div', { html: svg }), h('figcaption', { text: (i + 1) + (en.lab[i] ? ' · ' + en.lab[i] : '') })]));
+          });
+          picBox.appendChild(efr);
+          return;
         } else st.innerHTML = figHTML(e2, 0);
         var fr = h('div', { class: 'frames' });
         e2.f.forEach(function (_, i) {
@@ -8818,6 +9038,9 @@ window.WODIA_LEGAL = {
         CLOUD ? { ico: 'anuevos', t: '¿Falta algún ejercicio?', p: 'Créalo en Ejercicios con «+ Añadir»' + (escribe ? ' o escríbelo en tu entreno' : '') + '. Nos llega a nosotros y, si lo añadimos a Wodia con su dibujo, te avisamos en la campana.' } : null
       ];
     } },
+    { k: 'ejent', cards: function () {
+      return [{ ico: 'ex', fig: ['back-lever', 'human-flag'], t: 'Novedad: cómo se llega a cada postura', p: 'Los ejercicios en los que se aguanta una postura (planchas, palancas, planche, banderas…) salen quietos. Ábrelo en Ejercicios y pulsa «Cómo se llega»: verás el camino hasta la postura y los pasos uno a uno.' }];
+    } },
     { k: 'tarifas', roles: ['coach'], cards: function () {
       return CLOUD ? [{ ico: 'card', t: 'Novedad: tarifas y pagos', p: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen (días, horario y número de clases). Asigna una a cada alumno y marca quién ha pagado: si alguien no paga en 7 días, no puede reservar.' }] : [];
     } },
@@ -8858,7 +9081,7 @@ window.WODIA_LEGAL = {
   function tutEx(ids) { return ids.map(function (id) { var p = String(id).split(':'), e = Fig.catById && Fig.catById[p[0]]; if (e && p[1] === '2') e = exV2(e); return e && hasPic(e) ? '<span class="tut-fig">' + thumbHTML(e) + '</span>' : ''; }).join(''); }
   function tutCards(r) {
     var on = CLOUD && nbOn(), box = BX.cur ? BX.cur.nombre : 'tu box';
-    var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 400 ejercicios con su dibujo en movimiento, cómo se hacen y cómo ir progresando. Los que llevan «2 vistas» se ven también desde otro sitio (de frente, de lado o desde arriba). Toca la ☆ de los que más uses y te saldrán arriba.' };
+    var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 400 ejercicios con su dibujo en movimiento, cómo se hacen y cómo ir progresando. Los que llevan «2 vistas» se ven también desde otro sitio (de frente, de lado o desde arriba). Los de aguantar una postura (planchas, palancas…) salen quietos: pulsa «Cómo se llega» para ver cómo llegar a ella. Toca la ☆ de los que más uses y te saldrán arriba.' };
     var FIN = { ico: 'compes', t: on ? 'Tribu y tu perfil' : 'Copia de tus entrenos', p: on ? 'En Tribu tienes competiciones y tiendas recomendadas. Arriba a la derecha está tu perfil, por apartados: toca uno para abrirlo. Ahí tienes tus datos, tus avisos' + (r === 'alumno' ? ', tu privacidad, la copia de seguridad' : '') + ' y este tutorial, por si lo quieres volver a ver.' : 'En Copia puedes descargar una copia de todos tus entrenos y recuperarla cuando quieras. Desde ahí también puedes volver a ver este tutorial.' };
     var C = {
       alumno: [
@@ -9028,6 +9251,7 @@ window.WODIA_LEGAL = {
     { g: 'Cronómetro', q: '¿Hay cronómetro para el calentamiento?', a: 'Sí. Todos los bloques tienen su botón «Cronómetro». En un bloque «Normal», como el calentamiento o la vuelta a la calma, hace una cuenta atrás de los minutos del bloque; si no tiene minutos, cuenta hacia arriba. En AMRAP, EMOM, For Time… va según el tipo.' },
     { g: 'Ejercicios', q: '¿Cómo veo bien cómo se hace un ejercicio?', a: 'Ábrelo en Ejercicios: el dibujo se mueve solo, con «Lento» lo ves más despacio y debajo tienes los pasos uno a uno. En «Información» pone cómo se hace y qué músculos trabaja.' },
     { g: 'Ejercicios', q: '¿Qué significa «2 vistas»?', a: 'Que ese ejercicio se puede ver desde dos sitios: de lado, de frente o desde arriba. Ábrelo y, encima del dibujo, pulsa la vista que quieras; para volver, pulsa la otra.' },
+    { g: 'Ejercicios', q: '¿Por qué algunos dibujos no se mueven?', a: 'Porque en esos ejercicios se aguanta una postura sin moverse: planchas, palancas, planche, banderas, colgados y estiramientos. Ábrelo y pulsa «Cómo se llega» (o toca el dibujo): verás cómo se llega a esa postura y, debajo, los pasos uno a uno.' },
     { g: 'Ejercicios', q: '¿Cómo marco un ejercicio como favorito?', a: 'En Ejercicios, toca la ☆ de su tarjeta. Te sale arriba, en «Mis favoritos».' },
     { g: 'Ejercicios', q: '¿Puedo añadir un ejercicio que no está?', a: CLOUD ? 'Sí: en Ejercicios pulsa «+ Añadir». Se guarda en tu lista sin dibujo y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos en la campana y ya te sale dibujado.' : 'Sí: en Ejercicios pulsa «+ Añadir». Se guarda en tu lista, sin dibujo.' },
     { g: 'Ejercicios', r: ['coach', 'libre'], q: '¿Y si escribo en un entreno un ejercicio que no está?', a: CLOUD ? 'Se guarda tal cual lo escribes y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos y en tus entrenos ya sale dibujado.' : 'Se guarda tal cual lo escribes, sin dibujo.' },

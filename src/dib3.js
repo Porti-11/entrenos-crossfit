@@ -125,11 +125,11 @@
   D('flexion-arquero', { lab: ['Arriba', 'Abajo hacia un brazo'], f: [cp(fr('flexion', 0), { A2: { r: [0, 54], s: -1 } }), cp(fr('flexion', 1), { A2: { t: [89, -4], s: -1 } })], md: 0.6 });
   D('flexion-una-mano', { lab: ['Arriba', 'Abajo'], f: [cp(fr('flexion', 0), { A2: { t: [-12, -50], s: 1 } }), cp(fr('flexion', 1), { A2: { t: [-12, -28], s: 1 } })], md: 0.7 });
   D('planche-lean', { lab: ['Hombros adelante'], ti: 0, f: [{ hip: [-19.8, -38.9], b: 107, L: { t: [-102, -14], s: 1 }, ft: -25, A: { t: [6, -6], s: -1 } }] });
-  D('frog-stand', { lab: ['Rodillas en los codos'], ti: 0, f: [{ hip: [-4, -66], b: 55, hd: 20, L: { t: [-8, -60], s: 1 }, ft: -60, A: { t: [30, -3], s: 1 } }] });
-  var PL = { hip: [-6, -60], b: 94, A: { t: [40, -8], s: -1 } };
-  D('tuck-planche', { lab: ['Rodillas al pecho'], ti: 0, f: [cp(PL, { L: { t: [-8, -46], s: 1 }, ft: -90 })] });
+  D('frog-stand', { lab: ['Rodillas en los codos'], ti: 0, f: [{ hip: [8, -68], b: 62, hd: 25, L: { t: [-4, -52], s: 1 }, ft: 300, A: { t: [30, -3], s: -1 } }] });   // codos atrás y rodillas apoyadas en ellos
+  var PL = { hip: [-6, -54], b: 92, A: { t: [24, -6], s: -1 } };   // hombros por delante de las manos
+  D('tuck-planche', { lab: ['Rodillas al pecho'], ti: 0, f: [cp(PL, { L: { t: [-8, -42], s: 1 }, ft: -90 })] });
   D('adv-tuck-planche', { lab: ['Espalda plana'], ti: 0, f: [cp(PL, { L: { t: [-70, -22], s: 1 }, ft: -90 })] });
-  var PLS = { hip: [-10, -62], b: 92, L: { t: [-96, -60], s: 1 }, ft: -90, A: { t: [40, -8], s: -1 } };
+  var PLS = { hip: [-6, -54], b: 92, L: { t: [-92, -52], s: 1 }, ft: -90, A: { t: [24, -6], s: -1 } };
   D('straddle-planche', { lab: ['Piernas abiertas'], ti: 0, f: [PLS] });
   D('planche', { lab: ['Cuerpo recto'], ti: 0, f: [PLS] });
   D('press-handstand', { lab: ['Manos en el suelo', 'Cadera arriba', 'Pino'], md: 0.8, f: [{ hip: [-23, -98], b: 40, L: { t: [-26, -14], s: 1 }, ft: 30, A: { t: [10, -3], s: -1 } },
@@ -147,16 +147,16 @@
   D('skin-the-cat', { lab: ['Colgado', 'Boca abajo', 'Colgado de espaldas'], md: 0.9, f: [HANGR, { hip: [0, -206], b: 0, L: { t: [-6, -290], s: 1 }, ft: 180, A: { t: [6, -208], s: -1 }, P: [RING(6)] }, GERM] });
   D('german-hang', { lab: ['Colgado de espaldas'], ti: 0, f: [GERM] });
   var FL = { fl: 1, hip: [-62, -164], b: 90, hd: 0, A: { t: [8, -215], s: 1 }, P: [PB] };
-  var FLT = cp(FL, { L: { t: [-62, -150], s: 1 }, ft: 0 });
+  var FLT = cp(FL, { L: { t: [-64, -196], s: -1 }, ft: 270 });   // boca arriba: las rodillas van hacia el pecho (arriba)
   var FLA = cp(FL, { L: { t: [-104, -120], s: -1 }, ft: -90 });
   var FLS = cp(FL, { L: { t: [-148, -166], s: 1 }, ft: -132 });
   D('tuck-front-lever', { lab: ['Rodillas al pecho'], ti: 0, f: [FLT] });
   D('adv-tuck-front-lever', { lab: ['Espalda plana'], ti: 0, f: [FLA] });
-  D('one-leg-front-lever', { lab: ['Una pierna estirada'], ti: 0, f: [cp(FLS, { L2: { t: [-62, -150], s: 1 }, ft2: 0 })] });
+  D('one-leg-front-lever', { lab: ['Una pierna estirada'], ti: 0, f: [cp(FLS, { L2: { t: [-64, -196], s: -1 }, ft2: 270 })] });
   D('straddle-front-lever', { lab: ['Piernas abiertas'], ti: 0, f: [FLS] });
-  var ROWUP = { hip: [-52, -200], b: 90, hd: 0, fl: 1, A: { t: [8, -215], s: 1 }, P: [PB] };
-  D('tuck-front-lever-row', { lab: ['Brazos estirados', 'Pecho a la barra'], md: 0.7, f: [FLT, cp(ROWUP, { L: { t: [-52, -186], s: 1 }, ft: 0 })] });
-  D('front-lever-row', { lab: ['Brazos estirados', 'Pecho a la barra'], md: 0.7, f: [FLS, cp(ROWUP, { L: { t: [-138, -202], s: 1 }, ft: -132 })] });
+  var ROWUP = { hip: [-30, -200], b: 90, hd: 0, fl: 1, A: { t: [8, -215], s: 1 }, P: [PB] };   // pecho a la barra: los hombros pasan la barra
+  D('tuck-front-lever-row', { lab: ['Brazos estirados', 'Pecho a la barra'], md: 0.7, f: [FLT, cp(ROWUP, { L: { t: [-32, -232], s: -1 }, ft: 270 })] });
+  D('front-lever-row', { lab: ['Brazos estirados', 'Pecho a la barra'], md: 0.7, f: [FLS, cp(ROWUP, { L: { t: [-116, -202], s: 1 }, ft: -132 })] });
   var BL = { hip: [-22, -170], b: 90, A: { t: [8, -215], s: -1 }, P: [PB] };
   D('tuck-back-lever', { lab: ['Rodillas al pecho'], ti: 0, f: [cp(BL, { L: { t: [-22, -156], s: 1 }, ft: 0 })] });
   D('adv-tuck-back-lever', { lab: ['Espalda plana'], ti: 0, f: [cp(BL, { L: { t: [-64, -126], s: 1 }, ft: -90 })] });

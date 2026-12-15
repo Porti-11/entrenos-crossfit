@@ -53,7 +53,7 @@
     { hip: [-15.3, -31], b: 80, L: { t: [-100, -46], s: 1 }, ft: -30, A: { t: [38, -3], s: -1 }, P: [{ k: 'box', x0: -140, x1: -86, h: 40 }] }], md: 0.6 });
   var STAND = F({ A: { r: [3, 54], s: -1 } });
   D('up-down', { lab: ['De pie', 'Manos al suelo', 'Tumbado'], f: [STAND, { hip: [-20, -30], b: 115, L: { t: [0, -8], s: 1 }, ft: 60, A: { t: [36, -3], s: -1 } }, { hip: [-12, -12], b: 92, L: { t: [-96, -10], s: 1 }, ft: -25, A: { t: [30, -3], s: -1 } }], md: 0.45 });
-  var SIDE_PL = { hip: [-30, -22], b: 103, L: { t: [-112, -6], s: 1 }, ft: 0, A: { a: [0, 90] }, A2: { a: [180, 180] } };
+  var SIDE_PL = { hip: [-30, -22], b: 103, L: { t: [-112, -6], s: 1 }, ft: 180, A: { a: [0, 90] }, A2: { a: [180, 180] } };
   D('side-plank', { lab: ['Posición'], ti: 0, f: [SIDE_PL] });
   D('knee-plank', { lab: ['Posición'], ti: 0, f: [{ hip: [-24, -26], b: 102, L: { t: [-94, -32], s: 1 }, ft: -40, A: { t: [46, -5], s: -1 } }] });
   D('plank-shoulder-taps', { lab: ['Plancha alta', 'Toque de hombro'], loop: true, f: [cp(PU_UP, { L: { t: [-102, -14], s: 1 }, A2: { r: [0, 54], s: -1 } }), cp(PU_UP, { A2: { r: [12, 6], s: 1 } })], md: 0.5 });
