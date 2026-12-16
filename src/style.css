@@ -2321,3 +2321,12 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
 .gd-tapa{position:fixed;pointer-events:auto;cursor:not-allowed;border-radius:14px}
 .gd-bar{justify-content:flex-start}
 .gd-sp{flex:1}
+/* Asistencia: varias clases a la misma hora en sedes distintas */
+.as-sds{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}
+.as-sdl{flex-basis:100%;margin-bottom:-2px}
+.as-sd{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.as-sd[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+.as-sd .sede-dot{width:10px;height:10px}
+.as-sdc{font-size:12.5px;color:var(--mute)}
+.as-sd[aria-pressed=true] .as-sdc{color:var(--acct,var(--acc))}
+.as-sd:focus-visible{outline:2px solid var(--acc);outline-offset:2px}

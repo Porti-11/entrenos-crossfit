@@ -5877,9 +5877,16 @@
     for (var k = -7; k <= 7; k++) { var d = addDays(today, k); classesOf(d).forEach(function (c) { out.push({ d: d, c: c }); }); }
     return out;
   }
+  // de varias clases a la misma hora (en sedes distintas), la que más te toca: la que das tú o la de la sede que estás viendo
+  function asisMia(x, list) {
+    var a = list.filter(function (y) { return y.d === x.d && y.c.inicio === x.c.inicio; });
+    if (a.length < 2) return x;
+    var me = nbUser() && nbUser().id, sf = sedeF();
+    return a.filter(function (y) { return me && clsCoach(y.c, y.d) === me; })[0] || a.filter(function (y) { return sf !== 'todas' && y.c.sede_id === sf; })[0] || x;
+  }
   function asisDef(today, all) {
     var now = Date.now(), hoy = all.filter(function (x) { return x.d === today; });
-    if (hoy.length) { for (var i = 0; i < hoy.length; i++) if (now < rsTime(today, hoy[i].c.fin)) return hoy[i]; return hoy[hoy.length - 1]; }
+    if (hoy.length) { for (var i = 0; i < hoy.length; i++) if (now < rsTime(today, hoy[i].c.fin)) return asisMia(hoy[i], hoy); return hoy[hoy.length - 1]; }
     var past = all.filter(function (x) { return rsTime(x.d, x.c.fin) <= now; }), last = past[past.length - 1];
     if (last && now <= listaVentana(last.c, last.d).cierra) return last;
     return all.filter(function (x) { return rsTime(x.d, x.c.inicio) > now; })[0] || last || null;
@@ -5907,7 +5914,14 @@
         if (!ok) return; var go = function () { BX.asisSel = { d: tx.d, cid: tx.c.id }; rerender(true); }; if (!ltGuard(go)) go();
       } });
     }
-    var kids = [h('div', { class: 'as-h' }, [h('h3', { class: 'bx-h3', text: 'Asistencia' }), h('span', { class: 'muted small', text: cuenta })]),
+    var same = sedesOn() ? dayCls.filter(function (x) { return x.inicio === c.inicio; }) : [], me = nbUser() && nbUser().id;
+    var sds = same.length > 1 ? h('div', { class: 'as-sds', role: 'group', 'aria-label': 'Clases a la misma hora' }, [h('span', { class: 'as-sdl muted small', text: 'A la misma hora:' })].concat(same.map(function (x) {
+      var sd = sedeOf(x), co = clsCoach(x, d), m = co ? memOf(co) : null;
+      return h('button', { class: 'as-sd', type: 'button', 'aria-pressed': x.id === c.id ? 'true' : 'false', onclick: function () {
+        if (x.id === c.id) return; var go = function () { BX.asisSel = { d: d, cid: x.id }; rerender(true); }; if (!ltGuard(go)) go();
+      } }, [sd ? sedeDot(sd) : null, h('b', { text: sd ? sd.nombre : clsName(x) }), m ? h('span', { class: 'as-sdc', text: co === me ? 'Tú' : m.nombre }) : null]);
+    }))) : null;
+    var kids = [h('div', { class: 'as-h' }, [h('h3', { class: 'bx-h3', text: 'Asistencia' }), h('span', { class: 'muted small', text: cuenta })]), sds,
       h('div', { class: 'as-cls' + (d !== today ? ' otro' : ''), style: dvar(c.disc) }, [nav(-1, 'Clase anterior'), h('div', { class: 'as-c' }, [h('b', { text: clsName(c) + ' · ' + clsTime(c) + sedeSuf(c) }), h('span', { class: 'as-w' + (when === 'En curso' ? ' live' : ''), text: when })]), nav(1, 'Clase siguiente')])];
     if (d !== today) kids.push(h('button', { class: 'btn ghost sm as-today', type: 'button', text: '← Volver a hoy', onclick: function () { var go = function () { BX.asisSel = null; BX.asisD = null; rerender(true); }; if (!ltGuard(go)) go(); } }));
     if (!ready) kids.push(h('p', { class: 'muted', text: 'Cargando…' }));
