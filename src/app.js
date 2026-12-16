@@ -3455,6 +3455,9 @@
         CLOUD ? { ico: 'anuevos', t: '¿Falta algún ejercicio?', p: 'Créalo en Ejercicios con «+ Añadir»' + (escribe ? ' o escríbelo en tu entreno' : '') + '. Nos llega a nosotros y, si lo añadimos a Wodia con su dibujo, te avisamos en la campana.' } : null
       ];
     } },
+    { k: 'asis-sedes', roles: ['coach'], cards: function () {
+      return CLOUD && sedesOn() ? [{ ico: 'pin', t: 'Novedad: dos clases a la vez', p: 'Si coinciden dos clases de sedes distintas, en Hoy, arriba de «Asistencia», te sale un botón para cada sede con quién la da. Se abre primero la tuya, y con un toque pasas a la otra.' }] : [];
+    } },
     { k: 'guia-directo', roles: ['coach'], cards: function () {
       // quien aún no ha visto la novedad de la guía la ve con esto incluido: esta no le sale después
       if (!novSeen('guia')) { try { localStorage.setItem(novKey('guia-directo'), '1'); } catch (e) {} return []; }
@@ -3531,7 +3534,7 @@
         { ico: 'mega', t: 'Anuncios y chat', p: 'Manda anuncios a todo el box, al momento o programados, y contesta a tus alumnos por el chat. La campana te avisa de lo que tienes pendiente.' },
         { ico: 'tv', t: 'Seguimiento y tele', p: 'Ves la asistencia y el progreso de cada alumno, y te avisamos de quién lleva tiempo sin venir. Con «Proyectar» pones el entreno (o solo una parte, o el reloj del WOD) en la tele del box, en una tele concreta o en todas a la vez, y sigues usando la app.', x: 'Si la tele va con cable al ordenador: pulsa la tecla de Windows + P y elige «Extender» (en Mac, que no esté en «Duplicar»). Si no, la tele copia lo que ves en el ordenador.' },
         { ico: 'card', t: 'Tarifas y pagos', p: 'En Box, «Tarifas»: crea tus tarifas con su precio y lo que incluyen, asígnalas a tus alumnos y marca quién ha pagado.' },
-        sedesOn() ? { ico: 'pin', t: 'Tus sedes', p: 'En Box, «Horario», cada clase es de una sede y arriba eliges cuál ver. El entreno del día es el mismo en todas.' } : null,
+        sedesOn() ? { ico: 'pin', t: 'Tus sedes', p: 'En Box, «Horario», cada clase es de una sede y arriba eliges cuál ver. El entreno del día es el mismo en todas. Si en Hoy coinciden dos clases, arriba de «Asistencia» eliges la sede.' } : null,
         { ico: 'diario', t: 'Mi diario', p: 'Tus propios entrenos, aparte de los del box. Al escribir cualquier entreno, tus ejercicios favoritos te salen los primeros.' },
         EJ,
         FIN,
@@ -3697,7 +3700,7 @@
         'La primera sede se queda con las clases que ya tenías.',
         'Para pasar una clase a otra sede, pulsa el botón de la sede en esa clase (por ejemplo «Centro ▾») y elige la otra.',
         'Tus alumnos verán arriba un botón para cada sede, y la app recuerda la suya. En «Todas» ven las de todas las sedes.'],
-      trucos: ['¿Una clase de una sede hace otro entreno? Ábrelo y pulsa «Separar una clase».', 'En «Tarifas» puedes hacer tarifas solo para una sede.'],
+      trucos: ['¿Una clase de una sede hace otro entreno? Ábrelo y pulsa «Separar una clase».', 'En «Tarifas» puedes hacer tarifas solo para una sede.', 'Si coinciden dos clases de sedes distintas, en «Hoy» eliges cuál con «A la misma hora», arriba de «Asistencia».'],
       ir: [['Box › Horario', guBox('horario')]] },
     { id: 'coach', g: 1, ico: 'user', t: 'Quién da cada clase', sub: 'El coach fijo y los cambios de un solo día',
       para: 'Cada clase puede tener su coach fijo, y si alguien falta lo cambias solo para ese día.',
@@ -3742,10 +3745,11 @@
     { id: 'lista', g: 3, ico: 'hoy', t: 'Hoy y pasar lista', sub: 'Las clases del día y quién ha venido',
       para: 'En «Hoy» tienes a mano tu próxima clase y la asistencia de cada clase del día.',
       pasos: ['Abre «Hoy». En la tarjeta «Asistencia» pasas de una clase a otra con ‹ ›.',
+        'Si tienes varias sedes y dos clases a la misma hora, arriba sale «A la misma hora»: toca la sede de la clase que quieras. Se abre primero la que das tú.',
         'Desde una hora antes de la clase pulsa «Pasar lista».',
         'Marca «✓ Vino» o «✗ No vino». Si vino alguien sin reservar, pulsa «+ Añadir a alguien que vino sin reservar».',
         'Pulsa «Guardar lista». Hasta que no la guardes, no cuenta.'],
-      trucos: ['También puedes pasar lista desde Box › «Día», en la propia clase.'],
+      trucos: ['También puedes pasar lista desde Box › «Día», en la propia clase.', 'Dos coaches pueden pasar lista a la vez, cada uno desde su móvil: cada clase tiene su propia lista.'],
       ir: [['Hoy', guTab('hoy')]] },
     { id: 'anuncios', g: 3, ico: 'mega', t: 'Anuncios', sub: 'Avisar a todo el box',
       para: 'Un horario de verano, una quedada, un cierre por festivo… Les sale a todos al abrir la app.',
@@ -3944,6 +3948,7 @@
       '¡Listo! Cuantos más resultados apunten tus alumnos, más completo estará el ranking.'],
     lista: [[
       gdNav('hoy', 'Pulsa «Hoy».'),
+      { el: gdQ('.as-card .as-sds'), next: 1, usa: 1, salta: function () { return !$('.as-card .as-sds'); }, t: 'Tienes dos clases a la misma hora en sedes distintas. Toca la sede de la clase que quieras: se abre primero la tuya.' },
       { el: gdQ('.as-card'), next: 1, usa: 1, t: 'En «Asistencia» tienes las clases de hoy. Pasa de una a otra con ‹ ›.', falta: 'Hoy no tienes clases. Cuando las haya, aquí verás la asistencia de cada una.' },
       { el: gdQ('.as-card button, .bx-cls button', 'Pasar lista'), tap: 1, t: 'Pulsa «Pasar lista».', falta: '«Pasar lista» sale aquí desde una hora antes de cada clase. También lo tienes en Box › «Día», en cada clase.' },
       { el: gdQ('.ls-sheet .ls-list'), next: 1, usa: 1, t: 'Marca «✓ Vino» o «✗ No vino» en cada alumno.', falta: 'Aquí marcarás «✓ Vino» o «✗ No vino» en cada alumno.' },
@@ -4322,7 +4327,9 @@
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo monto el horario de clases?', a: 'En Box, en el horario, pulsa «+ Añadir clase» con su día, hora y plazas. Se repite cada semana.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo entran mis alumnos?', a: 'Dales el código del box (lo tienes en Mi perfil, en «Mi box»). Lo ponen en Box y te llega su solicitud para que la aceptes.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Hasta cuándo se pueden borrar de una clase?', a: 'Lo eliges tú en el horario, en «Horas para borrarse».' },
-    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo paso lista?', a: 'En Hoy, en la tarjeta «Asistencia», desde una hora antes de la clase. Marca quién vino y pulsa «Guardar lista».' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo paso lista?', a: 'En Hoy, en la tarjeta «Asistencia», desde una hora antes de la clase. También en Box › «Día», con el botón «Pasar lista» de cada clase. Marca quién vino y pulsa «Guardar lista».' },
+    { g: 'Clases y alumnos', r: ['coach'], on: function () { return sedesOn(); }, q: '¿Cómo paso lista si hay dos clases a la vez en sedes distintas?', a: 'En Hoy, arriba de la tarjeta «Asistencia», sale «A la misma hora» con un botón para cada sede y quién da cada clase. Se abre primero la tuya; toca la otra sede para pasar su lista. En Box › «Día», con «Todas», salen las dos clases, cada una con su «Pasar lista».' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Pueden pasar lista dos coaches a la vez?', a: 'Sí, cada uno desde su móvil y con su cuenta. Cada clase tiene su propia lista. Si dos coaches abren la misma, se guarda lo que marca cada uno; si los dos marcan a la misma persona, cuenta lo último que se guardó. Cualquier coach del box puede pasar la lista de cualquier clase.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo cambiar el coach de una clase solo un día?', a: 'Sí: toca la clase y en «Coach de esta clase» elige quién la da ese día.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé quién lleva tiempo sin venir?', a: 'Si alguien lleva más de 2 semanas sin venir, en Box › «Día» te sale una tarjeta: tócala para ver quién es, escribirle o ver su progreso. Además, los lunes te mandamos un aviso.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo añado a otro coach?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», con su correo y lo damos de alta en tu box.' },
