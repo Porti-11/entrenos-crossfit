@@ -7039,9 +7039,63 @@ window.WODIA_LEGAL = {
     if (c2) { st.setProperty('--c2', c2); st.setProperty('--c2ink', cInk(c2)); }
   }
   // logo de fondo: el del box si tiene; si no tiene colores, el de Wodia (el grande, el de la pantalla de inicio)
+  /* Logos con fondo liso (un JPG con su fondo blanco, por ejemplo): para el logo de fondo se quita ese fondo,
+     también en los huecos de dentro, y así no se ve un cuadrado. Solo cambia cómo se ve: el logo guardado no se toca. */
+  var LCUT = {};
+  function logoKey(src) { return src.length + src.slice(-24); }
+  function logoCut(src) {
+    var k = logoKey(src);
+    return new Promise(function (res) {
+      if (k in LCUT) { res(LCUT[k]); return; }
+      function done(d) { LCUT[k] = d; res(d); }
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth, hh = img.naturalHeight, s = Math.min(1, 256 / Math.max(w, hh, 1));
+          w = Math.max(1, Math.round(w * s)); hh = Math.max(1, Math.round(hh * s));
+          var cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
+          var g = cv.getContext('2d'); g.drawImage(img, 0, 0, w, hh);
+          var id = g.getImageData(0, 0, w, hh), d = id.data, edge = [], x, y, i;
+          for (x = 0; x < w; x++) { edge.push(x, (hh - 1) * w + x); }
+          for (y = 1; y < hh - 1; y++) { edge.push(y * w, y * w + w - 1); }
+          // si el borde ya es transparente, el logo ya tiene su forma
+          var tr = edge.filter(function (p) { return d[p * 4 + 3] < 128; }).length;
+          if (tr > edge.length * 0.1) { done(''); return; }
+          // el color del fondo: el que más se repite en el borde (tiene que ser casi todo el borde)
+          var B = {};
+          edge.forEach(function (p) { var q = p * 4, c = (d[q] >> 4) + '-' + (d[q + 1] >> 4) + '-' + (d[q + 2] >> 4), o = B[c] || (B[c] = { n: 0, r: 0, g: 0, b: 0 }); o.n++; o.r += d[q]; o.g += d[q + 1]; o.b += d[q + 2]; });
+          var top = Object.keys(B).map(function (c) { return B[c]; }).sort(function (a, b) { return b.n - a.n; })[0];
+          var bg = [top.r / top.n, top.g / top.n, top.b / top.n];
+          function dist(p) { var q = p * 4; return Math.sqrt((d[q] - bg[0]) * (d[q] - bg[0]) + (d[q + 1] - bg[1]) * (d[q + 1] - bg[1]) + (d[q + 2] - bg[2]) * (d[q + 2] - bg[2])); }
+          var T = 42, near = edge.filter(function (p) { return dist(p) < T; }).length;
+          if (near < edge.length * 0.6) { done(''); return; }
+          // se quita todo lo del color del fondo, también los huecos de dentro (el centro de una «O», entre letras…)
+          var N = w * hh, ds = new Float32Array(N), p;
+          for (p = 0; p < N; p++) ds[p] = dist(p);
+          for (p = 0; p < N; p++) {
+            if (ds[p] < T) { d[p * 4 + 3] = 0; continue; }
+            if (ds[p] >= T * 2.2) continue;
+            // borde suave: solo junto a lo que se ha quitado
+            x = p % w; y = (p - x) / w;
+            if ((x > 0 && ds[p - 1] < T) || (x < w - 1 && ds[p + 1] < T) || (y > 0 && ds[p - w] < T) || (y < hh - 1 && ds[p + w] < T))
+              d[p * 4 + 3] = Math.round(d[p * 4 + 3] * (ds[p] - T) / (T * 1.2));
+          }
+          g.putImageData(id, 0, 0);
+          done(cv.toDataURL('image/png'));
+        } catch (e) { done(''); }
+      };
+      img.onerror = function () { done(''); };
+      img.src = src;
+    });
+  }
   function dzLogo() {
     var b = boxThemeBox();
-    if (b && b.logo && /^data:image\/(png|jpeg|webp);base64,/.test(b.logo)) { var im = h('img', { alt: '' }); im.src = b.logo; return h('span', { class: 'dz-lg' }, [im]); }
+    if (b && b.logo && /^data:image\/(png|jpeg|webp);base64,/.test(b.logo)) {
+      var im = h('img', { alt: '' }), k = logoKey(b.logo);
+      if (k in LCUT) im.src = LCUT[k] || b.logo;
+      else { im.style.visibility = 'hidden'; logoCut(b.logo).then(function (d) { im.src = d || b.logo; im.style.visibility = ''; }); }
+      return h('span', { class: 'dz-lg' }, [im]);
+    }
     if (b && b.color1) return null;
     return h('span', { class: 'dz-lg dz-wd', html: logoSVG(true, 'lg', true) });
   }
