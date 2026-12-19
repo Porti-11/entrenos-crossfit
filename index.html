@@ -2361,7 +2361,8 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
 
 /* ---------- Aviso en «Hoy» para activar las notificaciones ---------- */
 .pu-ban{display:flex;align-items:center;gap:12px;border:1.5px solid var(--acc);background:color-mix(in srgb,var(--acc) 9%,var(--card));color:var(--ink);border-radius:16px;padding:12px 44px 12px 14px;margin-bottom:12px;position:relative}
-.pu-ic{font-size:24px;line-height:1}
+.pu-ic{flex:none;width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acct,var(--acc))}
+.pu-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pu-tx{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
 .pu-tx b{font:700 16px/1.15 var(--body)}
 .pu-tx>span:not(.pu-new){font-size:13px;line-height:1.35;color:var(--mute)}
@@ -2369,7 +2370,7 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
 .pu-ban .btn{flex:none}
 .pu-x{position:absolute;top:6px;right:6px;border:0;background:transparent;color:var(--mute);font-size:16px;width:32px;height:32px;border-radius:10px;cursor:pointer}
 .pu-x:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
-@media (max-width:520px){.pu-ban{flex-wrap:wrap}.pu-tx{flex-basis:calc(100% - 56px)}.pu-ban .btn{margin-left:40px}}
+@media (max-width:520px){.pu-ban{flex-wrap:wrap}.pu-tx{flex-basis:calc(100% - 56px)}.pu-ban .btn{margin-left:52px}}
 
 </style>
 </head>
@@ -8859,7 +8860,7 @@ window.WODIA_LEGAL = {
       : 'Así te llegan al momento los mensajes del box, tu plaza en la clase y los recordatorios, sin mirar el correo.';
     var nuevo = seen ? h('span', { class: 'pu-new', text: 'Tienes avisos nuevos' }) : null;
     return h('div', { class: 'pu-ban', role: 'region', 'aria-label': 'Notificaciones' }, [
-      h('span', { class: 'pu-ic', 'aria-hidden': 'true', text: '🔔' }),
+      h('span', { class: 'pu-ic', 'aria-hidden': 'true', html: ICON.bell }),
       h('span', { class: 'pu-tx' }, [nuevo, h('b', { text: 'Activa las notificaciones' }), h('span', { text: txt })]),
       st === 'off' ? h('button', { class: 'btn sm pri', type: 'button', text: 'Activar', onclick: function (ev) { pushOn(ev.currentTarget); } }) : null,
       h('button', { class: 'pu-x', type: 'button', 'aria-label': 'Cerrar el aviso', title: 'Cerrar', text: '✕', onclick: function () {

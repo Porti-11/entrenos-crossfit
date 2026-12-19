@@ -2826,7 +2826,7 @@
       : 'Así te llegan al momento los mensajes del box, tu plaza en la clase y los recordatorios, sin mirar el correo.';
     var nuevo = seen ? h('span', { class: 'pu-new', text: 'Tienes avisos nuevos' }) : null;
     return h('div', { class: 'pu-ban', role: 'region', 'aria-label': 'Notificaciones' }, [
-      h('span', { class: 'pu-ic', 'aria-hidden': 'true', text: '🔔' }),
+      h('span', { class: 'pu-ic', 'aria-hidden': 'true', html: ICON.bell }),
       h('span', { class: 'pu-tx' }, [nuevo, h('b', { text: 'Activa las notificaciones' }), h('span', { text: txt })]),
       st === 'off' ? h('button', { class: 'btn sm pri', type: 'button', text: 'Activar', onclick: function (ev) { pushOn(ev.currentTarget); } }) : null,
       h('button', { class: 'pu-x', type: 'button', 'aria-label': 'Cerrar el aviso', title: 'Cerrar', text: '✕', onclick: function () {
