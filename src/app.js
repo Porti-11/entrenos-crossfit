@@ -1292,19 +1292,6 @@
     return g;
   }
   function picOf(name) { var ex = findEx(name); return hasPic(ex) ? thumbHTML(ex) : ''; }
-  function mainPic(list) {
-    var skip = /^(calent|vuelta|movil|estir)/, pass, i, j, k;
-    for (pass = 0; pass < 2; pass++) {
-      for (i = 0; i < list.length; i++) {
-        for (j = 0; j < list[i].bloques.length; j++) {
-          var b = list[i].bloques[j];
-          if (!pass && skip.test(norm(b.nombre))) continue;
-          for (k = 0; k < b.ejercicios.length; k++) { var p = picOf(b.ejercicios[k].nombre); if (p) return p; }
-        }
-      }
-    }
-    return '';
-  }
   function plural(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
 
   /* ---------- semanas ---------- */
@@ -1530,49 +1517,106 @@
     }
     return out;
   }
-  function monthCard(k, today) {
+  /* Mi diario › Mes: un mes cada vez (flechas o deslizar), como un calendario de agenda: cada día dice con texto el tipo de clase.
+     Al tocar un día se ve su entreno debajo (en la tablet, al lado) sin salir del mes; «Ver el entreno completo» abre el día. */
+  var DSHORT = { crossfit: 'Cross', weightlifting: 'Halter.', gymnastics: 'Gimn.', calistenia: 'Calist.', funcional: 'Func.' };
+  function discShort(d) { var k = discOk(d); return DSHORT[k] || discName(k); }
+  function dmTipos(l) { var t = []; l.forEach(function (s) { for (var j = 0; j < nClases(s); j++) t.push(s.disc); }); return t; }
+  // el entreno del día elegido
+  function dmDay(ds, today) {
+    var l = byDay()[ds] || [];
+    var kids = [h('div', { class: 'dm-dh' }, [h('b', { text: cap(longD(ds)) }), ds === today ? h('span', { class: 'dm-hoyt', text: 'Hoy' }) : null])];
+    if (!l.length) kids.push(h('p', { class: 'dm-nada', text: ds > today ? 'Todavía no tienes nada apuntado este día.' : ds === today ? 'Hoy todavía no has apuntado ningún entreno.' : 'Este día no apuntaste ningún entreno.' }));
+    l.forEach(function (s) {
+      var ex = exNames(s), sh = ex.slice(0, 4);
+      kids.push(h('div', { class: 'dm-se', style: dvar(s.disc) }, [
+        h('div', { class: 'dm-sk' }, [h('span', { class: 'dm-sn', text: discName(s.disc) }), s.horas.length ? h('span', { class: 'dm-sh', text: s.horas.map(function (x) { return x.replace('-', ' – '); }).join(' · ') }) : null]),
+        s.titulo ? h('div', { class: 'dm-st', text: s.titulo }) : null,
+        sh.length ? h('div', { class: 'dm-sx' }, sh.map(function (n) { var pic = picOf(n); return h('span', { class: 'dm-xi' }, [pic ? h('span', { class: 'dm-xp', 'aria-hidden': 'true', html: pic }) : null, h('span', { class: 'dm-xn', text: n })]); })
+          .concat(ex.length > sh.length ? [h('span', { class: 'dm-xm', text: '+' + (ex.length - sh.length) + ' más' })] : [])) : null
+      ]));
+    });
+    kids.push(h('button', { class: 'btn wide dm-open' + (l.length ? '' : ' pri'), type: 'button', text: l.length ? 'Ver el entreno completo' : '+ Apuntar un entreno', onclick: function () { openDay(ds); } }));
+    return h('div', { class: 'dm-day', 'aria-live': 'polite' }, kids);
+  }
+  function monthCal(k, today, months) {
     var y = +k.slice(0, 4), mo = +k.slice(5, 7), nd = new Date(Date.UTC(y, mo, 0)).getUTCDate();
-    var m = byDay(), off = wd(k + '-01'), days = 0, cl = 0, cnt = {}, d, i;
-    var grid = h('div', { class: 'mg' }, ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(function (x) { return h('span', { class: 'mh', 'aria-hidden': 'true', text: x }); }));
-    for (i = 0; i < off; i++) grid.appendChild(h('span', { class: 'mc0' }));
+    var m = byDay(), off = wd(k + '-01'), days = 0, cl = 0, cnt = {}, tcnt = {}, run = 0, best = 0, d, i, first = null, last = null;
+    var grid = h('div', { class: 'dm-g' + (S.moDir ? ' in-' + S.moDir : '') }, ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(function (x) { return h('span', { class: 'dm-h', 'aria-hidden': 'true', text: x }); }));
+    S.moDir = null;
+    var cells = {}, dayBox = h('div', { class: 'dm-dayw' });
+    function pick(ds) {
+      S.moSel = ds;
+      Object.keys(cells).forEach(function (x) { cells[x].classList.toggle('sel', x === ds); cells[x].setAttribute('aria-pressed', x === ds ? 'true' : 'false'); });
+      dayBox.textContent = ''; dayBox.appendChild(dmDay(ds, today));
+    }
+    for (i = 0; i < off; i++) grid.appendChild(h('span', { class: 'dm-c dm-x', 'aria-hidden': 'true' }));
     for (d = 1; d <= nd; d++) {
       (function (ds) {
-        var l = m[ds] || [], c = countClases(l);
+        var l = m[ds] || [], tipos = dmTipos(l);
         if (l.length) {
-          days++; cl += c;
+          days++; cl += tipos.length; run++; if (run > best) best = run;
+          if (!first) first = ds; if (ds <= today) last = ds;
           l.forEach(function (s) { exNames(s).forEach(function (n) { var key = norm(n); if (!cnt[key]) cnt[key] = [n, 0]; cnt[key][1]++; }); });
-        }
-        var kids = [h('span', { class: 'mcn', text: String(dayNum(ds)) })];
-        if (l.length) {
-          kids.push(h('span', { class: 'mcf tiny', html: mainPic(l) }));
-          var dots = [];
-          l.forEach(function (s) { for (var j = 0; j < nClases(s) && dots.length < 4; j++) dots.push(h('i', { style: 'background:' + dcol(s.disc) })); });
-          kids.push(h('span', { class: 'dots', 'aria-hidden': 'true' }, dots));
-        }
-        grid.appendChild(h('button', { class: 'mc' + (l.length ? ' on' : '') + (ds === today ? ' today' : ''), style: l.length ? dvar(l[0].disc) : null, type: 'button', title: longD(ds) + (l.length ? ', ' + plural(c, 'clase', 'clases') : ''), 'aria-label': longD(ds) + (l.length ? ', ' + plural(c, 'clase', 'clases') : ', sin entreno'), onclick: function () { openDay(ds); } }, kids));
+          tipos.forEach(function (t) { tcnt[t] = (tcnt[t] || 0) + 1; });
+        } else if (ds <= today) run = 0;
+        var kids = [h('span', { class: 'dm-n', text: String(dayNum(ds)) })];
+        tipos.slice(0, 2).forEach(function (t) {
+          kids.push(h('span', { class: 'dm-p', style: dvar(t) }, [h('span', { class: 'dm-ps', text: discShort(t) }), h('span', { class: 'dm-pl', text: discName(t) })]));
+        });
+        if (tipos.length > 2) kids.push(h('span', { class: 'dm-more', text: '+' + (tipos.length - 2) }));
+        var tx = longD(ds) + (l.length ? ', ' + tipos.map(discName).join(', ') : ', sin entreno');
+        var b = h('button', { class: 'dm-c' + (l.length ? ' on' : '') + (ds === today ? ' today' : '') + (ds > today ? ' fut' : ''),
+          type: 'button', 'aria-pressed': 'false', 'aria-label': tx, onclick: function () { pick(ds); } }, kids);
+        cells[ds] = b; grid.appendChild(b);
       })(k + '-' + p2(d));
     }
-    var top = Object.keys(cnt).map(function (x) { return cnt[x]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3);
-    var name = MN[mo - 1].charAt(0).toUpperCase() + MN[mo - 1].slice(1) + ' ' + y;
-    return h('section', { class: 'mo' + (k === today.slice(0, 7) ? ' cur' : ''), 'aria-label': name }, [
-      h('div', { class: 'mo-h' }, [h('span', { class: 'mo-t', text: name }), h('span', { class: 'wk-s', text: days ? plural(days, 'día', 'días') + ' · ' + plural(cl, 'clase', 'clases') : 'Sin entrenos' })]),
-      grid,
-      top.length ? h('div', { class: 'mo-f' }, [h('b', { text: 'Lo más hecho: ' }), top.map(function (x) { return x[0] + ' ×' + x[1]; }).join(' · ')]) : null
+    var rest = (7 - (off + nd) % 7) % 7;
+    for (i = 0; i < rest; i++) grid.appendChild(h('span', { class: 'dm-c dm-x', 'aria-hidden': 'true' }));
+    var name = MN[mo - 1].charAt(0).toUpperCase() + MN[mo - 1].slice(1);
+    var idx = months.indexOf(k), older = months[idx + 1], newer = idx > 0 ? months[idx - 1] : null, curK = today.slice(0, 7);
+    function go(x, dir) { if (x) { S.moK = x; S.moSel = null; S.moDir = dir; render(); } }
+    var stats = days ? [plural(days, 'día', 'días'), plural(cl, 'clase', 'clases')].concat(best > 1 ? [best + ' días seguidos'] : []) : [k > curK ? 'Nada apuntado todavía' : 'Sin entrenos'];
+    var card = h('section', { class: 'dm', 'aria-label': name + ' ' + y }, [
+      h('div', { class: 'dm-nav' }, [
+        h('div', { class: 'dm-tt' }, [h('h3', { class: 'dm-t' }, [name + ' ', h('span', { class: 'dm-y', text: String(y) })]),
+          h('div', { class: 'dm-st2' }, stats.map(function (x) { return h('span', { class: 'dm-pill', text: x }); }))]),
+        k !== curK && months.indexOf(curK) >= 0 ? h('button', { class: 'dm-hoy', type: 'button', text: 'Hoy', 'aria-label': 'Volver a este mes', onclick: function () { go(curK, k < curK ? 'r' : 'l'); } }) : null,
+        h('button', { class: 'dm-arr', type: 'button', 'aria-label': 'Mes anterior', disabled: older ? null : 'disabled', text: '‹', onclick: function () { go(older, 'l'); } }),
+        h('button', { class: 'dm-arr', type: 'button', 'aria-label': 'Mes siguiente', disabled: newer ? null : 'disabled', text: '›', onclick: function () { go(newer, 'r'); } })]),
+      grid
     ]);
+    var x0 = null, y0 = 0;
+    grid.addEventListener('touchstart', function (e) { var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+    grid.addEventListener('touchend', function (e) {
+      if (x0 == null) return; var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) { if (dx > 0) go(older, 'l'); else go(newer, 'r'); }
+    }, { passive: true });
+    // resumen del mes: qué tipos y qué ejercicios
+    var tl = Object.keys(tcnt).sort(function (a, b) { return tcnt[b] - tcnt[a]; }), tmax = tl.length ? tcnt[tl[0]] : 1;
+    var top = Object.keys(cnt).map(function (x) { return cnt[x]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3);
+    var res = days ? h('section', { class: 'dm-res', 'aria-label': 'Resumen de ' + name }, [
+      h('h4', { class: 'dm-rh', text: 'Qué has entrenado' }),
+      h('div', { class: 'dm-tb' }, tl.map(function (t) {
+        return h('div', { class: 'dm-tr', style: dvar(t) }, [h('span', { class: 'dm-trn', text: discName(t) }),
+          h('span', { class: 'dm-trb' }, [h('i', { style: 'width:' + Math.max(8, Math.round(100 * tcnt[t] / tmax)) + '%' })]), h('b', { text: String(tcnt[t]) })]);
+      })),
+      top.length ? h('h4', { class: 'dm-rh', text: 'Lo más hecho' }) : null,
+      top.length ? h('div', { class: 'dm-top' }, top.map(function (x) { var pic = picOf(x[0]); return h('div', { class: 'dm-tc' }, [pic ? h('span', { class: 'dm-tp', 'aria-hidden': 'true', html: pic }) : null, h('span', { class: 'dm-tn', text: x[0] }), h('b', { text: '×' + x[1] })]); })) : null
+    ]) : null;
+    var sel = S.moSel && S.moSel.slice(0, 7) === k ? S.moSel : (k === curK ? today : (last || first || k + '-01'));
+    pick(sel);
+    return h('div', { class: 'dm-wrap' }, [card, dayBox, res]);
   }
   function viewMes() {
-    var today = todayStr(), wrap = h('div'), box = h('div', { class: 'mos' });
+    var today = todayStr(), wrap = h('div');
     diarioHead(wrap, 'mes');
     var plb = plBanner(); if (plb) wrap.appendChild(plb);
-    wrap.appendChild(h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Cada punto es una clase, con el color de su tipo de entreno. Pulsa un día para ver su entreno.' }));
-    wrap.appendChild(h('div', { class: 'legend', 'aria-label': 'Colores por tipo de entreno' }, discList(boxIn()).map(function (d) { return discChip(d.k); })));
-    if (!S.loaded) box.appendChild(h('div', { class: 'empty', text: 'Cargando…' }));
-    else {
-      var months = monthList(today), shown = months.slice(0, S.moN);
-      shown.forEach(function (k) { box.appendChild(monthCard(k, today)); });
-      if (months.length > shown.length) box.appendChild(h('button', { class: 'btn wide', type: 'button', text: 'Ver meses anteriores', onclick: function () { S.moN += 6; render(); } }));
-    }
-    wrap.appendChild(box);
+    wrap.appendChild(h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Toca un día para ver su entreno. Desliza el calendario para cambiar de mes.' }));
+    if (!S.loaded) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
+    var months = monthList(today);
+    if (!S.moK || months.indexOf(S.moK) < 0) S.moK = months.indexOf(today.slice(0, 7)) >= 0 ? today.slice(0, 7) : months[0];
+    wrap.appendChild(monthCal(S.moK, today, months));
     return wrap;
   }
 
