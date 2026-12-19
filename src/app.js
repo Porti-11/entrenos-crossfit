@@ -3638,7 +3638,7 @@
       return CLOUD ? [{ ico: 'card', t: 'Novedad: bonos y días sueltos', p: 'En Box, «Tarifas», al crear una tarifa elige «Bono de clases»: pones cuántas clases tiene (para un día suelto, 1) y, si quieres, cuántos días dura. Cuando el alumno pague, pulsa «Cargar bono». Cada reserva gasta una clase y, cuando se acaban, no puede reservar hasta que le cargues otro.' }] : [];
     } },
     { k: 'bonosal', roles: ['alumno'], cards: function () {
-      var t = tfMine(); return CLOUD && tfBono(t) ? [{ ico: 'card', t: 'Tu bono de clases', p: 'Cada reserva gasta una clase de tu bono y, si te borras a tiempo, vuelve. En tu perfil, en «Mi tarifa», ves cuántas te quedan.' }] : [];
+      var t = tfMine(); return CLOUD && tfBono(t) ? [{ ico: 'card', t: 'Tu bono de clases', p: 'Cada reserva gasta una clase de tu bono y, si te borras a tiempo, vuelve. Si vienes sin reservar y el coach te apunta al pasar lista, también gasta una. En tu perfil, en «Mi tarifa», ves cuántas te quedan.' }] : [];
     } },
     { k: 'copia', roles: ['coach', 'libre'], cards: function () {
       return CLOUD && nbOn() ? [{ ico: 'cp', t: 'La copia, en tu perfil', p: 'La pestaña «Copia» ya no está abajo: la tienes en tu perfil (arriba a la derecha), en «Copia de seguridad». Así la barra de abajo queda más despejada.' }] : [];
@@ -3946,7 +3946,7 @@
         'Elige «Cuota al mes» o «Bono de clases». En un bono pones cuántas clases tiene (para un día suelto, 1) y, si quieres, cuántos días dura.',
         'Marca lo que incluye: días, franjas horarias y, en las cuotas, número de clases por semana o por mes. Si tienes sedes, puedes hacerla solo para una.',
         'Guárdala. Puedes tener todas las que quieras.'],
-      trucos: ['Quien no tenga tarifa puede reservar todo, como siempre.', 'Con un bono, cada reserva gasta una clase; si el alumno se borra a tiempo, la clase vuelve.'],
+      trucos: ['Quien no tenga tarifa puede reservar todo, como siempre.', 'Con un bono, cada reserva gasta una clase; si el alumno se borra a tiempo, la clase vuelve.', 'Si alguien con bono viene sin reservar y lo añades al pasar lista, también se le gasta una clase. Si luego lo marcas como que no vino, la clase vuelve.'],
       ir: [['Box › Tarifas', guBox('tarifas')]] },
     { id: 'pagos', g: 5, ico: 'card', t: 'Cobros y pagos', sub: 'Quién ha pagado y quién no',
       para: 'Llevas al día quién ha pagado, y la app avisa sola a quien le toca pagar.',
@@ -4533,7 +4533,7 @@
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo funcionan las tarifas?', a: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen: días, franjas horarias y número de clases por semana o por mes. También puedes hacer bonos de clases y días sueltos: al crear la tarifa elige «Bono de clases». Luego, en «Alumnos y pagos», asigna una a cada alumno con su fecha de pago (o, si es un bono, cárgaselo cuando pague). Quien no tenga tarifa puede reservar todo, como siempre. Para encontrar rápido a un alumno, escribe su nombre en el buscador de «Alumnos y pagos»: también busca en «Antiguos alumnos». Y para ver solo a los de una tarifa, elígela en «Tarifa», debajo de los filtros.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa con los pagos de un alumno que se va del box?', a: 'Se guardan. En Box, pestaña «Tarifas», lo verás en «Antiguos alumnos» con todos sus pagos, y si vuelve al box recupera su historial. Si ya no lo necesitas, ábrelo y pulsa «Borrar historial». Con «Historial» ves también todos los pagos de los alumnos que siguen en el box. Si un alumno borra su cuenta de Wodia, sus pagos se borran con ella.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Y si mi box tiene más de un local?', a: 'En Box, pestaña «Horario», en «Sedes», crea una para cada local con su dirección. La primera se queda con las clases que ya tenías; las de la otra las cambias con el botón «Sede» de cada clase. Tus alumnos eligen arriba qué sede ver. El entreno del día es el mismo en todas, y en «Tarifas» puedes hacer tarifas solo para una sede.' },
-    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo hago un bono o un día suelto?', a: 'En Box, «Tarifas», pulsa «+ Nueva tarifa» y elige «Bono de clases». Pon cuántas clases tiene (para un día suelto, 1), su precio y, si quieres, cuántos días dura. Asígnaselo al alumno con «Tarifa» y, cuando pague, pulsa «Cargar bono». Cada reserva gasta una clase; si se borra a tiempo, la clase vuelve. Cuando se le acaban (o caduca), no puede reservar hasta que le cargues otro. Si recargas antes de que caduque, las clases que le quedaban se suman.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo hago un bono o un día suelto?', a: 'En Box, «Tarifas», pulsa «+ Nueva tarifa» y elige «Bono de clases». Pon cuántas clases tiene (para un día suelto, 1), su precio y, si quieres, cuántos días dura. Asígnaselo al alumno con «Tarifa» y, cuando pague, pulsa «Cargar bono». Cada reserva gasta una clase; si se borra a tiempo, la clase vuelve. Cuando se le acaban (o caduca), no puede reservar hasta que le cargues otro. Si recargas antes de que caduque, las clases que le quedaban se suman. Si alguien con bono viene sin reservar y lo añades al pasar lista, también se le gasta una clase.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa si un alumno no paga?', a: 'El día del pago le sale un aviso de que tiene que pagar y tiene 7 días. Si no paga, no puede reservar hasta que pulses «Pagado» en Tarifas. Ahí ves quién está al día, quién está pendiente y quién está bloqueado.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo mando un anuncio?', a: 'En Box, en «Anuncios»: escríbelo y publícalo al momento o prográmalo para otro día y hora.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo contesto a mis alumnos?', a: 'Con el bocadillo de arriba ves todas las conversaciones; las que esperan respuesta salen primero.' },
@@ -7483,7 +7483,7 @@
     if (tfBono(t)) {
       var bs = t.saldo > 0 ? t.saldo : 0, bc = tfCad(t.bono_hasta);
       c.appendChild(h('p', { class: 'small tf-pay ' + (bc || !bs ? 'bloqueado' : bs === 1 ? 'pendiente' : 'al_dia'), style: 'margin:8px 0 0', text: bc ? 'Tu bono caducó el ' + fmtDate(String(t.bono_hasta).slice(0, 10)) + ': no puedes reservar' : !bs ? 'Has usado todas las clases del bono: no puedes reservar' : 'Te ' + (bs === 1 ? 'queda 1 clase' : 'quedan ' + bs + ' clases') + (t.bono_hasta ? ', hasta el ' + fmtDate(String(t.bono_hasta).slice(0, 10)) : '') }));
-      c.appendChild(h('p', { class: 'muted small', style: 'margin:4px 0 0', text: 'Cada reserva gasta una clase. Si te borras a tiempo, la clase vuelve a tu bono.' }));
+      c.appendChild(h('p', { class: 'muted small', style: 'margin:4px 0 0', text: 'Cada reserva gasta una clase (también si vienes sin reservar y el coach te apunta al pasar lista). Si te borras a tiempo, la clase vuelve a tu bono.' }));
       return c;
     }
     if (t.limite) { var n = t.periodo === 'mes' ? t.mes : t.semana; c.appendChild(h('p', { class: 'small', style: 'margin:8px 0 0', text: (t.periodo === 'mes' ? 'Este mes' : 'Esta semana') + ': ' + n + ' de ' + t.limite + ' clases reservadas' })); }
@@ -7570,7 +7570,7 @@
     });
     var none = h('p', { class: 'muted small', style: 'margin:10px 0 0', hidden: true });
     c2.appendChild(none);
-    c2.appendChild(h('p', { class: 'muted small', style: 'margin:12px 0 0', text: 'Cuando vence la cuota, el alumno ve un aviso y tiene 7 días para pagar. Si no, no puede reservar hasta que marques el pago. Con un bono, cada reserva gasta una clase; cuando se acaba, no puede reservar hasta que le cargues otro.' }));
+    c2.appendChild(h('p', { class: 'muted small', style: 'margin:12px 0 0', text: 'Cuando vence la cuota, el alumno ve un aviso y tiene 7 días para pagar. Si no, no puede reservar hasta que marques el pago. Con un bono, cada reserva gasta una clase (y también venir sin reservar, si lo añades al pasar lista); cuando se acaba, no puede reservar hasta que le cargues otro.' }));
     wrap.appendChild(c2);
     var cO = tfAntiguos(wrap, D);
     // busca en los alumnos y en los antiguos alumnos a la vez, sin recargar la pantalla

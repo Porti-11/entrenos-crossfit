@@ -3676,7 +3676,12 @@ language sql stable security definer set search_path = public as $$
   select case when a.bono_clases is null or a.bono_desde is null then null
               else a.bono_clases - (select count(*)::integer from public.reservas r
                                      where r.box_id = a.box_id and r.user_id = a.user_id and r.creado >= a.bono_desde
-                                       and (r.estado = 'plaza' or r.fecha >= current_date)) end;
+                                       and (r.estado = 'plaza' or r.fecha >= current_date))
+                                 -- v43: también gasta una clase venir sin reservar (el coach lo añade al pasar lista)
+                                 - (select count(*)::integer from public.asistencia x
+                                     where x.box_id = a.box_id and x.user_id = a.user_id and x.vino and x.extra and x.marcado >= a.bono_desde
+                                       and not exists (select 1 from public.reservas r where r.clase_id = x.clase_id and r.fecha = x.fecha and r.user_id = x.user_id
+                                                         and r.creado >= a.bono_desde and (r.estado = 'plaza' or r.fecha >= current_date))) end;
 $$;
 revoke execute on function public.bono_saldo(public.alumno_tarifa) from public, anon, authenticated;
 
