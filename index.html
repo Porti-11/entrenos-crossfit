@@ -2023,6 +2023,8 @@ img.bxl-img.op{border-radius:8px}
 .tf-hd .bx-h3{margin:0}
 .tf-it{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:11px 0;font:inherit;color:inherit;cursor:pointer}
 .tf-it .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tf-it.tf-mat{border-top-style:dashed;margin-top:4px}
+.tf-matn{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--acc) 11%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));font-weight:600}
 .tf-sum{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
 .tf-st{display:inline-block;font-size:12.5px;font-weight:700;line-height:1.35}
 .tf-sum .tf-st{padding:4px 9px;border-radius:99px;background:var(--soft)}
@@ -9130,6 +9132,7 @@ window.WODIA_LEGAL = {
     respuesta_no_valida: 'Escribe la respuesta (hasta 2000 letras).', duda_no_existe: 'Esa duda ya no existe.', no_borrar_admin: 'Esa cuenta es de administrador: no se puede borrar desde aquí.',
     correo_no_valido: 'Ese correo no es válido.',
     cuota_sin_pagar: 'No puedes reservar: tienes la cuota sin pagar. Paga en tu box y, cuando tu coach lo marque, podrás reservar.',
+    matricula_sin_pagar: 'No puedes reservar: tienes la matrícula del box sin pagar. Págala en tu box y, cuando tu coach la marque, podrás reservar.',
     tarifa_sede: 'Tu tarifa no incluye clases en esa sede.', sede_nombre: 'Pon el nombre de la sede (hasta 30 letras).', sede_direccion: 'La dirección es demasiado larga.',
     sede_repetida: 'Ya hay una sede con ese nombre.', demasiadas_sedes: 'Como mucho puedes tener 5 sedes.', sede_no_existe: 'Esa sede ya no existe. Vuelve a abrir el horario.', sede_otro_box: 'Esa sede no es de este box.',
     bono_agotado: 'Ya has usado todas las clases de tu bono. Paga otro en tu box y, cuando tu coach lo cargue, podrás reservar.', bono_caducado: 'Tu bono ha caducado o no llega a ese día. Paga otro en tu box y, cuando tu coach lo cargue, podrás reservar.',
@@ -9681,6 +9684,7 @@ window.WODIA_LEGAL = {
   }
   function tfDot() {
     var t = tfMine();
+    if (t && t.matricula_pend) return ['bad', 'Matrícula sin pagar'];
     if (tfBono(t)) return tfCad(t.bono_hasta) ? ['bad', 'Bono caducado'] : !(t.saldo > 0) ? ['bad', 'Bono gastado'] : t.saldo === 1 ? ['warn', 'Te queda 1 clase'] : null;
     if (!t || !t.vence || t.estado === 'al_dia') return null;
     return t.estado === 'pendiente' ? ['warn', 'Tienes que pagar tu cuota'] : ['bad', 'Cuota sin pagar'];
@@ -9762,6 +9766,9 @@ window.WODIA_LEGAL = {
     } },
     { k: 'bonosal', roles: ['alumno'], cards: function () {
       var t = tfMine(); return CLOUD && tfBono(t) ? [{ ico: 'card', t: 'Tu bono de clases', p: 'Cada reserva gasta una clase de tu bono y, si te borras a tiempo, vuelve. Si vienes sin reservar y el coach te apunta al pasar lista, también gasta una. En tu perfil, en «Mi tarifa», ves cuántas te quedan.' }] : [];
+    } },
+    { k: 'matricula', roles: ['coach'], cards: function () {
+      return CLOUD ? [{ ico: 'card', t: 'Novedad: matrícula del box', p: 'En Box, «Tarifas», pulsa «Matrícula» y pon su precio. La paga cada alumno al entrar y otra vez si pasa más de un mes sin pagar; mientras la deba, no puede reservar. Cuando te la pague, pulsa «Matrícula» al lado de su nombre. Los alumnos que ya tienen tarifa no tienen que pagarla ahora.' }] : [];
     } },
     { k: 'copia', roles: ['coach', 'libre'], cards: function () {
       return CLOUD && nbOn() ? [{ ico: 'cp', t: 'La copia, en tu perfil', p: 'La pestaña «Copia» ya no está abajo: la tienes en tu perfil (arriba a la derecha), en «Copia de seguridad». Así la barra de abajo queda más despejada.' }] : [];
@@ -10068,7 +10075,8 @@ window.WODIA_LEGAL = {
         'Ponle nombre y precio al mes.',
         'Elige «Cuota al mes» o «Bono de clases». En un bono pones cuántas clases tiene (para un día suelto, 1) y, si quieres, cuántos días dura.',
         'Marca lo que incluye: días, franjas horarias y, en las cuotas, número de clases por semana o por mes. Si tienes sedes, puedes hacerla solo para una.',
-        'Guárdala. Puedes tener todas las que quieras.'],
+        'Guárdala. Puedes tener todas las que quieras.',
+        'Si cobras matrícula, pulsa «Matrícula», debajo de tus tarifas, y pon su precio.'],
       trucos: ['Quien no tenga tarifa puede reservar todo, como siempre.', 'Con un bono, cada reserva gasta una clase; si el alumno se borra a tiempo, la clase vuelve.', 'Si alguien con bono viene sin reservar y lo añades al pasar lista, también se le gasta una clase. Si luego lo marcas como que no vino, la clase vuelve.'],
       ir: [['Box › Tarifas', guBox('tarifas')]] },
     { id: 'pagos', g: 5, ico: 'card', t: 'Cobros y pagos', sub: 'Quién ha pagado y quién no',
@@ -10078,6 +10086,7 @@ window.WODIA_LEGAL = {
         'El día del pago al alumno le sale un aviso y tiene 7 días. Si no paga, no puede reservar hasta que pulses «Pagado».',
         'Ahí ves quién está al día, quién está pendiente y quién está bloqueado. Para encontrar a alguien, escribe su nombre en el buscador.',
         'Para ver solo a los alumnos de una tarifa, elígela en «Tarifa», debajo de los filtros: te dice cuántos son y cuántos tienen el pago pendiente.',
+        'Si un alumno tiene la matrícula pendiente, pulsa «Matrícula» a su lado cuando te la pague. Hasta entonces no puede reservar.',
         'Con «Historial» ves todos los pagos.'],
       trucos: ['El buscador también busca en «Antiguos alumnos».'],
       ir: [['Box › Tarifas', guBox('tarifas')]] },
@@ -10657,6 +10666,7 @@ window.WODIA_LEGAL = {
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa con los pagos de un alumno que se va del box?', a: 'Se guardan. En Box, pestaña «Tarifas», lo verás en «Antiguos alumnos» con todos sus pagos, y si vuelve al box recupera su historial. Si ya no lo necesitas, ábrelo y pulsa «Borrar historial». Con «Historial» ves también todos los pagos de los alumnos que siguen en el box. Si un alumno borra su cuenta de Wodia, sus pagos se borran con ella.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Y si mi box tiene más de un local?', a: 'En Box, pestaña «Horario», en «Sedes», crea una para cada local con su dirección. La primera se queda con las clases que ya tenías; las de la otra las cambias con el botón «Sede» de cada clase. Tus alumnos eligen arriba qué sede ver. El entreno del día es el mismo en todas, y en «Tarifas» puedes hacer tarifas solo para una sede.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo hago un bono o un día suelto?', a: 'En Box, «Tarifas», pulsa «+ Nueva tarifa» y elige «Bono de clases». Pon cuántas clases tiene (para un día suelto, 1), su precio y, si quieres, cuántos días dura. Asígnaselo al alumno con «Tarifa» y, cuando pague, pulsa «Cargar bono». Cada reserva gasta una clase; si se borra a tiempo, la clase vuelve. Cuando se le acaban (o caduca), no puede reservar hasta que le cargues otro. Si recargas antes de que caduque, las clases que le quedaban se suman. Si alguien con bono viene sin reservar y lo añades al pasar lista, también se le gasta una clase.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo cobro la matrícula?', a: 'En Box, «Tarifas», pulsa «Matrícula» (debajo de tus tarifas) y pon su precio. La paga cada alumno con tarifa al entrar, y otra vez si pasa más de un mes sin pagar (desde que se le acabó la cuota o el bono). Mientras la deba, no puede reservar y le sale un aviso. Cuando te la pague, pulsa «Matrícula» al lado de su nombre en «Alumnos y pagos»: queda en su historial. Los alumnos que ya tenían tarifa cuando pusiste la matrícula no tienen que pagarla. Para dejar de cobrarla, pulsa «Matrícula» y «Quitar matrícula».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa si un alumno no paga?', a: 'El día del pago le sale un aviso de que tiene que pagar y tiene 7 días. Si no paga, no puede reservar hasta que pulses «Pagado» en Tarifas. Ahí ves quién está al día, quién está pendiente y quién está bloqueado.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo mando un anuncio?', a: 'En Box, en «Anuncios»: escríbelo y publícalo al momento o prográmalo para otro día y hora.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo contesto a mis alumnos?', a: 'Con el bocadillo de arriba ves todas las conversaciones; las que esperan respuesta salen primero.' },
@@ -13555,6 +13565,7 @@ window.WODIA_LEGAL = {
   // ¿Por qué no puede reservar esta clase? ('' si puede)
   function tfBlock(c, d) {
     var t = tfMine(); if (!t || boxCoach()) return '';
+    if (t.matricula_pend) return 'Matrícula sin pagar';
     if (tfBono(t)) {
       if (tfCad(t.bono_hasta) || tfCad(t.bono_hasta, d)) return 'Bono caducado';
       if (!(t.saldo > 0)) return 'Bono gastado';
@@ -13576,13 +13587,16 @@ window.WODIA_LEGAL = {
   function tfNoBtn(why, cls) {
     return h('button', { class: cls + ' tf-no', type: 'button', text: why, onclick: function () {
       var t = tfMine() || {};
-      toast(why === 'Bono gastado' ? 'Ya has usado todas las clases de tu bono. Paga otro en tu box y, cuando tu coach lo cargue, podrás reservar.' : why === 'Bono caducado' ? 'Tu bono ' + (tfCad(t.bono_hasta) ? 'caducó' : 'caduca') + ' el ' + fmtDate(String(t.bono_hasta).slice(0, 10)) + '. Paga otro en tu box y, cuando tu coach lo cargue, podrás reservar.' : why === 'Cuota sin pagar' ? 'Tienes la cuota sin pagar. Paga en tu box y, cuando tu coach lo marque, podrás reservar.' : why === 'Otra sede' ? 'Tu tarifa «' + (t.nombre || '') + '» es solo para ' + tfSedes(t).replace(/^Solo /, '') + '.' : 'Tu tarifa «' + (t.nombre || '') + '» no incluye esta clase: ' + tfResumen(t).toLowerCase() + '.');
+      toast(why === 'Matrícula sin pagar' ? 'Tienes la matrícula del box sin pagar' + (t.matricula != null ? ' (' + tfEur(t.matricula) + ')' : '') + '. Págala en tu box y, cuando tu coach la marque, podrás reservar.' : why === 'Bono gastado' ? 'Ya has usado todas las clases de tu bono. Paga otro en tu box y, cuando tu coach lo cargue, podrás reservar.' : why === 'Bono caducado' ? 'Tu bono ' + (tfCad(t.bono_hasta) ? 'caducó' : 'caduca') + ' el ' + fmtDate(String(t.bono_hasta).slice(0, 10)) + '. Paga otro en tu box y, cuando tu coach lo cargue, podrás reservar.' : why === 'Cuota sin pagar' ? 'Tienes la cuota sin pagar. Paga en tu box y, cuando tu coach lo marque, podrás reservar.' : why === 'Otra sede' ? 'Tu tarifa «' + (t.nombre || '') + '» es solo para ' + tfSedes(t).replace(/^Solo /, '') + '.' : 'Tu tarifa «' + (t.nombre || '') + '» no incluye esta clase: ' + tfResumen(t).toLowerCase() + '.');
     } });
   }
   // aviso de pago para el alumno
   function tfGo() { openPerfil('tarifa'); }
   function tfBanner() {
     var t = tfMine();
+    if (t && t.matricula_pend) return h('button', { type: 'button', class: 'tf-ban bad', onclick: tfGo }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.card }), h('div', { class: 'grow' }, [
+      h('b', { text: 'Tienes la matrícula pendiente' }),
+      h('span', { text: 'Para reservar, paga la matrícula del box' + (t.matricula != null ? ' (' + tfEur(t.matricula) + ')' : '') + '. Cuando tu coach la marque, podrás reservar.' }), h('span', { class: 'tf-more', text: 'Ver mi tarifa ›' })])]);
     if (tfBono(t)) {
       var bc = tfCad(t.bono_hasta), bs = t.saldo > 0 ? t.saldo : 0;
       if (!bc && bs > 1) return null;
@@ -13603,6 +13617,7 @@ window.WODIA_LEGAL = {
     c.appendChild(h('div', { class: 'tf-mh' }, [h('b', { text: t.nombre }), t.precio != null ? h('span', { class: 'tf-pr', text: tfPrecio(t) }) : null]));
     if (BX.cur) c.appendChild(h('p', { class: 'muted small', style: 'margin:2px 0 0', text: BX.cur.nombre }));
     c.appendChild(h('p', { class: 'muted small', style: 'margin:4px 0 0', text: tfResumen(t) }));
+    if (t.matricula_pend) c.appendChild(h('p', { class: 'small tf-pay bloqueado', style: 'margin:8px 0 0', text: 'Matrícula pendiente' + (t.matricula != null ? ' (' + tfEur(t.matricula) + ')' : '') + ': no puedes reservar hasta pagarla' }));
     if (tfBono(t)) {
       var bs = t.saldo > 0 ? t.saldo : 0, bc = tfCad(t.bono_hasta);
       c.appendChild(h('p', { class: 'small tf-pay ' + (bc || !bs ? 'bloqueado' : bs === 1 ? 'pendiente' : 'al_dia'), style: 'margin:8px 0 0', text: bc ? 'Tu bono caducó el ' + fmtDate(String(t.bono_hasta).slice(0, 10)) + ': no puedes reservar' : !bs ? 'Has usado todas las clases del bono: no puedes reservar' : 'Te ' + (bs === 1 ? 'queda 1 clase' : 'quedan ' + bs + ' clases') + (t.bono_hasta ? ', hasta el ' + fmtDate(String(t.bono_hasta).slice(0, 10)) : '') }));
@@ -13647,16 +13662,21 @@ window.WODIA_LEGAL = {
         h('div', { class: 'grow' }, [h('b', { text: t.nombre }), h('span', { class: 'muted small', text: tfResumen(t) }), h('span', { class: 'muted small', text: plural(n, 'alumno', 'alumnos') })]),
         t.precio != null ? h('b', { class: 'tf-pr', text: tfPrecio(t) }) : null]));
     });
+    var mp = BX.cur.matricula;
+    c1.appendChild(h('button', { class: 'tf-it tf-mat', type: 'button', 'aria-label': 'Matrícula del box', onclick: tfMatEdit }, [
+      h('div', { class: 'grow' }, [h('b', { text: 'Matrícula' }), h('span', { class: 'muted small', text: mp != null ? 'Se paga al entrar y otra vez si pasan más de un mes sin pagar' : 'Sin matrícula. Pulsa para ponerla.' })]),
+      mp != null ? h('b', { class: 'tf-pr', text: tfEur(mp) }) : null]));
     wrap.appendChild(c1);
     // alumnos y pagos
     var A = D.a, cnt = { al_dia: 0, pendiente: 0, bloqueado: 0, sin_tarifa: 0 };
     A.forEach(function (a) { cnt[a.estado] = (cnt[a.estado] || 0) + 1; });
+    var nMat = A.filter(function (a) { return a.matricula; }).length;
     var f = BX.tfF || 'todos';
     var c2 = h('div', { class: 'card tf-c' }, [h('h3', { class: 'bx-h3', text: 'Alumnos y pagos' })]);
     if (!A.length) { c2.appendChild(h('p', { class: 'muted small', text: 'Todavía no hay alumnos en el box.' })); wrap.appendChild(c2); tfAntiguos(wrap, D); return; }
     c2.appendChild(h('div', { class: 'tf-sum' }, [
       h('span', { class: 'tf-st al_dia', text: cnt.al_dia + ' al día' }), h('span', { class: 'tf-st pendiente', text: plural(cnt.pendiente, 'pendiente', 'pendientes') }),
-      h('span', { class: 'tf-st bloqueado', text: plural(cnt.bloqueado, 'bloqueado', 'bloqueados') }), h('span', { class: 'tf-st sin_tarifa', text: cnt.sin_tarifa + ' sin tarifa' })]));
+      h('span', { class: 'tf-st bloqueado', text: plural(cnt.bloqueado, 'bloqueado', 'bloqueados') }), h('span', { class: 'tf-st sin_tarifa', text: cnt.sin_tarifa + ' sin tarifa' }), nMat ? h('span', { class: 'tf-st bloqueado', text: nMat + ' sin matrícula' }) : null]));
     var tq = h('input', { class: 'i tf-q', type: 'search', placeholder: 'Buscar alumno por nombre', 'aria-label': 'Buscar alumno por nombre', autocomplete: 'off', value: BX.tfQ || '' });
     c2.appendChild(tq);
     c2.appendChild(h('div', { class: 'seg seg-w tf-f', role: 'group', 'aria-label': 'Filtrar alumnos' }, [['todos', 'Todos'], ['pagar', 'Sin pagar'], ['sin', 'Sin tarifa']].map(function (o) {
@@ -13672,10 +13692,10 @@ window.WODIA_LEGAL = {
       st.value = ft;
       c2.appendChild(h('label', { class: 'tf-ftl' }, [h('span', { class: 'small', text: 'Tarifa' }), st]));
     }
-    var L = A.filter(function (a) { return (f === 'todos' || (f === 'pagar' ? a.estado === 'pendiente' || a.estado === 'bloqueado' : a.estado === 'sin_tarifa')) && (!ft || a.tarifa_id === ft); });
+    var L = A.filter(function (a) { return (f === 'todos' || (f === 'pagar' ? a.estado === 'pendiente' || a.estado === 'bloqueado' || a.matricula : a.estado === 'sin_tarifa')) && (!ft || a.tarifa_id === ft); });
     if (ft) {
       var tSel = D.t.filter(function (x) { return x.id === ft; })[0], tot = L.length;
-      var debe = L.filter(function (a) { return a.estado === 'pendiente' || a.estado === 'bloqueado'; }).length;
+      var debe = L.filter(function (a) { return a.estado === 'pendiente' || a.estado === 'bloqueado' || a.matricula; }).length;
       c2.appendChild(h('p', { class: 'small tf-ftr', text: plural(tot, 'alumno', 'alumnos') + (f === 'pagar' ? ' sin pagar' : (debe ? ' · ' + debe + ' sin pagar' : '')) + (!tfBono(tSel) && tSel.precio != null && f !== 'pagar' ? ' · ' + tfEur(tSel.precio * tot) + ' al mes' : '') }));
     }
     if (!L.length) c2.appendChild(h('p', { class: 'muted small', style: 'margin:10px 0 0', text: ft ? (f === 'pagar' ? 'Nadie de esta tarifa tiene pagos pendientes.' : 'Nadie tiene esta tarifa todavía.') : f === 'pagar' ? 'Nadie tiene pagos pendientes.' : 'Todos tienen tarifa.' }));
@@ -13683,9 +13703,10 @@ window.WODIA_LEGAL = {
       var t = D.t.filter(function (x) { return x.id === a.tarifa_id; })[0];
       c2.appendChild(h('div', { class: 'tf-row', 'data-n': norm(a.nombre) }, [
         memAvatar(a.user_id, 'xs'),
-        h('div', { class: 'grow' }, [h('b', { text: a.nombre }), h('span', { class: 'small', text: t ? t.nombre + (t.precio != null ? ' · ' + tfPrecio(t) : '') : '' }), h('span', { class: 'tf-st ' + a.estado, text: tfStTxt(a, t) })]),
+        h('div', { class: 'grow' }, [h('b', { text: a.nombre }), h('span', { class: 'small', text: t ? t.nombre + (t.precio != null ? ' · ' + tfPrecio(t) : '') : '' }), h('span', { class: 'tf-st ' + a.estado, text: tfStTxt(a, t) }), a.matricula ? h('span', { class: 'tf-st bloqueado', text: 'Matrícula sin pagar: no puede reservar' }) : null]),
         h('div', { class: 'tf-acts' }, [
           h('button', { class: 'btn sm', type: 'button', text: 'Tarifa', 'aria-label': 'Tarifa de ' + a.nombre, onclick: function () { tfAsignar(a, D); } }),
+          a.matricula ? h('button', { class: 'btn sm pri', type: 'button', text: 'Matrícula', 'aria-label': 'Marcar la matrícula de ' + a.nombre + ' como pagada', onclick: function () { tfMatPagar(a); } }) : null,
           tfBono(t) ? h('button', { class: 'btn sm' + (a.estado === 'al_dia' ? '' : ' pri'), type: 'button', text: 'Cargar bono', 'aria-label': 'Cargar bono a ' + a.nombre, onclick: function () { tfCargar(a, t); } }) :
           t && a.vence ? h('button', { class: 'btn sm' + (a.estado === 'al_dia' ? '' : ' pri'), type: 'button', text: 'Pagado', 'aria-label': 'Marcar pago de ' + a.nombre, onclick: function () { tfPagar(a, t); } }) : null,
           a.ultimo_pago ? h('button', { class: 'btn sm ghost', type: 'button', text: 'Historial', 'aria-label': 'Historial de pagos de ' + a.nombre, onclick: function () { tfHist(a, false); } }) : null])
@@ -13693,7 +13714,7 @@ window.WODIA_LEGAL = {
     });
     var none = h('p', { class: 'muted small', style: 'margin:10px 0 0', hidden: true });
     c2.appendChild(none);
-    c2.appendChild(h('p', { class: 'muted small', style: 'margin:12px 0 0', text: 'Cuando vence la cuota, el alumno ve un aviso y tiene 7 días para pagar. Si no, no puede reservar hasta que marques el pago. Con un bono, cada reserva gasta una clase (y también venir sin reservar, si lo añades al pasar lista); cuando se acaba, no puede reservar hasta que le cargues otro.' }));
+    c2.appendChild(h('p', { class: 'muted small', style: 'margin:12px 0 0', text: 'Cuando vence la cuota, el alumno ve un aviso y tiene 7 días para pagar. Si no, no puede reservar hasta que marques el pago. Con un bono, cada reserva gasta una clase (y también venir sin reservar, si lo añades al pasar lista); cuando se acaba, no puede reservar hasta que le cargues otro.' + (BX.cur.matricula != null ? ' La matrícula se paga al entrar y otra vez si pasa más de un mes sin pagar; mientras la deba, no puede reservar.' : '') }));
     wrap.appendChild(c2);
     var cO = tfAntiguos(wrap, D);
     // busca en los alumnos y en los antiguos alumnos a la vez, sin recargar la pantalla
@@ -13748,7 +13769,7 @@ window.WODIA_LEGAL = {
       r.forEach(function (p) {
         if (p.importe != null) { tot += Number(p.importe); hay = true; }
         list.appendChild(h('div', { class: 'tf-hrow' }, [
-          h('div', { class: 'grow' }, [h('b', { text: tfDia(p.creado) }), h('span', { class: 'muted small', text: p.clases ? (p.clases === 1 ? 'Día suelto' : 'Bono de ' + p.clases + ' clases') : 'Pagado hasta el ' + fmtDate(p.hasta) })]),
+          h('div', { class: 'grow' }, [h('b', { text: tfDia(p.creado) }), h('span', { class: 'muted small', text: p.matricula ? 'Matrícula' : p.clases ? (p.clases === 1 ? 'Día suelto' : 'Bono de ' + p.clases + ' clases') : 'Pagado hasta el ' + fmtDate(p.hasta) })]),
           h('b', { class: 'tf-pr', text: p.importe != null ? tfEur(p.importe) : '—' })]));
       });
       list.appendChild(h('p', { class: 'small', style: 'margin:10px 0 0', text: plural(r.length, 'pago', 'pagos') + (hay ? ' · ' + tfEur(tot) + ' en total' : '') }));
@@ -13913,6 +13934,7 @@ window.WODIA_LEGAL = {
       h('h3', { text: 'Tarifa de ' + a.nombre }),
       h('label', { class: 'f' }, ['Tarifa', sel]),
       cuotaBox, bonoBox,
+      BX.cur.matricula != null && !a.tarifa_id ? h('p', { class: 'small tf-matn', text: 'Tendrá que pagar la matrícula (' + tfEur(BX.cur.matricula) + ') antes de reservar. Cuando te la pague, pulsa «Matrícula» en la lista.' }) : null,
       h('div', { class: 'bar', style: 'margin-top:12px' }, [sv, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
     ]));
   }
@@ -13933,6 +13955,50 @@ window.WODIA_LEGAL = {
       h('p', { class: 'muted small', text: t.nombre + ' · ' + tfLim(t) }),
       h('label', { class: 'f' }, ['Importe (€)', fi]),
       h('p', { class: 'muted small', text: 'Se le suman ' + plural(t.clases, 'clase', 'clases') + (resto ? ' a las ' + resto + ' que le quedan' : '') + '.' + (cad ? ' Su bono anterior caducó: las clases que le sobraban se pierden.' : '') + (t.caduca ? ' Tendrá ' + plural(t.caduca, 'día', 'días') + ' para usarlas.' : '') }),
+      h('div', { class: 'bar', style: 'margin-top:12px' }, [sv, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
+    ]));
+  }
+  // precio de la matrícula del box (vacío: sin matrícula)
+  function tfMatEdit() {
+    var mp = BX.cur.matricula;
+    var fi = h('input', { class: 'i', type: 'text', inputmode: 'decimal', value: mp != null ? String(mp).replace('.', ',') : '', placeholder: 'Ej.: 30', 'aria-label': 'Precio de la matrícula en euros', autocomplete: 'off' });
+    function guardar(v, btn) {
+      busy(btn, 'Guardando…');
+      nbRpc('box_matricula', { p_box: BX.cur.id, p_precio: v }).then(function () { BX.cur.matricula = v; return tfAfter(v == null ? 'Matrícula quitada' : 'Matrícula guardada ✓'); }, function (e) { unbusy(btn); toast(nbMsg(e)); });
+    }
+    var sv = h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar' });
+    sv.onclick = function () {
+      var it = fi.value.trim().replace(/\s/g, '').replace('€', '').replace(',', '.'), im = Number(it);
+      if (it === '' || !(isFinite(im) && im >= 0 && im <= 9999 && /^\d+(\.\d{1,2})?$/.test(it))) { toast('Escribe el precio de la matrícula'); fi.focus(); return; }
+      guardar(im, sv);
+    };
+    var qt = mp != null ? h('button', { class: 'btn ghost', type: 'button', text: 'Quitar matrícula' }) : null;
+    if (qt) qt.onclick = function () { guardar(null, qt); };
+    openModal(h('div', { class: 'sheet eb' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Matrícula del box' }),
+      h('label', { class: 'f' }, ['Precio (€)', fi]),
+      h('p', { class: 'muted small', text: 'La paga cada alumno con tarifa al entrar, y otra vez si pasa más de un mes sin pagar (desde que se le acabó la cuota o el bono). Mientras la deba, no puede reservar. Cuando te la pague, pulsa «Matrícula» al lado de su nombre.' }),
+      mp == null ? h('p', { class: 'muted small', text: 'Los alumnos que ya tienen tarifa no tendrán que pagarla ahora.' }) : null,
+      h('div', { class: 'bar', style: 'margin-top:12px' }, [sv, qt, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
+    ]));
+  }
+  // el alumno ha pagado la matrícula
+  function tfMatPagar(a) {
+    var mp = BX.cur.matricula;
+    var fi = h('input', { class: 'i', type: 'text', inputmode: 'decimal', value: mp != null ? String(mp).replace('.', ',') : '', placeholder: 'Ej.: 30', 'aria-label': 'Importe en euros', autocomplete: 'off' });
+    var sv = h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar pago' });
+    sv.onclick = function () {
+      var it = fi.value.trim().replace(/\s/g, '').replace('€', '').replace(',', '.'), im = it === '' ? null : Number(it);
+      if (im !== null && !(isFinite(im) && im >= 0 && /^\d+(\.\d{1,2})?$/.test(it))) { toast('Escribe un importe válido'); fi.focus(); return; }
+      busy(sv, 'Guardando…');
+      nbRpc('matricula_pagar', { p_box: BX.cur.id, p_user: a.user_id, p_importe: im }).then(function () { return tfAfter('Matrícula de ' + a.nombre + ' pagada ✓'); }, function (e) { unbusy(sv); toast(nbMsg(e)); });
+    };
+    openModal(h('div', { class: 'sheet eb' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Matrícula de ' + a.nombre }),
+      h('label', { class: 'f' }, ['Importe (€)', fi]),
+      h('p', { class: 'muted small', text: 'Se apunta en su historial de pagos y ya puede reservar (si tiene la cuota o el bono al día).' }),
       h('div', { class: 'bar', style: 'margin-top:12px' }, [sv, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
     ]));
   }
