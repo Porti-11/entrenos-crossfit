@@ -3897,6 +3897,238 @@ begin
   return b;
 end $$;
 
+-- ---------- 44. Matrícula del box ----------
+-- El box pone el precio de su matrícula (vacío: no hay matrícula). Un alumno con tarifa la paga al entrar y otra vez si
+-- pasa más de un mes sin pagar (desde que se le acabó la cuota o el bono). Mientras la tenga pendiente no puede reservar.
+-- Al poner la matrícula por primera vez, los alumnos que ya tienen tarifa cuentan como que ya la han pagado.
+alter table public.boxes add column if not exists matricula numeric(7,2);
+alter table public.boxes drop constraint if exists boxes_matricula_check;
+alter table public.boxes add constraint boxes_matricula_check check (matricula is null or (matricula >= 0 and matricula <= 9999));
+alter table public.pagos add column if not exists matricula boolean not null default false;   -- este pago fue la matrícula
+
+create table if not exists public.matriculas (
+  box_id  uuid not null,
+  user_id uuid not null,
+  pagada  timestamptz,                       -- la última vez que la pagó
+  debe    boolean not null default false,    -- tiene que volver a pagarla (pasó más de un mes sin pagar)
+  primary key (box_id, user_id),
+  foreign key (box_id, user_id) references public.miembros(box_id, user_id) on delete cascade
+);
+alter table public.matriculas enable row level security;
+revoke all on public.matriculas from anon, authenticated;
+grant select on public.matriculas to authenticated;
+drop policy if exists matriculas_ver on public.matriculas;
+create policy matriculas_ver on public.matriculas for select to authenticated
+  using (public.es_coach(box_id) or (user_id = auth.uid() and public.es_miembro(box_id)));
+
+-- hasta cuándo tiene pagado (null: lo tiene en vigor o no se llevan sus pagos)
+create or replace function public.pagado_hasta(a public.alumno_tarifa) returns date
+language plpgsql stable security definer set search_path = public as $$
+declare t public.tarifas;
+begin
+  select * into t from public.tarifas where id = a.tarifa_id;
+  if t.tipo is distinct from 'bono' then return a.vence; end if;
+  if a.bono_desde is null then return null; end if;
+  if a.bono_caduca is not null and a.bono_caduca < current_date then return a.bono_caduca; end if;
+  if coalesce(public.bono_saldo(a), 0) > 0 then return null; end if;
+  return greatest(a.bono_desde::date, (select max(r.fecha) from public.reservas r
+                                        where r.box_id = a.box_id and r.user_id = a.user_id and r.creado >= a.bono_desde));
+end $$;
+revoke execute on function public.pagado_hasta(public.alumno_tarifa) from public, anon, authenticated;
+
+-- ¿Tiene la matrícula pendiente?
+create or replace function public.matricula_pend(p_box uuid, p_user uuid) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare a public.alumno_tarifa; m public.matriculas; f date;
+begin
+  if (select b.matricula from public.boxes b where b.id = p_box) is null then return false; end if;
+  select * into a from public.alumno_tarifa where box_id = p_box and user_id = p_user;
+  if not found then return false; end if;               -- sin tarifa reserva todo, como siempre
+  select * into m from public.matriculas where box_id = p_box and user_id = p_user;
+  if not found or m.pagada is null or m.debe then return true; end if;
+  f := public.pagado_hasta(a);
+  return f is not null and f < current_date - 30 and m.pagada < (f + 30);
+end $$;
+revoke execute on function public.matricula_pend(uuid, uuid) from public, anon, authenticated;
+
+-- Antes de apuntar una cuota o un bono: si llevaba más de un mes sin pagar, se queda apuntado que debe la matrícula
+create or replace function public.matricula_marcar_debe(p_box uuid, p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if public.matricula_pend(p_box, p_user) then
+    insert into public.matriculas (box_id, user_id, debe) values (p_box, p_user, true)
+    on conflict (box_id, user_id) do update set debe = true;
+  end if;
+end $$;
+revoke execute on function public.matricula_marcar_debe(uuid, uuid) from public, anon, authenticated;
+
+-- El coach pone (o quita, con vacío) el precio de la matrícula del box
+create or replace function public.box_matricula(p_box uuid, p_precio numeric) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if p_precio is not null and (p_precio < 0 or p_precio > 9999) then raise exception 'tarifa_precio'; end if;
+  if p_precio is not null and (select matricula from public.boxes where id = p_box) is null then
+    -- quien ya tiene tarifa no la paga ahora: cuenta como pagada
+    insert into public.matriculas (box_id, user_id, pagada)
+    select a.box_id, a.user_id, now() from public.alumno_tarifa a where a.box_id = p_box
+    on conflict (box_id, user_id) do update set pagada = coalesce(public.matriculas.pagada, excluded.pagada);
+  end if;
+  update public.boxes set matricula = round(p_precio, 2) where id = p_box;
+end $$;
+
+-- El coach marca que un alumno ha pagado la matrícula
+create or replace function public.matricula_pagar(p_box uuid, p_user uuid, p_importe numeric) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if not exists (select 1 from public.miembros where box_id = p_box and user_id = p_user and rol = 'alumno') then raise exception 'alumno_no_valido'; end if;
+  if p_importe is not null and (p_importe < 0 or p_importe > 99999) then raise exception 'tarifa_precio'; end if;
+  insert into public.matriculas (box_id, user_id, pagada, debe) values (p_box, p_user, now(), false)
+  on conflict (box_id, user_id) do update set pagada = now(), debe = false;
+  insert into public.pagos (box_id, user_id, importe, hasta, origen, marcado_por, nombre, matricula)
+  values (p_box, p_user, round(p_importe, 2), current_date, 'coach', auth.uid(),
+          (select m.nombre from public.miembros m where m.box_id = p_box and m.user_id = p_user), true);
+end $$;
+
+-- ¿Le deja su tarifa reservar esa clase ese día? (ahora también mira la matrícula)
+create or replace function public.tarifa_permite(p_box uuid, p_clase uuid, p_fecha date, p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare a public.alumno_tarifa; t public.tarifas; c public.horario; n int; hi text;
+begin
+  if not exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = p_user and m.rol = 'alumno') then return; end if;
+  -- se bloquea su fila: así dos reservas a la vez no gastan la misma clase del bono
+  select * into a from public.alumno_tarifa where box_id = p_box and user_id = p_user for update;
+  if not found then return; end if;
+  if public.matricula_pend(p_box, p_user) then raise exception 'matricula_sin_pagar'; end if;
+  select * into t from public.tarifas where id = a.tarifa_id;
+  if t.tipo = 'bono' then
+    if a.bono_caduca is not null and (p_fecha > a.bono_caduca or current_date > a.bono_caduca) then raise exception 'bono_caducado'; end if;
+    if coalesce(public.bono_saldo(a), 0) <= 0 then raise exception 'bono_agotado'; end if;
+  elsif public.pago_estado(a.vence) = 'bloqueado' then raise exception 'cuota_sin_pagar';
+  end if;
+  select * into c from public.horario where id = p_clase;
+  if t.dias is not null and not (c.dia = any (t.dias)) then raise exception 'tarifa_dia'; end if;
+  if t.sedes is not null and c.sede_id is not null and not (c.sede_id = any (t.sedes)) then raise exception 'tarifa_sede'; end if;
+  if jsonb_array_length(t.franjas) > 0 then
+    hi := to_char(c.inicio, 'HH24:MI');
+    if not exists (select 1 from jsonb_array_elements(t.franjas) e where hi >= (e->>'desde') and hi < (e->>'hasta')) then raise exception 'tarifa_horario'; end if;
+  end if;
+  if t.limite is not null and t.tipo = 'cuota' then
+    select count(*) into n from public.reservas r
+     where r.box_id = p_box and r.user_id = p_user
+       and case when t.periodo = 'mes' then date_trunc('month', r.fecha::timestamp) = date_trunc('month', p_fecha::timestamp)
+                else date_trunc('week', r.fecha::timestamp) = date_trunc('week', p_fecha::timestamp) end;
+    if n >= t.limite then raise exception 'tarifa_limite'; end if;
+  end if;
+end $$;
+revoke execute on function public.tarifa_permite(uuid, uuid, date, uuid) from public, anon, authenticated;
+
+-- El coach marca que un alumno ha pagado la cuota (si llevaba más de un mes sin pagar, le queda la matrícula pendiente)
+create or replace function public.pago_marcar(p_box uuid, p_user uuid, p_hasta date, p_importe numeric) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if not exists (select 1 from public.alumno_tarifa where box_id = p_box and user_id = p_user) then raise exception 'sin_tarifa'; end if;
+  if p_hasta is null or p_hasta < current_date - 400 or p_hasta > current_date + 800 then raise exception 'fecha_pago_no_valida'; end if;
+  if p_importe is not null and (p_importe < 0 or p_importe > 99999) then raise exception 'tarifa_precio'; end if;
+  perform public.matricula_marcar_debe(p_box, p_user);
+  insert into public.pagos (box_id, user_id, importe, hasta, origen, marcado_por, nombre)
+  values (p_box, p_user, round(p_importe, 2), p_hasta, 'coach', auth.uid(), (select m.nombre from public.miembros m where m.box_id = p_box and m.user_id = p_user));
+  update public.alumno_tarifa set vence = p_hasta where box_id = p_box and user_id = p_user;
+end $$;
+
+-- El coach carga un bono (igual que antes; si llevaba más de un mes sin pagar, le queda la matrícula pendiente)
+create or replace function public.bono_cargar(p_box uuid, p_user uuid, p_importe numeric) returns integer
+language plpgsql security definer set search_path = public as $$
+declare a public.alumno_tarifa; t public.tarifas; s int; cad date;
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  select * into a from public.alumno_tarifa where box_id = p_box and user_id = p_user for update;
+  if not found then raise exception 'sin_tarifa'; end if;
+  select * into t from public.tarifas where id = a.tarifa_id;
+  if t.tipo <> 'bono' then raise exception 'no_es_bono'; end if;
+  if p_importe is not null and (p_importe < 0 or p_importe > 99999) then raise exception 'tarifa_precio'; end if;
+  perform public.matricula_marcar_debe(p_box, p_user);
+  cad := case when t.caduca is null then null else current_date + t.caduca - 1 end;
+  if a.bono_desde is null or (a.bono_caduca is not null and a.bono_caduca < current_date) then
+    update public.alumno_tarifa set bono_desde = clock_timestamp(), bono_clases = t.clases, bono_caduca = cad
+     where box_id = p_box and user_id = p_user;
+  else
+    update public.alumno_tarifa set bono_clases = bono_clases + t.clases,
+           bono_caduca = case when cad is null then null else greatest(cad, coalesce(bono_caduca, cad)) end
+     where box_id = p_box and user_id = p_user;
+  end if;
+  insert into public.pagos (box_id, user_id, importe, hasta, origen, marcado_por, nombre, clases)
+  values (p_box, p_user, round(p_importe, 2), coalesce(cad, current_date), 'coach', auth.uid(),
+          (select m.nombre from public.miembros m where m.box_id = p_box and m.user_id = p_user), t.clases);
+  select * into a from public.alumno_tarifa where box_id = p_box and user_id = p_user;
+  s := public.bono_saldo(a);
+  return s;
+end $$;
+
+-- Para el coach: cada alumno con su tarifa, sus pagos y si tiene la matrícula pendiente
+drop function if exists public.tarifas_alumnos(uuid);
+create or replace function public.tarifas_alumnos(p_box uuid)
+returns table (user_id uuid, nombre text, tarifa_id uuid, vence date, estado text, ultimo_pago timestamptz, ultimo_importe numeric, saldo integer, caduca date, matricula boolean)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  return query
+    select m.user_id, m.nombre, a.tarifa_id, a.vence,
+           case when a.tarifa_id is null then 'sin_tarifa'
+                when t.tipo = 'bono' then
+                  case when (a.bono_caduca is not null and a.bono_caduca < current_date) or coalesce(public.bono_saldo(a), 0) <= 0 then 'bloqueado' else 'al_dia' end
+                else public.pago_estado(a.vence) end,
+           p.creado, p.importe,
+           case when t.tipo = 'bono' then coalesce(public.bono_saldo(a), 0) end,
+           case when t.tipo = 'bono' then a.bono_caduca end,
+           a.tarifa_id is not null and public.matricula_pend(p_box, m.user_id)
+      from public.miembros m
+      left join public.alumno_tarifa a on a.box_id = m.box_id and a.user_id = m.user_id
+      left join public.tarifas t on t.id = a.tarifa_id
+      left join lateral (select x.creado, x.importe from public.pagos x where x.box_id = m.box_id and x.user_id = m.user_id order by x.creado desc limit 1) p on true
+     where m.box_id = p_box and m.rol = 'alumno'
+     order by m.nombre;
+end $$;
+
+-- Para el coach, el historial de pagos de un alumno (con las clases si fue un bono, y si fue la matrícula)
+drop function if exists public.pagos_historial(uuid, uuid);
+create or replace function public.pagos_historial(p_box uuid, p_user uuid)
+returns table (creado timestamptz, hasta date, importe numeric, clases smallint, matricula boolean)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  return query
+    select x.creado, x.hasta, x.importe, x.clases, x.matricula from public.pagos x
+     where x.box_id = p_box and x.user_id = p_user
+     order by x.creado desc limit 200;
+end $$;
+
+-- La tarifa del alumno, para su app (con lo que le queda del bono y si tiene la matrícula pendiente)
+create or replace function public.mi_tarifa(p_box uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare a public.alumno_tarifa; t public.tarifas; sem int; mes int;
+begin
+  if not public.es_miembro(p_box) then raise exception 'no_miembro'; end if;
+  select * into a from public.alumno_tarifa where box_id = p_box and user_id = auth.uid();
+  if not found then return null; end if;
+  select * into t from public.tarifas where id = a.tarifa_id;
+  select count(*) filter (where date_trunc('week', r.fecha::timestamp) = date_trunc('week', current_date::timestamp)),
+         count(*) filter (where date_trunc('month', r.fecha::timestamp) = date_trunc('month', current_date::timestamp))
+    into sem, mes
+    from public.reservas r where r.box_id = p_box and r.user_id = auth.uid();
+  return jsonb_build_object('id', t.id, 'nombre', t.nombre, 'precio', t.precio, 'dias', to_jsonb(t.dias), 'franjas', t.franjas,
+    'limite', t.limite, 'periodo', t.periodo, 'vence', a.vence,
+    'estado', case when t.tipo = 'bono' then 'al_dia' else public.pago_estado(a.vence) end,
+    'semana', sem, 'mes', mes, 'sedes', to_jsonb(t.sedes),
+    'tipo', t.tipo, 'clases', t.clases, 'caduca', t.caduca,
+    'saldo', case when t.tipo = 'bono' then coalesce(public.bono_saldo(a), 0) end,
+    'bono_hasta', case when t.tipo = 'bono' then a.bono_caduca end,
+    'matricula', (select b.matricula from public.boxes b where b.id = p_box),
+    'matricula_pend', public.matricula_pend(p_box, auth.uid()));
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -3923,7 +4155,7 @@ begin
     'public.ej_clave(text)', 'public.ej_nuevo_avisar(jsonb, text, uuid)', 'public.admin_ej_nuevos()', 'public.admin_ej_estado(bigint, text)', 'public.admin_ej_anadido(bigint, text)',
     'public.oculto_clases(uuid)', 'public.reservas_box(uuid, date, date)',
     'public.box_colores(uuid, text, text, text)',
-    'public.tarifa_guardar(uuid, uuid, text, numeric, smallint[], jsonb, integer, text, uuid[], text, integer, integer)', 'public.bono_cargar(uuid, uuid, numeric)', 'public.tarifa_borrar(uuid)', 'public.alumno_tarifa_poner(uuid, uuid, uuid, date)',
+    'public.tarifa_guardar(uuid, uuid, text, numeric, smallint[], jsonb, integer, text, uuid[], text, integer, integer)', 'public.bono_cargar(uuid, uuid, numeric)', 'public.box_matricula(uuid, numeric)', 'public.matricula_pagar(uuid, uuid, numeric)', 'public.tarifa_borrar(uuid)', 'public.alumno_tarifa_poner(uuid, uuid, uuid, date)',
     'public.pago_marcar(uuid, uuid, date, numeric)', 'public.tarifas_alumnos(uuid)', 'public.mi_tarifa(uuid)',
     'public.pagos_historial(uuid, uuid)', 'public.pagos_antiguos(uuid)', 'public.pagos_borrar_antiguo(uuid, uuid)', 'public.pago_estado(date)', 'public.tarifa_franjas_ok(jsonb)',
     'public.plus_estado()', 'public.plus_admin_activar(boolean)', 'public.plus_admin_precios(numeric, numeric)', 'public.plus_admin_lista()', 'public.plus_admin_dar(text, date, text)', 'public.plus_admin_quitar(text)',
