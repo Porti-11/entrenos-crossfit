@@ -974,6 +974,7 @@ create or replace function public.wodia_html(t text) returns text language sql i
   select replace(replace(replace(coalesce(t, ''), '&', '&amp;'), '<', '&lt;'), '>', '&gt;');
 $$;
 -- Manda los avisos pendientes: a la campanita, al móvil (función wodia-push) y por correo (Brevo).
+-- El correo solo sale a quien no tiene activadas las notificaciones de Wodia en ningún aparato.
 -- Las claves están guardadas cifradas en Vault: brevo_api_key, brevo_remitente, push_url, push_token.
 create or replace function public.avisos_enviar() returns integer
 language plpgsql security definer set search_path = public as $$
@@ -1083,8 +1084,9 @@ begin
           headers := jsonb_build_object('x-wodia', ptok, 'Content-Type', 'application/json')) into preq;
       end if;
     end if;
-    -- correo con el diseño de la app
-    if v.por_correo and k is not null and snd is not null and v.email is not null then
+    -- correo con el diseño de la app (solo si no tiene las notificaciones activadas en ningún aparato)
+    if v.por_correo and k is not null and snd is not null and v.email is not null
+       and not exists (select 1 from public.push_subs s where s.user_id = v.user_id) then
       v_hola := case when v.nombre <> '' then 'Hola ' || public.wodia_html(v.nombre) || ', ' else 'Hola, ' end;
       v_txt := v_hola || case when v.tipo = 'plaza' then 'alguien ha dejado su sitio y has pasado de la lista de espera a la clase.' else 'te recordamos tu próxima clase.' end;
       v_nota := 'Si al final no puedes ir, bórrate en la app ' || case when coalesce(v.cancelar_horas, 2) > 0 then 'hasta ' || v.cancelar_horas || case when v.cancelar_horas = 1 then ' hora' else ' horas' end || ' antes' else 'antes de que empiece' end || ' para dejar el sitio a otra persona.';
@@ -1102,7 +1104,7 @@ begin
         || '<div style="font-size:14px;color:#9b9ba1;margin-top:2px">' || public.wodia_html(v.box) || '</div></div>'
         || '<p style="text-align:center;margin:0 0 18px"><a href="https://porti-11.github.io/entrenos-crossfit/#dia=' || v.fecha::text || '" style="display:inline-block;background:#ff6a2b;color:#1a0e07;text-decoration:none;font-weight:800;font-size:16px;padding:14px 26px;border-radius:12px">Abrir Wodia</a></p>'
         || '<p style="font-size:13px;line-height:1.5;color:#9b9ba1;margin:0">' || v_nota || '</p></div>'
-        || '<p style="text-align:center;font-size:12px;color:#6f6f75;margin:16px 0 0">Puedes elegir cómo te llegan estos avisos en Wodia → Mi perfil → Avisos.</p></div></div>';
+        || '<p style="text-align:center;font-size:12px;color:#6f6f75;margin:16px 0 0">Activa las notificaciones en Wodia → Mi perfil → Avisos y te llegarán al móvil en vez de por correo.</p></div></div>';
       select net.http_post(
         url := 'https://api.brevo.com/v3/smtp/email',
         body := jsonb_build_object('sender', jsonb_build_object('name', 'Wodia', 'email', snd), 'to', jsonb_build_array(jsonb_build_object('email', v.email)),
@@ -2562,10 +2564,11 @@ begin
 end $$;
 
 -- Tarea de cada día (la lanza el servidor): borra los entrenos de 30 días o más de quien no guarda todo
--- y avisa por correo, como mucho una vez por semana, a quien tiene entrenos que se borran en los próximos 3 días.
+-- y avisa, como mucho una vez por semana, a quien tiene entrenos que se borran en los próximos 3 días:
+-- en la campanita y al móvil; por correo solo si no tiene las notificaciones activadas.
 create or replace function public.plus_tarea() returns integer
 language plpgsql security definer set search_path = public as $$
-declare cfg public.plus_config%rowtype; n integer := 0; v record; k text; snd text; req bigint; v_html text; v_sub text; v_txt text; borra date;
+declare cfg public.plus_config%rowtype; n integer := 0; v record; k text; snd text; purl text; ptok text; subs jsonb; req bigint; v_html text; v_sub text; v_txt text; borra date;
 begin
   select * into cfg from public.plus_config where id = 1 for update;
   if not found or not cfg.activo or cfg.ultima = current_date then return 0; end if;
@@ -2577,7 +2580,8 @@ begin
   get diagnostics n = row_count;
   select decrypted_secret into k from vault.decrypted_secrets where name = 'brevo_api_key' limit 1;
   select decrypted_secret into snd from vault.decrypted_secrets where name = 'brevo_remitente' limit 1;
-  if k is null or snd is null then return n; end if;
+  select decrypted_secret into purl from vault.decrypted_secrets where name = 'push_url' limit 1;
+  select decrypted_secret into ptok from vault.decrypted_secrets where name = 'push_token' limit 1;
   for v in
     select e.user_id, x.email, count(*) as cuantos, min((e.data->>'fecha')::date) as primero
       from public.entrenos e join auth.users x on x.id = e.user_id
@@ -2589,6 +2593,20 @@ begin
      group by e.user_id, x.email
   loop
     borra := v.primero + 30;
+    req := null;
+    -- campanita y móvil
+    insert into public.notificaciones (user_id, tipo, titulo, texto, fecha) values (v.user_id, 'plus',
+      case when v.cuantos = 1 then 'Un entreno tuyo se borrará pronto' else v.cuantos || ' entrenos tuyos se borrarán pronto' end,
+      'Se borrarán a partir del ' || to_char(borra, 'DD/MM/YYYY') || '. Sin Wodia Plus se guardan los entrenos de los últimos 30 días.', borra);
+    select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)) into subs from public.push_subs s where s.user_id = v.user_id;
+    if purl is not null and ptok is not null and subs is not null then
+      perform net.http_post(url := purl,
+        body := jsonb_build_object('subs', subs, 'title', case when v.cuantos = 1 then 'Un entreno tuyo se borrará pronto' else v.cuantos || ' entrenos tuyos se borrarán pronto' end,
+          'body', 'A partir del ' || to_char(borra, 'DD/MM/YYYY') || '. Con Wodia Plus se guarda todo.', 'url', './#plus', 'tag', 'plus-borrar'),
+        headers := jsonb_build_object('x-wodia', ptok, 'Content-Type', 'application/json'));
+    end if;
+    -- correo, solo si no tiene las notificaciones activadas
+    if subs is null and k is not null and snd is not null then
     v_sub := case when v.cuantos = 1 then 'Un entreno tuyo se borrará pronto' else v.cuantos || ' entrenos tuyos se borrarán pronto' end;
     v_txt := case when v.cuantos = 1 then 'Tienes un entreno de hace casi un mes que se borrará' else 'Tienes ' || v.cuantos || ' entrenos de hace casi un mes que se borrarán' end
       || ' a partir del <b style="color:#f1efe9">' || to_char(borra, 'DD/MM/YYYY') || '</b>. Sin Wodia Plus, Wodia guarda los entrenos de los últimos 30 días.';
@@ -2609,6 +2627,7 @@ begin
                                  'subject', v_sub, 'htmlContent', v_html),
       headers := jsonb_build_object('api-key', k, 'Content-Type', 'application/json', 'Accept', 'application/json')
     ) into req;
+    end if;
     insert into public.plus_avisos (user_id, enviado, peticion) values (v.user_id, current_date, req)
       on conflict (user_id) do update set enviado = excluded.enviado, peticion = excluded.peticion;
   end loop;
@@ -3261,7 +3280,8 @@ begin
       end if;
     end if;
   end loop;
-  -- correo al administrador, con todos los datos (si contesta, le escribe directamente a quien lo pidió)
+  -- correo al administrador, con todos los datos (si contesta, le escribe directamente a quien lo pidió);
+  -- solo a quien no tiene las notificaciones de Wodia activadas en ningún aparato
   select decrypted_secret into k from vault.decrypted_secrets where name = 'brevo_api_key' limit 1;
   select decrypted_secret into snd from vault.decrypted_secrets where name = 'brevo_remitente' limit 1;
   if k is not null and snd is not null then
@@ -3279,7 +3299,8 @@ begin
       || '<div>Contacto: <b style="color:#f1efe9">' || public.wodia_html(co) || '</b></div>'
       || coalesce('<div style="margin-top:8px;color:#9b9ba1">«' || public.wodia_html(nt) || '»</div>', '') || '</div>'
       || '<p style="font-size:13px;line-height:1.5;color:#9b9ba1;margin:0">También la tienes en Wodia: panel de administrador, «Boxes», arriba del todo.</p></div></div></div>';
-    for v in select a.email from public.admins a loop
+    for v in select a.email from public.admins a
+             where not exists (select 1 from public.push_subs s join auth.users u on u.id = s.user_id where lower(u.email) = a.email) loop
       perform net.http_post(
         url := 'https://api.brevo.com/v3/smtp/email',
         body := jsonb_build_object('sender', jsonb_build_object('name', 'Wodia', 'email', snd), 'to', jsonb_build_array(jsonb_build_object('email', v.email)),

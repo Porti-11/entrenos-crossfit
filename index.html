@@ -2359,6 +2359,18 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
 .as-sd[aria-pressed=true] .as-sdc{color:var(--acct,var(--acc))}
 .as-sd:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
+/* ---------- Aviso en «Hoy» para activar las notificaciones ---------- */
+.pu-ban{display:flex;align-items:center;gap:12px;border:1.5px solid var(--acc);background:color-mix(in srgb,var(--acc) 9%,var(--card));color:var(--ink);border-radius:16px;padding:12px 44px 12px 14px;margin-bottom:12px;position:relative}
+.pu-ic{font-size:24px;line-height:1}
+.pu-tx{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.pu-tx b{font:700 16px/1.15 var(--body)}
+.pu-tx>span:not(.pu-new){font-size:13px;line-height:1.35;color:var(--mute)}
+.pu-new{align-self:flex-start;font:700 11px/1 var(--body);letter-spacing:.04em;text-transform:uppercase;color:#1a0e07;background:var(--acc);border-radius:99px;padding:4px 8px}
+.pu-ban .btn{flex:none}
+.pu-x{position:absolute;top:6px;right:6px;border:0;background:transparent;color:var(--mute);font-size:16px;width:32px;height:32px;border-radius:10px;cursor:pointer}
+.pu-x:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+@media (max-width:520px){.pu-ban{flex-wrap:wrap}.pu-tx{flex-basis:calc(100% - 56px)}.pu-ban .btn{margin-left:40px}}
+
 </style>
 </head>
 <body>
@@ -7138,7 +7150,7 @@ window.WODIA_LEGAL = {
     function paint() {
       c.textContent = '';
       c.appendChild(h('h3', { class: 'bx-h3', text: 'Wodia Plus' }));
-      c.appendChild(h('p', { class: 'muted small', style: 'margin:0 0 10px', text: plOn() ? 'Encendido. Quien entrena por libre sin Plus ve los entrenos de los últimos 7 días; los de 7 a 29 días quedan bloqueados y a los 30 se borran, con aviso en la app y por correo. Los alumnos y coaches de un box guardan todo.' : 'Apagado: todo el mundo guarda todo su historial. Enciéndelo cuando esté listo el pago.' }));
+      c.appendChild(h('p', { class: 'muted small', style: 'margin:0 0 10px', text: plOn() ? 'Encendido. Quien entrena por libre sin Plus ve los entrenos de los últimos 7 días; los de 7 a 29 días quedan bloqueados y a los 30 se borran, con aviso en la app (y por correo a quien no tiene las notificaciones activadas). Los alumnos y coaches de un box guardan todo.' : 'Apagado: todo el mundo guarda todo su historial. Enciéndelo cuando esté listo el pago.' }));
       c.appendChild(h('button', { class: 'btn ' + (plOn() ? 'danger' : 'pri'), type: 'button', text: plOn() ? 'Apagar Wodia Plus' : 'Encender Wodia Plus', onclick: function () {
         var on = !plOn();
         ask(on ? { title: 'Encender Wodia Plus', text: 'Quien entrena por libre sin Plus solo verá los entrenos de los últimos 7 días, y los de 30 días o más se borrarán cada noche (con aviso antes). ¿Lo enciendes?', ok: 'Encender', danger: true } : { title: 'Apagar Wodia Plus', text: 'Todo el mundo volverá a ver y guardar todo su historial. Lo que ya se haya borrado no vuelve.', ok: 'Apagar' }).then(function (ok) {
@@ -8824,6 +8836,38 @@ window.WODIA_LEGAL = {
     if (!(CLOUD && nbOn() && NB.perfil && !NB.perfil.nombre)) return null;
     return h('button', { class: 'pf-ban', type: 'button', onclick: function () { openPerfil('datos'); } }, [avatarEl(null, '?', 'sm'), h('span', null, [h('b', { text: 'Completa tu perfil' }), h('span', { text: 'Tu nombre y una foto para el ranking del box' })]), h('span', { class: 'bx-ban-go', text: '›' })]);
   }
+  /* En «Hoy»: aviso para activar las notificaciones. Se puede cerrar con ✕ y vuelve a salir cuando te llega algo nuevo
+     (un aviso en la campanita o un mensaje del chat), hasta que las actives. */
+  function pushBanSeen() { var o = null; try { o = JSON.parse(localStorage.getItem('cf_pushban') || 'null'); } catch (e) {} return o && o.uid === nbUser().id ? o : null; }
+  function pushBanNow() { var n = NB.notif && NB.notif.uid === nbUser().id ? NB.notif.list.reduce(function (m, x) { return Math.max(m, +x.id || 0); }, 0) : 0; return { uid: nbUser().id, n: n, c: chOn() ? chCount() : 0 }; }
+  function pushBan() {
+    if (!CLOUD || !nbOn() || !window.CF_APP) return null;
+    var ios = isIOS(), st;
+    if (pushOk()) {
+      if (NB.push === undefined) { pushCheck(); return null; }
+      if (NB.push === 'on') return null;
+      st = NB.push === 'denied' ? 'bloq' : 'off';
+    } else if (ios && navigator.standalone !== true) st = 'ios';
+    else return null;
+    var seen = pushBanSeen(), now = pushBanNow();
+    if (seen) {
+      if (now.c < seen.c) { seen.c = now.c; try { localStorage.setItem('cf_pushban', JSON.stringify(seen)); } catch (e) {} }
+      if (now.n <= seen.n && now.c <= seen.c) return null;
+    }
+    var txt = st === 'ios' ? 'En iPhone: pulsa Compartir → «Añadir a pantalla de inicio» y abre Wodia desde ese icono. Luego actívalas en Mi perfil → Avisos.'
+      : st === 'bloq' ? 'Las tienes bloqueadas. Permítelas para Wodia en los ajustes del móvil o del navegador.'
+      : 'Así te llegan al momento los mensajes del box, tu plaza en la clase y los recordatorios, sin mirar el correo.';
+    var nuevo = seen ? h('span', { class: 'pu-new', text: 'Tienes avisos nuevos' }) : null;
+    return h('div', { class: 'pu-ban', role: 'region', 'aria-label': 'Notificaciones' }, [
+      h('span', { class: 'pu-ic', 'aria-hidden': 'true', text: '🔔' }),
+      h('span', { class: 'pu-tx' }, [nuevo, h('b', { text: 'Activa las notificaciones' }), h('span', { text: txt })]),
+      st === 'off' ? h('button', { class: 'btn sm pri', type: 'button', text: 'Activar', onclick: function (ev) { pushOn(ev.currentTarget); } }) : null,
+      h('button', { class: 'pu-x', type: 'button', 'aria-label': 'Cerrar el aviso', title: 'Cerrar', text: '✕', onclick: function () {
+        try { localStorage.setItem('cf_pushban', JSON.stringify(pushBanNow())); } catch (e) {}
+        rerender(false); toast('Volverá a salir cuando te llegue algo nuevo');
+      } })
+    ]);
+  }
   function viewHoy() {
     var today = todayStr(), list = byDay()[today] || [], n = new Date(), hr = n.getHours();
     var saludo = hr < 6 ? 'Buenas noches' : hr < 14 ? 'Buenos días' : hr < 21 ? 'Buenas tardes' : 'Buenas noches';
@@ -8841,6 +8885,7 @@ window.WODIA_LEGAL = {
         h('span', { class: 'nx-meta' }, [discChip(c.s.disc), tagOf(c.s) ? h('span', { class: 'ttag', text: tagOf(c.s) }) : null, h('span', { class: 'nx-sum', text: c.s.titulo || exNames(c.s).slice(0, 3).join(' · ') })])
       ]));
     }
+    var pu = pushBan(); if (pu) main.appendChild(pu);
     var pb = perfBan(); if (pb) main.appendChild(pb);
     var ban = boxHoyBanner(today); if (ban) main.appendChild(ban);
     // 2) entreno de hoy
@@ -9545,7 +9590,7 @@ window.WODIA_LEGAL = {
         EJ,
         sedesOn() ? { ico: 'pin', t: 'Tu sede', p: 'Tu box tiene ' + BX.sedes.length + ' sedes. Arriba de las clases toca la tuya y la app la recuerda. Las direcciones están en Mi box.' } : null,
         tfMine() ? { ico: 'card', t: 'Tu tarifa', p: 'En tu perfil (tu foto, arriba a la derecha), en «Mi tarifa», ves lo que incluye y cuándo te toca pagar. Si una clase no entra en tu tarifa, en vez de «Reservar» te sale por qué.' } : null,
-        { ico: 'chat', t: 'Mi box, chat y avisos', p: 'En Mi box ves los anuncios de tus coaches y tu asistencia. Con el bocadillo de arriba escribes a tus coaches y la campana te avisa de lo importante.' },
+        { ico: 'chat', t: 'Mi box, chat y avisos', p: 'En Mi box ves los anuncios de tus coaches y tu asistencia. Con el bocadillo de arriba escribes a tus coaches y la campana te avisa de lo importante. Activa las notificaciones (te lo pide la app en «Hoy») y te llegará todo al móvil.' },
         FIN
       ],
       coach: [
@@ -10401,7 +10446,9 @@ window.WODIA_LEGAL = {
     { g: 'Tu cuenta', q: '¿Puedo tener varias cuentas en el mismo móvil?', a: 'Sí: en Mi perfil, en «Cuentas en este aparato», pulsa «+ Añadir otra cuenta». Pasas de una a otra sin cerrar sesión.' },
     { g: 'Tu cuenta', q: '¿Cómo borro mi cuenta?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», y la borramos con todos tus datos.' },
     { g: 'La app', q: '¿Cómo pongo Wodia en el móvil como una app?', a: 'Abre Wodia en el navegador y añádela a la pantalla de inicio. En iPhone: Compartir → «Añadir a pantalla de inicio». En Android: menú ⋮ → «Instalar aplicación».' },
-    { g: 'La app', r: ['alumno', 'coach'], q: '¿Cómo hago que me lleguen los avisos al móvil?', a: 'En Mi perfil, en «Avisos», actívalos. En iPhone, antes tienes que añadir Wodia a la pantalla de inicio.' },
+    { g: 'La app', r: ['alumno', 'coach'], q: '¿Cómo hago que me lleguen los avisos al móvil?', a: 'Pulsa «Activar» en el aviso que sale en «Hoy», o ve a Mi perfil → Avisos → «Notificación en este móvil». En iPhone, antes tienes que añadir Wodia a la pantalla de inicio (Compartir → «Añadir a pantalla de inicio») y abrirla desde ese icono. Hay que activarlas en cada móvil en el que uses Wodia.' },
+    { g: 'La app', r: ['alumno', 'coach'], q: '¿Me siguen llegando avisos por correo?', a: 'Solo si no tienes activadas las notificaciones. En cuanto las activas, los avisos (tu plaza al salir de la lista de espera, los recordatorios de clase…) te llegan al móvil como una notificación de Wodia y dejan de llegarte por correo. Los correos de tu cuenta, como confirmarla o cambiar la contraseña, sí siguen llegando.' },
+    { g: 'La app', r: ['alumno', 'coach'], q: 'He cerrado el aviso de activar las notificaciones. ¿Vuelve a salir?', a: 'Sí. Mientras no las actives, vuelve a salir en «Hoy» cada vez que te llega algo nuevo (un aviso en la campana o un mensaje). Para que deje de salir, actívalas.' },
     { g: 'La app', q: '¿Puedo volver a ver el tutorial?', a: function () { return 'Sí: en Mi perfil, toca «Cómo funciona Wodia» y pulsa «Ver el tutorial».' + (faqRole() === 'coach' ? ' Ahí también tienes la «Guía completa del box», con cada cosa paso a paso.' : ''); } },
     { g: 'La app', r: ['coach'], q: '¿Hay una guía para aprender a llevar mi box?', a: 'Sí: la «Guía completa del box». Está en Mi perfil › «Cómo funciona Wodia». Explica cada cosa paso a paso (publicar entrenos, horario, reservas, tarifas, anuncios, la tele…) y tiene un botón «Ir ahí» que te lleva a esa pantalla. Con «Guíame en directo», la app te lleva ella misma y te va señalando cada botón de verdad mientras lo haces.' }
   ];
@@ -11344,7 +11391,7 @@ window.WODIA_LEGAL = {
   function copyCode(b) {
     try { navigator.clipboard.writeText(b.codigo).then(function () { toast('Código copiado: ' + b.codigo); }, function () { toast('Código: ' + b.codigo); }); } catch (e) { toast('Código: ' + b.codigo); }
   }
-  /* En «Mi perfil»: avisos por correo (plaza al salir de la lista de espera y recordatorio de clase) */
+  /* En «Mi perfil»: avisos (plaza al salir de la lista de espera y recordatorio de clase): al móvil y, sin notificaciones, por correo */
   function ajLoad() {
     var u = nbUser(), aj = NB.ajustes;
     if (aj && aj.uid === u.id) return aj;
@@ -11469,6 +11516,7 @@ window.WODIA_LEGAL = {
         else if (x.tipo === 'ej_nuevo') { BX.admEj = null; BX.ejF = 'nuevo'; S.view = 'anuevos'; render(); scrTo(0); }
         else if (x.tipo === 'peticion') { BX.admPet = null; BX.admRes = null; S.view = 'abox'; render(); scrTo(0); }
         else if (x.tipo === 'ej_listo') { var ex = (x.ex_id && exById(x.ex_id)) || null; S.view = 'ex'; render(); scrTo(0); if (ex) openDetail(ex); }
+        else if (x.tipo === 'plus') { if (CLOUD) openPlus(); }
         else if (x.fecha) goDay(x.fecha);
       } }, [
         h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : x.tipo === 'duda' || x.tipo === 'duda_resp' ? ICON.adudas : x.tipo === 'ej_nuevo' ? ICON.anuevos : x.tipo === 'peticion' ? ICON.abox : x.tipo === 'ej_listo' ? ICON.ex : ICON.bell }),
@@ -11806,7 +11854,7 @@ window.WODIA_LEGAL = {
     }
     kids.push(h('div', { class: 'rk-h av-sec', text: 'Cómo te llegan' }));
     kids.push(pushRow());
-    kids.push(yesNo('Por correo (' + (u.email || 'tu correo') + ')', aj.por_correo !== false, function (v) { save({ por_correo: v }); }));
+    kids.push(yesNo('Por correo, si no tienes las notificaciones activadas (' + (u.email || 'tu correo') + ')', aj.por_correo !== false, function (v) { save({ por_correo: v }); }));
     kids.push(h('p', { class: 'muted small av-bell', text: 'Además, siempre quedan guardados en la campanita de arriba.' }));
     return h('div', { class: 'card pf-avisos' }, kids);
   }
@@ -12186,7 +12234,7 @@ window.WODIA_LEGAL = {
     else if (!cls0.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Tu coach todavía no ha publicado el entreno de este día.' })]));
     wrap.appendChild(h('p', { class: 'rs-rules', text: 'Las reservas de cada semana se abren el domingo anterior a las 20:00. ' + (rsCancelH() ? 'Puedes borrarte hasta ' + plural(rsCancelH(), 'hora', 'horas') + ' antes de la clase.' : 'Puedes borrarte hasta que empiece la clase.') }));
     var ajs = ajLoad();
-    if (ajs && !ajs.err && !ajs.recordatorio_h) wrap.appendChild(h('button', { class: 'stu-lnk stu-rec', type: 'button', text: '¿Quieres un recordatorio por correo antes de tus clases? Actívalo aquí', onclick: function () { openPerfil('avisos'); } }));
+    if (ajs && !ajs.err && !ajs.recordatorio_h) wrap.appendChild(h('button', { class: 'stu-lnk stu-rec', type: 'button', text: '¿Quieres un recordatorio antes de tus clases? Actívalo aquí', onclick: function () { openPerfil('avisos'); } }));
   }
   function viewBox() {
     var wrap = h('div', { class: 'bx' });
@@ -14544,7 +14592,9 @@ window.WODIA_LEGAL = {
   function chSum() {
     if (!chOn()) return Promise.resolve();
     chReset(); var b = CH.box;
-    return nbRpc('chat_resumen', { p_box: b }).then(function (r) { if (CH.box !== b || !r) return; CH.sum = r; chBadge(); }, function () {});
+    return nbRpc('chat_resumen', { p_box: b }).then(function (r) { if (CH.box !== b || !r) return; CH.sum = r; chBadge();
+      if (S.view === 'hoy' && !document.querySelector('.pu-ban') && pushBan()) rerender(false);  // mensaje nuevo: vuelve el aviso de activar las notificaciones
+    }, function () {});
   }
   function chCount() { var s = CH.sum; if (!s || !chOn()) return 0; return boxCoach() ? (+s.esperando || 0) : (+s.sin_leer || 0); }
   function chLabel(n) { return n ? 'Mensajes: ' + (boxCoach() ? n + ' sin responder' : plural(n, 'nuevo', 'nuevos')) : 'Mensajes'; }
@@ -16757,7 +16807,7 @@ window.WODIA_LEGAL = {
       if (CLOUD) {
         setTimeout(hashDay, 600);
         if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
-          var d = ev.data || {}; if (d.wodia === 'abrir' && d.url) { var m = /#dia=(\d{4}-\d{2}-\d{2})/.exec(d.url), mi = /#ind=([0-9a-f-]{36})/i.exec(d.url), mc = /#chat=([0-9a-f-]{36})/i.exec(d.url); nfLoad(); if (mc) goChat(mc[1]); else if (mi) goInd(mi[1]); else if (m) goDay(m[1]); }
+          var d = ev.data || {}; if (d.wodia === 'abrir' && d.url) { var m = /#dia=(\d{4}-\d{2}-\d{2})/.exec(d.url), mi = /#ind=([0-9a-f-]{36})/i.exec(d.url), mc = /#chat=([0-9a-f-]{36})/i.exec(d.url); nfLoad(); if (mc) goChat(mc[1]); else if (mi) goInd(mi[1]); else if (m) goDay(m[1]); else if (/#plus\b/.test(d.url) && CLOUD) openPlus(); }
           else if (d.wodia === 'push') { nfLoad(); if (S.view === 'chat') chTick(true); else chSum(); }
         });
         setInterval(function () { if (document.visibilityState === 'visible' && nbOn()) { nfLoad(); if (S.view !== 'chat') chSum(); } }, 60000);
