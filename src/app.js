@@ -945,7 +945,7 @@
   }
   // logo de fondo: el del box si tiene; si no tiene colores, el de Wodia (el grande, el de la pantalla de inicio)
   /* Logos con fondo liso (un JPG con su fondo blanco, por ejemplo): para el logo de fondo se quita ese fondo,
-     empezando por los bordes, y así no se ve un cuadrado. Solo cambia cómo se ve: el logo guardado no se toca. */
+     también en los huecos de dentro, y así no se ve un cuadrado. Solo cambia cómo se ve: el logo guardado no se toca. */
   var LCUT = {};
   function logoKey(src) { return src.length + src.slice(-24); }
   function logoCut(src) {
@@ -974,18 +974,16 @@
           function dist(p) { var q = p * 4; return Math.sqrt((d[q] - bg[0]) * (d[q] - bg[0]) + (d[q + 1] - bg[1]) * (d[q + 1] - bg[1]) + (d[q + 2] - bg[2]) * (d[q + 2] - bg[2])); }
           var T = 42, near = edge.filter(function (p) { return dist(p) < T; }).length;
           if (near < edge.length * 0.6) { done(''); return; }
-          // se quita el fondo desde los bordes hacia dentro (lo de dentro del logo del mismo color se queda)
-          var seen = new Uint8Array(w * hh), st = edge.filter(function (p) { return dist(p) < T; });
-          st.forEach(function (p) { seen[p] = 1; });
-          while (st.length) {
-            var p = st.pop(); d[p * 4 + 3] = 0;
+          // se quita todo lo del color del fondo, también los huecos de dentro (el centro de una «O», entre letras…)
+          var N = w * hh, ds = new Float32Array(N), p;
+          for (p = 0; p < N; p++) ds[p] = dist(p);
+          for (p = 0; p < N; p++) {
+            if (ds[p] < T) { d[p * 4 + 3] = 0; continue; }
+            if (ds[p] >= T * 2.2) continue;
+            // borde suave: solo junto a lo que se ha quitado
             x = p % w; y = (p - x) / w;
-            [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < hh - 1 ? p + w : -1].forEach(function (n) {
-              if (n < 0 || seen[n]) return; seen[n] = 1;
-              var e = dist(n);
-              if (e < T) st.push(n);
-              else if (e < T * 2.2) d[n * 4 + 3] = Math.round(d[n * 4 + 3] * (e - T) / (T * 1.2));  // borde suave
-            });
+            if ((x > 0 && ds[p - 1] < T) || (x < w - 1 && ds[p + 1] < T) || (y > 0 && ds[p - w] < T) || (y < hh - 1 && ds[p + w] < T))
+              d[p * 4 + 3] = Math.round(d[p * 4 + 3] * (ds[p] - T) / (T * 1.2));
           }
           g.putImageData(id, 0, 0);
           done(cv.toDataURL('image/png'));
