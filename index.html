@@ -2892,9 +2892,9 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
       f: [{ hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] },
         { hip: [4, -144], b: 180, L: { t: [4, -58], s: 1 }, A: { t: [8, -215], s: -1 }, P: [PB] }] },
     { id: 'toes-to-bar', n: 'Toes to bar', cat: 'gim', alias: ['t2b', 'pies a la barra', 'toes2bar'],
-      lab: ['Colgado', 'Pies a la barra'], tip: 'Colgado de la barra, sube las piernas estiradas hasta tocar la barra con los pies y baja con control.',
+      lab: ['Colgado', 'Pies a la barra'], tip: 'Colgado de la barra, sube las dos piernas a la vez, juntas y estiradas, hasta tocar la barra con los pies y baja con control.',
       f: [{ hip: [8, -107], b: 180, L: { t: [8, -21], s: 1 }, A: { t: [8, -214], s: -1 }, P: [PB] },
-        { hip: [-10, -118], b: 190, L: { t: [12, -200], s: 1 }, ft: 100, A: { t: [8, -215], s: -1 }, P: [PB] }] },
+        { hip: [-10, -118], b: 190, L: { t: [12.3, -201], s: 1 }, ft: 100, A: { t: [8, -215], s: -1 }, P: [PB] }] },
     { id: 'abdominal', n: 'Abdominal (sit-up)', cat: 'gim', alias: ['sit up', 'situp', 'sit-up', 'abdominales', 'abs'],
       m: [{ p: { hip: [0, -8], b: 270, L: { t: [38, -4], s: 1 }, A: { t: [-106, -7], s: -1 } }, d: 0.3 }, { p: { hip: [0, -8], b: 270, L: { t: [38, -4], s: 1 }, A: { t: [-106, -7], s: -1 } }, d: 0.4 }, { p: { hip: [0, -8], b: 222, L: { t: [38, -4], s: 1 }, A: { a: [160, 160] } }, d: 0.35 }, { p: { hip: [0, -8], b: 165, L: { t: [38, -4], s: 1 }, A: { t: [58, -34], s: -1 } }, d: 0.4 }, { p: { hip: [0, -8], b: 165, L: { t: [38, -4], s: 1 }, A: { t: [58, -34], s: -1 } }, d: 0.35 }, { p: { hip: [0, -8], b: 222, L: { t: [38, -4], s: 1 }, A: { a: [160, 160] } }, d: 0.4 }],
     lab: ['Tumbado', 'Sentado'], tip: 'Tumbado con las rodillas dobladas y los brazos atrás. Sube hasta sentarte llevando las manos hacia los pies y baja con control.',
@@ -4080,7 +4080,7 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
   // Gimnásticos
   E('ring-push-up', 'Ring Push-up', 'gym', 2, 'Anillas', 'Pecho, tríceps, core', 'Flexión con las manos en anillas bajas sin que se abran; arriba, gira un poco las palmas hacia fuera.', ['flexión en anillas', 'flexiones en anillas'], ['cal']);
   E('pegboard', 'Pegboard Climb', 'gym', 4, 'Pegboard y dos clavijas', 'Dorsal, bíceps, agarre', 'Colgado de las dos clavijas, súbelas de agujero en agujero alternando los brazos, sin ayudarte de las piernas.', ['pegboard', 'peg board', 'tablero de clavijas', 'escalada en pegboard'], ['cal']);
-  E('strict-toes-to-bar', 'Strict Toes-to-Bar', 'gym', 3, 'Barra de dominadas', 'Abdomen, dorsal', 'Colgado y sin balanceo, sube las piernas rectas hasta tocar la barra con los pies.', ['toes to bar estricto', 't2b estricto', 'pies a la barra estricto'], ['cal']);
+  E('strict-toes-to-bar', 'Strict Toes-to-Bar', 'gym', 3, 'Barra de dominadas', 'Abdomen, dorsal', 'Colgado y sin balanceo, sube las dos piernas a la vez, juntas y estiradas, hasta tocar la barra con los pies.', ['toes to bar estricto', 't2b estricto', 'pies a la barra estricto'], ['cal']);
   E('strict-knees-to-elbows', 'Strict Knees-to-Elbows', 'gym', 2, 'Barra de dominadas', 'Abdomen', 'Colgado y sin balanceo, sube las rodillas hasta tocar los codos.', ['rodillas a los codos estricto', 'k2e estricto'], ['cal']);
   E('strict-chest-to-bar', 'Strict Chest-to-Bar Pull-up', 'gym', 3, 'Barra de dominadas', 'Dorsal, bíceps', 'Dominada sin balanceo hasta tocar la barra con el pecho.', ['c2b estricto', 'pecho a barra estricto', 'chest to bar estricto'], ['cal']);
   E('jumping-chest-to-bar', 'Jumping Chest-to-Bar Pull-up', 'gym', 1, 'Barra de dominadas y cajón', 'Dorsal, piernas', 'Ayúdate de un salto para llevar el pecho a la barra y baja despacio.', ['c2b con salto', 'pecho a barra con salto']);
@@ -4380,7 +4380,7 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
 
   /* ---------- Gymnastics ---------- */
   from('t2b-alterno', 'toes-to-bar', null, { lab: ['Colgado', 'Un pie a la barra'] });
-  if (byId['t2b-alterno']) { var tb = byId['t2b-alterno']; tb.f[1].L2 = { t: [10, -40], s: 1 }; tb.f[1].ft2 = 90; tb.f[0].L2 = { t: [8, -21], s: 1 }; }
+  if (byId['t2b-alterno']) { var tb = byId['t2b-alterno']; tb.f = clone(tb.f); tb.f[1].L2 = { t: [10, -40], s: 1 }; tb.f[1].ft2 = 90; tb.f[0].L2 = { t: [8, -21], s: 1 }; }
   from('butterfly-pull-up', 'kipping-pull-up', null, { md: 0.32, lab: ['Arco', 'Hueco', 'Pecho a la barra'] });
   D('pike-push-up-cajon', { lab: ['Arriba', 'Cabeza abajo'], f: [{ hip: [-6, -110], b: 20, L: { t: [-58, -48], s: 1 }, ft: 60, A: { t: [28, -3], s: -1 }, P: [{ k: 'box', x0: -96, x1: -40, h: 44 }] },
     { hip: [-6, -96], b: 8, L: { t: [-58, -48], s: 1 }, ft: 60, A: { t: [28, -3], s: -1 }, P: [{ k: 'box', x0: -96, x1: -40, h: 44 }] }], md: 0.6 });

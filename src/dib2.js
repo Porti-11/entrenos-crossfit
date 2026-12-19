@@ -27,7 +27,7 @@
 
   /* ---------- Gymnastics ---------- */
   from('t2b-alterno', 'toes-to-bar', null, { lab: ['Colgado', 'Un pie a la barra'] });
-  if (byId['t2b-alterno']) { var tb = byId['t2b-alterno']; tb.f[1].L2 = { t: [10, -40], s: 1 }; tb.f[1].ft2 = 90; tb.f[0].L2 = { t: [8, -21], s: 1 }; }
+  if (byId['t2b-alterno']) { var tb = byId['t2b-alterno']; tb.f = clone(tb.f); tb.f[1].L2 = { t: [10, -40], s: 1 }; tb.f[1].ft2 = 90; tb.f[0].L2 = { t: [8, -21], s: 1 }; }
   from('butterfly-pull-up', 'kipping-pull-up', null, { md: 0.32, lab: ['Arco', 'Hueco', 'Pecho a la barra'] });
   D('pike-push-up-cajon', { lab: ['Arriba', 'Cabeza abajo'], f: [{ hip: [-6, -110], b: 20, L: { t: [-58, -48], s: 1 }, ft: 60, A: { t: [28, -3], s: -1 }, P: [{ k: 'box', x0: -96, x1: -40, h: 44 }] },
     { hip: [-6, -96], b: 8, L: { t: [-58, -48], s: 1 }, ft: 60, A: { t: [28, -3], s: -1 }, P: [{ k: 'box', x0: -96, x1: -40, h: 44 }] }], md: 0.6 });
