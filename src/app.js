@@ -3951,6 +3951,7 @@
         'Cuando te pague, pulsa «Pagado». Si tiene un bono, pulsa «Cargar bono»: se le suman sus clases.',
         'El día del pago al alumno le sale un aviso y tiene 7 días. Si no paga, no puede reservar hasta que pulses «Pagado».',
         'Ahí ves quién está al día, quién está pendiente y quién está bloqueado. Para encontrar a alguien, escribe su nombre en el buscador.',
+        'Para ver solo a los alumnos de una tarifa, elígela en «Tarifa», debajo de los filtros: te dice cuántos son y cuántos tienen el pago pendiente.',
         'Con «Historial» ves todos los pagos.'],
       trucos: ['El buscador también busca en «Antiguos alumnos».'],
       ir: [['Box › Tarifas', guBox('tarifas')]] },
@@ -4525,7 +4526,7 @@
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa si borro un tipo de clase?', a: 'Si ninguna clase lo usa, se borra y ya. Si alguna lo usa, eliges desde qué día deja de usarse y qué tipo pasan a ser esas clases. Hasta ese día todo sigue igual y lo que ya pasó no cambia.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé quién lleva tiempo sin venir?', a: 'Si alguien lleva más de 2 semanas sin venir, en Box › «Día» te sale una tarjeta: tócala para ver quién es, escribirle o ver su progreso. Además, los lunes te mandamos un aviso.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo añado a otro coach?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», con su correo y lo damos de alta en tu box.' },
-    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo funcionan las tarifas?', a: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen: días, franjas horarias y número de clases por semana o por mes. También puedes hacer bonos de clases y días sueltos: al crear la tarifa elige «Bono de clases». Luego, en «Alumnos y pagos», asigna una a cada alumno con su fecha de pago (o, si es un bono, cárgaselo cuando pague). Quien no tenga tarifa puede reservar todo, como siempre. Para encontrar rápido a un alumno, escribe su nombre en el buscador de «Alumnos y pagos»: también busca en «Antiguos alumnos».' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo funcionan las tarifas?', a: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen: días, franjas horarias y número de clases por semana o por mes. También puedes hacer bonos de clases y días sueltos: al crear la tarifa elige «Bono de clases». Luego, en «Alumnos y pagos», asigna una a cada alumno con su fecha de pago (o, si es un bono, cárgaselo cuando pague). Quien no tenga tarifa puede reservar todo, como siempre. Para encontrar rápido a un alumno, escribe su nombre en el buscador de «Alumnos y pagos»: también busca en «Antiguos alumnos». Y para ver solo a los de una tarifa, elígela en «Tarifa», debajo de los filtros.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa con los pagos de un alumno que se va del box?', a: 'Se guardan. En Box, pestaña «Tarifas», lo verás en «Antiguos alumnos» con todos sus pagos, y si vuelve al box recupera su historial. Si ya no lo necesitas, ábrelo y pulsa «Borrar historial». Con «Historial» ves también todos los pagos de los alumnos que siguen en el box. Si un alumno borra su cuenta de Wodia, sus pagos se borran con ella.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Y si mi box tiene más de un local?', a: 'En Box, pestaña «Horario», en «Sedes», crea una para cada local con su dirección. La primera se queda con las clases que ya tenías; las de la otra las cambias con el botón «Sede» de cada clase. Tus alumnos eligen arriba qué sede ver. El entreno del día es el mismo en todas, y en «Tarifas» puedes hacer tarifas solo para una sede.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo hago un bono o un día suelto?', a: 'En Box, «Tarifas», pulsa «+ Nueva tarifa» y elige «Bono de clases». Pon cuántas clases tiene (para un día suelto, 1), su precio y, si quieres, cuántos días dura. Asígnaselo al alumno con «Tarifa» y, cuando pague, pulsa «Cargar bono». Cada reserva gasta una clase; si se borra a tiempo, la clase vuelve. Cuando se le acaban (o caduca), no puede reservar hasta que le cargues otro. Si recargas antes de que caduque, las clases que le quedaban se suman.' },
@@ -7523,8 +7524,23 @@
     c2.appendChild(h('div', { class: 'seg seg-w tf-f', role: 'group', 'aria-label': 'Filtrar alumnos' }, [['todos', 'Todos'], ['pagar', 'Sin pagar'], ['sin', 'Sin tarifa']].map(function (o) {
       return h('button', { type: 'button', 'aria-pressed': f === o[0] ? 'true' : 'false', text: o[1], onclick: function () { BX.tfF = o[0]; render(); } });
     })));
-    var L = A.filter(function (a) { return f === 'todos' || (f === 'pagar' ? a.estado === 'pendiente' || a.estado === 'bloqueado' : a.estado === 'sin_tarifa'); });
-    if (!L.length) c2.appendChild(h('p', { class: 'muted small', style: 'margin:10px 0 0', text: f === 'pagar' ? 'Nadie tiene pagos pendientes.' : 'Todos tienen tarifa.' }));
+    // filtro por tarifa: ver solo a los alumnos de una tarifa (no sale con «Sin tarifa»)
+    var ft = BX.tfT && D.t.some(function (x) { return x.id === BX.tfT; }) ? BX.tfT : '';
+    if (f === 'sin') ft = '';
+    if (D.t.length && f !== 'sin') {
+      var nT = function (id) { return A.filter(function (a) { return a.tarifa_id === id; }).length; };
+      var st = h('select', { class: 'i tf-ft', 'aria-label': 'Ver los alumnos de una tarifa', onchange: function (ev) { BX.tfT = ev.target.value; render(); } },
+        [h('option', { value: '', text: 'Todas las tarifas' })].concat(D.t.map(function (x) { return h('option', { value: x.id, text: x.nombre + ' (' + nT(x.id) + ')' }); })));
+      st.value = ft;
+      c2.appendChild(h('label', { class: 'tf-ftl' }, [h('span', { class: 'small', text: 'Tarifa' }), st]));
+    }
+    var L = A.filter(function (a) { return (f === 'todos' || (f === 'pagar' ? a.estado === 'pendiente' || a.estado === 'bloqueado' : a.estado === 'sin_tarifa')) && (!ft || a.tarifa_id === ft); });
+    if (ft) {
+      var tSel = D.t.filter(function (x) { return x.id === ft; })[0], tot = L.length;
+      var debe = L.filter(function (a) { return a.estado === 'pendiente' || a.estado === 'bloqueado'; }).length;
+      c2.appendChild(h('p', { class: 'small tf-ftr', text: plural(tot, 'alumno', 'alumnos') + (f === 'pagar' ? ' sin pagar' : (debe ? ' · ' + debe + ' sin pagar' : '')) + (!tfBono(tSel) && tSel.precio != null && f !== 'pagar' ? ' · ' + tfEur(tSel.precio * tot) + ' al mes' : '') }));
+    }
+    if (!L.length) c2.appendChild(h('p', { class: 'muted small', style: 'margin:10px 0 0', text: ft ? (f === 'pagar' ? 'Nadie de esta tarifa tiene pagos pendientes.' : 'Nadie tiene esta tarifa todavía.') : f === 'pagar' ? 'Nadie tiene pagos pendientes.' : 'Todos tienen tarifa.' }));
     L.forEach(function (a) {
       var t = D.t.filter(function (x) { return x.id === a.tarifa_id; })[0];
       c2.appendChild(h('div', { class: 'tf-row', 'data-n': norm(a.nombre) }, [

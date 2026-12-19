@@ -1984,6 +1984,10 @@ img.bxl-img.op{border-radius:8px}
 .tf-st.sin_tarifa{color:var(--mute)}
 .tf-f{margin-bottom:4px}
 .tf-q{margin:10px 0 8px}
+.tf-ftl{display:flex;align-items:center;gap:10px;margin:10px 0 4px}
+.tf-ftl .small{font-weight:700;color:var(--mute);flex:none}
+.tf-ftl .tf-ft{flex:1;min-width:0}
+.tf-ftr{margin:8px 0 0;font-weight:700}
 .tf-row[hidden],.tf-c[hidden]{display:none}
 .tf-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .tf-row .grow{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
