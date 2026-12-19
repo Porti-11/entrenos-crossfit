@@ -2380,6 +2380,34 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
 .bx-tmore.r{right:4px}
 .bx-tw.ml .bx-tmore.l,.bx-tw.mr .bx-tmore.r{display:flex}
 
+/* ---------- Tipos de clase propios del box ---------- */
+.tc-card .rk-h{margin-top:8px}
+.tc-r{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.tc-card .rk-h+.tc-r{border-top:0}
+.tc-r .dd{width:14px;height:14px;border-radius:50%;background:var(--dc);flex:none}
+.tc-r.off{opacity:.65}
+.tc-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tc-tx b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tc-none{margin:4px 0 0}
+.tc-wodia{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:6px}
+.tc-pal{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}
+.tc-sw{width:36px;height:36px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+.tc-sw[aria-checked=true]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.tc-sw:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.tc-otro{position:relative;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 6px;border-radius:99px;border:1px dashed var(--line);font-size:14px;font-weight:600;cursor:pointer;color:var(--ink)}
+.tc-otro::before{content:'';width:24px;height:24px;border-radius:50%;background:conic-gradient(#e11d48,#d97706,#65a30d,#0d9488,#0284c7,#9333ea,#e11d48)}
+.tc-otro.on{border-style:solid;border-color:var(--ink)}
+.tc-otro.on::before{background:var(--oc)}
+.tc-in{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+.tc-prev{margin-top:6px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.tc-aviso{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#e0a800 12%,var(--card));border:1px solid color-mix(in srgb,#e0a800 40%,var(--line));line-height:1.45}
+.tc-nota{margin:8px 0 0;line-height:1.45}
+.tc-opts .cc-opt .dd{width:14px;height:14px;border-radius:50%;background:var(--dc);flex:none;margin:0 9px}
+.ct-line .dchip{font-size:13px}
+.tc-lab{font:600 11.5px/1 var(--body);color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 0}
+.tc-luego{display:block;font-size:12.5px;font-weight:700;color:var(--acct,var(--acc));margin-top:2px}
+.tc-f{margin-top:14px;line-height:1.3}
+
 </style>
 </head>
 <body>
@@ -6303,9 +6331,40 @@ window.WODIA_LEGAL = {
       '<line x1="30" y1="76" x2="70" y2="76" stroke-width="3" opacity=".5"/></g></svg>';
   }
   function brandHTML() { return logoSVG(false) + '<span class="wm">WODIA</span>'; }
-  function discOk(d) { for (var i = 0; i < DISC.length; i++) if (DISC[i][0] === d) return d; return 'crossfit'; }
-  function discName(d) { d = discOk(d); for (var i = 0; i < DISC.length; i++) if (DISC[i][0] === d) return DISC[i][1]; return ''; }
-  function dvar(d) { return '--dc:var(--d-' + discOk(d) + ')'; }
+  // Tipos de clase propios del box (Box › Horario › «Tipos de clase»): clave «mi_» y 8 letras, con su nombre y su color.
+  // DX los guarda: los del box (box: true) y los que vienen dentro de un entreno del diario (por si ya no estás en ese box).
+  var DX = {};
+  function discMine(d) { return typeof d === 'string' && /^mi_[0-9a-f]{8}$/.test(d); }
+  function discOk(d) { if (discMine(d)) return d; for (var i = 0; i < DISC.length; i++) if (DISC[i][0] === d) return d; return 'crossfit'; }
+  function discName(d) { d = discOk(d); if (discMine(d)) return DX[d] ? DX[d].n : 'Clase'; for (var i = 0; i < DISC.length; i++) if (DISC[i][0] === d) return DISC[i][1]; return ''; }
+  function dcol(d) { return 'var(--d-' + discOk(d) + ',#8d8d92)'; }
+  function dvar(d) { return '--dc:' + dcol(d); }
+  function discRegBox(list) {
+    Object.keys(DX).forEach(function (k) { if (DX[k].box) delete DX[k]; });
+    (list || []).forEach(function (t) { if (discMine(t.clave) && /^#[0-9a-f]{6}$/.test(t.color || '')) DX[t.clave] = { n: String(t.nombre || '').slice(0, 30), c: t.color, id: t.id, hasta: t.hasta || null, box: true }; });
+    discCss();
+  }
+  // el nombre y el color van también dentro del entreno (para quien lo tenga en su diario)
+  function dxOk(d, x) {
+    if (!discMine(d)) return undefined;
+    if (x && typeof x === 'object' && typeof x.n === 'string' && /^#[0-9a-f]{6}$/.test(x.c || '')) {
+      if (!DX[d]) { DX[d] = { n: x.n.slice(0, 30), c: x.c }; discCss(); }
+      return { n: x.n.slice(0, 30), c: x.c };
+    }
+    return DX[d] ? { n: DX[d].n, c: DX[d].c } : undefined;
+  }
+  // sus colores, como los de Wodia: de día un poco más oscuros si son muy claros, de noche más claros si son muy oscuros
+  function cDay(c) { for (var t = 0; t <= 1.001; t += 0.05) { var m = cMix(c, '#000000', t); if (cCon(m, '#faf7f2') >= 1.9) return m; } return '#000000'; }
+  var DXCSS = '';
+  function discCss() {
+    var a = [], b = [];
+    Object.keys(DX).forEach(function (k) { var c = DX[k].c; a.push('--d-' + k + ':' + cDay(c)); b.push('--d-' + k + ':' + (cCon(c, '#1f2125') >= 2.4 ? c : cNight(c))); });
+    var css = a.length ? ':root{' + a.join(';') + '}:root.dark,.proj{' + b.join(';') + '}@media (prefers-color-scheme:dark){:root:not(.light){' + b.join(';') + '}}' : '';
+    if (css === DXCSS) return; DXCSS = css;
+    var el = document.getElementById('dx-css');
+    if (!el) { el = document.createElement('style'); el.id = 'dx-css'; document.head.appendChild(el); }
+    el.textContent = css;
+  }
   function discChip(d) { return h('span', { class: 'dchip', style: dvar(d) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), discName(d)]); }
   var toastT = 0;
   function toast(msg) {
@@ -6362,7 +6421,7 @@ window.WODIA_LEGAL = {
     d = d && typeof d === 'object' ? d : {};
     var bl = Array.isArray(d.bloques) ? d.bloques.slice(0, 20) : [];
     return {
-      id: id, fecha: /^\d{4}-\d{2}-\d{2}$/.test(d.fecha || '') ? d.fecha : todayStr(), titulo: str(d.titulo, 80), disc: discOk(d.disc), notas: str(d.notas, 2000), horas: cleanHoras(d.horas != null ? d.horas : d.hora),
+      id: id, fecha: /^\d{4}-\d{2}-\d{2}$/.test(d.fecha || '') ? d.fecha : todayStr(), titulo: str(d.titulo, 80), disc: discOk(d.disc), dx: dxOk(d.disc, d.dx), notas: str(d.notas, 2000), horas: cleanHoras(d.horas != null ? d.horas : d.hora),
       creado: toNum(d.creado, 0), mod: toNum(d.mod, 0),
       bloques: bl.map(function (b) {
         b = b && typeof b === 'object' ? b : {};
@@ -6398,7 +6457,7 @@ window.WODIA_LEGAL = {
     };
   }
   function serialize(s) {
-    return { fecha: s.fecha, disc: discOk(s.disc), horas: cleanHoras(s.horas), titulo: s.titulo, notas: s.notas, creado: s.creado, mod: s.mod, bloques: s.bloques };
+    return { fecha: s.fecha, disc: discOk(s.disc), dx: dxOk(s.disc, s.dx), horas: cleanHoras(s.horas), titulo: s.titulo, notas: s.notas, creado: s.creado, mod: s.mod, bloques: s.bloques };
   }
   function totalMin(s) { return s.bloques.reduce(function (a, b) { return a + (toNum(b.min, 0) || 0); }, 0); }
   function nEx(s) { return s.bloques.reduce(function (a, b) { return a + b.ejercicios.length; }, 0); }
@@ -7276,7 +7335,7 @@ window.WODIA_LEGAL = {
     if (rest) kids.push(h('span', { class: 'rs', 'aria-hidden': 'true', text: '·' }));
     else {
       var lines = 0, MAX = 5, gs = groups(list), seenD = {}, stripe = [], off = dtOff();
-      gs.forEach(function (g) { if (!seenD[g.disc]) { seenD[g.disc] = 1; stripe.push(h('i', { style: 'background:var(--d-' + discOk(g.disc) + ')' })); } });
+      gs.forEach(function (g) { if (!seenD[g.disc]) { seenD[g.disc] = 1; stripe.push(h('i', { style: 'background:' + dcol(g.disc) })); } });
       kids.unshift(h('span', { class: 'dstripe', 'aria-hidden': 'true' }, stripe));
       gs.slice(0, 3).forEach(function (g) {
         var hrs = g.horas.length > 3 ? g.horas.slice(0, 2).concat(['+' + (g.horas.length - 2)]) : g.horas;
@@ -7500,7 +7559,7 @@ window.WODIA_LEGAL = {
         if (l.length) {
           kids.push(h('span', { class: 'mcf tiny', html: mainPic(l) }));
           var dots = [];
-          l.forEach(function (s) { for (var j = 0; j < nClases(s) && dots.length < 4; j++) dots.push(h('i', { style: 'background:var(--d-' + discOk(s.disc) + ')' })); });
+          l.forEach(function (s) { for (var j = 0; j < nClases(s) && dots.length < 4; j++) dots.push(h('i', { style: 'background:' + dcol(s.disc) })); });
           kids.push(h('span', { class: 'dots', 'aria-hidden': 'true' }, dots));
         }
         grid.appendChild(h('button', { class: 'mc' + (l.length ? ' on' : '') + (ds === today ? ' today' : ''), style: l.length ? dvar(l[0].disc) : null, type: 'button', title: longD(ds) + (l.length ? ', ' + plural(c, 'clase', 'clases') : ''), 'aria-label': longD(ds) + (l.length ? ', ' + plural(c, 'clase', 'clases') : ', sin entreno'), onclick: function () { openDay(ds); } }, kids));
@@ -7519,7 +7578,7 @@ window.WODIA_LEGAL = {
     diarioHead(wrap, 'mes');
     var plb = plBanner(); if (plb) wrap.appendChild(plb);
     wrap.appendChild(h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Cada punto es una clase, con el color de su tipo de entreno. Pulsa un día para ver su entreno.' }));
-    wrap.appendChild(h('div', { class: 'legend', 'aria-label': 'Colores por tipo de entreno' }, DISC.map(function (d) { return discChip(d[0]); })));
+    wrap.appendChild(h('div', { class: 'legend', 'aria-label': 'Colores por tipo de entreno' }, discList(boxIn()).map(function (d) { return discChip(d.k); })));
     if (!S.loaded) box.appendChild(h('div', { class: 'empty', text: 'Cargando…' }));
     else {
       var months = monthList(today), shown = months.slice(0, S.moN);
@@ -7975,9 +8034,11 @@ window.WODIA_LEGAL = {
     var box = h('div', { class: 'dpick', role: 'radiogroup', 'aria-label': 'Tipo de entreno' });
     function paint() {
       box.textContent = '';
-      DISC.forEach(function (d) {
+      var L = discList(boxCoach()).map(function (x) { return [x.k, x.n]; });
+      if (!L.some(function (x) { return x[0] === discOk(s.disc); })) L.unshift([discOk(s.disc), discName(s.disc)]);
+      L.forEach(function (d) {
         box.appendChild(h('button', { class: 'dopt', type: 'button', role: 'radio', 'aria-checked': discOk(s.disc) === d[0] ? 'true' : 'false', style: dvar(d[0]),
-          onclick: function () { s.disc = d[0]; S.lastDisc = d[0]; touch(); paint(); } }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), d[1]]));
+          onclick: function () { s.disc = d[0]; s.dx = dxOk(d[0]); S.lastDisc = d[0]; touch(); paint(); } }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), d[1]]));
       });
     }
     paint();
@@ -8823,7 +8884,7 @@ window.WODIA_LEGAL = {
     for (var i = 0; i < 7; i++) {
       (function (d) {
         var l = m[d] || [], dots = [];
-        l.forEach(function (s) { for (var j = 0; j < nClases(s) && dots.length < 5; j++) dots.push(h('i', { style: 'background:var(--d-' + discOk(s.disc) + ')' })); });
+        l.forEach(function (s) { for (var j = 0; j < nClases(s) && dots.length < 5; j++) dots.push(h('i', { style: 'background:' + dcol(s.disc) })); });
         cells.push(h('button', { class: 'ws-d' + (d === today ? ' today' : '') + (l.length ? ' on' : ''), type: 'button', title: longD(d), 'aria-label': longD(d) + (l.length ? ', ' + plural(countClases(l), 'clase', 'clases') : ', sin entreno'), onclick: function () { openDay(d); } },
           [h('span', { class: 'ws-l', text: d === today ? 'HOY' : DN[wd(d)] }), h('b', { text: String(dayNum(d)) }), h('span', { class: 'ws-dots', 'aria-hidden': 'true' }, dots)]));
       })(addDays(mon, i));
@@ -8965,6 +9026,8 @@ window.WODIA_LEGAL = {
     tarifa_limite: 'Ya has reservado todas las clases que incluye tu tarifa en esa semana o ese mes.', tarifa_nombre: 'Pon un nombre a la tarifa (hasta 40 letras).',
     tarifa_precio: 'Revisa el precio.', tarifa_dias: 'Elige al menos un día.', tarifa_franjas: 'Revisa las franjas: la hora de inicio tiene que ser antes que la de fin.',
     tarifa_limite_valor: 'El número de clases tiene que ser entre 1 y 99.', demasiadas_tarifas: 'Como mucho 30 tarifas por box.', tarifa_no_existe: 'Esa tarifa ya no existe.',
+    tipo_repetido: 'Ya hay un tipo de clase con ese nombre.', tipo_nombre_no_valido: 'Ponle un nombre de hasta 30 letras.', tipo_color_no_valido: 'Elige un color.',
+    demasiados_tipos: 'Puedes tener hasta 30 tipos de clase propios.', tipo_no_existe: 'Ese tipo de clase ya no existe.', tipo_no_valido: 'Ese tipo de clase no se puede usar: puede que lo hayan borrado.',
     tele_no_existe: 'Esa tele ya no existe. Vuelve a abrir «Proyectar».', tele_de_otra_sede: 'Esa tele es de otra sede.', tele_repetida: 'Ya hay una tele con ese nombre en esta sede.', tele_nombre_no_valido: 'Pon un nombre de 1 a 30 letras.', demasiadas_teles: 'Como mucho 30 teles por box.',
     fecha_pago_no_valida: 'Revisa la fecha del pago.', sin_tarifa: 'Ese alumno no tiene tarifa.', sede_no_existe: 'Esa sede ya no existe. Vuelve a elegir la tele.', entreno_muy_largo: 'Ese entreno es demasiado largo para mandarlo a la tele.', no_eres_del_box: 'Esta cuenta no es del box.', sigue_en_el_box: 'Esa persona ha vuelto al box: su historial ya no se puede borrar desde aquí.',
     hora_no_valida: 'Elige una hora que no haya pasado y como mucho a 3 meses vista.', fecha_no_valida: 'Revisa «Se muestra hasta»: tiene que ser el día que sale o después, y como mucho 3 meses.',
@@ -9525,6 +9588,9 @@ window.WODIA_LEGAL = {
      Al añadir novedades nuevas, se pone otra entrada en NOVS (con su clave y, si es solo para algunos, sus tipos de cuenta).
      Quien hace el tutorial completo las da todas por vistas (ya van dentro). */
   var NOVS = [
+    { k: 'tipos-clase', roles: ['coach'], cards: function () {
+      return CLOUD ? [{ ico: 'cal', t: 'Novedad: tus propios tipos de clase', p: 'Además de Cross Training, Hyrox y los demás, ya puedes crear los tuyos con su nombre y su color: Open Box, Movilidad, Yoga… Está en Box › «Horario», en «Tipos de clase». Y si un día una clase es distinta, en Box › «Día» le cambias el tipo solo para ese día.' }] : [];
+    } },
     { k: 'ej2v', cards: function (r) {
       var escribe = r === 'coach' || r === 'libre';
       return [
@@ -9609,7 +9675,7 @@ window.WODIA_LEGAL = {
       ],
       coach: [
         { brand: 1, t: 'Bienvenido, coach', p: 'Desde aquí publicas los entrenos de ' + box + ', llevas las clases y hablas con tus alumnos. Te lo enseñamos en un minuto.' },
-        { ico: 'box', t: 'Box', p: 'Escribe el entreno de cada día: se queda en borrador hasta que lo publicas. Aquí también montas el horario de clases y aceptas a los alumnos que piden entrar con el código del box. Con «Colores del box» pones tu logo y tus colores.' },
+        { ico: 'box', t: 'Box', p: 'Escribe el entreno de cada día: se queda en borrador hasta que lo publicas. Aquí también montas el horario de clases (puedes crear tus propios tipos de clase, cada uno con su color) y aceptas a los alumnos que piden entrar con el código del box. Con «Colores del box» pones tu logo y tus colores.' },
         { ico: 'hoy', t: 'Hoy y pasar lista', p: 'Las clases del día y quién va a cada una. Desde una hora antes de la clase puedes pasar lista y guardarla con un botón.' },
         { ico: 'mega', t: 'Anuncios y chat', p: 'Manda anuncios a todo el box, al momento o programados, y contesta a tus alumnos por el chat. La campana te avisa de lo que tienes pendiente.' },
         { ico: 'tv', t: 'Seguimiento y tele', p: 'Ves la asistencia y el progreso de cada alumno, y te avisamos de quién lleva tiempo sin venir. Con «Proyectar» pones el entreno (o solo una parte, o el reloj del WOD) en la tele del box, en una tele concreta o en todas a la vez, y sigues usando la app.', x: 'Si la tele va con cable al ordenador: pulsa la tecla de Windows + P y elige «Extender» (en Mac, que no esté en «Duplicar»). Si no, la tele copia lo que ves en el ordenador.' },
@@ -9760,11 +9826,20 @@ window.WODIA_LEGAL = {
     { id: 'horario', g: 1, ico: 'cal', t: 'El horario de clases', sub: 'Crear las clases y sus plazas',
       para: 'Las clases se repiten cada semana. Con ellas tus alumnos reservan y tú pones el entreno a cada una.',
       pasos: ['Ve a Box › «Horario» y baja hasta «+ Añadir clase».',
-        'Marca los días (L, M, X…), elige el tipo de clase y pon a qué hora empieza y a qué hora acaba.',
+        'Marca los días (L, M, X…), elige el tipo de clase (o crea uno tuyo con «+ Nuevo tipo de clase…») y pon a qué hora empieza y a qué hora acaba.',
         'Si quieres, ponle un nombre, las plazas (vacío = sin límite), el coach y la sede.',
         'Pulsa «Añadir clase». Te sale en cada día que marcaste.',
         'Para cambiar una clase, usa sus botones: la sede, «Coach», «Plazas» o «Quitar» para borrarla.'],
-      trucos: ['En Box › «Calendario» ves la semana con todas las clases. Pulsa una sin entreno para ponérselo.', 'Cada tipo de clase (Cross Training, Hyrox, Halterofilia…) tiene su color en el calendario.'],
+      trucos: ['En Box › «Calendario» ves la semana con todas las clases. Pulsa una sin entreno para ponérselo.', 'Cada tipo de clase tiene su color en el calendario. Los que más usa tu box salen primero en la lista.'],
+      ir: [['Box › Horario', guBox('horario')]] },
+    { id: 'tipos', g: 1, ico: 'cal', t: 'Tipos de clase', sub: 'Crea los tuyos con su nombre y su color',
+      para: 'Además de los de Wodia (Cross Training, Hyrox, Funcional…), puedes crear los tuyos: Open Box, Movilidad, Yoga… Cada uno con su color.',
+      pasos: ['Ve a Box › «Horario» y baja hasta «Tipos de clase».',
+        'Pulsa «+ Nuevo tipo de clase», escribe el nombre y elige un color (o «Otro color»). Abajo ves cómo quedará.',
+        'Pulsa «Crear». Ya lo puedes elegir al añadir una clase y al escribir el entreno.',
+        'Para cambiarle el nombre o el color, pulsa «Editar». Cambia en todas sus clases.',
+        'Para borrarlo, pulsa «Editar» y luego «Borrar». Si alguna clase lo usa, eliges desde qué día deja de usarse y qué tipo pasan a ser esas clases.'],
+      trucos: ['¿Un día concreto la clase es distinta? En Box › «Día», en la clase, pulsa «Cambiar» en la línea de su tipo. Solo cambia ese día y sale «Solo este día».', 'También puedes crear un tipo al añadir una clase: en «Tipo de clase», elige «+ Nuevo tipo de clase…».'],
       ir: [['Box › Horario', guBox('horario')]] },
     { id: 'reservas', g: 1, ico: 'mes', t: 'Reservas y lista de espera', sub: 'Cómo reservan tus alumnos',
       para: 'Tus alumnos reservan su plaza en cada clase desde la app. Tú solo eliges hasta cuándo se pueden borrar.',
@@ -9788,6 +9863,7 @@ window.WODIA_LEGAL = {
         'Para cambiar el coach fijo, en «Horario» pulsa «Coach» en esa clase.',
         'Para cambiarlo solo un día: en Box › «Día», en esa clase, pulsa la línea del coach («Cambiar») y elige quién la da. Saldrá «Solo este día».',
         'Para quitar al coach marcado, púlsalo otra vez.'],
+      trucos: ['El tipo de la clase también se puede cambiar solo un día: en la misma clase, pulsa «Cambiar» en la línea de su tipo.'],
       ir: [['Box › Día', guBox('dia')]] },
     { id: 'entreno', g: 2, ico: 'diario', t: 'Escribir el entreno', sub: 'Por bloques, con sus ejercicios',
       para: 'Cada clase tiene su entreno. Mientras lo escribes es un borrador: solo lo ven los coaches.',
@@ -9970,13 +10046,24 @@ window.WODIA_LEGAL = {
       gdBox('Pulsa «Box». Ahí tienes todo lo de tu box.'),
       gdBx('Horario', 'Ahora pulsa «Horario». Aquí están las clases que se repiten cada semana.'),
       { el: gdQ('.h-add .h-days'), next: 1, usa: 1, t: 'Marca los días en que se repite la clase. Puedes marcar varios a la vez.' },
-      { el: gdQ('.h-add label', 'Tipo de clase'), next: 1, usa: 1, t: 'Elige el tipo de clase. Cada tipo tiene su color en el calendario.' },
+      { el: gdQ('.h-add label', 'Tipo de clase'), next: 1, usa: 1, t: 'Elige el tipo de clase. Cada tipo tiene su color en el calendario. ¿No está el tuyo? Lo creas en «Tipos de clase», más arriba en esta pantalla.' },
       { el: gdQ('.h-add .row2'), next: 1, usa: 1, t: 'Pon a qué hora empieza y a qué hora acaba.' },
       { el: gdQ('.h-add label', 'Plazas'), next: 1, usa: 1, t: 'Las plazas: cuántos caben en la clase. Si lo dejas vacío, no hay límite.' },
       { el: gdQ('.h-add label', 'Coach'), next: 1, usa: 1, t: 'El coach que la da normalmente. Si un día falta, lo cambias solo para ese día desde Box › «Día».' },
       { el: gdQ('.h-add .btn.pri'), tap: 1, next: 1, chk: function () { var a = BX.hfOk || 0; return function () { return (BX.hfOk || 0) > a; }; },
         t: 'Cuando lo tengas, pulsa «Añadir clase» y se crea de verdad. Si solo estabas mirando, pulsa «Siguiente».' }],
       '¡Listo! Así se crean las clases de tu box. Las ves en esta misma pantalla, en cada día de la semana.'],
+    tipos: [[
+      gdBox('Pulsa «Box». Ahí tienes todo lo de tu box.'),
+      gdBx('Horario', 'Ahora pulsa «Horario».'),
+      { el: gdQ('.tc-card'), next: 1, t: 'Estos son los tipos de clase de tu box: arriba los tuyos y abajo los de Wodia, con cuántas clases tiene cada uno.' },
+      { el: gdQ('.tc-card button', '+ Nuevo tipo de clase'), tap: 1, t: 'Pulsa «+ Nuevo tipo de clase».' },
+      { el: gdQ('.tc-sh label', 'Nombre'), next: 1, usa: 1, t: 'Escribe el nombre: Open Box, Movilidad, Yoga…' },
+      { el: gdQ('.tc-sh .tc-pal'), next: 1, usa: 1, t: 'Elige su color. Con «Otro color» puedes elegir el que quieras.' },
+      { el: gdQ('.tc-sh .tc-prev'), next: 1, t: 'Aquí ves cómo quedará en el horario y en el calendario.' },
+      { el: gdQ('.tc-sh .btn.pri'), tap: 1, next: 1, chk: function () { var a = BX.tcOk || 0; return function () { return (BX.tcOk || 0) > a; }; },
+        t: 'Cuando lo tengas, pulsa «Crear» y se crea de verdad. Si solo estabas mirando, pulsa «Siguiente».' }],
+      '¡Listo! Ya puedes elegirlo al añadir una clase. Y si un día una clase es distinta, en Box › «Día» le cambias el tipo solo ese día.'],
     reservas: [[
       gdBox(),
       gdBx('Horario', 'Pulsa «Horario».'),
@@ -9997,7 +10084,7 @@ window.WODIA_LEGAL = {
       gdBx('Horario', 'Pulsa «Horario».'),
       { el: gdQ('.h-row .cc-btn'), next: 1, t: 'Este es el coach fijo de la clase. Desde aquí lo cambias para todas las semanas.', falta: 'Cuando tengas clases, cada una tendrá aquí su coach fijo.' },
       gdBx('Día', 'Ahora pulsa «Día».'),
-      { el: gdQ('.bx-cls .cc-line'), tap: 1, t: 'Para cambiarlo solo este día, pulsa la línea del coach en la clase.', falta: 'Este día no hay clases. Cambia de día con las flechas ‹ › y pulsa la línea del coach de una clase.' },
+      { el: gdQ('.bx-cls .cc-line:not(.ct-line)'), tap: 1, t: 'Para cambiarlo solo este día, pulsa la línea del coach en la clase.', falta: 'Este día no hay clases. Cambia de día con las flechas ‹ › y pulsa la línea del coach de una clase.' },
       { el: gdQ('.sheet .cc-opts'), next: 1, usa: 1, t: 'Elige quién la da ese día. Con «Como en el horario» vuelve el coach fijo.', falta: 'Al pulsar la línea del coach, eliges quién la da ese día. Con «Como en el horario» vuelve el coach fijo.' }],
       '¡Listo! Cuando cambias el coach de un día, en la clase sale «Solo este día».'],
     entreno: [[
@@ -10427,6 +10514,9 @@ window.WODIA_LEGAL = {
     { g: 'Clases y alumnos', r: ['coach'], on: function () { return sedesOn(); }, q: '¿Cómo paso lista si hay dos clases a la vez en sedes distintas?', a: 'En Hoy, arriba de la tarjeta «Asistencia», sale «A la misma hora» con un botón para cada sede y quién da cada clase. Se abre primero la tuya; toca la otra sede para pasar su lista. En Box › «Día», con «Todas», salen las dos clases, cada una con su «Pasar lista».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Pueden pasar lista dos coaches a la vez?', a: 'Sí, cada uno desde su móvil y con su cuenta. Cada clase tiene su propia lista. Si dos coaches abren la misma, se guarda lo que marca cada uno; si los dos marcan a la misma persona, cuenta lo último que se guardó. Cualquier coach del box puede pasar la lista de cualquier clase.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo cambiar el coach de una clase solo un día?', a: 'Sí: toca la clase y en «Coach de esta clase» elige quién la da ese día.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo crear mis propios tipos de clase?', a: 'Sí. En Box › «Horario», en «Tipos de clase», pulsa «+ Nuevo tipo de clase», ponle nombre y color y pulsa «Crear». También al añadir una clase, en «Tipo de clase» › «+ Nuevo tipo de clase…». Los que más usa tu box salen primero.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo cambiar el tipo de una clase solo un día?', a: 'Sí: en Box › «Día», en esa clase, pulsa «Cambiar» en la línea de su tipo y elige otro. Solo cambia ese día; el horario sigue igual. Para volver, elige «Como en el horario».' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa si borro un tipo de clase?', a: 'Si ninguna clase lo usa, se borra y ya. Si alguna lo usa, eliges desde qué día deja de usarse y qué tipo pasan a ser esas clases. Hasta ese día todo sigue igual y lo que ya pasó no cambia.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé quién lleva tiempo sin venir?', a: 'Si alguien lleva más de 2 semanas sin venir, en Box › «Día» te sale una tarjeta: tócala para ver quién es, escribirle o ver su progreso. Además, los lunes te mandamos un aviso.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo añado a otro coach?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», con su correo y lo damos de alta en tu box.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo funcionan las tarifas?', a: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen: días, franjas horarias y número de clases por semana o por mes. Luego, en «Alumnos y pagos», asigna una a cada alumno con su fecha de pago. Quien no tenga tarifa puede reservar todo, como siempre. Para encontrar rápido a un alumno, escribe su nombre en el buscador de «Alumnos y pagos»: también busca en «Antiguos alumnos».' },
@@ -10860,7 +10950,7 @@ window.WODIA_LEGAL = {
 
   /* ---------- el box ---------- */
   var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0, hor: [], weeks: {}, tab: 'dia', wk: '', mes: '', resv: {}, resvLd: {}, rsOpen: {} };
-  BX.reset = function () { BX.hf = null; BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; BX.tf = null; BX.tfs = null; BX.tfF = 'todos'; BX.tfQ = ''; BX.sedes = []; BX.sedeF = null; BX.teles = []; };
+  BX.reset = function () { BX.hf = null; BX.tipos = []; BX.ct = {}; discRegBox([]); BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; BX.tf = null; BX.tfs = null; BX.tfF = 'todos'; BX.tfQ = ''; BX.sedes = []; BX.sedeF = null; BX.teles = []; };
   /* ---------- Alumno de un box: solo ve lo que publica su box ---------- */
   function stuCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_alumno') === u.id; } catch (e) { return false; } }
   function stuMode() {
@@ -10915,6 +11005,7 @@ window.WODIA_LEGAL = {
     }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); chSum(); cpCheck(); inactLoad(); anAfterBox(); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); anAfterBox(); });
   }
   function anAfterBox() { if (NB.anWait) { NB.anWait = false; setTimeout(anCheck, 300); } }
+  function tiposLoad(id) { return nbSelect('tipos_clase', 'select=id,clave,nombre,color,hasta,creado&box_id=eq.' + id + '&order=creado'); }
   function boxLoadCur() {
     var id = BX.cur.id, u = nbUser();
     return Promise.all([
@@ -10922,9 +11013,10 @@ window.WODIA_LEGAL = {
       nbSelect('wods', 'select=id,fecha&box_id=eq.' + id + '&fecha=gte.' + addDays(todayStr(), -60) + '&order=fecha'),
       nbSelect('horario', 'select=*&box_id=eq.' + id + '&order=dia,inicio').catch(function () { return []; }),
       nbSelect('sedes', 'select=*&box_id=eq.' + id + '&order=orden,creado').catch(function () { return []; }),
-      nbSelect('teles', 'select=*&box_id=eq.' + id + '&order=nombre').catch(function () { return []; })
+      nbSelect('teles', 'select=*&box_id=eq.' + id + '&order=nombre').catch(function () { return []; }),
+      tiposLoad(id).catch(function () { return []; })
     ]).then(function (r) {
-      BX.hor = r[2] || []; BX.sedes = r[3] || []; BX.teles = r[4] || [];
+      BX.hor = r[2] || []; BX.sedes = r[3] || []; BX.teles = r[4] || []; BX.tipos = r[5] || []; discRegBox(BX.tipos);
       BX.mem = r[0];
       BX.me = BX.mem.filter(function (m) { return m.user_id === u.id; })[0] || null;
       BX.pub = {}; r[1].forEach(function (w) { BX.pub[w.id] = w.fecha; });
@@ -10968,9 +11060,10 @@ window.WODIA_LEGAL = {
       nbSelect('boxes', 'select=*&id=eq.' + id).catch(function () { return []; }),
       nbSelect('horario', 'select=*&box_id=eq.' + id + '&order=dia,inicio').catch(function () { return null; }),
       nbSelect('sedes', 'select=*&box_id=eq.' + id + '&order=orden,creado').catch(function () { return null; }),
-      nbSelect('teles', 'select=*&box_id=eq.' + id + '&order=nombre').catch(function () { return null; })
+      nbSelect('teles', 'select=*&box_id=eq.' + id + '&order=nombre').catch(function () { return null; }),
+      tiposLoad(id).catch(function () { return null; })
     ]).then(function (r) {
-      BX.mem = r[0]; if (r[3]) BX.sedes = r[3]; if (r[4]) BX.teles = r[4];
+      BX.mem = r[0]; if (r[3]) BX.sedes = r[3]; if (r[4]) BX.teles = r[4]; if (r[5]) { BX.tipos = r[5]; discRegBox(BX.tipos); }
       if (r[1] && r[1][0] && BX.cur && BX.cur.id === id) Object.assign(BX.cur, r[1][0]);
       if (r[2]) BX.hor = r[2];
       if (stuMode() && S.view === 'box') mbLoad(true);
@@ -12017,7 +12110,7 @@ window.WODIA_LEGAL = {
     function nav(dir, lab) {
       var to = ix + dir, ok = to >= 0 && to < all.length, tx = ok ? all[to] : null;
       var aria = lab + (tx && tx.d !== d ? ' (' + asisDia(tx.d, today).toLowerCase() + ')' : '');
-      return h('button', { class: 'thm as-nav', type: 'button', 'aria-label': aria, title: tx ? asisDia(tx.d, today) + ' · ' + clsName(tx.c) + ' ' + hhmm(tx.c.inicio) : null, disabled: ok ? null : true, text: dir < 0 ? '‹' : '›', onclick: function () {
+      return h('button', { class: 'thm as-nav', type: 'button', 'aria-label': aria, title: tx ? asisDia(tx.d, today) + ' · ' + clsName(tx.c, tx.d) + ' ' + hhmm(tx.c.inicio) : null, disabled: ok ? null : true, text: dir < 0 ? '‹' : '›', onclick: function () {
         if (!ok) return; var go = function () { BX.asisSel = { d: tx.d, cid: tx.c.id }; rerender(true); }; if (!ltGuard(go)) go();
       } });
     }
@@ -12026,16 +12119,16 @@ window.WODIA_LEGAL = {
       var sd = sedeOf(x), co = clsCoach(x, d), m = co ? memOf(co) : null;
       return h('button', { class: 'as-sd', type: 'button', 'aria-pressed': x.id === c.id ? 'true' : 'false', onclick: function () {
         if (x.id === c.id) return; var go = function () { BX.asisSel = { d: d, cid: x.id }; rerender(true); }; if (!ltGuard(go)) go();
-      } }, [sd ? sedeDot(sd) : null, h('b', { text: sd ? sd.nombre : clsName(x) }), m ? h('span', { class: 'as-sdc', text: co === me ? 'Tú' : m.nombre }) : null]);
+      } }, [sd ? sedeDot(sd) : null, h('b', { text: sd ? sd.nombre : clsName(x, d) }), m ? h('span', { class: 'as-sdc', text: co === me ? 'Tú' : m.nombre }) : null]);
     }))) : null;
     var kids = [h('div', { class: 'as-h' }, [h('h3', { class: 'bx-h3', text: 'Asistencia' }), h('span', { class: 'muted small', text: cuenta })]), sds,
-      h('div', { class: 'as-cls' + (d !== today ? ' otro' : ''), style: dvar(c.disc) }, [nav(-1, 'Clase anterior'), h('div', { class: 'as-c' }, [h('b', { text: clsName(c) + ' · ' + clsTime(c) + sedeSuf(c) }), h('span', { class: 'as-w' + (when === 'En curso' ? ' live' : ''), text: when })]), nav(1, 'Clase siguiente')])];
+      h('div', { class: 'as-cls' + (d !== today ? ' otro' : ''), style: dvar(clsDisc(c, d)) }, [nav(-1, 'Clase anterior'), h('div', { class: 'as-c' }, [h('b', { text: clsName(c, d) + ' · ' + clsTime(c) + sedeSuf(c) }), h('span', { class: 'as-w' + (when === 'En curso' ? ' live' : ''), text: when })]), nav(1, 'Clase siguiente')])];
     if (d !== today) kids.push(h('button', { class: 'btn ghost sm as-today', type: 'button', text: '← Volver a hoy', onclick: function () { var go = function () { BX.asisSel = null; BX.asisD = null; rerender(true); }; if (!ltGuard(go)) go(); } }));
     if (!ready) kids.push(h('p', { class: 'muted', text: 'Cargando…' }));
     else {
       var rl = rsList(c, d), pl = rl.filter(function (r) { return r.estado === 'plaza'; }), es = rl.filter(function (r) { return r.estado === 'espera'; }), cap = rsCap(c);
       kids.push(h('div', { class: 'as-occ' }, [h('b', { text: cap ? pl.length + '/' + cap + ' plazas' : plural(pl.length, 'apuntado', 'apuntados') }), es.length ? h('span', { class: 'muted small', text: ' · ' + es.length + ' en espera' }) : null,
-        cap ? h('span', { class: 'stu-bar as-bar', style: dvar(c.disc), 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.min(100, Math.round(pl.length / cap * 100)) + '%' })) : null]));
+        cap ? h('span', { class: 'stu-bar as-bar', style: dvar(clsDisc(c, d)), 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.min(100, Math.round(pl.length / cap * 100)) + '%' })) : null]));
       var lv = listaVentana(c, d);
       if (now >= lv.abre && ltSet(c, d, 'hoy')) kids.push(h('div', { class: 'rk-h', style: 'margin-top:12px', text: now <= lv.cierra ? 'Pasar lista' : 'Quién vino' }), ltEditor(true));
       else {
@@ -12069,13 +12162,13 @@ window.WODIA_LEGAL = {
   }
   // Si hoy no tiene clase: «Tu próximo entreno» arriba (desplegable con su entreno, o cuándo se podrá ver)
   function nextWodEl(nx) {
-    var lab = 'Tu próximo entreno · ' + dayLabel(nx.d) + ' · ' + hhmm(nx.c.inicio) + ' · ' + clsName(nx.c) + sedeSuf(nx.c), list = BX.wods[nx.d];
+    var lab = 'Tu próximo entreno · ' + dayLabel(nx.d) + ' · ' + hhmm(nx.c.inicio) + ' · ' + clsName(nx.c, nx.d) + sedeSuf(nx.c), list = BX.wods[nx.d];
     if (!list && !BX.nxLd) { BX.nxLd = 1; boxLoadDay(nx.d, true).then(function () { BX.nxLd = 0; rerender(true); }, function () { BX.nxLd = 0; }); }
     var w = list ? wodForClass(list, nx.c) : null;
     if (w) return wodFold(w, 'nx:' + nx.d + ':' + w.id, false, lab);
     var sw = seeWhen(nx.d, nx.c);
-    return h('button', { class: 'stu-next', type: 'button', style: dvar(nx.c.disc), onclick: function () { goClassWod(nx.d, nx.c); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.box }),
-      h('span', { class: 'stu-nx' }, [h('span', { text: 'Tu próximo entreno' }), h('b', { text: dayLabel(nx.d) + ' · ' + hhmm(nx.c.inicio) + ' · ' + clsName(nx.c) }), h('span', { class: 'stu-nx-s', text: !list ? 'Cargando…' : sw ? 'El entreno se verá ' + sw : 'Tu coach todavía no lo ha publicado' })]), h('span', { class: 'bx-ban-go', text: '›' })]);
+    return h('button', { class: 'stu-next', type: 'button', style: dvar(clsDisc(nx.c, nx.d)), onclick: function () { goClassWod(nx.d, nx.c); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.box }),
+      h('span', { class: 'stu-nx' }, [h('span', { text: 'Tu próximo entreno' }), h('b', { text: dayLabel(nx.d) + ' · ' + hhmm(nx.c.inicio) + ' · ' + clsName(nx.c, nx.d) }), h('span', { class: 'stu-nx-s', text: !list ? 'Cargando…' : sw ? 'El entreno se verá ' + sw : 'Tu coach todavía no lo ha publicado' })]), h('span', { class: 'bx-ban-go', text: '›' })]);
   }
   function stuNext() {
     var t = todayStr(), now = Date.now();
@@ -12112,7 +12205,7 @@ window.WODIA_LEGAL = {
     openModal(h('div', { class: 'sheet' }, [
       h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
       h('h3', { text: d ? 'Coach de esta clase' : 'Coach fijo de la clase' }),
-      h('p', { class: 'muted', style: 'margin:0 0 12px', text: clsName(c) + ' · ' + (d ? dayLabel(d) + ' · ' : 'cada ' + DLF[c.dia - 1].toLowerCase() + ' · ') + clsTime(c) + (d ? '. Solo cambia este día; el horario sigue igual.' : '. Será el coach de esta clase todas las semanas.') }),
+      h('p', { class: 'muted', style: 'margin:0 0 12px', text: clsName(c, d) + ' · ' + (d ? dayLabel(d) + ' · ' : 'cada ' + DLF[c.dia - 1].toLowerCase() + ' · ') + clsTime(c) + (d ? '. Solo cambia este día; el horario sigue igual.' : '. Será el coach de esta clase todas las semanas.') }),
       d && ov && !cur ? h('p', { class: 'cc-none', text: 'Ahora este día la clase va sin coach.' }) : null,
       h('div', { class: 'cc-opts' }, opts),
       cur ? h('p', { class: 'muted small', style: 'margin:10px 0 0', text: 'Para quitar al coach marcado, púlsalo otra vez.' }) : null
@@ -12138,9 +12231,9 @@ window.WODIA_LEGAL = {
     return h('div', { class: 'who' }, kids);
   }
   function whoSheet(d, c) {
-    openModal(h('div', { class: 'sheet cs', style: dvar(c.disc) }, [
+    openModal(h('div', { class: 'sheet cs', style: dvar(clsDisc(c, d)) }, [
       h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
-      h('div', { class: 'cs-h' }, [h('i', { class: 'cs-dot', 'aria-hidden': 'true' }), h('div', null, [h('h3', { text: clsName(c) }), h('p', { class: 'muted', text: dayLabel(d) + ' · ' + clsTime(c) + sedeSuf(c) })])]),
+      h('div', { class: 'cs-h' }, [h('i', { class: 'cs-dot', 'aria-hidden': 'true' }), h('div', null, [h('h3', { text: clsName(c, d) }), h('p', { class: 'muted', text: dayLabel(d) + ' · ' + clsTime(c) + sedeSuf(c) })])]),
       h('div', { style: 'margin-top:14px' }, whoList(d, c))
     ]));
   }
@@ -12168,10 +12261,10 @@ window.WODIA_LEGAL = {
       else act.push(h('button', { class: 'btn sm' + (full ? '' : ' pri'), type: 'button', text: full ? 'Lista de espera' : 'Reservar', onclick: function (ev) { rsBook(c, d, ev.currentTarget); } }));
     }
     var pct = cap ? Math.min(100, Math.round(pl.length / cap * 100)) : 0;
-    return h('div', { class: 'stu-cl' + (past ? ' past' : '') + (me && me.estado === 'plaza' ? ' mine' : ''), style: dvar(c.disc) }, [
+    return h('div', { class: 'stu-cl' + (past ? ' past' : '') + (me && me.estado === 'plaza' ? ' mine' : ''), style: dvar(clsDisc(c, d)) }, [
       h('i', { class: 'stu-cb', 'aria-hidden': 'true' }),
       h('div', { class: 'stu-t' }, [h('b', { text: hhmm(c.inicio) }), h('span', { text: hhmm(c.fin) })]),
-      h('div', { class: 'stu-m' }, [h('b', { text: clsName(c) }), sedeTag(c),
+      h('div', { class: 'stu-m' }, [h('b', { text: clsName(c, d) }), sedeTag(c),
         cap != null && ready ? h('span', { class: 'stu-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + pct + '%' })) : null,
         h('span', { class: 'stu-i' + (full ? ' full' : ''), text: info }),
         w ? h('button', { class: 'stu-w stu-wl', type: 'button', text: wodTxt + ' ›', onclick: function () { wodShow(d, w); } }) : wodTxt ? h('span', { class: 'stu-w', text: wodTxt }) : null,
@@ -12206,8 +12299,8 @@ window.WODIA_LEGAL = {
     if (r3 && r4 && noHoy && stuNext()) wrap.appendChild(nextWodEl(stuNext()));
     else if (r3 && r4) {
       var nx = stuNext();
-      wrap.appendChild(nx ? h('button', { class: 'stu-next', type: 'button', style: dvar(nx.c.disc), onclick: function () { goClassWod(nx.d, nx.c); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.box }),
-        h('span', { class: 'stu-nx' }, [h('span', { text: 'Tu próxima clase' }), h('b', { text: dayLabel(nx.d) + ' · ' + hhmm(nx.c.inicio) + ' · ' + clsName(nx.c) + sedeSuf(nx.c) }), h('span', { class: 'stu-nx-s', text: 'Ver el entreno' })]), h('span', { class: 'bx-ban-go', text: '›' })])
+      wrap.appendChild(nx ? h('button', { class: 'stu-next', type: 'button', style: dvar(clsDisc(nx.c, nx.d)), onclick: function () { goClassWod(nx.d, nx.c); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.box }),
+        h('span', { class: 'stu-nx' }, [h('span', { text: 'Tu próxima clase' }), h('b', { text: dayLabel(nx.d) + ' · ' + hhmm(nx.c.inicio) + ' · ' + clsName(nx.c, nx.d) + sedeSuf(nx.c) }), h('span', { class: 'stu-nx-s', text: 'Ver el entreno' })]), h('span', { class: 'bx-ban-go', text: '›' })])
         : h('div', { class: 'stu-next none' }, [h('span', { class: 'stu-nx' }, [h('span', { text: 'Tu próxima clase' }), h('b', { text: 'Aún no has reservado ninguna' })])]));
     }
     // tus clases reservadas del día que estás mirando (si no son la de arriba)
@@ -12219,8 +12312,8 @@ window.WODIA_LEGAL = {
         var esp = r.estado === 'espera', pos = 0;
         if (esp) rsList(c, d).filter(function (x) { return x.estado === 'espera'; }).forEach(function (x, i) { if (x.user_id === r.user_id) pos = i + 1; });
         var dia = d === today ? 'Tu clase de hoy' : d === addDays(today, 1) ? 'Tu clase de mañana' : 'Tu clase del ' + DLF[wd(d)].toLowerCase() + ' ' + dayNum(d);
-        wrap.appendChild(h('button', { class: 'stu-next mine' + (esp ? ' wait' : ''), type: 'button', style: dvar(c.disc), onclick: function () { goClassWod(d, c); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.cal }),
-          h('span', { class: 'stu-nx' }, [h('span', { text: esp ? dia + ' · en lista de espera (n.º ' + pos + ')' : dia }), h('b', { text: clsTime(c) + ' · ' + clsName(c) + sedeSuf(c) }), h('span', { class: 'stu-nx-s', text: Date.now() >= rsTime(d, c.fin) ? 'Ya terminó · ver el entreno' : 'Ver el entreno' })]),
+        wrap.appendChild(h('button', { class: 'stu-next mine' + (esp ? ' wait' : ''), type: 'button', style: dvar(clsDisc(c, d)), onclick: function () { goClassWod(d, c); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.cal }),
+          h('span', { class: 'stu-nx' }, [h('span', { text: esp ? dia + ' · en lista de espera (n.º ' + pos + ')' : dia }), h('b', { text: clsTime(c) + ' · ' + clsName(c, d) + sedeSuf(c) }), h('span', { class: 'stu-nx-s', text: Date.now() >= rsTime(d, c.fin) ? 'Ya terminó · ver el entreno' : 'Ver el entreno' })]),
           h('span', { class: 'stu-ok', text: esp ? 'Espera' : '✓ Dentro' })]));
       });
     }
@@ -12348,7 +12441,14 @@ window.WODIA_LEGAL = {
   /* ---------- Horario fijo, semana y mes ---------- */
   function hhmm(t) { return String(t || '').slice(0, 5); }
   function clsTime(c) { return hhmm(c.inicio) + '–' + hhmm(c.fin); }
-  function clsName(c) { return c.nombre || discName(c.disc); }
+  // el tipo de una clase un día: el cambio de ese día, si lo hay; si no, el del horario (o el que tenía antes de cambiarlo desde un día)
+  function clsDisc(c, d) {
+    if (!d) return c.disc;
+    var k = c.id + '|' + d;
+    if (BX.ct && k in BX.ct) return BX.ct[k];
+    return c.disc_hasta && c.disc_antes && d < c.disc_hasta ? c.disc_antes : c.disc;
+  }
+  function clsName(c, d) { return c.nombre || discName(clsDisc(c, d)); }
   /* ---------- Sedes: un box con varios locales. Con 2 o más, cada clase lleva su sede y arriba se elige cuál ver ---------- */
   var SEDE_COL = ['#2f6fe4', '#1f9d55', '#8b5cf6', '#e0373b', '#0ea5b7', '#d97706'];
   function sedesOn() { return (BX.sedes || []).length >= 2; }
@@ -12383,7 +12483,7 @@ window.WODIA_LEGAL = {
   function classesOf(d) { var dw = wd(d) + 1; return (BX.hor || []).filter(function (c) { return c.dia === dw; }).sort(function (x, y) { return x.inicio < y.inicio ? -1 : x.inicio > y.inicio ? 1 : 0; }); }
   function wodForClass(list, c) {
     var st = hhmm(c.inicio);
-    return (list || []).filter(function (w) { return discOk(w.s.disc) === discOk(c.disc) && w.s.horas.some(function (x) { return x.slice(0, 5) === st; }); })[0] || null;
+    return (list || []).filter(function (w) { return discOk(w.s.disc) === discOk(clsDisc(c, w.fecha || w.s.fecha)) && w.s.horas.some(function (x) { return x.slice(0, 5) === st; }); })[0] || null;
   }
   function seeWhen(d, c) {
     var v = addDays(d, -1), t = todayStr(), n = new Date(), now = p2(n.getHours()) + ':' + p2(n.getMinutes());
@@ -12397,8 +12497,8 @@ window.WODIA_LEGAL = {
     });
   }
   function addForClass(d, c, list) {
-    var s = newSession(d); s.disc = discOk(c.disc);
-    s.horas = classesOf(d).filter(function (x) { return discOk(x.disc) === discOk(c.disc) && !wodForClass(list, x); }).map(function (x) { return hhmm(x.inicio) + '-' + hhmm(x.fin); });
+    var s = newSession(d), cd = discOk(clsDisc(c, d)); s.disc = cd; s.dx = dxOk(cd);
+    s.horas = classesOf(d).filter(function (x) { return discOk(clsDisc(x, d)) === cd && !wodForClass(list, x); }).map(function (x) { return hhmm(x.inicio) + '-' + hhmm(x.fin); });
     if (!s.horas.length) s.horas = [hhmm(c.inicio) + '-' + hhmm(c.fin)];
     bxOpen({ kind: 'box', id: s.id, pub: false }, s);
   }
@@ -12417,9 +12517,11 @@ window.WODIA_LEGAL = {
     BX.resvLd[k] = BX.resvLd[k] || 'p';
     return Promise.all([
       rsFetch(BX.cur.id, from, to),
-      nbSelect('clase_coach', 'select=clase_id,fecha,coach_id&box_id=eq.' + BX.cur.id + '&fecha=gte.' + from + '&fecha=lte.' + to).catch(function () { return null; })
+      nbSelect('clase_coach', 'select=clase_id,fecha,coach_id&box_id=eq.' + BX.cur.id + '&fecha=gte.' + from + '&fecha=lte.' + to).catch(function () { return null; }),
+      nbSelect('clase_tipo', 'select=clase_id,fecha,disc&box_id=eq.' + BX.cur.id + '&fecha=gte.' + from + '&fecha=lte.' + to).catch(function () { return null; })
     ]).then(function (res) {
-      var rs = res[0], cc = res[1];
+      var rs = res[0], cc = res[1], ct = res[2];
+      if (ct) { BX.ct = BX.ct || {}; Object.keys(BX.ct).forEach(function (key) { var f = key.slice(key.indexOf('|') + 1); if (f >= from && f <= to) delete BX.ct[key]; }); ct.forEach(function (x) { BX.ct[x.clase_id + '|' + x.fecha] = x.disc; }); }
       Object.keys(BX.resv).forEach(function (key) { var f = key.slice(key.indexOf('|') + 1); if (f >= from && f <= to) delete BX.resv[key]; });
       rs.forEach(function (r) { var key = r.clase_id + '|' + r.fecha; (BX.resv[key] = BX.resv[key] || []).push(r); });
       if (cc) { BX.cc = BX.cc || {}; Object.keys(BX.cc).forEach(function (key) { var f = key.slice(key.indexOf('|') + 1); if (f >= from && f <= to) delete BX.cc[key]; }); cc.forEach(function (x) { BX.cc[x.clase_id + '|' + x.fecha] = x.coach_id; }); }
@@ -12456,11 +12558,11 @@ window.WODIA_LEGAL = {
       }, function (e) { toast(nbMsg(e)); return rsReload(d); });
     };
     if (mine.estado !== 'plaza') { go(); return; }
-    ask({ title: 'Borrarme de la clase', text: 'Dejarás tu plaza en ' + clsName(c) + ' ' + clsTime(c) + ' del ' + DL[wd(d)] + ' ' + dayNum(d) + '. Si hay lista de espera, entrará el siguiente.', ok: 'Borrarme', danger: true }).then(function (ok) { if (ok) go(); });
+    ask({ title: 'Borrarme de la clase', text: 'Dejarás tu plaza en ' + clsName(c, d) + ' ' + clsTime(c) + ' del ' + DL[wd(d)] + ' ' + dayNum(d) + '. Si hay lista de espera, entrará el siguiente.', ok: 'Borrarme', danger: true }).then(function (ok) { if (ok) go(); });
   }
   function rsKick(c, d, r) {
     var nm = rsName(r.user_id);
-    ask({ title: 'Quitar de la clase', text: 'Se quitará a ' + nm + ' de ' + clsName(c) + ' ' + clsTime(c) + ' del ' + DL[wd(d)] + ' ' + dayNum(d) + '.' + (r.estado === 'plaza' ? ' Si hay lista de espera, entrará el siguiente.' : ''), ok: 'Quitar', danger: true }).then(function (ok) {
+    ask({ title: 'Quitar de la clase', text: 'Se quitará a ' + nm + ' de ' + clsName(c, d) + ' ' + clsTime(c) + ' del ' + DL[wd(d)] + ' ' + dayNum(d) + '.' + (r.estado === 'plaza' ? ' Si hay lista de espera, entrará el siguiente.' : ''), ok: 'Quitar', danger: true }).then(function (ok) {
       if (ok) nbRpc('coach_quitar_reserva', { p_clase: c.id, p_fecha: d, p_user: r.user_id }).then(function () { toast('Quitado de la clase'); return rsReload(d); }, function (e) { toast(nbMsg(e)); });
     });
   }
@@ -12508,10 +12610,13 @@ window.WODIA_LEGAL = {
     if (w) st = h('button', { class: 'cls-st ok', type: 'button', text: '✓ ' + (w.s.titulo || tagOf(w.s) || 'Entreno'), onclick: function () { if (S.view === 'box' && (BX.tab || 'dia') === 'dia' && BX.date === d) wodShow(d, w, 'c:'); else boxOpenDay(d); } });
     else if (boxCoach()) { var drc = wodForClass(drBoxDay(d), c); st = drc ? h('button', { class: 'btn sm dr-go', type: 'button', title: 'Último en editarlo: ' + memName(drc.editor), text: 'Borrador · seguir', onclick: function () { drOpen(drc); } }) : h('button', { class: 'btn sm pri', type: 'button', text: '+ Añadir entreno', onclick: function () { addForClass(d, c, list); } }); }
     else { var sw = d >= today ? seeWhen(d, c) : ''; st = h('span', { class: 'cls-st', text: sw ? 'Se verá ' + sw : d >= today ? 'Aún sin publicar' : 'Sin entreno' }); }
-    var top = h('div', { class: 'cls-r', style: dvar(c.disc) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c) }), h('span', { text: clsTime(c) }), sedeTag(c)]), compact ? null : st]);
+    var top = h('div', { class: 'cls-r', style: dvar(clsDisc(c, d)) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c, d) }), h('span', { text: clsTime(c) }), sedeTag(c)]), compact ? null : st]);
     var cu = !compact && boxCoach() ? clsCoach(c, d) : null, sub = !!(BX.cc && (c.id + '|' + d) in BX.cc);
     var cline = !compact && boxCoach() && rsReady(d) ? h('button', { class: 'cc-line cc-set', type: 'button', onclick: function () { pickCoach(c, d); } }, [cu ? coachChip(cu) : h('span', { class: 'cc-chip none', text: 'Sin coach' }), sub ? h('span', { class: 'cc-sub', text: 'Solo este día' }) : null, h('span', { class: 'cc-chg', text: 'Cambiar' })]) : null;
-    return h('div', { class: 'cls-w' }, [top, cline, compact ? null : rsLine(d, c)]);
+    var tsub = !!(BX.ct && (c.id + '|' + d) in BX.ct);
+    var tline = !compact && boxCoach() && rsReady(d) ? h('button', { class: 'cc-line cc-set ct-line', type: 'button', 'aria-label': 'Tipo de la clase: ' + discName(clsDisc(c, d)) + (tsub ? ', solo este día' : '') + '. Cambiar solo este día', onclick: function () { pickTipo(c, d); } },
+      [h('span', { class: 'dchip', style: dvar(clsDisc(c, d)) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), discName(clsDisc(c, d))]), tsub ? h('span', { class: 'cc-sub', text: 'Solo este día' }) : null, h('span', { class: 'cc-chg', text: 'Cambiar' })]) : null;
+    return h('div', { class: 'cls-w' }, [top, cline, tline, compact ? null : rsLine(d, c)]);
   }
   // Si no caben, se deslizan de lado: la elegida se pone a la vista y un difuminado avisa de que hay más
   function tabsFit(el) {
@@ -12567,11 +12672,11 @@ window.WODIA_LEGAL = {
     var all = ready ? rsList(c, d) : [], pl = all.filter(function (r) { return r.estado === 'plaza'; }), cap = rsCap(c);
     var me = !coach && ready ? rsMine(c, d) : null, on = coach ? !!w : !!(me && me.estado === 'plaza'), wait = !coach && me && me.estado === 'espera';
     var occ = cap ? pl.length + ' de ' + cap + ' plazas' : plural(pl.length, 'apuntado', 'apuntados');
-    var sd = sedeOf(c), lab = clsName(c) + ' ' + clsTime(c) + (sd ? ', ' + sd.nombre : '') + ', ' + DLF[wd(d)] + ' ' + dayNum(d) + (ready ? ', ' + occ : '') + (coach ? (w ? ', con entreno' : ', sin entreno') : on ? ', tienes plaza' : wait ? ', en lista de espera' : '');
+    var sd = sedeOf(c), lab = clsName(c, d) + ' ' + clsTime(c) + (sd ? ', ' + sd.nombre : '') + ', ' + DLF[wd(d)] + ' ' + dayNum(d) + (ready ? ', ' + occ : '') + (coach ? (w ? ', con entreno' : ', sin entreno') : on ? ', tienes plaza' : wait ? ', en lista de espera' : '');
     var gone = Date.now() >= rsTime(d, c.inicio);
-    return h('button', { class: 'wkg-k' + (on ? ' on' : '') + (wait ? ' wait' : '') + (gone && d === today ? ' gone' : ''), type: 'button', style: dvar(c.disc), 'aria-label': lab, title: lab,
+    return h('button', { class: 'wkg-k' + (on ? ' on' : '') + (wait ? ' wait' : '') + (gone && d === today ? ' gone' : ''), type: 'button', style: dvar(clsDisc(c, d)), 'aria-label': lab, title: lab,
       onclick: function () { if (!coach) clsSheet(d, c); else if (w) boxOpenDay(d); else addForClass(d, c, dl); } }, [
-      h('b', null, [hhmm(c.inicio), on && !coach ? h('em', { class: 'wkg-ok', text: ' ✓' }) : null]), h('span', null, [sd ? h('i', { class: 'sede-dot wkg-sd', style: 'background:' + sd.color, 'aria-hidden': 'true' }) : null, clsName(c)]),
+      h('b', null, [hhmm(c.inicio), on && !coach ? h('em', { class: 'wkg-ok', text: ' ✓' }) : null]), h('span', null, [sd ? h('i', { class: 'sede-dot wkg-sd', style: 'background:' + sd.color, 'aria-hidden': 'true' }) : null, clsName(c, d)]),
       ready && cap ? h('i', { class: 'wkg-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.min(100, Math.round(pl.length / cap * 100)) + '%' })) : null]);
   }
   function calLegend(wrap, coach) {
@@ -12688,13 +12793,13 @@ window.WODIA_LEGAL = {
   // Ventanita de una clase (alumno): plazas, reservar o borrarse y el entreno publicado
   function clsSheet(d, c) {
     var body = h('div'), conf = false, busyNow = false;
-    var sheet = h('div', { class: 'sheet cs', style: dvar(c.disc) }, [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }), body]);
+    var sheet = h('div', { class: 'sheet cs', style: dvar(clsDisc(c, d)) }, [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }), body]);
     function after(p) { busyNow = true; fill(); return p.then(function (r) { return r; }, function (e) { toast(nbMsg(e)); }).then(function (r) { return rsReload(d).then(function () { return r; }); }).then(function () { busyNow = false; conf = false; if (modalEl && modalEl.contains(sheet)) fill(); }); }
     function fill() {
       body.textContent = '';
       var today = todayStr(), now = Date.now(), start = rsTime(d, c.inicio), past = now >= start, ready = rsReady(d), list = BX.wods[d];
       body.appendChild(h('div', { class: 'cs-h' }, [h('i', { class: 'cs-dot', 'aria-hidden': 'true' }), h('div', null, [
-        h('h3', { text: clsName(c) }), h('p', { class: 'muted', text: (d === today ? 'Hoy · ' : d === addDays(today, 1) ? 'Mañana · ' : '') + DLF[wd(d)] + ' ' + dayNum(d) + ' de ' + MN[monIdx(d)] + ' · ' + clsTime(c) })])]));
+        h('h3', { text: clsName(c, d) }), h('p', { class: 'muted', text: (d === today ? 'Hoy · ' : d === addDays(today, 1) ? 'Mañana · ' : '') + DLF[wd(d)] + ' ' + dayNum(d) + ' de ' + MN[monIdx(d)] + ' · ' + clsTime(c) })])]));
       var box = h('div', { class: 'cs-r' });
       if (!ready) box.appendChild(h('p', { class: 'muted', text: 'Cargando plazas…' }));
       else {
@@ -12747,6 +12852,152 @@ window.WODIA_LEGAL = {
         c.plazas = n; BX.resv = {}; BX.resvLd = {}; toast('Plazas guardadas ✓'); render();
       }, function (e) { toast(nbMsg(e)); });
     });
+  }
+  /* ---------- Tipos de clase: los de Wodia y los propios del box (nombre y color), ordenados por los que más usa el box ---------- */
+  // withMine: con los tipos propios del box (sin los borrados)
+  function discList(withMine) {
+    var mine = withMine ? (BX.tipos || []).filter(function (t) { return !t.hasta && discMine(t.clave); }).map(function (t) { return [t.clave, t.nombre]; }) : [];
+    var n = {}; (BX.hor || []).forEach(function (c) { n[c.disc] = (n[c.disc] || 0) + 1; });
+    return mine.concat(DISC).map(function (x, i) { return { k: x[0], n: x[1], c: n[x[0]] || 0, i: i, mio: discMine(x[0]) }; })
+      .sort(function (a, b) { return b.c - a.c || a.i - b.i; });
+  }
+  var TC_PAL = ['#e11d48', '#ea580c', '#d97706', '#65a30d', '#0d9488', '#0284c7', '#4f46e5', '#9333ea', '#db2777', '#78716c'];
+  function tiposAfter(msg, then) {
+    return Promise.all([tiposLoad(BX.cur.id), nbSelect('horario', 'select=*&box_id=eq.' + BX.cur.id + '&order=dia,inicio')]).then(function (r) {
+      BX.tipos = r[0] || []; BX.hor = r[1] || []; discRegBox(BX.tipos);
+      BX.weeks = {}; BX.resv = {}; BX.resvLd = {}; BX.ct = {};
+      if (msg) toast(msg);
+      if (then) then(); else render();
+    });
+  }
+  function tiposCard(wrap) {
+    var L = discList(true), mios = L.filter(function (x) { return x.mio; }), today = todayStr();
+    var luego = (BX.tipos || []).filter(function (t) { return t.hasta && t.hasta > today; });
+    var c = h('div', { class: 'card tc-card' }, [h('h3', { class: 'bx-h3', text: 'Tipos de clase' }),
+      h('p', { class: 'muted small', style: 'margin:0 0 6px', text: 'Los que más usas salen primero al crear una clase. Además de los de Wodia, puedes crear los tuyos con su nombre y su color.' })]);
+    c.appendChild(h('div', { class: 'rk-h', text: 'Tuyos' }));
+    if (!mios.length && !luego.length) c.appendChild(h('p', { class: 'muted small tc-none', text: 'Todavía no tienes ninguno.' }));
+    mios.forEach(function (x) {
+      var t = (BX.tipos || []).filter(function (y) { return y.clave === x.k; })[0];
+      c.appendChild(h('div', { class: 'tc-r', style: dvar(x.k) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }),
+        h('span', { class: 'tc-tx' }, [h('b', { text: x.n }), h('span', { class: 'muted small', text: x.c ? plural(x.c, 'clase', 'clases') : 'Sin clases todavía' })]),
+        h('button', { class: 'btn sm', type: 'button', text: 'Editar', 'aria-label': 'Editar el tipo de clase ' + x.n, onclick: function () { tipoEdit(t); } })]));
+    });
+    luego.forEach(function (t) {
+      c.appendChild(h('div', { class: 'tc-r off', style: dvar(t.clave) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }),
+        h('span', { class: 'tc-tx' }, [h('b', { text: t.nombre }), h('span', { class: 'muted small', text: 'Se usa hasta el ' + DLF[wd(addDays(t.hasta, -1))].toLowerCase() + ' ' + dayNum(addDays(t.hasta, -1)) + ' de ' + MN[monIdx(addDays(t.hasta, -1))] })])]));
+    });
+    c.appendChild(h('button', { class: 'btn sm' + (mios.length ? '' : ' pri'), type: 'button', style: 'margin-top:10px', text: '+ Nuevo tipo de clase', onclick: function () { tipoEdit(null); } }));
+    c.appendChild(h('div', { class: 'rk-h', style: 'margin-top:14px', text: 'De Wodia' }));
+    c.appendChild(h('div', { class: 'tc-wodia' }, L.filter(function (x) { return !x.mio; }).map(function (x) {
+      return h('span', { class: 'dchip', style: dvar(x.k) }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), x.n + (x.c ? ' · ' + x.c : '')]);
+    })));
+    wrap.appendChild(c);
+  }
+  // Crear o editar un tipo propio. done(t): al crearlo (por ejemplo, para elegirlo enseguida en la clase)
+  function tipoEdit(t, done) {
+    var col = t ? t.color : TC_PAL[(BX.tipos || []).filter(function (x) { return !x.hasta; }).length % TC_PAL.length];
+    var nom = h('input', { class: 'i', maxlength: '30', value: t ? t.nombre : '', placeholder: 'Por ejemplo: Open Box, Movilidad, Yoga…', 'aria-label': 'Nombre del tipo de clase', autocomplete: 'off' });
+    var otro = h('input', { type: 'color', class: 'tc-in', value: col, 'aria-label': 'Otro color' });
+    var pal = h('div', { class: 'tc-pal', role: 'radiogroup', 'aria-label': 'Color' });
+    var prev = h('div', { class: 'cls-r tc-prev' });
+    function paint() {
+      pal.textContent = '';
+      TC_PAL.forEach(function (x) {
+        pal.appendChild(h('button', { type: 'button', role: 'radio', class: 'tc-sw', 'aria-checked': x === col ? 'true' : 'false', 'aria-label': 'Color ' + x, style: 'background:' + x, onclick: function () { col = x; otro.value = x; paint(); } }));
+      });
+      var mine = TC_PAL.indexOf(col) < 0;
+      pal.appendChild(h('label', { class: 'tc-otro' + (mine ? ' on' : ''), style: mine ? '--oc:' + col : null }, [otro, h('span', { text: 'Otro color' })]));
+      prev.style.cssText = '--dc:' + cDay(col);
+      prev.textContent = '';
+      prev.appendChild(h('i', { class: 'dd', 'aria-hidden': 'true' }));
+      prev.appendChild(h('span', { class: 'cls-n' }, [h('b', { text: nom.value.trim() || 'Tu tipo de clase' }), h('span', { text: '10:00–11:00' })]));
+    }
+    otro.addEventListener('input', function () { col = otro.value.toLowerCase(); paint(); });
+    nom.addEventListener('input', paint);
+    var sv = h('button', { class: 'btn pri', type: 'button', text: t ? 'Guardar' : 'Crear' });
+    sv.onclick = function () {
+      var n = nom.value.trim();
+      if (!n) { toast('Ponle un nombre'); nom.focus(); return; }
+      busy(sv);
+      (t ? nbRpc('tipo_editar', { p_tipo: t.id, p_nombre: n, p_color: col }) : nbRpc('tipo_crear', { p_box: BX.cur.id, p_nombre: n, p_color: col })).then(function (r) {
+        if (!t) BX.tcOk = (BX.tcOk || 0) + 1;
+        closeModal();
+        return tiposAfter(t ? 'Tipo de clase guardado ✓' : '«' + n + '» creado ✓', done ? function () { done(r); } : null);
+      }, function (e) { unbusy(sv); toast(nbMsg(e)); });
+    };
+    var del = t ? h('button', { class: 'btn danger', type: 'button', text: 'Borrar', onclick: function () { closeModal(); tipoBorrar(t); } }) : null;
+    paint();
+    openModal(h('div', { class: 'sheet tc-sh' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: t ? 'Editar tipo de clase' : 'Nuevo tipo de clase' }),
+      h('label', { class: 'f tc-f' }, ['Nombre', nom]),
+      h('div', { class: 'tc-lab', text: 'Color' }), pal,
+      h('div', { class: 'tc-lab', text: 'Así se verá' }), prev,
+      t ? h('p', { class: 'muted small', text: 'Si le cambias el nombre o el color, cambia en todas sus clases, también en las que ya han pasado.' }) : null,
+      h('div', { class: 'bar', style: 'margin-top:14px' }, [sv, del, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
+    ]));
+    if (!t) setTimeout(function () { try { nom.focus(); } catch (e) {} }, 50);
+  }
+  // Borrar un tipo propio: si lo usan clases, se elige desde qué día dejan de serlo y a qué tipo pasan
+  function tipoBorrar(t) {
+    var today = todayStr(), cls = (BX.hor || []).filter(function (c) { return c.disc === t.clave; }).sort(function (a, b) { return a.dia - b.dia || (a.inicio < b.inicio ? -1 : 1); });
+    function go(desde, nuevo, btn) {
+      if (btn) busy(btn);
+      nbRpc('tipo_borrar', { p_tipo: t.id, p_desde: desde, p_nuevo: nuevo }).then(function () {
+        closeModal();
+        var cuando = desde === today ? 'desde hoy' : 'desde el ' + DL[wd(desde)] + ' ' + dayNum(desde) + ' de ' + MN[monIdx(desde)];
+        return tiposAfter(cls.length ? '«' + t.nombre + '» borrado: ' + cuando + ' esas clases son ' + discName(nuevo) + ' ✓' : '«' + t.nombre + '» borrado ✓');
+      }, function (e) { if (btn) unbusy(btn); toast(nbMsg(e)); });
+    }
+    if (!cls.length) {
+      ask({ title: 'Borrar «' + t.nombre + '»', text: 'Ninguna clase del horario lo usa. Lo que ya ha pasado se sigue viendo igual.', ok: 'Borrar', danger: true }).then(function (ok) { if (ok) go(today, null); });
+      return;
+    }
+    var lista = cls.slice(0, 4).map(function (c) { return DLF[c.dia - 1].toLowerCase() + ' ' + hhmm(c.inicio) + (sedeOf(c) ? ' (' + sedeOf(c).nombre + ')' : ''); });
+    var txt = lista.length > 1 ? lista.slice(0, -1).join(', ') + ' y ' + lista[lista.length - 1] : lista[0];
+    if (cls.length > 4) txt += ' y ' + plural(cls.length - 4, 'clase más', 'clases más');
+    var fecha = h('input', { class: 'i', type: 'date', min: today, max: addDays(today, 366), value: today, 'aria-label': 'Desde qué día' });
+    var sel = h('select', { class: 'i', 'aria-label': 'Tipo nuevo' }, discList(true).filter(function (x) { return x.k !== t.clave; }).map(function (x) { return h('option', { value: x.k, text: x.n }); }));
+    var nota = h('p', { class: 'muted small tc-nota' });
+    function upd() {
+      var d = fecha.value && fecha.value >= today ? fecha.value : today;
+      nota.textContent = (d === today ? 'Desde hoy esas clases son «' + discName(sel.value) + '».' : 'Hasta el ' + DL[wd(addDays(d, -1))] + ' ' + dayNum(addDays(d, -1)) + ' de ' + MN[monIdx(addDays(d, -1))] + ' siguen siendo «' + t.nombre + '», y desde el ' + DL[wd(d)] + ' ' + dayNum(d) + ' pasan a «' + discName(sel.value) + '».') +
+        ' Lo que ya ha pasado se sigue viendo igual, y los entrenos de esas clases desde ese día también cambian de tipo.';
+    }
+    fecha.addEventListener('change', upd); sel.addEventListener('change', upd); upd();
+    var b = h('button', { class: 'btn danger', type: 'button', text: 'Borrar «' + t.nombre + '»' });
+    b.onclick = function () { var d = fecha.value; if (!d || d < today) { toast('Elige un día de hoy en adelante'); return; } go(d, sel.value, b); };
+    openModal(h('div', { class: 'sheet tc-sh' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Borrar «' + t.nombre + '»' }),
+      h('p', { class: 'tc-aviso', text: 'Lo ' + (cls.length === 1 ? 'usa 1 clase' : 'usan ' + cls.length + ' clases') + ' del horario: ' + txt + '.' }),
+      h('label', { class: 'f tc-f' }, ['¿Desde qué día dejan de ser «' + t.nombre + '»?', fecha]),
+      h('label', { class: 'f tc-f' }, ['¿Qué tipo de clase pasan a ser?', sel]),
+      nota,
+      h('div', { class: 'bar', style: 'margin-top:14px' }, [b, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
+    ]));
+  }
+  // Cambiar el tipo de una clase solo un día (Box › Día)
+  function pickTipo(c, d) {
+    var cur = discOk(clsDisc(c, d)), base = c.disc_hasta && c.disc_antes && d < c.disc_hasta ? c.disc_antes : c.disc, ov = !!(BX.ct && (c.id + '|' + d) in BX.ct);
+    function choose(k) {
+      nbRpc('clase_tipo_poner', { p_clase: c.id, p_fecha: d, p_disc: k }).then(function () { return boxWeekResv(d, true); }).then(function () {
+        closeModal(); toast(k && k !== base ? 'Tipo cambiado solo para este día ✓' : 'Tipo como en el horario ✓'); render();
+      }, function (e) { toast(nbMsg(e)); });
+    }
+    var opts = discList(true).map(function (x) {
+      return h('button', { class: 'cc-opt' + (x.k === cur ? ' sel' : ''), type: 'button', style: dvar(x.k), onclick: function () { if (x.k !== cur) choose(x.k); else closeModal(); } }, [h('i', { class: 'dd', 'aria-hidden': 'true' }), h('span', { text: x.n })]);
+    });
+    if (ov) opts.unshift(h('button', { class: 'cc-opt', type: 'button', onclick: function () { choose(null); } }, [h('span', { class: 'cc-ic', text: '↺' }), h('span', { text: 'Como en el horario (' + discName(base) + ')' })]));
+    opts.push(h('button', { class: 'cc-opt', type: 'button', onclick: function () { closeModal(); tipoEdit(null, function (t) { if (t && t.clave) choose(t.clave); }); } }, [h('span', { class: 'cc-ic', text: '+' }), h('span', { text: 'Nuevo tipo de clase' })]));
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Tipo de esta clase' }),
+      h('p', { class: 'muted', style: 'margin:0 0 12px', text: clsName(c, d) + ' · ' + dayLabel(d) + ' · ' + clsTime(c) + '. Solo cambia este día; el horario sigue igual.' }),
+      h('div', { class: 'cc-opts tc-opts' }, opts),
+      h('p', { class: 'muted small', style: 'margin:10px 0 0', text: 'Ese día la clase lleva el entreno de su nuevo tipo: si aún no lo tiene, te saldrá «+ Añadir entreno».' })
+    ]));
   }
   function sedesCard(wrap) {
     var l = BX.sedes || [];
@@ -12875,12 +13126,14 @@ window.WODIA_LEGAL = {
       h('label', { class: 'f', style: 'margin-top:8px' }, ['Los alumnos pueden borrarse', hsel])]));
     sedesCard(wrap);
     telesCard(wrap);
+    tiposCard(wrap);
     var sg = sedeSeg(); if (sg) wrap.appendChild(sg);
+    var hoyH = todayStr();
     for (var dw = 1; dw <= 7; dw++) (function (dw) {
       var cls = sedeFilter((BX.hor || []).filter(function (c) { return c.dia === dw; }));
       if (!cls.length) return;
       wrap.appendChild(h('div', { class: 'card wk-d' }, [h('div', { class: 'wk-h' }, [h('b', { text: DLF[dw - 1] })])].concat(cls.map(function (c) {
-        return h('div', { class: 'cls-r h-row', style: dvar(c.disc) }, [h('i', { class: 'dd' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c) }), h('span', { text: clsTime(c) + (c.nombre ? ' · ' + discName(c.disc) : '') + ' · ' + (c.plazas == null ? 'sin límite' : c.plazas + ' plazas') }), sedeTagBtn(c)]),
+        return h('div', { class: 'cls-r h-row', style: dvar(clsDisc(c, hoyH)) }, [h('i', { class: 'dd' }), h('span', { class: 'cls-n' }, [h('b', { text: clsName(c, hoyH) }), c.disc_hasta && c.disc_antes && c.disc_hasta > hoyH ? h('span', { class: 'tc-luego', text: 'Desde el ' + DL[wd(c.disc_hasta)] + ' ' + dayNum(c.disc_hasta) + ' de ' + MN[monIdx(c.disc_hasta)] + ': ' + discName(c.disc) }) : null, h('span', { text: clsTime(c) + (c.nombre ? ' · ' + discName(clsDisc(c, hoyH)) : '') + ' · ' + (c.plazas == null ? 'sin límite' : c.plazas + ' plazas') }), sedeTagBtn(c)]),
           h('button', { class: 'btn sm cc-btn', type: 'button', text: c.coach_id && clsCoach(c, '') ? 'Coach: ' + memName(c.coach_id) : 'Poner coach', onclick: function () { pickCoach(c, null); } }),
           h('button', { class: 'btn sm', type: 'button', text: 'Plazas', onclick: function () { editPlazas(c); } }),
           h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () {
@@ -12895,7 +13148,7 @@ window.WODIA_LEGAL = {
     var dsel = h('div', { class: 'seg seg-w h-days', role: 'group', 'aria-label': 'Días' }, ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(function (l, i) {
       return h('button', { type: 'button', 'aria-pressed': days[i + 1] ? 'true' : 'false', text: l, 'aria-label': DLF[i], onclick: function (ev) { days[i + 1] = !days[i + 1]; ev.currentTarget.setAttribute('aria-pressed', days[i + 1] ? 'true' : 'false'); } });
     }));
-    var tipo = h('select', { class: 'i', 'aria-label': 'Tipo de clase' }, DISC.map(function (o) { return h('option', { value: o[0], text: o[1] }); }));
+    var tipo = h('select', { class: 'i', 'aria-label': 'Tipo de clase' }, discList(true).map(function (o) { return h('option', { value: o.k, text: o.n }); }).concat([h('option', { value: '__nuevo', text: '+ Nuevo tipo de clase…' })]));
     var ini = h('input', { class: 'i', type: 'time', value: '19:00', 'aria-label': 'Empieza' }), fin = h('input', { class: 'i', type: 'time', value: '20:00', 'aria-label': 'Acaba' });
     ini.addEventListener('change', function () { if (fixT(ini.value)) fin.value = addMin(fixT(ini.value), 60); });
     var nom = h('input', { class: 'i', maxlength: '40', placeholder: 'Opcional: Open Box, Iniciación…', 'aria-label': 'Nombre de la clase' });
@@ -12907,6 +13160,13 @@ window.WODIA_LEGAL = {
       var el = x[1]; if (!el) return;
       if (F[x[0]] != null && (el.tagName !== 'SELECT' || [].some.call(el.options, function (o) { return o.value === F[x[0]]; }))) el.value = F[x[0]];
       ['input', 'change'].forEach(function (ev) { el.addEventListener(ev, function () { F[x[0]] = el.value; if (x[0] === 'ini') F.fin = fin.value; }); });
+    });
+    var tipoAnt = tipo.value === '__nuevo' ? (discList(true)[0] || {}).k : tipo.value;
+    if (tipo.value === '__nuevo') { tipo.value = tipoAnt; F.tipo = tipoAnt; }
+    tipo.addEventListener('change', function () {
+      if (tipo.value !== '__nuevo') { tipoAnt = tipo.value; return; }
+      tipo.value = tipoAnt; F.tipo = tipoAnt;
+      tipoEdit(null, function (t) { if (t && t.clave) { F.tipo = t.clave; render(); } });
     });
     var add = h('button', { class: 'btn pri wide', type: 'button', text: 'Añadir clase' });
     add.onclick = function () {
@@ -14226,7 +14486,7 @@ window.WODIA_LEGAL = {
     openModal(h('div', { class: 'sheet ls-ask' }, [
       h('button', { class: 'x', type: 'button', 'aria-label': 'Seguir pasando lista', text: '✕', onclick: function () { fin(ltBack); } }),
       h('h3', { text: 'No has guardado la lista' }),
-      h('p', { class: 'muted', text: clsName(c) + ' ' + clsTime(c) + ' · ' + (d === todayStr() ? 'hoy' : DL[wd(d)] + ' ' + dayNum(d)) + '. Tienes ' + plural(n, 'cambio', 'cambios') + ' sin guardar.' }),
+      h('p', { class: 'muted', text: clsName(c, d) + ' ' + clsTime(c) + ' · ' + (d === todayStr() ? 'hoy' : DL[wd(d)] + ' ' + dayNum(d)) + '. Tienes ' + plural(n, 'cambio', 'cambios') + ' sin guardar.' }),
       h('div', { class: 'bar', style: 'margin-top:14px' }, [bG, h('button', { class: 'btn', type: 'button', text: 'No guardar', onclick: function () { ltDiscard(); fin(go); } })]),
       h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:8px', text: 'Seguir pasando lista', onclick: function () { fin(ltBack); } })
     ]), function () { if (!done) { done = true; ltBack(); } });
@@ -14304,7 +14564,7 @@ window.WODIA_LEGAL = {
     if (!ltSet(c, d, 'sheet')) { ltAsk(function () { listaSheet(c, d); }); return; }
     openModal(h('div', { class: 'sheet ls-sheet' }, [
       h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { if (!ltGuard(function () {})) closeModal(); } }),
-      h('h3', { text: 'Pasar lista' }), h('p', { class: 'muted', style: 'margin:-4px 0 10px', text: clsName(c) + ' ' + clsTime(c) + ' · ' + DL[wd(d)] + ' ' + dayNum(d) + ' de ' + MN[monIdx(d)] }),
+      h('h3', { text: 'Pasar lista' }), h('p', { class: 'muted', style: 'margin:-4px 0 10px', text: clsName(c, d) + ' ' + clsTime(c) + ' · ' + DL[wd(d)] + ' ' + dayNum(d) + ' de ' + MN[monIdx(d)] }),
       ltEditor(false)
     ]));
     modalGuard = function () { return ltGuard(function () {}); };

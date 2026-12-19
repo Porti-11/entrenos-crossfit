@@ -1044,7 +1044,7 @@ begin
     update public.notificaciones set push_pend = false where id = v.id;
   end loop;
   for v in
-    select a.id, a.user_id, a.tipo, a.fecha, a.intentos, u.email, coalesce(p.nombre, '') as nombre, h.inicio, h.fin, h.nombre as hnombre, h.disc,
+    select a.id, a.user_id, a.tipo, a.fecha, a.intentos, u.email, coalesce(p.nombre, '') as nombre, h.inicio, h.fin, h.nombre as hnombre, public.clase_disc(h.id, a.fecha) as disc, h.box_id,
            b.nombre as box, b.cancelar_horas, coalesce(aj.por_correo, true) as por_correo
     from public.avisos a
     join auth.users u on u.id = a.user_id
@@ -1058,8 +1058,7 @@ begin
     order by a.id limit 50
   loop
     req := null; preq := null;
-    v_clase := coalesce(nullif(v.hnombre, ''), case v.disc when 'crossfit' then 'Cross Training' when 'hyrox' then 'Hyrox' when 'funcional' then 'Funcional'
-      when 'pump' then 'Pump' when 'calistenia' then 'Calistenia' when 'weightlifting' then 'Weightlifting' when 'gymnastics' then 'Gymnastics' else 'Clase' end);
+    v_clase := coalesce(nullif(v.hnombre, ''), public.tipo_nombre(v.box_id, v.disc));
     v_hora := to_char(v.inicio, 'HH24:MI');
     v_dia := case when v.fecha = hoy then 'hoy' when v.fecha = hoy + 1 then 'mañana' else 'el ' || dias[extract(isodow from v.fecha)::int] || ' ' || extract(day from v.fecha)::int end;
     v_cuando := dias[extract(isodow from v.fecha)::int] || ' ' || extract(day from v.fecha)::int || ' de ' || meses[extract(month from v.fecha)::int]
@@ -3470,6 +3469,178 @@ begin
   foreach f in array array['public.tele_crear(uuid, uuid, text)', 'public.tele_renombrar(uuid, uuid, text)', 'public.tele_borrar(uuid, uuid)',
     'public.pantalla_enviar(uuid, uuid, jsonb)', 'public.pantalla_parar(uuid, uuid)',
     'public.pantalla_enviar_tele(uuid, uuid, jsonb)', 'public.pantalla_parar_tele(uuid, uuid)', 'public.pantalla_ver_tele(uuid, uuid, uuid, timestamptz)'] loop
+    execute 'revoke execute on function ' || f || ' from public, anon';
+    execute 'grant execute on function ' || f || ' to authenticated';
+  end loop;
+end $$;
+
+-- ---------- 40. Tipos de clase propios de cada box (nombre y color), cambiar el tipo de una clase un solo día, y borrar un tipo desde un día ----------
+-- Los tipos de Wodia (crossfit, hyrox…) siguen igual. Los del box se guardan con una clave «mi_xxxxxxxx» en el horario y en los entrenos.
+create table if not exists public.tipos_clase (
+  id     uuid primary key default gen_random_uuid(),
+  box_id uuid not null references public.boxes(id) on delete cascade,
+  clave  text not null check (clave ~ '^mi_[0-9a-f]{8}$'),
+  nombre text not null check (char_length(btrim(nombre)) between 1 and 30),
+  color  text not null check (color ~ '^#[0-9a-f]{6}$'),
+  hasta  date,   -- borrado: desde ese día ya no se usa (lo anterior se sigue viendo con su nombre y su color)
+  creado timestamptz not null default now(),
+  unique (box_id, clave)
+);
+create unique index if not exists tipos_clase_nombre on public.tipos_clase (box_id, lower(btrim(nombre))) where hasta is null;
+alter table public.tipos_clase enable row level security;
+revoke all on public.tipos_clase from anon, authenticated;
+grant select on public.tipos_clase to authenticated;
+drop policy if exists tipos_clase_ver on public.tipos_clase;
+create policy tipos_clase_ver on public.tipos_clase for select to authenticated using (public.es_miembro(box_id));
+-- Si a una clase se le cambió el tipo desde un día: hasta ese día (sin incluirlo) era «disc_antes»
+alter table public.horario add column if not exists disc_antes text check (disc_antes is null or char_length(disc_antes) between 1 and 30);
+alter table public.horario add column if not exists disc_hasta date;
+-- Tipo de una clase un día concreto (como el coach «Solo este día»)
+create table if not exists public.clase_tipo (
+  clase_id uuid not null references public.horario(id) on delete cascade,
+  fecha    date not null,
+  box_id   uuid not null references public.boxes(id) on delete cascade,
+  disc     text not null check (char_length(disc) between 1 and 30),
+  primary key (clase_id, fecha)
+);
+create index if not exists clase_tipo_box on public.clase_tipo (box_id, fecha);
+alter table public.clase_tipo enable row level security;
+revoke all on public.clase_tipo from anon, authenticated;
+grant select on public.clase_tipo to authenticated;
+drop policy if exists clase_tipo_ver on public.clase_tipo;
+create policy clase_tipo_ver on public.clase_tipo for select to authenticated using (public.es_miembro(box_id));
+
+create or replace function public.tipo_wodia(p_disc text) returns boolean
+language sql immutable set search_path = public as $$
+  select coalesce(p_disc in ('crossfit', 'hyrox', 'funcional', 'pump', 'calistenia', 'weightlifting', 'gymnastics'), false)
+$$;
+-- Se puede usar en una clase: uno de Wodia o uno del box que no esté borrado
+create or replace function public.tipo_valido(p_box uuid, p_disc text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.tipo_wodia(p_disc) or exists (select 1 from public.tipos_clase t where t.box_id = p_box and t.clave = p_disc and t.hasta is null)
+$$;
+-- El nombre de un tipo (para los avisos y los correos)
+create or replace function public.tipo_nombre(p_box uuid, p_disc text) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select t.nombre from public.tipos_clase t where t.box_id = p_box and t.clave = p_disc),
+    case p_disc when 'crossfit' then 'Cross Training' when 'hyrox' then 'Hyrox' when 'funcional' then 'Funcional' when 'pump' then 'Pump'
+      when 'calistenia' then 'Calistenia' when 'weightlifting' then 'Weightlifting' when 'gymnastics' then 'Gymnastics' else 'Clase' end)
+$$;
+-- El tipo que tiene una clase un día concreto
+create or replace function public.clase_disc(p_clase uuid, p_fecha date) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select ct.disc from public.clase_tipo ct where ct.clase_id = p_clase and ct.fecha = p_fecha),
+    (select case when h.disc_hasta is not null and p_fecha < h.disc_hasta and h.disc_antes is not null then h.disc_antes else h.disc end
+     from public.horario h where h.id = p_clase))
+$$;
+-- Al crear una clase o cambiarle el tipo, tiene que ser un tipo que se pueda usar
+create or replace function public.horario_tipo_ok() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if (tg_op = 'INSERT' or new.disc is distinct from old.disc or new.box_id is distinct from old.box_id) and not public.tipo_valido(new.box_id, new.disc) then
+    raise exception 'tipo_no_valido';
+  end if;
+  return new;
+end $$;
+drop trigger if exists horario_tipo on public.horario;
+create trigger horario_tipo before insert or update of disc, box_id on public.horario for each row execute function public.horario_tipo_ok();
+
+create or replace function public.tipo_crear(p_box uuid, p_nombre text, p_color text) returns json
+language plpgsql security definer set search_path = public as $$
+declare n text := btrim(coalesce(p_nombre, '')); c text := lower(btrim(coalesce(p_color, ''))); k text; r public.tipos_clase;
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if char_length(n) not between 1 and 30 then raise exception 'tipo_nombre_no_valido'; end if;
+  if c !~ '^#[0-9a-f]{6}$' then raise exception 'tipo_color_no_valido'; end if;
+  if lower(n) in ('cross training', 'hyrox', 'funcional', 'pump', 'calistenia', 'weightlifting', 'gymnastics')
+     or exists (select 1 from public.tipos_clase t where t.box_id = p_box and t.hasta is null and lower(btrim(t.nombre)) = lower(n)) then
+    raise exception 'tipo_repetido';
+  end if;
+  if (select count(*) from public.tipos_clase t where t.box_id = p_box and t.hasta is null) >= 30 then raise exception 'demasiados_tipos'; end if;
+  loop
+    k := 'mi_' || substr(md5(gen_random_uuid()::text), 1, 8);
+    exit when not exists (select 1 from public.tipos_clase t where t.box_id = p_box and t.clave = k);
+  end loop;
+  insert into public.tipos_clase (box_id, clave, nombre, color) values (p_box, k, n, c) returning * into r;
+  return json_build_object('id', r.id, 'clave', r.clave, 'nombre', r.nombre, 'color', r.color, 'hasta', r.hasta);
+end $$;
+
+create or replace function public.tipo_editar(p_tipo uuid, p_nombre text, p_color text) returns json
+language plpgsql security definer set search_path = public as $$
+declare n text := btrim(coalesce(p_nombre, '')); c text := lower(btrim(coalesce(p_color, ''))); t public.tipos_clase;
+begin
+  select * into t from public.tipos_clase where id = p_tipo;
+  if not found or t.hasta is not null then raise exception 'tipo_no_existe'; end if;
+  if not public.es_coach(t.box_id) then raise exception 'solo_coach'; end if;
+  if char_length(n) not between 1 and 30 then raise exception 'tipo_nombre_no_valido'; end if;
+  if c !~ '^#[0-9a-f]{6}$' then raise exception 'tipo_color_no_valido'; end if;
+  if lower(n) in ('cross training', 'hyrox', 'funcional', 'pump', 'calistenia', 'weightlifting', 'gymnastics')
+     or exists (select 1 from public.tipos_clase x where x.box_id = t.box_id and x.id <> t.id and x.hasta is null and lower(btrim(x.nombre)) = lower(n)) then
+    raise exception 'tipo_repetido';
+  end if;
+  update public.tipos_clase set nombre = n, color = c where id = t.id returning * into t;
+  -- los entrenos del box guardan el nombre y el color para quien los tenga en su diario
+  update public.wods set sesion = sesion || jsonb_build_object('dx', jsonb_build_object('n', n, 'c', c))
+  where box_id = t.box_id and sesion->>'disc' = t.clave;
+  update public.borradores set sesion = sesion || jsonb_build_object('dx', jsonb_build_object('n', n, 'c', c))
+  where box_id = t.box_id and sesion->>'disc' = t.clave;
+  return json_build_object('id', t.id, 'clave', t.clave, 'nombre', t.nombre, 'color', t.color, 'hasta', t.hasta);
+end $$;
+
+-- Borrar un tipo del box desde un día. Las clases que lo tienen pasan a «p_nuevo» desde ese día (hasta entonces siguen siendo de ese tipo,
+-- y lo ya pasado se sigue viendo igual). Los entrenos de esas clases desde ese día también pasan a «p_nuevo».
+create or replace function public.tipo_borrar(p_tipo uuid, p_desde date, p_nuevo text) returns integer
+language plpgsql security definer set search_path = public as $$
+declare t public.tipos_clase; n integer; nx jsonb;
+begin
+  select * into t from public.tipos_clase where id = p_tipo;
+  if not found or t.hasta is not null then raise exception 'tipo_no_existe'; end if;
+  if not public.es_coach(t.box_id) then raise exception 'solo_coach'; end if;
+  if p_desde is null or p_desde < current_date or p_desde > current_date + 366 then raise exception 'fecha_no_valida'; end if;
+  select count(*) into n from public.horario h where h.box_id = t.box_id and h.disc = t.clave;
+  if (n > 0 and p_nuevo is null) or (p_nuevo is not null and (p_nuevo = t.clave or not public.tipo_valido(t.box_id, p_nuevo))) then raise exception 'tipo_no_valido'; end if;
+  if p_nuevo is not null then
+    select case when public.tipo_wodia(p_nuevo) then '{}'::jsonb else jsonb_build_object('dx', jsonb_build_object('n', x.nombre, 'c', x.color)) end into nx
+    from (select 1) z left join public.tipos_clase x on x.box_id = t.box_id and x.clave = p_nuevo;
+    update public.horario h set disc_antes = t.clave, disc_hasta = p_desde, disc = p_nuevo where h.box_id = t.box_id and h.disc = t.clave;
+    update public.wods set sesion = (sesion - 'dx') || jsonb_build_object('disc', p_nuevo) || nx
+    where box_id = t.box_id and fecha >= p_desde and sesion->>'disc' = t.clave;
+    update public.borradores set sesion = (sesion - 'dx') || jsonb_build_object('disc', p_nuevo) || nx
+    where box_id = t.box_id and tipo = 'box' and fecha >= p_desde and sesion->>'disc' = t.clave;
+  end if;
+  delete from public.clase_tipo ct where ct.box_id = t.box_id and ct.disc = t.clave and ct.fecha >= p_desde;
+  update public.tipos_clase set hasta = p_desde where id = t.id;
+  return n;
+end $$;
+
+-- Cambiar el tipo de una clase solo un día. El mismo que tiene ese día en el horario = vuelve a ser como en el horario.
+create or replace function public.clase_tipo_poner(p_clase uuid, p_fecha date, p_disc text) returns void
+language plpgsql security definer set search_path = public as $$
+declare hc public.horario; base text;
+begin
+  select * into hc from public.horario where id = p_clase;
+  if not found then raise exception 'clase_no_existe'; end if;
+  if not public.es_coach(hc.box_id) then raise exception 'solo_coach'; end if;
+  if p_fecha is null or p_fecha < current_date - 1 or p_fecha > current_date + 120 or extract(isodow from p_fecha) <> hc.dia then raise exception 'fecha_no_valida'; end if;
+  base := case when hc.disc_hasta is not null and p_fecha < hc.disc_hasta and hc.disc_antes is not null then hc.disc_antes else hc.disc end;
+  if p_disc is null or p_disc = base then
+    delete from public.clase_tipo where clase_id = p_clase and fecha = p_fecha;
+    return;
+  end if;
+  if not public.tipo_valido(hc.box_id, p_disc) then raise exception 'tipo_no_valido'; end if;
+  insert into public.clase_tipo (clase_id, fecha, box_id, disc) values (p_clase, p_fecha, hc.box_id, p_disc)
+  on conflict (clase_id, fecha) do update set disc = excluded.disc;
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['public.horario_tipo_ok()'] loop
+    execute 'revoke execute on function ' || f || ' from public, anon, authenticated';
+  end loop;
+  foreach f in array array['public.tipo_wodia(text)', 'public.tipo_valido(uuid, text)', 'public.tipo_nombre(uuid, text)', 'public.clase_disc(uuid, date)',
+    'public.tipo_crear(uuid, text, text)', 'public.tipo_editar(uuid, text, text)', 'public.tipo_borrar(uuid, date, text)',
+    'public.clase_tipo_poner(uuid, date, text)'] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';
   end loop;
