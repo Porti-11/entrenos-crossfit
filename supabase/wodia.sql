@@ -409,6 +409,7 @@ alter table public.boxes add column if not exists whatsapp text;
 alter table public.boxes add column if not exists instagram text;
 alter table public.boxes add column if not exists web text;
 alter table public.boxes add column if not exists normas text;
+drop function if exists public.box_info(uuid, text, text, text, text, text, text, text, text, text);  -- v42 la cambia: así se puede volver a ejecutar todo
 create or replace function public.box_info(p_box uuid, p_direccion text, p_telefono text, p_whatsapp text, p_instagram text, p_web text, p_normas text)
 returns public.boxes language plpgsql security definer set search_path = public as $$
 declare b public.boxes;
@@ -3865,6 +3866,32 @@ begin
     'bono_hasta', case when t.tipo = 'bono' then a.bono_caduca end);
 end $$;
 
+-- ---------- 42. Más redes del box: TikTok, Facebook y YouTube (además de Instagram y la web) ----------
+alter table public.boxes add column if not exists tiktok text;
+alter table public.boxes add column if not exists facebook text;
+alter table public.boxes add column if not exists youtube text;
+-- Las tres nuevas: vacío ('') las quita; sin mandarlas (versiones antiguas de la app) se quedan como estaban
+drop function if exists public.box_info(uuid, text, text, text, text, text, text);
+create or replace function public.box_info(p_box uuid, p_direccion text, p_telefono text, p_whatsapp text, p_instagram text, p_web text, p_normas text,
+  p_tiktok text default null, p_facebook text default null, p_youtube text default null)
+returns public.boxes language plpgsql security definer set search_path = public as $$
+declare b public.boxes;
+begin
+  if not (public.es_coach(p_box) or public.es_admin()) then raise exception 'solo_coach'; end if;
+  if char_length(coalesce(p_direccion, '')) > 200 or char_length(coalesce(p_telefono, '')) > 30 or char_length(coalesce(p_whatsapp, '')) > 30
+     or char_length(coalesce(p_instagram, '')) > 100 or char_length(coalesce(p_web, '')) > 200 or char_length(coalesce(p_normas, '')) > 1500
+     or char_length(coalesce(p_tiktok, '')) > 200 or char_length(coalesce(p_facebook, '')) > 200 or char_length(coalesce(p_youtube, '')) > 200 then raise exception 'info_larga'; end if;
+  if coalesce(p_telefono, '') !~ '^[0-9 +()./-]*$' or coalesce(p_whatsapp, '') !~ '^[0-9 +()./-]*$' then raise exception 'telefono_no_valido'; end if;
+  if concat_ws(' ', p_web, p_instagram, p_tiktok, p_facebook, p_youtube) ~* '(^|\s)(javascript|data|vbscript|file):' then raise exception 'web_no_valida'; end if;
+  update public.boxes set direccion = nullif(btrim(p_direccion), ''), telefono = nullif(btrim(p_telefono), ''), whatsapp = nullif(btrim(p_whatsapp), ''),
+         instagram = nullif(btrim(p_instagram), ''), web = nullif(btrim(p_web), ''), normas = nullif(btrim(p_normas), ''),
+         tiktok = case when p_tiktok is null then tiktok else nullif(btrim(p_tiktok), '') end,
+         facebook = case when p_facebook is null then facebook else nullif(btrim(p_facebook), '') end,
+         youtube = case when p_youtube is null then youtube else nullif(btrim(p_youtube), '') end
+  where id = p_box returning * into b;
+  return b;
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -3873,7 +3900,7 @@ begin
     'public.mi_email()', 'public.es_admin()', 'public.es_miembro(uuid)', 'public.en_box(uuid)', 'public.es_coach(uuid)',
     'public.soy_admin()', 'public.reclamar()', 'public.crear_box(text, text, text)', 'public.admin_invitar_coach(uuid, text)',
     'public.admin_quitar_invitacion(uuid, text)', 'public.admin_boxes()', 'public.admin_resumen()', 'public.actividad_hoy()', 'public.unirse_box(text, text)',
-    'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)', 'public.box_info(uuid, text, text, text, text, text, text)', 'public.clase_coach_poner(uuid, date, uuid)', 'public.clase_coach_quitar(uuid, date)',
+    'public.aceptar_miembro(uuid, uuid)', 'public.mi_nombre(uuid, text)', 'public.perfiles_box(uuid)', 'public.quitar_miembro(uuid, uuid)', 'public.editar_box(uuid, text, text)', 'public.box_info(uuid, text, text, text, text, text, text, text, text, text)', 'public.clase_coach_poner(uuid, date, uuid)', 'public.clase_coach_quitar(uuid, date)',
     'public.individual_enviar(uuid, uuid[], date, jsonb)', 'public.individual_editar(uuid, jsonb)', 'public.individual_dia(uuid, date)', 'public.individual_borrar(uuid)',
     'public.individual_resultado(uuid, integer, text, boolean)', 'public.individual_hecho(uuid, boolean)',
     'public.borrador_guardar(uuid, text, text, date, jsonb, uuid)', 'public.borrador_borrar(uuid, text)', 'public.borrador_publicar(uuid, text)',

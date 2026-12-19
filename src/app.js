@@ -844,6 +844,9 @@
     phone: '<svg viewBox="0 0 24 24"><path d="M5 4h3.5l1.6 4.2-2.2 1.4a11 11 0 0 0 6.5 6.5l1.4-2.2L20 15.5V19a1.8 1.8 0 0 1-2 1.8A16 16 0 0 1 3.2 6 1.8 1.8 0 0 1 5 4z"/></svg>',
     chat: '<svg viewBox="0 0 24 24"><path d="M4 19.5l1.3-3.9A8 8 0 1 1 8.6 19z"/><path d="M9 10.5h6M9 13.5h4"/></svg>',
     cam: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".6"/></svg>',
+    tiktok: '<svg viewBox="0 0 24 24"><path d="M13.5 3.5v11.2a3.3 3.3 0 1 1-3.3-3.3"/><path d="M13.5 3.5c.4 2.6 2.4 4.6 5 4.8"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M15.5 8H14a2 2 0 0 0-2 2v10.5M9.5 13.5h5.5"/></svg>',
+    youtube: '<svg viewBox="0 0 24 24"><rect x="2.8" y="5.8" width="18.4" height="12.4" rx="4"/><path d="M10.3 9.4l4.4 2.6-4.4 2.6z"/></svg>',
     globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.4 5.3 3.4 8.5s-1 6.1-3.4 8.5c-2.4-2.4-3.4-5.3-3.4-8.5s1-6.1 3.4-8.5z"/></svg>',
     diario: '<svg viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a1.5 1.5 0 0 0 1.5 1.5H19V18M9 7.5h6M9 11h4"/></svg>',
     cal: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2"/></svg>',
@@ -3021,7 +3024,7 @@
     coach_no_valido: 'Esa persona no es coach de este box.',
     sin_alumnos: 'Elige al menos un alumno.', demasiados_alumnos: 'Como mucho 200 alumnos a la vez.', entreno_no_valido: 'Ese entreno no se puede enviar. Revísalo y vuelve a probar.',
     alumno_no_valido: 'Alguno de los elegidos ya no es alumno del box.', individual_no_existe: 'Ese entreno ya no está.', resultado_largo: 'El resultado es demasiado largo (como mucho 40 letras).', bloque_no_valido: 'Ese bloque ya no existe.', borrador_no_valido: 'Ese borrador no es válido.', borrador_no_existe: 'Ese borrador ya no está: puede que otro coach lo haya publicado o descartado.',
-    info_larga: 'Algún dato es demasiado largo. Acórtalo un poco.', telefono_no_valido: 'El teléfono y el WhatsApp solo pueden llevar números, espacios y el +.', web_no_valida: 'Esa web o Instagram no es válida.',
+    info_larga: 'Algún dato es demasiado largo. Acórtalo un poco.', telefono_no_valido: 'El teléfono y el WhatsApp solo pueden llevar números, espacios y el +.', web_no_valida: 'Algún enlace (la web o una red social) no es válido.',
     comp_sin_nombre: 'Pon el nombre de la competición.', comp_fechas: 'Revisa las fechas: el último día no puede ser antes del primero (y como mucho 2 meses después).', comp_lugar: 'Pon dónde es, o márcala como online.',
     comp_modalidad: 'Marca al menos una modalidad.', comp_enlace: 'El enlace tiene que empezar por https:// (pega el enlace completo).', comp_cartel: 'El cartel es demasiado grande. Prueba con otra imagen.', comp_no_existe: 'Esa competición ya no está: puede que la hayan borrado.',
     tienda_sin_nombre: 'Pon el nombre de la tienda.', tienda_logo: 'El logo es demasiado grande. Prueba con otra imagen.', tienda_no_existe: 'Esa tienda ya no está: puede que la hayan borrado.',
@@ -3796,13 +3799,13 @@
   var GUIA = [
     { id: 'empezar', g: 0, ico: 'box', t: 'Prepara tu box', sub: 'Lo primero, antes de que entren tus alumnos',
       para: 'En unos minutos dejas tu box listo para que tus alumnos entren, reserven y vean los entrenos.',
-      pasos: ['Ve a Box. Abajo del todo, en «Miembros», pulsa «Editar box» y rellena lo que quieras que vean tus alumnos: dirección, teléfono, WhatsApp, Instagram, web y las normas del box.',
+      pasos: ['Ve a Box. Abajo del todo, en «Miembros», pulsa «Editar box» y rellena lo que quieras que vean tus alumnos: dirección, teléfono, WhatsApp, tus redes (Instagram, TikTok, Facebook y YouTube), la web y las normas del box.',
         'Pulsa «Colores del box» y pon tu logo y tus colores.',
         'En la pestaña «Horario», crea tus clases. Si tienes varios locales, crea antes las sedes.',
         'Si vas a llevar los cobros en Wodia, crea tus tarifas en la pestaña «Tarifas».',
         'Pulsa «Invitar» para mandar a tus alumnos el código del box.',
         'En Mi perfil › «Avisos», activa los avisos al móvil para enterarte de las solicitudes y los mensajes.'],
-      trucos: ['Lo que dejes vacío en «Editar box» no les sale a tus alumnos.', 'Preparar los entrenos y llevar el box es más cómodo en el ordenador: abre Wodia en el navegador y entra con tu cuenta.'],
+      trucos: ['Lo que dejes vacío en «Editar box» no les sale a tus alumnos.', 'En las redes vale el nombre (@tubox) o el enlace entero. Tus alumnos las ven como botones en «Mi box».', 'Preparar los entrenos y llevar el box es más cómodo en el ordenador: abre Wodia en el navegador y entra con tu cuenta.'],
       ir: [['Editar box', guModal(function (b, cb) { editBox(b, cb); })], ['Colores del box', guModal(function (b, cb) { boxColores(b, cb); })]] },
     { id: 'alumnos', g: 0, ico: 'user', t: 'Que entren tus alumnos', sub: 'El código del box, las solicitudes y los miembros',
       para: 'Tus alumnos entran con el código de tu box y tú decides a quién aceptas.',
@@ -4025,7 +4028,7 @@
       gdMiem('Ahora abre «Miembros».'),
       { el: gdQ('.bx-mems button', 'Editar box'), tap: 1, t: 'Pulsa «Editar box».' },
       { el: gdQ('.sheet.eb label', 'Dirección'), next: 1, usa: 1, t: 'Escribe la dirección de tu box. Lo que dejes vacío no les sale a tus alumnos.' },
-      { el: gdQ('.sheet.eb .eb-2'), next: 1, usa: 1, t: 'Pon el teléfono, el WhatsApp, el Instagram y la web, si quieres.' },
+      { el: gdQ('.sheet.eb .eb-2'), next: 1, usa: 1, t: 'Pon el teléfono, el WhatsApp, tus redes y la web, si quieres.' },
       { el: gdQ('.sheet.eb label', 'Normas del box'), next: 1, usa: 1, t: 'Y las normas del box: por ejemplo, que traigan toalla o que lleguen 5 minutos antes.' },
       { el: gdQ('.sheet.eb .bar .btn.pri'), tap: 1, next: 1, t: 'Cuando acabes, pulsa «Guardar».' }],
       '¡Listo! Te queda activar los avisos en Mi perfil › «Avisos» para enterarte de las solicitudes y los mensajes.'],
@@ -4510,6 +4513,7 @@
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo poner el entreno en las teles de dos sedes a la vez?', a: 'Sí. Pulsa «Proyectar» › «En todas las teles» y sale en la tele de cada sede. Si cambias el entreno, se cambia en todas. En la barra de arriba pulsa «Parar todas» para quitarlo de todas, o «Parar» al lado de una sede para quitarlo solo de esa.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo poner el reloj del WOD en la tele?', a: 'Sí. Pulsa «Proyectar», en «Reloj» elige el bloque (por ejemplo el WOD) y luego la tele o las teles. En tu móvil se abre el cronómetro: al pulsar «Empezar», la tele hace la cuenta atrás de 10 segundos y arranca a la vez. «Pausa», «Seguir», «Reiniciar» y «Terminar» también llegan a la tele. Si cierras el cronómetro, el reloj sigue en la tele: vuelve a abrirlo con «Mando» en la barra de arriba, o quítalo con «Parar». La tele cuenta con su propia hora: tenla con la hora automática.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo mandar algo distinto a cada tele?', a: 'Sí. En cada tele, en «Modo pantalla», ponle un nombre (por ejemplo «Tele del rack»). Luego, al pulsar «Proyectar», arriba eliges qué mandar: todo el entreno, solo una parte (como el calentamiento) o el reloj de un bloque. Y debajo de cada sede salen sus teles: pulsa una para mandárselo solo a ella. Si lo mandas a toda la sede, les llega a todas sus teles. Las teles con nombre las ves en Box › Horario, donde puedes cambiarles el nombre o quitarlas.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Dónde pongo las redes sociales del box?', a: 'En Box, abajo del todo, en «Miembros», pulsa «Editar box». Ahí tienes Instagram, TikTok, Facebook, YouTube y la web: vale el nombre (@tubox) o el enlace entero. Tus alumnos las ven como botones en «Mi box», en «Información». Lo que dejes vacío no sale.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo pongo el entreno en la tele del box?', a: 'Pulsa «Proyectar» en el entreno y elige dónde. «En la tele del box»: abre Wodia en la tele (Smart TV, Fire TV, tablet u ordenador), entra con tu cuenta de coach y, en «Mi diario», pulsa «Usar este dispositivo como pantalla (TV)». Después mandas el entreno desde tu móvil y sigues usando la app. Si el box tiene varias sedes, en cada tele eliges de qué sede es, y con «En todas las teles» lo mandas a todas a la vez. Si hay varias teles, ponle nombre a cada una y podrás mandar algo distinto a cada tele. «En una ventana aparte»: si tienes un ordenador con cable a la tele, pasa esa ventana a la tele y pulsa «Pantalla completa»; en el ordenador sigues trabajando. Para eso la tele tiene que ser una segunda pantalla y no una copia: en Windows, pulsa la tecla de Windows + P y elige «Extender»; en Mac, en Ajustes › Pantallas, que la tele no esté en «Duplicar». «En esta pantalla»: el entreno ocupa todo el aparato hasta que pulsas «Salir». Para quitarlo de la tele, pulsa «Dejar de proyectar» en la barra de arriba; si está en varias teles, «Parar todas» o «Parar» en cada una. Ojo: si la tele solo copia la pantalla del móvil (Chromecast o AirPlay), enseña lo mismo que ves en el móvil.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo conectar la tele con un cable?', a: 'Sí. Desde un ordenador con cable HDMI: en el entreno pulsa «Proyectar» › «En una ventana aparte», pasa esa ventana a la tele y pulsa «Pantalla completa» (en Windows, tecla de Windows + P › «Extender»). Desde el móvil, con un adaptador de USB‑C a HDMI (iPhone 15 o posterior y muchos Android) o el de Lightning a HDMI de Apple en iPhone más antiguos; así la tele copia todo el móvil. Con cable, la tele no necesita internet.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo duplicar la pantalla del móvil en la tele?', a: 'Sí, por wifi: en iPhone con AirPlay (a un Apple TV o a una tele compatible), en Android con «Enviar pantalla» o «Smart View», y en Windows con la tecla de Windows + K. Pero en la tele sale todo el móvil, también las notificaciones, y mientras no lo puedes usar para otra cosa. Es mejor que la tele abra Wodia en «Modo pantalla».' },
@@ -7349,19 +7353,27 @@
         h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: closeModal })])
     ]));
   }
+  // enlace de una red del box: vale el enlace entero, «tiktok.com/@box» o solo el nombre («@box»)
+  function redUrl(v, base) {
+    v = String(v || '').trim();
+    if (/^https?:\/\//i.test(v)) return v;
+    if (/^[\w-]+(\.[\w-]+)+\//.test(v) || /^(www\.)?[\w-]+\.(com|es|be)\b/i.test(v)) return 'https://' + v;
+    return base + encodeURIComponent(v.replace(/^@/, '').replace(/[^A-Za-z0-9._-]/g, ''));
+  }
   function editBox(b, after) {
     function inp(label, val, ph, max, type) { var i = h('input', { class: 'i', value: val || '', placeholder: ph || '', maxlength: max, 'aria-label': label, autocomplete: 'off' }); if (type) i.setAttribute('type', type); return i; }
     var fn = inp('Nombre del box', b.nombre, '', '60'), fc = inp('Código para los alumnos', b.codigo, '', '20');
     fc.setAttribute('autocapitalize', 'characters'); fc.addEventListener('input', function () { fc.value = fc.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
     var fd = inp('Dirección', b.direccion, 'Calle Mayor 5, Madrid', '200'), ft = inp('Teléfono', b.telefono, '600 123 456', '30', 'tel'), fw = inp('WhatsApp', b.whatsapp, '600 123 456', '30', 'tel');
     var fi = inp('Instagram', b.instagram, '@tubox', '100'), fwb = inp('Web', b.web, 'tubox.es', '200');
+    var ftk = inp('TikTok', b.tiktok, '@tubox', '200'), ffb = inp('Facebook', b.facebook, 'facebook.com/tubox', '200'), fyt = inp('YouTube', b.youtube, '@tubox', '200');
     var fno = h('textarea', { class: 'i', rows: '4', maxlength: '1500', placeholder: 'Ej.: Trae toalla. Llega 5 minutos antes. Si no vas, bórrate para dejar el sitio.', 'aria-label': 'Normas del box' }); fno.value = b.normas || '';
     var sv = h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar' });
     sv.onclick = function () {
       if (fn.value.trim().length < 2) { toast('Pon el nombre del box'); fn.focus(); return; }
       busy(sv, 'Guardando…');
       nbRpc('editar_box', { p_box: b.id, p_nombre: fn.value, p_codigo: fc.value }).then(function () {
-        return nbRpc('box_info', { p_box: b.id, p_direccion: fd.value, p_telefono: ft.value, p_whatsapp: fw.value, p_instagram: fi.value, p_web: fwb.value, p_normas: fno.value });
+        return nbRpc('box_info', { p_box: b.id, p_direccion: fd.value, p_telefono: ft.value, p_whatsapp: fw.value, p_instagram: fi.value, p_web: fwb.value, p_normas: fno.value, p_tiktok: ftk.value, p_facebook: ffb.value, p_youtube: fyt.value });
       }).then(function () { closeModal(); return after(); }).then(function () { toast('Box actualizado ✓'); }, function (e) { unbusy(sv); toast(nbMsg(e)); });
     };
     openModal(h('div', { class: 'sheet eb' }, [
@@ -7372,7 +7384,10 @@
       h('div', { class: 'rk-h eb-h', text: 'Información para tus alumnos' }),
       h('p', { class: 'muted small', text: 'La ven en «Mi box». Lo que dejes vacío no sale.' }),
       h('label', { class: 'f' }, ['Dirección', fd]), h('div', { class: 'eb-2' }, [h('label', { class: 'f' }, ['Teléfono', ft]), h('label', { class: 'f' }, ['WhatsApp', fw])]),
-      h('div', { class: 'eb-2' }, [h('label', { class: 'f' }, ['Instagram', fi]), h('label', { class: 'f' }, ['Web', fwb])]),
+      h('div', { class: 'eb-2' }, [h('label', { class: 'f' }, ['Instagram', fi]), h('label', { class: 'f' }, ['TikTok', ftk])]),
+      h('div', { class: 'eb-2' }, [h('label', { class: 'f' }, ['Facebook', ffb]), h('label', { class: 'f' }, ['YouTube', fyt])]),
+      h('label', { class: 'f' }, ['Web', fwb]),
+      h('p', { class: 'muted small', text: 'En las redes vale el nombre (@tubox) o el enlace entero.' }),
       h('label', { class: 'f' }, ['Normas del box', fno]),
       h('div', { class: 'bar', style: 'margin-top:12px' }, [sv, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
     ]));
@@ -7885,6 +7900,9 @@
     if (b.telefono) links.push(['tel:' + b.telefono.replace(/[^\d+]/g, ''), ICON.phone, 'Llamar']);
     if (b.whatsapp) { var wn = b.whatsapp.replace(/\D/g, ''); if (wn.length === 9) wn = '34' + wn; links.push(['https://wa.me/' + wn, ICON.chat, 'WhatsApp']); }
     if (b.instagram) { var ig = b.instagram.trim(); links.push([/^https?:\/\//i.test(ig) ? ig : 'https://instagram.com/' + ig.replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, ''), ICON.cam, 'Instagram']); }
+    if (b.tiktok) links.push([redUrl(b.tiktok, 'https://www.tiktok.com/@'), ICON.tiktok, 'TikTok']);
+    if (b.facebook) links.push([redUrl(b.facebook, 'https://www.facebook.com/'), ICON.facebook, 'Facebook']);
+    if (b.youtube) links.push([redUrl(b.youtube, 'https://www.youtube.com/@'), ICON.youtube, 'YouTube']);
     if (b.web) { var wb = b.web.trim(); links.push([/^https?:\/\//i.test(wb) ? wb : 'https://' + wb, ICON.globe, 'Web']); }
     if (links.length) inf.appendChild(h('div', { class: 'mb-links' }, links.map(function (l) { return h('a', { class: 'btn sm', href: l[0], target: l[0].slice(0, 4) === 'tel:' ? null : '_blank', rel: 'noopener' }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: l[1] }), l[2]]); })));
     if (b.normas) inf.appendChild(h('div', { class: 'mb-nor' }, [h('div', { class: 'rk-h', text: 'Normas del box' }), h('p', { text: b.normas })]));

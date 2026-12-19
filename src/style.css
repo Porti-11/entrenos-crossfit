@@ -964,7 +964,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .mb-dir span:nth-child(2){flex:1}
 .mb-dir .ico{width:20px;height:20px;color:var(--acct,var(--acc));flex:none}
 .mb-links{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
-.mb-links .btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.mb-links .btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink)}
 .mb-links .ico{width:17px;height:17px}
 .mb-nor{margin-top:12px}
 .mb-nor p{margin:4px 0 0;white-space:pre-wrap;line-height:1.5;font-size:14.5px}
