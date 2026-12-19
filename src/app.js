@@ -3006,6 +3006,9 @@
     cuota_sin_pagar: 'No puedes reservar: tienes la cuota sin pagar. Paga en tu box y, cuando tu coach lo marque, podrás reservar.',
     tarifa_sede: 'Tu tarifa no incluye clases en esa sede.', sede_nombre: 'Pon el nombre de la sede (hasta 30 letras).', sede_direccion: 'La dirección es demasiado larga.',
     sede_repetida: 'Ya hay una sede con ese nombre.', demasiadas_sedes: 'Como mucho puedes tener 5 sedes.', sede_no_existe: 'Esa sede ya no existe. Vuelve a abrir el horario.', sede_otro_box: 'Esa sede no es de este box.',
+    bono_agotado: 'Ya has usado todas las clases de tu bono. Paga otro en tu box y, cuando tu coach lo cargue, podrás reservar.', bono_caducado: 'Tu bono ha caducado o no llega a ese día. Paga otro en tu box y, cuando tu coach lo cargue, podrás reservar.',
+    bono_clases: 'Pon cuántas clases tiene el bono (de 1 a 200).', bono_caduca: 'Los días para usar el bono tienen que ser entre 1 y 730.', tarifa_tipo: 'Elige si es una cuota al mes o un bono.',
+    tarifa_tipo_en_uso: 'Esta tarifa ya la tienen alumnos: no se puede cambiar de cuota a bono. Crea una tarifa nueva.', no_es_bono: 'La tarifa de ese alumno no es un bono.',
     tarifa_dia: 'Tu tarifa no incluye clases ese día.', tarifa_horario: 'Tu tarifa no incluye clases a esa hora.',
     tarifa_limite: 'Ya has reservado todas las clases que incluye tu tarifa en esa semana o ese mes.', tarifa_nombre: 'Pon un nombre a la tarifa (hasta 40 letras).',
     tarifa_precio: 'Revisa el precio.', tarifa_dias: 'Elige al menos un día.', tarifa_franjas: 'Revisa las franjas: la hora de inicio tiene que ser antes que la de fin.',
@@ -3551,7 +3554,9 @@
     scrBy(hd.getBoundingClientRect().top - y0);  // el título que tocas se queda donde estaba
   }
   function tfDot() {
-    var t = tfMine(); if (!t || !t.vence || t.estado === 'al_dia') return null;
+    var t = tfMine();
+    if (tfBono(t)) return tfCad(t.bono_hasta) ? ['bad', 'Bono caducado'] : !(t.saldo > 0) ? ['bad', 'Bono gastado'] : t.saldo === 1 ? ['warn', 'Te queda 1 clase'] : null;
+    if (!t || !t.vence || t.estado === 'al_dia') return null;
     return t.estado === 'pendiente' ? ['warn', 'Tienes que pagar tu cuota'] : ['bad', 'Cuota sin pagar'];
   }
   /* ---------- Tutorial de bienvenida: unas tarjetas para cada tipo de cuenta; se ve una vez y se repite desde Mi perfil ---------- */
@@ -3626,6 +3631,12 @@
     { k: 'logo', roles: ['coach'], cards: function () {
       return CLOUD ? [{ ico: 'box', t: 'Novedad: tu logo, con su forma', p: 'El logo de tu box ya se ve entero, con su forma, sin recortar. Y si quieres, ponlo también como tu foto de perfil: en Mi perfil, pulsa «Poner foto» (o «Cambiar foto»), elige el logo y marca «Logo».' }] : [];
     } },
+    { k: 'bonos', roles: ['coach'], cards: function () {
+      return CLOUD ? [{ ico: 'card', t: 'Novedad: bonos y días sueltos', p: 'En Box, «Tarifas», al crear una tarifa elige «Bono de clases»: pones cuántas clases tiene (para un día suelto, 1) y, si quieres, cuántos días dura. Cuando el alumno pague, pulsa «Cargar bono». Cada reserva gasta una clase y, cuando se acaban, no puede reservar hasta que le cargues otro.' }] : [];
+    } },
+    { k: 'bonosal', roles: ['alumno'], cards: function () {
+      var t = tfMine(); return CLOUD && tfBono(t) ? [{ ico: 'card', t: 'Tu bono de clases', p: 'Cada reserva gasta una clase de tu bono y, si te borras a tiempo, vuelve. En tu perfil, en «Mi tarifa», ves cuántas te quedan.' }] : [];
+    } },
     { k: 'copia', roles: ['coach', 'libre'], cards: function () {
       return CLOUD && nbOn() ? [{ ico: 'cp', t: 'La copia, en tu perfil', p: 'La pestaña «Copia» ya no está abajo: la tienes en tu perfil (arriba a la derecha), en «Copia de seguridad». Así la barra de abajo queda más despejada.' }] : [];
     } },
@@ -3666,7 +3677,7 @@
         { ico: 'hoy', t: 'Hoy y pasar lista', p: 'Las clases del día y quién va a cada una. Desde una hora antes de la clase puedes pasar lista y guardarla con un botón.' },
         { ico: 'mega', t: 'Anuncios y chat', p: 'Manda anuncios a todo el box, al momento o programados, y contesta a tus alumnos por el chat. La campana te avisa de lo que tienes pendiente.' },
         { ico: 'tv', t: 'Seguimiento y tele', p: 'Ves la asistencia y el progreso de cada alumno, y te avisamos de quién lleva tiempo sin venir. Con «Proyectar» pones el entreno (o solo una parte, o el reloj del WOD) en la tele del box, en una tele concreta o en todas a la vez, y sigues usando la app.', x: 'Si la tele va con cable al ordenador: pulsa la tecla de Windows + P y elige «Extender» (en Mac, que no esté en «Duplicar»). Si no, la tele copia lo que ves en el ordenador.' },
-        { ico: 'card', t: 'Tarifas y pagos', p: 'En Box, «Tarifas»: crea tus tarifas con su precio y lo que incluyen, asígnalas a tus alumnos y marca quién ha pagado.' },
+        { ico: 'card', t: 'Tarifas y pagos', p: 'En Box, «Tarifas»: crea tus cuotas al mes y tus bonos de clases (también días sueltos), asígnalos a tus alumnos y marca quién ha pagado.' },
         sedesOn() ? { ico: 'pin', t: 'Tus sedes', p: 'En Box, «Horario», cada clase es de una sede y arriba eliges cuál ver. El entreno del día es el mismo en todas. Si en Hoy coinciden dos clases, arriba de «Asistencia» eliges la sede.' } : null,
         { ico: 'diario', t: 'Mi diario', p: 'Tus propios entrenos, aparte de los del box. Al escribir cualquier entreno, tus ejercicios favoritos te salen los primeros.' },
         EJ,
@@ -3929,14 +3940,15 @@
       para: 'Cada tarifa tiene su precio al mes y lo que incluye. Así cada alumno solo reserva lo que paga.',
       pasos: ['Ve a Box › «Tarifas» y pulsa «+ Nueva tarifa».',
         'Ponle nombre y precio al mes.',
-        'Marca lo que incluye: días, franjas horarias y número de clases por semana o por mes. Si tienes sedes, puedes hacerla solo para una.',
+        'Elige «Cuota al mes» o «Bono de clases». En un bono pones cuántas clases tiene (para un día suelto, 1) y, si quieres, cuántos días dura.',
+        'Marca lo que incluye: días, franjas horarias y, en las cuotas, número de clases por semana o por mes. Si tienes sedes, puedes hacerla solo para una.',
         'Guárdala. Puedes tener todas las que quieras.'],
-      trucos: ['Quien no tenga tarifa puede reservar todo, como siempre.'],
+      trucos: ['Quien no tenga tarifa puede reservar todo, como siempre.', 'Con un bono, cada reserva gasta una clase; si el alumno se borra a tiempo, la clase vuelve.'],
       ir: [['Box › Tarifas', guBox('tarifas')]] },
     { id: 'pagos', g: 5, ico: 'card', t: 'Cobros y pagos', sub: 'Quién ha pagado y quién no',
       para: 'Llevas al día quién ha pagado, y la app avisa sola a quien le toca pagar.',
       pasos: ['En Box › «Tarifas», en «Alumnos y pagos», asigna una tarifa a cada alumno con su fecha de pago.',
-        'Cuando te pague, pulsa «Pagado».',
+        'Cuando te pague, pulsa «Pagado». Si tiene un bono, pulsa «Cargar bono»: se le suman sus clases.',
         'El día del pago al alumno le sale un aviso y tiene 7 días. Si no paga, no puede reservar hasta que pulses «Pagado».',
         'Ahí ves quién está al día, quién está pendiente y quién está bloqueado. Para encontrar a alguien, escribe su nombre en el buscador.',
         'Con «Historial» ves todos los pagos.'],
@@ -4476,9 +4488,9 @@
     { g: 'Clases y reservas', r: ['alumno'], q: '¿Cómo me borro de una clase?', a: 'Toca la clase y pulsa «Borrarme». Tu box decide hasta cuántas horas antes se puede; si ya no te deja, habla con tu coach.' },
     { g: 'Clases y reservas', r: ['alumno'], q: '¿Me podéis recordar mis clases?', a: 'Sí. En Mi perfil, en «Avisos», elige con cuánto tiempo antes quieres el recordatorio.' },
     { g: 'Clases y reservas', r: ['alumno'], q: '¿Mis compañeros ven a qué clases voy?', a: 'Sí, en «Ver quién va». Si prefieres que no vean tu nombre, en Mi perfil, en «Privacidad», elige «No»: saldrás como «Un compañero». Tu plaza cuenta igual y tus coaches siempre ven quién va.' },
-    { g: 'Clases y reservas', r: ['alumno'], on: function () { return !!tfMine(); }, q: '¿Por qué no puedo reservar una clase?', a: function () { return 'Si en vez de «Reservar» te sale «No entra en tu tarifa», «Fuera de tu horario»' + (sedesOn() ? ', «Otra sede»' : '') + ' o «Ya tienes tus clases», es que tu tarifa no la incluye: tócalo para ver por qué. Si pone «Cuota sin pagar», paga en tu box y, cuando tu coach lo marque, podrás reservar.'; } },
+    { g: 'Clases y reservas', r: ['alumno'], on: function () { return !!tfMine(); }, q: '¿Por qué no puedo reservar una clase?', a: function () { return 'Si en vez de «Reservar» te sale «No entra en tu tarifa», «Fuera de tu horario»' + (sedesOn() ? ', «Otra sede»' : '') + ' o «Ya tienes tus clases», es que tu tarifa no la incluye: tócalo para ver por qué. Si pone «Cuota sin pagar», paga en tu box y, cuando tu coach lo marque, podrás reservar. Si pone «Bono gastado» o «Bono caducado», paga otro bono en tu box y, cuando tu coach lo cargue, podrás reservar.'; } },
     { g: 'Clases y reservas', r: ['alumno'], on: function () { return sedesOn(); }, q: '¿Cómo veo las clases de mi sede?', a: 'Arriba de las clases tienes un botón para cada sede: toca la tuya y la app la recuerda. En «Todas» salen las de todas las sedes, cada una con su color. La dirección de cada sede está en Mi box.' },
-    { g: 'Clases y reservas', r: ['alumno'], on: function () { return !!tfMine(); }, q: '¿Dónde veo mi tarifa y cuándo pago?', a: 'En tu perfil (toca tu foto, arriba a la derecha), en «Mi tarifa»: lo que incluye, lo que llevas reservado y tu próximo pago. Cuando vence, te sale un aviso y tienes 7 días para pagar en tu box.' },
+    { g: 'Clases y reservas', r: ['alumno'], on: function () { return !!tfMine(); }, q: '¿Dónde veo mi tarifa y cuándo pago?', a: 'En tu perfil (toca tu foto, arriba a la derecha), en «Mi tarifa»: lo que incluye, lo que llevas reservado y tu próximo pago. Cuando vence, te sale un aviso y tienes 7 días para pagar en tu box. Si tienes un bono, ahí ves cuántas clases te quedan.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Dónde veo el entreno de mañana?', a: 'En Hoy, toca el día en la tira de arriba, o entra en Calendario. Si pone que no está publicado, tu coach todavía no lo ha subido.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Cómo apunto mi resultado?', a: 'Abre el entreno del día, rellena tu resultado en el WOD y pulsa «Guardar resultado». Tu coach lo ve y sales en el ranking del box.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Por qué salgo así en el ranking?', a: 'El ranking separa chicos y chicas: pon tu sexo en Mi perfil, en «Mis datos». Ahí también ves cómo sale tu nombre.' },
@@ -4513,9 +4525,10 @@
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa si borro un tipo de clase?', a: 'Si ninguna clase lo usa, se borra y ya. Si alguna lo usa, eliges desde qué día deja de usarse y qué tipo pasan a ser esas clases. Hasta ese día todo sigue igual y lo que ya pasó no cambia.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé quién lleva tiempo sin venir?', a: 'Si alguien lleva más de 2 semanas sin venir, en Box › «Día» te sale una tarjeta: tócala para ver quién es, escribirle o ver su progreso. Además, los lunes te mandamos un aviso.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo añado a otro coach?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», con su correo y lo damos de alta en tu box.' },
-    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo funcionan las tarifas?', a: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen: días, franjas horarias y número de clases por semana o por mes. Luego, en «Alumnos y pagos», asigna una a cada alumno con su fecha de pago. Quien no tenga tarifa puede reservar todo, como siempre. Para encontrar rápido a un alumno, escribe su nombre en el buscador de «Alumnos y pagos»: también busca en «Antiguos alumnos».' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo funcionan las tarifas?', a: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen: días, franjas horarias y número de clases por semana o por mes. También puedes hacer bonos de clases y días sueltos: al crear la tarifa elige «Bono de clases». Luego, en «Alumnos y pagos», asigna una a cada alumno con su fecha de pago (o, si es un bono, cárgaselo cuando pague). Quien no tenga tarifa puede reservar todo, como siempre. Para encontrar rápido a un alumno, escribe su nombre en el buscador de «Alumnos y pagos»: también busca en «Antiguos alumnos».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa con los pagos de un alumno que se va del box?', a: 'Se guardan. En Box, pestaña «Tarifas», lo verás en «Antiguos alumnos» con todos sus pagos, y si vuelve al box recupera su historial. Si ya no lo necesitas, ábrelo y pulsa «Borrar historial». Con «Historial» ves también todos los pagos de los alumnos que siguen en el box. Si un alumno borra su cuenta de Wodia, sus pagos se borran con ella.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Y si mi box tiene más de un local?', a: 'En Box, pestaña «Horario», en «Sedes», crea una para cada local con su dirección. La primera se queda con las clases que ya tenías; las de la otra las cambias con el botón «Sede» de cada clase. Tus alumnos eligen arriba qué sede ver. El entreno del día es el mismo en todas, y en «Tarifas» puedes hacer tarifas solo para una sede.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo hago un bono o un día suelto?', a: 'En Box, «Tarifas», pulsa «+ Nueva tarifa» y elige «Bono de clases». Pon cuántas clases tiene (para un día suelto, 1), su precio y, si quieres, cuántos días dura. Asígnaselo al alumno con «Tarifa» y, cuando pague, pulsa «Cargar bono». Cada reserva gasta una clase; si se borra a tiempo, la clase vuelve. Cuando se le acaban (o caduca), no puede reservar hasta que le cargues otro. Si recargas antes de que caduque, las clases que le quedaban se suman.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa si un alumno no paga?', a: 'El día del pago le sale un aviso de que tiene que pagar y tiene 7 días. Si no paga, no puede reservar hasta que pulses «Pagado» en Tarifas. Ahí ves quién está al día, quién está pendiente y quién está bloqueado.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo mando un anuncio?', a: 'En Box, en «Anuncios»: escríbelo y publícalo al momento o prográmalo para otro día y hora.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo contesto a mis alumnos?', a: 'Con el bocadillo de arriba ves todas las conversaciones; las que esperan respuesta salen primero.' },
@@ -7375,7 +7388,15 @@
     return d.map(function (x) { return TF_DL[x - 1]; }).join(', ');
   }
   function tfHoras(t) { var f = t.franjas || []; return f.length ? f.map(function (x) { return x.desde + '–' + x.hasta; }).join(' y ') : 'A cualquier hora'; }
-  function tfLim(t) { return t.limite ? plural(t.limite, 'clase', 'clases') + ' por ' + (t.periodo === 'mes' ? 'mes' : 'semana') : 'Clases sin límite'; }
+  function tfLim(t) {
+    if (tfBono(t)) return (t.clases === 1 ? 'Una clase (día suelto)' : 'Bono de ' + t.clases + ' clases') + (t.caduca ? ', para usar en ' + plural(t.caduca, 'día', 'días') : '');
+    return t.limite ? plural(t.limite, 'clase', 'clases') + ' por ' + (t.periodo === 'mes' ? 'mes' : 'semana') : 'Clases sin límite';
+  }
+  // bonos y días suelto: un número de clases que se paga de una vez (no hay cuota al mes)
+  function tfBono(t) { return !!t && t.tipo === 'bono'; }
+  function tfPrecio(t) { return t.precio == null ? '' : tfEur(t.precio) + (tfBono(t) ? '' : '/mes'); }
+  // ¿está caducado el bono? (la fecha es el último día en que se puede usar)
+  function tfCad(f, d) { return !!f && String(f).slice(0, 10) < (d || todayStr()); }
   function tfSedes(t) {  // «Solo Centro» si la tarifa vale en algunas sedes; vacío si vale en todas
     var l = (t && t.sedes || []).map(sedeById).filter(Boolean);
     return sedesOn() && l.length && l.length < BX.sedes.length ? 'Solo ' + l.map(function (x) { return x.nombre; }).join(' y ') : '';
@@ -7395,11 +7416,16 @@
   // ¿Por qué no puede reservar esta clase? ('' si puede)
   function tfBlock(c, d) {
     var t = tfMine(); if (!t || boxCoach()) return '';
+    if (tfBono(t)) {
+      if (tfCad(t.bono_hasta) || tfCad(t.bono_hasta, d)) return 'Bono caducado';
+      if (!(t.saldo > 0)) return 'Bono gastado';
+    }
     if (t.estado === 'bloqueado') return 'Cuota sin pagar';
     if (sedesOn() && t.sedes && t.sedes.length && c.sede_id && sedeById(c.sede_id) && t.sedes.indexOf(c.sede_id) < 0) return 'Otra sede';
     if (t.dias && t.dias.length && t.dias.indexOf(wd(d) + 1) < 0) return 'No entra en tu tarifa';
     var f = t.franjas || [], hi = hhmm(c.inicio);
     if (f.length && !f.some(function (x) { return hi >= x.desde && hi < x.hasta; })) return 'Fuera de tu horario';
+    if (tfBono(t)) return '';
     if (t.limite && t.periodo === 'mes' && d.slice(0, 7) === todayStr().slice(0, 7) && t.mes >= t.limite) return 'Ya tienes tus ' + t.limite + ' clases del mes';
     if (t.limite && t.periodo !== 'mes') {
       var m = monday(d), n = 0;
@@ -7411,13 +7437,21 @@
   function tfNoBtn(why, cls) {
     return h('button', { class: cls + ' tf-no', type: 'button', text: why, onclick: function () {
       var t = tfMine() || {};
-      toast(why === 'Cuota sin pagar' ? 'Tienes la cuota sin pagar. Paga en tu box y, cuando tu coach lo marque, podrás reservar.' : why === 'Otra sede' ? 'Tu tarifa «' + (t.nombre || '') + '» es solo para ' + tfSedes(t).replace(/^Solo /, '') + '.' : 'Tu tarifa «' + (t.nombre || '') + '» no incluye esta clase: ' + tfResumen(t).toLowerCase() + '.');
+      toast(why === 'Bono gastado' ? 'Ya has usado todas las clases de tu bono. Paga otro en tu box y, cuando tu coach lo cargue, podrás reservar.' : why === 'Bono caducado' ? 'Tu bono ' + (tfCad(t.bono_hasta) ? 'caducó' : 'caduca') + ' el ' + fmtDate(String(t.bono_hasta).slice(0, 10)) + '. Paga otro en tu box y, cuando tu coach lo cargue, podrás reservar.' : why === 'Cuota sin pagar' ? 'Tienes la cuota sin pagar. Paga en tu box y, cuando tu coach lo marque, podrás reservar.' : why === 'Otra sede' ? 'Tu tarifa «' + (t.nombre || '') + '» es solo para ' + tfSedes(t).replace(/^Solo /, '') + '.' : 'Tu tarifa «' + (t.nombre || '') + '» no incluye esta clase: ' + tfResumen(t).toLowerCase() + '.');
     } });
   }
   // aviso de pago para el alumno
   function tfGo() { openPerfil('tarifa'); }
   function tfBanner() {
-    var t = tfMine(); if (!t || !t.vence || t.estado === 'al_dia') return null;
+    var t = tfMine();
+    if (tfBono(t)) {
+      var bc = tfCad(t.bono_hasta), bs = t.saldo > 0 ? t.saldo : 0;
+      if (!bc && bs > 1) return null;
+      return h('button', { type: 'button', class: 'tf-ban ' + (bc || !bs ? 'bad' : 'warn'), onclick: tfGo }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.card }), h('div', { class: 'grow' }, [
+        h('b', { text: bc ? 'Tu bono ha caducado' : !bs ? 'Se te ha acabado el bono' : 'Te queda 1 clase del bono' }),
+        h('span', { text: bc || !bs ? 'Paga otro en tu box y, cuando tu coach lo cargue, podrás volver a reservar.' : 'Cuando la uses, paga otro en tu box para seguir reservando.' }), h('span', { class: 'tf-more', text: 'Ver mi tarifa ›' })])]);
+    }
+    if (!t || !t.vence || t.estado === 'al_dia') return null;
     if (t.estado === 'pendiente') return h('button', { type: 'button', class: 'tf-ban warn', onclick: tfGo }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.card }), h('div', { class: 'grow' }, [h('b', { text: 'Tienes que pagar tu cuota' }),
       h('span', { text: 'Venció el ' + fmtDate(t.vence) + '. Tienes hasta el ' + fmtDate(addDays(t.vence, 6)) + ' para pagar; después no podrás reservar. Paga en tu box: cuando tu coach lo marque, se quita este aviso.' }), h('span', { class: 'tf-more', text: 'Ver mi tarifa ›' })])]);
     return h('button', { type: 'button', class: 'tf-ban bad', onclick: tfGo }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.card }), h('div', { class: 'grow' }, [h('b', { text: 'No puedes reservar' }),
@@ -7427,9 +7461,15 @@
   function tfCard() {
     var t = tfMine(); if (!t) return null;
     var c = h('div', { class: 'card mb-c tf-mine pf-tarifa', id: 'mi-tarifa' }, [h('div', { class: 'mb-h' }, [h('span', { class: 'an-ic', 'aria-hidden': 'true', html: ICON.card }), h('h3', { class: 'bx-h3', text: 'Mi tarifa' })])]);
-    c.appendChild(h('div', { class: 'tf-mh' }, [h('b', { text: t.nombre }), t.precio != null ? h('span', { class: 'tf-pr', text: tfEur(t.precio) + '/mes' }) : null]));
+    c.appendChild(h('div', { class: 'tf-mh' }, [h('b', { text: t.nombre }), t.precio != null ? h('span', { class: 'tf-pr', text: tfPrecio(t) }) : null]));
     if (BX.cur) c.appendChild(h('p', { class: 'muted small', style: 'margin:2px 0 0', text: BX.cur.nombre }));
     c.appendChild(h('p', { class: 'muted small', style: 'margin:4px 0 0', text: tfResumen(t) }));
+    if (tfBono(t)) {
+      var bs = t.saldo > 0 ? t.saldo : 0, bc = tfCad(t.bono_hasta);
+      c.appendChild(h('p', { class: 'small tf-pay ' + (bc || !bs ? 'bloqueado' : bs === 1 ? 'pendiente' : 'al_dia'), style: 'margin:8px 0 0', text: bc ? 'Tu bono caducó el ' + fmtDate(String(t.bono_hasta).slice(0, 10)) + ': no puedes reservar' : !bs ? 'Has usado todas las clases del bono: no puedes reservar' : 'Te ' + (bs === 1 ? 'queda 1 clase' : 'quedan ' + bs + ' clases') + (t.bono_hasta ? ', hasta el ' + fmtDate(String(t.bono_hasta).slice(0, 10)) : '') }));
+      c.appendChild(h('p', { class: 'muted small', style: 'margin:4px 0 0', text: 'Cada reserva gasta una clase. Si te borras a tiempo, la clase vuelve a tu bono.' }));
+      return c;
+    }
     if (t.limite) { var n = t.periodo === 'mes' ? t.mes : t.semana; c.appendChild(h('p', { class: 'small', style: 'margin:8px 0 0', text: (t.periodo === 'mes' ? 'Este mes' : 'Esta semana') + ': ' + n + ' de ' + t.limite + ' clases reservadas' })); }
     if (t.vence) c.appendChild(h('p', { class: 'small tf-pay ' + t.estado, style: 'margin:8px 0 0', text: t.estado === 'al_dia' ? 'Próximo pago: ' + fmtDate(t.vence) : t.estado === 'pendiente' ? 'Pago pendiente: venció el ' + fmtDate(t.vence) : 'Sin pagar desde el ' + fmtDate(t.vence) + ': no puedes reservar' }));
     return c;
@@ -7443,8 +7483,14 @@
       BX.tfs = { k: id, t: r[0] || [], a: r[1] || [], o: r[2] || [] };
     }, function (e) { BX.tfs = { k: id, t: [], a: [], o: [], err: nbMsg(e) }; });
   }
-  function tfStTxt(a) {
+  function tfStTxt(a, t) {
     if (a.estado === 'sin_tarifa') return 'Sin tarifa: reserva todo';
+    if (tfBono(t)) {
+      var cd = a.caduca ? String(a.caduca).slice(0, 10) : '';
+      if (tfCad(cd)) return 'Bono caducado el ' + fmtDate(cd) + ': no puede reservar';
+      if (!(a.saldo > 0)) return a.ultimo_pago ? 'Bono gastado: no puede reservar' : 'Sin cargar: pulsa «Cargar bono» cuando pague';
+      return 'Le ' + (a.saldo === 1 ? 'queda 1 clase' : 'quedan ' + a.saldo + ' clases') + (cd ? ' · hasta el ' + fmtDate(cd) : '');
+    }
     if (!a.vence) return 'Sin control de pagos';
     if (a.estado === 'al_dia') return 'Al día · paga el ' + fmtDate(a.vence);
     if (a.estado === 'pendiente') { var q = 7 - dDiff(a.vence, todayStr()); return 'Pendiente · venció el ' + fmtDate(a.vence) + ' · ' + (q === 1 ? 'mañana' : 'en ' + q + ' días') + ' no podrá reservar'; }
@@ -7455,12 +7501,12 @@
     if (!D) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); tfsLoad().then(function () { rerender(false); }); return; }
     if (D.err) wrap.appendChild(h('p', { class: 'muted small', text: D.err }));
     var c1 = h('div', { class: 'card tf-c' }, [h('div', { class: 'tf-hd' }, [h('h3', { class: 'bx-h3', text: 'Tarifas del box' }), h('button', { class: 'btn sm pri', type: 'button', text: '+ Nueva tarifa', onclick: function () { tfEdit(null); } })])]);
-    if (!D.t.length) c1.appendChild(h('p', { class: 'muted small', style: 'margin:6px 0 0', text: 'Crea las tarifas de tu box con su precio al mes y lo que incluyen: días, horario y número de clases. Luego asigna una a cada alumno. Quien no tenga tarifa puede reservar todo, como siempre.' }));
+    if (!D.t.length) c1.appendChild(h('p', { class: 'muted small', style: 'margin:6px 0 0', text: 'Crea las tarifas de tu box: cuotas al mes con lo que incluyen (días, horario y número de clases) y bonos de clases o días sueltos. Luego asigna una a cada alumno. Quien no tenga tarifa puede reservar todo, como siempre.' }));
     D.t.forEach(function (t) {
       var n = D.a.filter(function (a) { return a.tarifa_id === t.id; }).length;
       c1.appendChild(h('button', { class: 'tf-it', type: 'button', 'aria-label': 'Editar la tarifa ' + t.nombre, onclick: function () { tfEdit(t); } }, [
         h('div', { class: 'grow' }, [h('b', { text: t.nombre }), h('span', { class: 'muted small', text: tfResumen(t) }), h('span', { class: 'muted small', text: plural(n, 'alumno', 'alumnos') })]),
-        t.precio != null ? h('b', { class: 'tf-pr', text: tfEur(t.precio) + '/mes' }) : null]));
+        t.precio != null ? h('b', { class: 'tf-pr', text: tfPrecio(t) }) : null]));
     });
     wrap.appendChild(c1);
     // alumnos y pagos
@@ -7483,16 +7529,17 @@
       var t = D.t.filter(function (x) { return x.id === a.tarifa_id; })[0];
       c2.appendChild(h('div', { class: 'tf-row', 'data-n': norm(a.nombre) }, [
         memAvatar(a.user_id, 'xs'),
-        h('div', { class: 'grow' }, [h('b', { text: a.nombre }), h('span', { class: 'small', text: t ? t.nombre + (t.precio != null ? ' · ' + tfEur(t.precio) + '/mes' : '') : '' }), h('span', { class: 'tf-st ' + a.estado, text: tfStTxt(a) })]),
+        h('div', { class: 'grow' }, [h('b', { text: a.nombre }), h('span', { class: 'small', text: t ? t.nombre + (t.precio != null ? ' · ' + tfPrecio(t) : '') : '' }), h('span', { class: 'tf-st ' + a.estado, text: tfStTxt(a, t) })]),
         h('div', { class: 'tf-acts' }, [
           h('button', { class: 'btn sm', type: 'button', text: 'Tarifa', 'aria-label': 'Tarifa de ' + a.nombre, onclick: function () { tfAsignar(a, D); } }),
+          tfBono(t) ? h('button', { class: 'btn sm' + (a.estado === 'al_dia' ? '' : ' pri'), type: 'button', text: 'Cargar bono', 'aria-label': 'Cargar bono a ' + a.nombre, onclick: function () { tfCargar(a, t); } }) :
           t && a.vence ? h('button', { class: 'btn sm' + (a.estado === 'al_dia' ? '' : ' pri'), type: 'button', text: 'Pagado', 'aria-label': 'Marcar pago de ' + a.nombre, onclick: function () { tfPagar(a, t); } }) : null,
           a.ultimo_pago ? h('button', { class: 'btn sm ghost', type: 'button', text: 'Historial', 'aria-label': 'Historial de pagos de ' + a.nombre, onclick: function () { tfHist(a, false); } }) : null])
       ]));
     });
     var none = h('p', { class: 'muted small', style: 'margin:10px 0 0', hidden: true });
     c2.appendChild(none);
-    c2.appendChild(h('p', { class: 'muted small', style: 'margin:12px 0 0', text: 'Cuando vence la cuota, el alumno ve un aviso y tiene 7 días para pagar. Si no, no puede reservar hasta que marques el pago.' }));
+    c2.appendChild(h('p', { class: 'muted small', style: 'margin:12px 0 0', text: 'Cuando vence la cuota, el alumno ve un aviso y tiene 7 días para pagar. Si no, no puede reservar hasta que marques el pago. Con un bono, cada reserva gasta una clase; cuando se acaba, no puede reservar hasta que le cargues otro.' }));
     wrap.appendChild(c2);
     var cO = tfAntiguos(wrap, D);
     // busca en los alumnos y en los antiguos alumnos a la vez, sin recargar la pantalla
@@ -7547,7 +7594,7 @@
       r.forEach(function (p) {
         if (p.importe != null) { tot += Number(p.importe); hay = true; }
         list.appendChild(h('div', { class: 'tf-hrow' }, [
-          h('div', { class: 'grow' }, [h('b', { text: tfDia(p.creado) }), h('span', { class: 'muted small', text: 'Pagado hasta el ' + fmtDate(p.hasta) })]),
+          h('div', { class: 'grow' }, [h('b', { text: tfDia(p.creado) }), h('span', { class: 'muted small', text: p.clases ? (p.clases === 1 ? 'Día suelto' : 'Bono de ' + p.clases + ' clases') : 'Pagado hasta el ' + fmtDate(p.hasta) })]),
           h('b', { class: 'tf-pr', text: p.importe != null ? tfEur(p.importe) : '—' })]));
       });
       list.appendChild(h('p', { class: 'small', style: 'margin:10px 0 0', text: plural(r.length, 'pago', 'pagos') + (hay ? ' · ' + tfEur(tot) + ' en total' : '') }));
@@ -7555,7 +7602,9 @@
   }
   function tfAfter(msg) { return tfsLoad(true).then(function () { closeModal(); rerender(false); if (msg) toast(msg); }); }
   function tfEdit(t) {
-    var isNew = !t; t = t || { nombre: '', precio: null, dias: null, franjas: [], limite: null, periodo: 'semana', sedes: null };
+    var isNew = !t; t = t || { nombre: '', precio: null, dias: null, franjas: [], limite: null, periodo: 'semana', sedes: null, tipo: 'cuota', clases: null, caduca: null };
+    var tp = tfBono(t) ? 'bono' : 'cuota';
+    var enUso = !isNew && (BX.tfs ? BX.tfs.a : []).some(function (a) { return a.tarifa_id === t.id; });
     var sds = sedesOn() ? (t.sedes && t.sedes.length ? t.sedes.filter(sedeById) : BX.sedes.map(function (x) { return x.id; })) : null;
     var sBox = sds ? h('div', { class: 'tf-days tf-sds', role: 'group', 'aria-label': 'Sedes que incluye' }) : null;
     function paintSedes() {
@@ -7602,6 +7651,34 @@
     var fl = h('input', { class: 'i tf-n', type: 'number', min: '1', max: '99', inputmode: 'numeric', value: t.limite || '', placeholder: '—', 'aria-label': 'Número de clases' });
     var fper = h('select', { class: 'i', 'aria-label': 'Por semana o por mes' }, [h('option', { value: 'semana', text: 'por semana' }), h('option', { value: 'mes', text: 'por mes' })]);
     fper.value = t.periodo === 'mes' ? 'mes' : 'semana';
+    // cuota al mes o bono de clases
+    var fcl = h('input', { class: 'i tf-n', type: 'number', min: '1', max: '200', inputmode: 'numeric', value: t.clases || '', placeholder: '10', 'aria-label': 'Clases del bono' });
+    var fca = h('input', { class: 'i tf-n', type: 'number', min: '1', max: '730', inputmode: 'numeric', value: t.caduca || '', placeholder: '—', 'aria-label': 'Días para usarlo' });
+    var pLbl = h('span'), segT = h('div', { class: 'seg seg-w', role: 'group', 'aria-label': 'Tipo de tarifa' });
+    var limBox = h('div', null, [h('div', { class: 'rk-h eb-h', text: 'Número de clases' }),
+      h('div', { class: 'tf-lim' }, [h('span', { class: 'small', text: 'Máximo' }), fl, h('span', { class: 'small', text: 'clases' }), fper]),
+      h('p', { class: 'muted small', text: 'Déjalo vacío para no poner límite. Cuentan las reservas, también las de la lista de espera.' })]);
+    var bonoBox = h('div', null, [h('div', { class: 'rk-h eb-h', text: 'Clases del bono' }),
+      h('div', { class: 'tf-lim' }, [fcl, h('span', { class: 'small', text: 'clases' })]),
+      h('p', { class: 'muted small', text: 'Para un día suelto, pon 1 clase. Cada reserva gasta una; si el alumno se borra a tiempo, la clase vuelve.' }),
+      h('div', { class: 'rk-h eb-h', text: 'Caduca' }),
+      h('div', { class: 'tf-lim' }, [h('span', { class: 'small', text: 'Para usar en' }), fca, h('span', { class: 'small', text: 'días' })]),
+      h('p', { class: 'muted small', text: 'Déjalo vacío si no caduca. Si caduca, las clases que sobren se pierden.' })]);
+    function paintTipo() {
+      segT.textContent = '';
+      [['cuota', 'Cuota al mes'], ['bono', 'Bono de clases']].forEach(function (o) {
+        segT.appendChild(h('button', { type: 'button', 'aria-pressed': tp === o[0] ? 'true' : 'false', text: o[1], onclick: function () {
+          if (tp === o[0]) return;
+          if (enUso) { toast('Esta tarifa ya la tienen alumnos. Para ' + (o[0] === 'bono' ? 'un bono' : 'una cuota') + ', crea una tarifa nueva.'); return; }
+          tp = o[0]; paintTipo();
+        } }));
+      });
+      pLbl.textContent = tp === 'bono' ? 'Precio del bono (€)' : 'Precio al mes (€)';
+      fp.setAttribute('aria-label', tp === 'bono' ? 'Precio del bono en euros' : 'Precio al mes en euros');
+      limBox.hidden = tp === 'bono'; bonoBox.hidden = tp !== 'bono';
+      fn.placeholder = tp === 'bono' ? 'Ej.: Bono 10 clases' : 'Ej.: Solo mañanas';
+    }
+    paintTipo();
     var sv = h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar' });
     sv.onclick = function () {
       var nm = fn.value.trim(); if (!nm) { toast('Pon un nombre a la tarifa'); fn.focus(); return; }
@@ -7610,10 +7687,15 @@
       if (!dias.length) { toast('Elige al menos un día'); return; }
       if (sds && !sds.length) { toast('Elige al menos una sede'); return; }
       for (var i = 0; i < fr.length; i++) if (!fr[i].desde || !fr[i].hasta || fr[i].desde >= fr[i].hasta) { toast('Revisa las franjas: la hora de inicio tiene que ser antes que la de fin'); return; }
-      var lt = fl.value.trim(), lim = lt === '' ? null : parseInt(lt, 10);
-      if (lim !== null && !(lim >= 1 && lim <= 99)) { toast('El número de clases tiene que ser entre 1 y 99'); fl.focus(); return; }
+      var lt = fl.value.trim(), lim = lt === '' ? null : parseInt(lt, 10), ncl = null, nca = null;
+      if (tp === 'bono') {
+        lim = null; ncl = parseInt(fcl.value.trim(), 10);
+        if (!(ncl >= 1 && ncl <= 200)) { toast('Pon cuántas clases tiene el bono (de 1 a 200)'); fcl.focus(); return; }
+        var ct = fca.value.trim(); nca = ct === '' ? null : parseInt(ct, 10);
+        if (nca !== null && !(nca >= 1 && nca <= 730)) { toast('Los días para usarlo tienen que ser entre 1 y 730'); fca.focus(); return; }
+      } else if (lim !== null && !(lim >= 1 && lim <= 99)) { toast('El número de clases tiene que ser entre 1 y 99'); fl.focus(); return; }
       busy(sv, 'Guardando…');
-      nbRpc('tarifa_guardar', { p_box: BX.cur.id, p_id: isNew ? null : t.id, p_nombre: nm, p_precio: pr, p_dias: dias.length === 7 ? null : dias.slice().sort(), p_franjas: fr, p_limite: lim, p_periodo: fper.value, p_sedes: sds && sds.length < BX.sedes.length ? sds : null })
+      nbRpc('tarifa_guardar', { p_box: BX.cur.id, p_id: isNew ? null : t.id, p_nombre: nm, p_precio: pr, p_dias: dias.length === 7 ? null : dias.slice().sort(), p_franjas: fr, p_limite: lim, p_periodo: fper.value, p_sedes: sds && sds.length < BX.sedes.length ? sds : null, p_tipo: tp, p_clases: ncl, p_caduca: nca })
         .then(function () { return tfAfter(isNew ? 'Tarifa creada ✓' : 'Tarifa guardada ✓'); }, function (e) { unbusy(sv); toast(nbMsg(e)); });
     };
     var del = isNew ? null : h('button', { class: 'btn danger', type: 'button', text: 'Borrar', onclick: function () {
@@ -7625,35 +7707,78 @@
     openModal(h('div', { class: 'sheet eb tf-ed' }, [
       h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
       h('h3', { text: isNew ? 'Nueva tarifa' : 'Editar tarifa' }),
+      segT,
       h('label', { class: 'f' }, ['Nombre', fn]),
-      h('label', { class: 'f' }, ['Precio al mes (€)', fp]),
+      h('label', { class: 'f' }, [pLbl, fp]),
+      bonoBox,
       sBox ? h('div', { class: 'rk-h eb-h', text: 'Sedes' }) : null, sBox,
       h('div', { class: 'rk-h eb-h', text: 'Días que incluye' }), dBox,
       h('div', { class: 'rk-h eb-h', text: 'Horario' }), frBox,
-      h('div', { class: 'rk-h eb-h', text: 'Número de clases' }),
-      h('div', { class: 'tf-lim' }, [h('span', { class: 'small', text: 'Máximo' }), fl, h('span', { class: 'small', text: 'clases' }), fper]),
-      h('p', { class: 'muted small', text: 'Déjalo vacío para no poner límite. Cuentan las reservas, también las de la lista de espera.' }),
+      limBox,
       h('div', { class: 'bar', style: 'margin-top:12px' }, [sv, del, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
     ]));
   }
   function tfAsignar(a, D) {
     if (!D.t.length) { toast('Primero crea una tarifa con «+ Nueva tarifa»'); return; }
-    var sel = h('select', { class: 'i', 'aria-label': 'Tarifa' }, [h('option', { value: '', text: 'Sin tarifa (reserva todo)' })].concat(D.t.map(function (t) { return h('option', { value: t.id, text: t.nombre + (t.precio != null ? ' · ' + tfEur(t.precio) + '/mes' : '') }); })));
+    var sel = h('select', { class: 'i', 'aria-label': 'Tarifa' }, [h('option', { value: '', text: 'Sin tarifa (reserva todo)' })].concat(D.t.map(function (t) { return h('option', { value: t.id, text: t.nombre + (t.precio != null ? ' · ' + tfPrecio(t) : '') }); })));
     sel.value = a.tarifa_id || '';
     var dv = a.vence || addMonth(todayStr().slice(0, 8) + '01');  // por defecto, el día 1 del mes que viene
     var fd = h('input', { class: 'i', type: 'date', value: a.tarifa_id ? (a.vence || '') : dv, 'aria-label': 'Próximo pago' });
+    // con un bono: no hay fecha de pago; si ya ha pagado, se le carga al guardar
+    var cuotaBox = h('div', null, [h('label', { class: 'f' }, ['Próximo pago', fd]),
+      h('p', { class: 'muted small', text: 'Ese día le sale el aviso de que tiene que pagar y tiene 7 días; después no puede reservar hasta que marques el pago. Déjalo vacío si no quieres llevar los pagos.' })]);
+    var ck = h('input', { type: 'checkbox', checked: 'checked' });
+    var fi = h('input', { class: 'i', type: 'text', inputmode: 'decimal', placeholder: 'Ej.: 50', 'aria-label': 'Importe en euros', autocomplete: 'off' });
+    var bonoNota = h('p', { class: 'muted small' });
+    var bonoBox = h('div', null, [h('label', { class: 'tf-ck' }, [ck, h('span', { text: 'Ya lo ha pagado: cargarle el bono ahora' })]), h('label', { class: 'f' }, ['Importe (€)', fi]), bonoNota]);
+    function selT() { return D.t.filter(function (x) { return x.id === sel.value; })[0]; }
+    function paint() {
+      var t = selT(), bn = tfBono(t), mismo = bn && sel.value === a.tarifa_id;
+      cuotaBox.hidden = !sel.value || bn; bonoBox.hidden = !bn;
+      if (!bn) return;
+      if (mismo) { bonoBox.hidden = true; return; }  // para cargarle otro, «Cargar bono» en la lista
+      fi.value = t.precio != null ? String(t.precio).replace('.', ',') : '';
+      fi.parentNode.hidden = !ck.checked;
+      bonoNota.textContent = ck.checked ? 'Se le cargan ' + plural(t.clases, 'clase', 'clases') + (t.caduca ? ' para usar en ' + plural(t.caduca, 'día', 'días') : '') + ' y se apunta el pago.' : 'No podrá reservar hasta que le cargues el bono con «Cargar bono».';
+    }
+    sel.onchange = paint; ck.onchange = paint; paint();
     var sv = h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar' });
     sv.onclick = function () {
+      var t = selT(), cargar = tfBono(t) && sel.value !== a.tarifa_id && ck.checked, im = null;
+      if (cargar) {
+        var it = fi.value.trim().replace(/\s/g, '').replace('€', '').replace(',', '.'); im = it === '' ? null : Number(it);
+        if (im !== null && !(isFinite(im) && im >= 0 && /^\d+(\.\d{1,2})?$/.test(it))) { toast('Escribe un importe válido'); fi.focus(); return; }
+      }
       busy(sv, 'Guardando…');
-      nbRpc('alumno_tarifa_poner', { p_box: BX.cur.id, p_user: a.user_id, p_tarifa: sel.value || null, p_vence: sel.value && fd.value ? fd.value : null })
+      nbRpc('alumno_tarifa_poner', { p_box: BX.cur.id, p_user: a.user_id, p_tarifa: sel.value || null, p_vence: sel.value && !tfBono(t) && fd.value ? fd.value : null })
+        .then(function () { return cargar ? nbRpc('bono_cargar', { p_box: BX.cur.id, p_user: a.user_id, p_importe: im }) : null; })
         .then(function () { return tfAfter(sel.value ? 'Tarifa de ' + a.nombre + ' guardada ✓' : a.nombre + ' ya no tiene tarifa'); }, function (e) { unbusy(sv); toast(nbMsg(e)); });
     };
     openModal(h('div', { class: 'sheet eb' }, [
       h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
       h('h3', { text: 'Tarifa de ' + a.nombre }),
       h('label', { class: 'f' }, ['Tarifa', sel]),
-      h('label', { class: 'f' }, ['Próximo pago', fd]),
-      h('p', { class: 'muted small', text: 'Ese día le sale el aviso de que tiene que pagar y tiene 7 días; después no puede reservar hasta que marques el pago. Déjalo vacío si no quieres llevar los pagos.' }),
+      cuotaBox, bonoBox,
+      h('div', { class: 'bar', style: 'margin-top:12px' }, [sv, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
+    ]));
+  }
+  // el alumno paga un bono (o un día suelto): se le suman sus clases
+  function tfCargar(a, t) {
+    var fi = h('input', { class: 'i', type: 'text', inputmode: 'decimal', value: t.precio != null ? String(t.precio).replace('.', ',') : '', placeholder: 'Ej.: 50', 'aria-label': 'Importe en euros', autocomplete: 'off' });
+    var cd = a.caduca ? String(a.caduca).slice(0, 10) : '', cad = tfCad(cd), resto = !cad && a.saldo > 0 ? a.saldo : 0;
+    var sv = h('button', { class: 'btn pri grow', type: 'button', text: 'Cargar bono' });
+    sv.onclick = function () {
+      var it = fi.value.trim().replace(/\s/g, '').replace('€', '').replace(',', '.'), im = it === '' ? null : Number(it);
+      if (im !== null && !(isFinite(im) && im >= 0 && /^\d+(\.\d{1,2})?$/.test(it))) { toast('Escribe un importe válido'); fi.focus(); return; }
+      busy(sv, 'Guardando…');
+      nbRpc('bono_cargar', { p_box: BX.cur.id, p_user: a.user_id, p_importe: im }).then(function (n) { return tfAfter('Bono cargado: a ' + a.nombre + ' le ' + (n === 1 ? 'queda 1 clase' : 'quedan ' + n + ' clases') + ' ✓'); }, function (e) { unbusy(sv); toast(nbMsg(e)); });
+    };
+    openModal(h('div', { class: 'sheet eb' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Cargar bono a ' + a.nombre }),
+      h('p', { class: 'muted small', text: t.nombre + ' · ' + tfLim(t) }),
+      h('label', { class: 'f' }, ['Importe (€)', fi]),
+      h('p', { class: 'muted small', text: 'Se le suman ' + plural(t.clases, 'clase', 'clases') + (resto ? ' a las ' + resto + ' que le quedan' : '') + '.' + (cad ? ' Su bono anterior caducó: las clases que le sobraban se pierden.' : '') + (t.caduca ? ' Tendrá ' + plural(t.caduca, 'día', 'días') + ' para usarlas.' : '') }),
       h('div', { class: 'bar', style: 'margin-top:12px' }, [sv, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
     ]));
   }

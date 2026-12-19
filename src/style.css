@@ -2000,6 +2000,10 @@ img.bxl-img.op{border-radius:8px}
 .tf-lim{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .tf-lim .tf-n{width:72px}
 .tf-lim select.i{width:auto}
+.tf-ed>.seg{margin:4px 0 14px}
+.eb [hidden]{display:none}
+.tf-ck{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:14px;font-weight:600;cursor:pointer}
+.tf-ck input{width:20px;height:20px;accent-color:var(--acc);flex:none}
 button.tf-ban{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .tf-more{font-weight:700;font-size:13.5px;margin-top:2px}
 .tf-ban.warn .tf-more{color:var(--tf-warn)}

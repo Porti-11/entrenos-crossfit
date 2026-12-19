@@ -2844,6 +2844,7 @@ begin
 end $$;
 
 -- Para el coach: cada alumno con su tarifa, su fecha de pago, su estado y su último pago
+drop function if exists public.tarifas_alumnos(uuid);  -- v41 la cambia: así se puede volver a ejecutar todo
 create or replace function public.tarifas_alumnos(p_box uuid)
 returns table (user_id uuid, nombre text, tarifa_id uuid, vence date, estado text, ultimo_pago timestamptz, ultimo_importe numeric)
 language plpgsql stable security definer set search_path = public as $$
@@ -2861,6 +2862,7 @@ begin
 end $$;
 
 -- v36: para el coach, el historial de pagos de un alumno (también de quien ya no está en el box)
+drop function if exists public.pagos_historial(uuid, uuid);  -- v41 la cambia: así se puede volver a ejecutar todo
 create or replace function public.pagos_historial(p_box uuid, p_user uuid)
 returns table (creado timestamptz, hasta date, importe numeric)
 language plpgsql stable security definer set search_path = public as $$
@@ -3646,6 +3648,223 @@ begin
   end loop;
 end $$;
 
+-- ---------- 41. Bonos y días sueltos: tarifas de un número de clases (sin cuota al mes) ----------
+-- Un bono es una tarifa con un número de clases (para un día suelto, 1 clase) y, si se quiere, unos días de validez.
+-- El coach lo carga cuando el alumno paga; cada reserva gasta una clase y, si se borra a tiempo, la clase vuelve.
+-- Se cuentan las reservas desde que empezó el bono, así que nada se descuenta a mano.
+-- Las clases que sobran se suman al recargar, salvo que el bono haya caducado: entonces se empieza de cero.
+alter table public.tarifas add column if not exists tipo text not null default 'cuota';
+alter table public.tarifas add column if not exists clases smallint;
+alter table public.tarifas add column if not exists caduca smallint;
+alter table public.tarifas drop constraint if exists tarifas_tipo_check;
+alter table public.tarifas add constraint tarifas_tipo_check check (tipo in ('cuota', 'bono'));
+alter table public.tarifas drop constraint if exists tarifas_clases_check;
+alter table public.tarifas add constraint tarifas_clases_check check (clases is null or clases between 1 and 200);
+alter table public.tarifas drop constraint if exists tarifas_caduca_check;
+alter table public.tarifas add constraint tarifas_caduca_check check (caduca is null or caduca between 1 and 730);
+
+alter table public.alumno_tarifa add column if not exists bono_clases integer;       -- clases cargadas desde bono_desde
+alter table public.alumno_tarifa add column if not exists bono_desde timestamptz;    -- desde cuándo se cuentan las reservas
+alter table public.alumno_tarifa add column if not exists bono_caduca date;          -- último día en que se puede usar (vacío: no caduca)
+
+alter table public.pagos add column if not exists clases smallint;                    -- si fue un bono, cuántas clases
+
+-- clases que le quedan del bono (null si no tiene bono cargado)
+create or replace function public.bono_saldo(a public.alumno_tarifa) returns integer
+language sql stable security definer set search_path = public as $$
+  select case when a.bono_clases is null or a.bono_desde is null then null
+              else a.bono_clases - (select count(*)::integer from public.reservas r
+                                     where r.box_id = a.box_id and r.user_id = a.user_id and r.creado >= a.bono_desde
+                                       and (r.estado = 'plaza' or r.fecha >= current_date)) end;
+$$;
+revoke execute on function public.bono_saldo(public.alumno_tarifa) from public, anon, authenticated;
+
+-- ¿Le deja su tarifa reservar esa clase ese día? (lanza el motivo si no)
+create or replace function public.tarifa_permite(p_box uuid, p_clase uuid, p_fecha date, p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare a public.alumno_tarifa; t public.tarifas; c public.horario; n int; hi text;
+begin
+  if not exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = p_user and m.rol = 'alumno') then return; end if;
+  -- se bloquea su fila: así dos reservas a la vez no gastan la misma clase del bono
+  select * into a from public.alumno_tarifa where box_id = p_box and user_id = p_user for update;
+  if not found then return; end if;
+  select * into t from public.tarifas where id = a.tarifa_id;
+  if t.tipo = 'bono' then
+    if a.bono_caduca is not null and (p_fecha > a.bono_caduca or current_date > a.bono_caduca) then raise exception 'bono_caducado'; end if;
+    if coalesce(public.bono_saldo(a), 0) <= 0 then raise exception 'bono_agotado'; end if;
+  elsif public.pago_estado(a.vence) = 'bloqueado' then raise exception 'cuota_sin_pagar';
+  end if;
+  select * into c from public.horario where id = p_clase;
+  if t.dias is not null and not (c.dia = any (t.dias)) then raise exception 'tarifa_dia'; end if;
+  if t.sedes is not null and c.sede_id is not null and not (c.sede_id = any (t.sedes)) then raise exception 'tarifa_sede'; end if;
+  if jsonb_array_length(t.franjas) > 0 then
+    hi := to_char(c.inicio, 'HH24:MI');
+    if not exists (select 1 from jsonb_array_elements(t.franjas) e where hi >= (e->>'desde') and hi < (e->>'hasta')) then raise exception 'tarifa_horario'; end if;
+  end if;
+  if t.limite is not null and t.tipo = 'cuota' then
+    select count(*) into n from public.reservas r
+     where r.box_id = p_box and r.user_id = p_user
+       and case when t.periodo = 'mes' then date_trunc('month', r.fecha::timestamp) = date_trunc('month', p_fecha::timestamp)
+                else date_trunc('week', r.fecha::timestamp) = date_trunc('week', p_fecha::timestamp) end;
+    if n >= t.limite then raise exception 'tarifa_limite'; end if;
+  end if;
+end $$;
+revoke execute on function public.tarifa_permite(uuid, uuid, date, uuid) from public, anon, authenticated;
+
+-- El coach crea o cambia una tarifa (ahora también bonos: p_tipo 'bono', p_clases y p_caduca en días)
+drop function if exists public.tarifa_guardar(uuid, uuid, text, numeric, smallint[], jsonb, integer, text, uuid[]);
+create or replace function public.tarifa_guardar(p_box uuid, p_id uuid, p_nombre text, p_precio numeric, p_dias smallint[], p_franjas jsonb, p_limite int, p_periodo text,
+  p_sedes uuid[] default null, p_tipo text default 'cuota', p_clases int default null, p_caduca int default null)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v uuid; nm text := btrim(coalesce(p_nombre, '')); tp text := coalesce(p_tipo, 'cuota');
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if char_length(nm) < 1 or char_length(nm) > 40 then raise exception 'tarifa_nombre'; end if;
+  if p_precio is not null and (p_precio < 0 or p_precio > 9999) then raise exception 'tarifa_precio'; end if;
+  if tp not in ('cuota', 'bono') then raise exception 'tarifa_tipo'; end if;
+  if tp = 'bono' then
+    if p_clases is null or p_clases < 1 or p_clases > 200 then raise exception 'bono_clases'; end if;
+    if p_caduca is not null and (p_caduca < 1 or p_caduca > 730) then raise exception 'bono_caduca'; end if;
+    p_limite := null;
+  else
+    p_clases := null; p_caduca := null;
+  end if;
+  if p_dias is not null and (cardinality(p_dias) = 0 or not (p_dias <@ array[1,2,3,4,5,6,7]::smallint[])) then raise exception 'tarifa_dias'; end if;
+  if p_franjas is null or p_franjas = '{}'::jsonb then p_franjas := '[]'::jsonb; end if;  -- lista vacía: a cualquier hora
+  if not public.tarifa_franjas_ok(coalesce(p_franjas, '[]'::jsonb)) then raise exception 'tarifa_franjas'; end if;
+  if p_limite is not null and (p_limite < 1 or p_limite > 99) then raise exception 'tarifa_limite_valor'; end if;
+  if coalesce(p_periodo, 'semana') not in ('semana', 'mes') then raise exception 'tarifa_limite_valor'; end if;
+  if p_dias is not null and cardinality(p_dias) = 7 then p_dias := null; end if;
+  if p_sedes is not null then
+    select array_agg(distinct x) into p_sedes from unnest(p_sedes) x;
+    if p_sedes is null or cardinality(p_sedes) = 0 then p_sedes := null;
+    elsif exists (select 1 from unnest(p_sedes) x where not exists (select 1 from public.sedes sd where sd.id = x and sd.box_id = p_box)) then raise exception 'sede_no_existe';
+    elsif cardinality(p_sedes) >= (select count(*) from public.sedes where box_id = p_box) then p_sedes := null;
+    end if;
+  end if;
+  if p_id is null then
+    if (select count(*) from public.tarifas where box_id = p_box) >= 30 then raise exception 'demasiadas_tarifas'; end if;
+    insert into public.tarifas (box_id, nombre, precio, dias, franjas, limite, periodo, orden, sedes, tipo, clases, caduca)
+    values (p_box, nm, round(p_precio, 2), p_dias, coalesce(p_franjas, '[]'::jsonb), p_limite, coalesce(p_periodo, 'semana'),
+            coalesce((select max(orden) + 1 from public.tarifas where box_id = p_box), 0), p_sedes, tp, p_clases, p_caduca)
+    returning id into v;
+  else
+    -- una tarifa con alumnos no cambia de cuota a bono (ni al revés): se crea otra
+    if exists (select 1 from public.tarifas where id = p_id and box_id = p_box and tipo <> tp)
+       and exists (select 1 from public.alumno_tarifa where tarifa_id = p_id) then raise exception 'tarifa_tipo_en_uso'; end if;
+    update public.tarifas set nombre = nm, precio = round(p_precio, 2), dias = p_dias, franjas = coalesce(p_franjas, '[]'::jsonb),
+           limite = p_limite, periodo = coalesce(p_periodo, 'semana'), sedes = p_sedes, tipo = tp, clases = p_clases, caduca = p_caduca
+     where id = p_id and box_id = p_box returning id into v;
+    if v is null then raise exception 'tarifa_no_existe'; end if;
+  end if;
+  return v;
+end $$;
+
+-- El coach pone (o quita) la tarifa de un alumno. Con un bono no hay fecha de pago: se paga al cargarlo.
+create or replace function public.alumno_tarifa_poner(p_box uuid, p_user uuid, p_tarifa uuid, p_vence date) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if not exists (select 1 from public.miembros where box_id = p_box and user_id = p_user and rol = 'alumno') then raise exception 'alumno_no_valido'; end if;
+  if p_tarifa is null then
+    delete from public.alumno_tarifa where box_id = p_box and user_id = p_user;
+    return;
+  end if;
+  if not exists (select 1 from public.tarifas where id = p_tarifa and box_id = p_box) then raise exception 'tarifa_no_existe'; end if;
+  if (select tipo from public.tarifas where id = p_tarifa) = 'bono' then p_vence := null; end if;
+  if p_vence is not null and (p_vence < current_date - 400 or p_vence > current_date + 800) then raise exception 'fecha_pago_no_valida'; end if;
+  insert into public.alumno_tarifa (box_id, user_id, tarifa_id, vence) values (p_box, p_user, p_tarifa, p_vence)
+  on conflict (box_id, user_id) do update set tarifa_id = excluded.tarifa_id, vence = excluded.vence;
+end $$;
+
+-- El coach carga un bono a un alumno que lo ha pagado: se suman sus clases (o se empieza de cero si había caducado)
+create or replace function public.bono_cargar(p_box uuid, p_user uuid, p_importe numeric) returns integer
+language plpgsql security definer set search_path = public as $$
+declare a public.alumno_tarifa; t public.tarifas; s int; cad date;
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  select * into a from public.alumno_tarifa where box_id = p_box and user_id = p_user for update;
+  if not found then raise exception 'sin_tarifa'; end if;
+  select * into t from public.tarifas where id = a.tarifa_id;
+  if t.tipo <> 'bono' then raise exception 'no_es_bono'; end if;
+  if p_importe is not null and (p_importe < 0 or p_importe > 99999) then raise exception 'tarifa_precio'; end if;
+  cad := case when t.caduca is null then null else current_date + t.caduca - 1 end;
+  if a.bono_desde is null or (a.bono_caduca is not null and a.bono_caduca < current_date) then
+    update public.alumno_tarifa set bono_desde = clock_timestamp(), bono_clases = t.clases, bono_caduca = cad
+     where box_id = p_box and user_id = p_user;
+  else
+    update public.alumno_tarifa set bono_clases = bono_clases + t.clases,
+           bono_caduca = case when cad is null then null else greatest(cad, coalesce(bono_caduca, cad)) end
+     where box_id = p_box and user_id = p_user;
+  end if;
+  insert into public.pagos (box_id, user_id, importe, hasta, origen, marcado_por, nombre, clases)
+  values (p_box, p_user, round(p_importe, 2), coalesce(cad, current_date), 'coach', auth.uid(),
+          (select m.nombre from public.miembros m where m.box_id = p_box and m.user_id = p_user), t.clases);
+  select * into a from public.alumno_tarifa where box_id = p_box and user_id = p_user;
+  s := public.bono_saldo(a);
+  return s;
+end $$;
+
+-- Para el coach: cada alumno con su tarifa, su fecha de pago, su estado, su último pago y, si es un bono, lo que le queda
+drop function if exists public.tarifas_alumnos(uuid);
+create or replace function public.tarifas_alumnos(p_box uuid)
+returns table (user_id uuid, nombre text, tarifa_id uuid, vence date, estado text, ultimo_pago timestamptz, ultimo_importe numeric, saldo integer, caduca date)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  return query
+    select m.user_id, m.nombre, a.tarifa_id, a.vence,
+           case when a.tarifa_id is null then 'sin_tarifa'
+                when t.tipo = 'bono' then
+                  case when (a.bono_caduca is not null and a.bono_caduca < current_date) or coalesce(public.bono_saldo(a), 0) <= 0 then 'bloqueado' else 'al_dia' end
+                else public.pago_estado(a.vence) end,
+           p.creado, p.importe,
+           case when t.tipo = 'bono' then coalesce(public.bono_saldo(a), 0) end,
+           case when t.tipo = 'bono' then a.bono_caduca end
+      from public.miembros m
+      left join public.alumno_tarifa a on a.box_id = m.box_id and a.user_id = m.user_id
+      left join public.tarifas t on t.id = a.tarifa_id
+      left join lateral (select x.creado, x.importe from public.pagos x where x.box_id = m.box_id and x.user_id = m.user_id order by x.creado desc limit 1) p on true
+     where m.box_id = p_box and m.rol = 'alumno'
+     order by m.nombre;
+end $$;
+
+-- Para el coach, el historial de pagos de un alumno (con las clases, si fue un bono)
+drop function if exists public.pagos_historial(uuid, uuid);
+create or replace function public.pagos_historial(p_box uuid, p_user uuid)
+returns table (creado timestamptz, hasta date, importe numeric, clases smallint)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  return query
+    select x.creado, x.hasta, x.importe, x.clases from public.pagos x
+     where x.box_id = p_box and x.user_id = p_user
+     order by x.creado desc limit 200;
+end $$;
+
+-- La tarifa del alumno, para su app (con lo que le queda del bono)
+create or replace function public.mi_tarifa(p_box uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare a public.alumno_tarifa; t public.tarifas; sem int; mes int;
+begin
+  if not public.es_miembro(p_box) then raise exception 'no_miembro'; end if;
+  select * into a from public.alumno_tarifa where box_id = p_box and user_id = auth.uid();
+  if not found then return null; end if;
+  select * into t from public.tarifas where id = a.tarifa_id;
+  select count(*) filter (where date_trunc('week', r.fecha::timestamp) = date_trunc('week', current_date::timestamp)),
+         count(*) filter (where date_trunc('month', r.fecha::timestamp) = date_trunc('month', current_date::timestamp))
+    into sem, mes
+    from public.reservas r where r.box_id = p_box and r.user_id = auth.uid();
+  return jsonb_build_object('id', t.id, 'nombre', t.nombre, 'precio', t.precio, 'dias', to_jsonb(t.dias), 'franjas', t.franjas,
+    'limite', t.limite, 'periodo', t.periodo, 'vence', a.vence,
+    'estado', case when t.tipo = 'bono' then 'al_dia' else public.pago_estado(a.vence) end,
+    'semana', sem, 'mes', mes, 'sedes', to_jsonb(t.sedes),
+    'tipo', t.tipo, 'clases', t.clases, 'caduca', t.caduca,
+    'saldo', case when t.tipo = 'bono' then coalesce(public.bono_saldo(a), 0) end,
+    'bono_hasta', case when t.tipo = 'bono' then a.bono_caduca end);
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -3672,7 +3891,7 @@ begin
     'public.ej_clave(text)', 'public.ej_nuevo_avisar(jsonb, text, uuid)', 'public.admin_ej_nuevos()', 'public.admin_ej_estado(bigint, text)', 'public.admin_ej_anadido(bigint, text)',
     'public.oculto_clases(uuid)', 'public.reservas_box(uuid, date, date)',
     'public.box_colores(uuid, text, text, text)',
-    'public.tarifa_guardar(uuid, uuid, text, numeric, smallint[], jsonb, integer, text, uuid[])', 'public.tarifa_borrar(uuid)', 'public.alumno_tarifa_poner(uuid, uuid, uuid, date)',
+    'public.tarifa_guardar(uuid, uuid, text, numeric, smallint[], jsonb, integer, text, uuid[], text, integer, integer)', 'public.bono_cargar(uuid, uuid, numeric)', 'public.tarifa_borrar(uuid)', 'public.alumno_tarifa_poner(uuid, uuid, uuid, date)',
     'public.pago_marcar(uuid, uuid, date, numeric)', 'public.tarifas_alumnos(uuid)', 'public.mi_tarifa(uuid)',
     'public.pagos_historial(uuid, uuid)', 'public.pagos_antiguos(uuid)', 'public.pagos_borrar_antiguo(uuid, uuid)', 'public.pago_estado(date)', 'public.tarifa_franjas_ok(jsonb)',
     'public.plus_estado()', 'public.plus_admin_activar(boolean)', 'public.plus_admin_precios(numeric, numeric)', 'public.plus_admin_lista()', 'public.plus_admin_dar(text, date, text)', 'public.plus_admin_quitar(text)',
