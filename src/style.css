@@ -647,7 +647,7 @@ nav.tabs button span{white-space:nowrap}
 .pf-card,.pf-acc{max-width:560px}
 .pf-top{display:flex;align-items:center;gap:16px}
 .pf-fb{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
-.pf-ban{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px dashed var(--acc);background:transparent;color:var(--ink);border-radius:16px;padding:10px 14px;margin-bottom:12px}
+.pf-ban{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--acc);background:color-mix(in srgb,var(--acc) 9%,var(--card));color:var(--ink);border-radius:16px;padding:10px 14px;margin-bottom:12px}
 .pf-ban > span:nth-child(2){display:flex;flex-direction:column;gap:2px;flex:1}
 .pf-ban b{font:700 16px/1.1 var(--body)}
 .pf-ban span span{font-size:13px;color:var(--mute)}
@@ -2343,3 +2343,11 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
 .pu-x{position:absolute;top:6px;right:6px;border:0;background:transparent;color:var(--mute);font-size:16px;width:32px;height:32px;border-radius:10px;cursor:pointer}
 .pu-x:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 @media (max-width:520px){.pu-ban{flex-wrap:wrap}.pu-tx{flex-basis:calc(100% - 56px)}.pu-ban .btn{margin-left:52px}}
+
+/* Pestañas de Box: si no caben, una flecha al borde avisa de que hay más */
+.bx-tw{position:relative;margin:2px 0 14px}
+.bx-tw > .bx-tabs{margin:0}
+.bx-tmore{position:absolute;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 18px/1 var(--body);display:none;align-items:center;justify-content:center;padding:0 0 2px;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer;z-index:1}
+.bx-tmore.l{left:4px}
+.bx-tmore.r{right:4px}
+.bx-tw.ml .bx-tmore.l,.bx-tw.mr .bx-tmore.r{display:flex}

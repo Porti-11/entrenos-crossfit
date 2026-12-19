@@ -996,8 +996,9 @@
     var stu = CLOUD && !adm && stuMode();
     var cps = CLOUD && nbOn() ? tb('compes', 'Tribu') : null;
     var items = adm ? [tb('admin', 'Resumen'), tb('abox', 'Boxes'), tb('acta', 'Cuentas'), tb('conta', '<span class="tl">Contabilidad</span><span class="ts">Contab.</span>'), tb('adudas', 'Dudas'), tb('anuevos', 'Nuevos'), tb('ex', 'Ejercicios'), cps] : stu ? [tb('hoy', 'Hoy'), tb('cal', 'Calendario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('box', 'Mi box')]
-      : [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null, tb('diario', 'Mi diario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('cp', 'Copia')];
-    return h('nav', { class: 'tabs' + (cps ? ' t7' : '') + (adm ? ' t8' : ''), 'aria-label': 'Secciones' }, h('div', { class: 'in' }, items));
+      : [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null, tb('diario', 'Mi diario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, CLOUD && nbOn() ? null : tb('cp', 'Copia')];  // con cuenta, la copia está en Mi perfil
+    var nTabs = items.filter(Boolean).length;
+    return h('nav', { class: 'tabs' + (!adm && nTabs >= 7 ? ' t7' : '') + (adm ? ' t8' : ''), 'aria-label': 'Secciones' }, h('div', { class: 'in' }, items));
   }
   function newSession(fecha) {
     return { id: uid(), fecha: fecha || todayStr(), disc: S.lastDisc || 'crossfit', horas: [], titulo: '', notas: '', creado: Date.now(), mod: Date.now(), bloques: ['Calentamiento', 'Fuerza', 'WOD'].map(function (n) { return newBlock(n); }) };
@@ -1090,7 +1091,7 @@
           row('Cronómetro', 'Sí', 'Sí')
         ])
       ]),
-      h('p', { class: 'muted small', style: 'margin:10px 0 0', text: 'Sin Plus, los entrenos de hace más de una semana quedan bloqueados y a los 30 días se borran. Antes te avisamos aquí y por correo. Puedes guardar una copia de todos en «Copia».' })
+      h('p', { class: 'muted small', style: 'margin:10px 0 0', text: 'Sin Plus, los entrenos de hace más de una semana quedan bloqueados y a los 30 días se borran. Antes te avisamos aquí y por correo. Puedes guardar una copia de todos en Mi perfil, en «Copia de seguridad».' })
     ]));
     var free = plMine() && !PL.plus && !PL.box && !PL.admin;
     if (!plMine() || free) wrap.appendChild(h('div', { class: 'card' }, [
@@ -1646,7 +1647,7 @@
       window.CF_APP ? 'Tus entrenos se guardan en este dispositivo. Guarda una copia de vez en cuando: si borras la app o cambias de tablet, con ella lo recuperas todo.' :
       'Ahora mismo los entrenos solo se guardan en este navegador. Si abres la página desde Claude se guardarán en tu cuenta.';
     var lastB = 0; try { lastB = +localStorage.getItem('cf_lastbackup') || 0; } catch (e) {}
-    var fromPf = CLOUD && S.cpRet === 'perfil' && nbOn() && !admMode() && stuMode();
+    var fromPf = CLOUD && S.cpRet === 'perfil' && nbOn() && !admMode();
     wrap.appendChild(fromPf ? h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Copia de seguridad' }), h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: function () { S.cpRet = null; S.view = 'perfil'; render(); scrTo(0); } })]) : h('h2', { class: 'h', text: 'Copia de seguridad' }));
     var c1 = h('div', { class: 'card' }, [h('h4', { text: 'Dónde está todo' }), h('p', { text: where }),
       h('p', { class: 'muted small', text: S.sessions.length + ' sesiones · ' + S.custom.length + ' ejercicios propios' + (window.CF_APP ? ' · Última copia: ' + (lastB ? fmtDate(dStr(lastB - new Date(lastB).getTimezoneOffset() * 60000)) : 'nunca') : '') })]);
@@ -2852,13 +2853,14 @@
         h('span', { class: 'nx-meta' }, [discChip(c.s.disc), tagOf(c.s) ? h('span', { class: 'ttag', text: tagOf(c.s) }) : null, h('span', { class: 'nx-sum', text: c.s.titulo || exNames(c.s).slice(0, 3).join(' · ') })])
       ]));
     }
-    var pu = pushBan(); if (pu) main.appendChild(pu);
-    var pb = perfBan(); if (pb) main.appendChild(pb);
-    var ban = boxHoyBanner(today); if (ban) main.appendChild(ban);
-    // 2) entreno de hoy
+    // coach: pasar lista justo debajo de su próxima clase
     var coach = boxCoach();  // el diario del coach es suyo: el entreno del box sale arriba
+    var asis = asisCard(today); if (asis) main.appendChild(asis);
+    var ban = boxHoyBanner(today); if (ban) main.appendChild(ban);
+    // un solo aviso cada vez: primero el de las notificaciones; si no, el de completar el perfil
+    var pu = pushBan() || perfBan(); if (pu) main.appendChild(pu);
+    // 2) entreno de hoy
     main.appendChild(h('div', { class: 'hoy-sec' }, [h('h3', { text: coach ? 'En tu diario hoy' : list.length > 1 ? 'Entrenos de hoy' : 'Entreno de hoy' })]));
-    var asis = asisCard(today); if (asis) main.insertBefore(asis, main.lastChild);
     if (list.length) { var op = wodNow(today, list.map(function (s) { return { s: s }; })).map(function (x) { return x.s; }); list.forEach(function (s) { main.appendChild(foldCard(hoySession(s), s, 'h:' + today + ':' + s.id, op.indexOf(s) >= 0)); }); }
     else {
       var last = lastSessionBefore(today);
@@ -3253,7 +3255,7 @@
     }
     add(pfFold('avisos', 'bell', admMode() ? null : avisosCard()));
     add(pfFold('priv', 'eyeOff', !admMode() && stuMode() ? privCard() : null));
-    add(pfFold('copia', 'cp', !admMode() && stuMode() ? copiaCard() : null));
+    add(pfFold('copia', 'cp', !admMode() ? copiaCard() : null));
     add(pfFold('tut', 'guia', tutCard()));
     add(pfFold('faq', 'adudas', admMode() ? null : faqCard()));
     add(pfFold('legal', 'doc', LG.on && !admMode() ? legalCard() : null));
@@ -3529,6 +3531,9 @@
     { k: 'logo', roles: ['coach'], cards: function () {
       return CLOUD ? [{ ico: 'box', t: 'Novedad: tu logo, con su forma', p: 'El logo de tu box ya se ve entero, con su forma, sin recortar. Y si quieres, ponlo también como tu foto de perfil: en Mi perfil, pulsa «Poner foto» (o «Cambiar foto»), elige el logo y marca «Logo».' }] : [];
     } },
+    { k: 'copia', roles: ['coach', 'libre'], cards: function () {
+      return CLOUD && nbOn() ? [{ ico: 'cp', t: 'La copia, en tu perfil', p: 'La pestaña «Copia» ya no está abajo: la tienes en tu perfil (arriba a la derecha), en «Copia de seguridad». Así la barra de abajo queda más despejada.' }] : [];
+    } },
     { k: 'priv', roles: ['alumno'], cards: function () {
       return CLOUD ? [
         { ico: 'eyeOff', t: 'Novedad: tu privacidad', p: 'Ahora puedes elegir que tus compañeros no vean tu nombre en «quién va» de las clases: en tu perfil, en «Privacidad». Saldrás como «Un compañero»; tu plaza cuenta igual y tus coaches siempre ven quién va.' },
@@ -3546,7 +3551,7 @@
   function tutCards(r) {
     var on = CLOUD && nbOn(), box = BX.cur ? BX.cur.nombre : 'tu box';
     var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 400 ejercicios con su dibujo en movimiento, cómo se hacen y cómo ir progresando. Los que llevan «2 vistas» se ven también desde otro sitio (de frente, de lado o desde arriba). Los de aguantar una postura (planchas, palancas…) salen quietos: pulsa «Cómo se llega» para ver cómo llegar a ella. Toca la ☆ de los que más uses y te saldrán arriba.' };
-    var FIN = { ico: 'compes', t: on ? 'Tribu y tu perfil' : 'Copia de tus entrenos', p: on ? 'En Tribu tienes competiciones y tiendas recomendadas. Arriba a la derecha está tu perfil, por apartados: toca uno para abrirlo. Ahí tienes tus datos, tus avisos' + (r === 'alumno' ? ', tu privacidad, la copia de seguridad' : '') + ' y este tutorial, por si lo quieres volver a ver.' : 'En Copia puedes descargar una copia de todos tus entrenos y recuperarla cuando quieras. Desde ahí también puedes volver a ver este tutorial.' };
+    var FIN = { ico: 'compes', t: on ? 'Tribu y tu perfil' : 'Copia de tus entrenos', p: on ? 'En Tribu tienes competiciones y tiendas recomendadas. Arriba a la derecha está tu perfil, por apartados: toca uno para abrirlo. Ahí tienes tus datos, tus avisos' + (r === 'alumno' ? ', tu privacidad' : '') + ', la copia de seguridad y este tutorial, por si lo quieres volver a ver.' : 'En Copia puedes descargar una copia de todos tus entrenos y recuperarla cuando quieras. Desde ahí también puedes volver a ver este tutorial.' };
     var GUIA_FIN = { ico: 'guia', t: 'Y para verlo todo paso a paso…', p: 'Tienes la «Guía completa del box»: cada cosa explicada paso a paso (publicar entrenos, horario, reservas, tarifas, anuncios, la tele…) y, si quieres, la app te lo enseña en directo, señalando cada botón. Está en tu perfil (tu foto, arriba a la derecha) › «Cómo funciona Wodia».', btn: ['Abrir la guía ahora', function () { closeModal(); openGuia(); }] };
     var C = {
       alumno: [
@@ -3652,7 +3657,7 @@
     // ya vio el tutorial: lo nuevo, una sola vez (el administrador no)
     if (r !== 'admin' && novCards(r).length) setTimeout(function () { if (!modalEl && S.view !== 'edit' && tutRole() === r && novCards(r).length) openTutorial(r, { cards: novCards(r), fin: '¡Entendido!', nov: 1 }); }, 700);
   }
-  // Alumno: la copia de seguridad vive en Mi perfil (no tiene pestaña propia)
+  // Con cuenta, la copia de seguridad vive en Mi perfil (no tiene pestaña propia)
   function copiaCard() {
     return h('div', { class: 'card pf-cp' }, [
       h('h3', { class: 'bx-h3', text: 'Copia de seguridad' }),
@@ -4341,7 +4346,7 @@
   var FAQ = [
     { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Qué es Wodia Plus?', a: function () { return 'Con Wodia Plus se guarda todo tu historial de entrenos, sin límite. Sin Plus ves los entrenos de los últimos 7 días: los de hace más de una semana quedan bloqueados y a los 30 días se borran. Antes te avisamos en Mi diario y por correo.' + (PL.precio || PL.anual ? ' Cuesta ' + plPrecios(false) + '.' : ''); } },
     { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Por qué no veo mis entrenos antiguos?', a: 'Porque son de hace más de una semana y están bloqueados. Con Wodia Plus los vuelves a ver todos. Si entrenas en un box que usa Wodia, únete a él en Box y lo tienes incluido.' },
-    { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Puedo guardar mis entrenos antes de que se borren?', a: 'Sí: en Copia, «Descargar copia», te llevas todos tus entrenos, también los bloqueados.' },
+    { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Puedo guardar mis entrenos antes de que se borren?', a: 'Sí: en Mi perfil, en «Copia de seguridad», pulsa «Descargar copia» y te llevas todos tus entrenos, también los bloqueados.' },
     { g: 'Wodia Plus', r: ['alumno', 'coach'], on: plOn, q: '¿Se borran mis entrenos?', a: 'No. Tu box usa Wodia, así que tienes Wodia Plus incluido y se guarda todo tu historial.' },
     { g: 'Clases y reservas', r: ['alumno'], q: '¿Cómo me apunto a una clase?', a: 'En Hoy o en Calendario, busca la clase y pulsa «Reservar plaza». Te saldrá arriba como «Tu próxima clase».' },
     { g: 'Clases y reservas', r: ['alumno'], q: 'La clase está llena, ¿qué hago?', a: 'Pulsa «Apuntarme a la lista de espera». Si alguien se borra, la plaza pasa a ti automáticamente y te avisamos.' },
@@ -4391,7 +4396,7 @@
     { g: 'Comunicación', r: ['coach'], q: '¿Mis alumnos ven mi diario?', a: 'No. Mi diario es solo tuyo; ellos solo ven lo que publicas en Box.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Puedo poner Wodia con los colores de mi box?', a: 'Sí. En Box, arriba, pulsa «Colores del box». Sube tu logo (se ve entero, con su forma) y elige el color principal: de la lista, con «Otro color» (el que quieras) o uno sacado de tu logo. El principal va en los botones, el día elegido, los iconos y los números; el secundario, que es opcional, en los títulos, los bordes de las tarjetas y el fondo de arriba. Toca la «i» para ver cómo queda con uno o con dos colores. Si un color es muy oscuro, de noche la app lo aclara sola para que se vea. Lo verán todos los de tu box. El verde de «hecho», el rojo de los avisos y los colores de cada tipo de clase no cambian nunca.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo apunto un entreno?', a: 'En Mi diario pulsa el día y añade el entreno por bloques. Elige el tipo de cada bloque (AMRAP, EMOM, For Time…) y la app calcula los minutos y guarda tu resultado.' },
-    { g: 'Tu diario', r: ['libre'], q: '¿Puedo guardar una copia de mis entrenos?', a: 'Sí: en Copia, «Descargar copia». La puedes recuperar cuando quieras.' },
+    { g: 'Tu diario', r: ['libre'], q: '¿Puedo guardar una copia de mis entrenos?', a: 'Sí: en Mi perfil, en «Copia de seguridad», pulsa «Descargar copia». Si no has entrado con tu correo, está en la pestaña «Copia», abajo. La puedes recuperar cuando quieras.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo me uno a mi box?', a: 'Pide el código a tu coach y ponlo en Box. Cuando te acepte, verás sus entrenos y sus clases.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Y si mi box no usa Wodia?', a: 'En Box, pulsa «Quiero Wodia en mi box» y dinos cuál es y dónde está. Nos pondremos en contacto para que lo puedan tener.' },
     { g: 'Cronómetro', q: '¿Hay cronómetro para el calentamiento?', a: 'Sí. Todos los bloques tienen su botón «Cronómetro». En un bloque «Normal», como el calentamiento o la vuelta a la calma, hace una cuenta atrás de los minutos del bloque; si no tiene minutos, cuenta hacia arriba. En AMRAP, EMOM, For Time… va según el tipo.' },
@@ -5861,7 +5866,7 @@
     if (list && dcls0.length) wrap.appendChild(h('div', { class: 'card bx-cls' }, [h('div', { class: 'rk-h', text: 'Clases de este día' }), sedeSeg(), dcls.length ? null : h('p', { class: 'muted', style: 'margin:6px 0 2px', text: 'Este día no hay clases en ' + (sedeById(sedeF()) || {}).nombre + '.' })].concat(dcls.map(function (c) { return clsRow(d, c, list); }),
       [boxCoach() ? null : h('p', { class: 'rs-rules', text: 'Las reservas de cada semana se abren el domingo anterior a las 20:00. ' + (rsCancelH() ? 'Puedes borrarte hasta ' + plural(rsCancelH(), 'hora', 'horas') + ' antes de la clase.' : 'Puedes borrarte hasta que empiece la clase.') })])));
     if (!list) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); boxLoadDay(d).then(function () { rerender(true); }, function (e) { toast(nbMsg(e)); }); }
-    else if (!list.length && !dcls0.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: boxCoach() ? 'Todavía no has publicado el entreno de este día.' : 'Tu coach todavía no ha publicado el entreno de este día.' })]));
+    else if (!list.length && !dcls0.length) { if (!boxCoach()) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Tu coach todavía no ha publicado el entreno de este día.' })])); }  // al coach se lo dice la tarjeta de publicar
     else { var op = wodNow(d, list); list.forEach(function (w) { wrap.appendChild(wodFold(w, 'c:' + d + ':' + w.id, op.indexOf(w) >= 0)); }); }
     // coach: publicar sesiones de su diario de ese día
     if (boxCoach() && list) {
@@ -5873,8 +5878,9 @@
             h('button', { class: 'btn sm danger', type: 'button', text: 'Eliminar', onclick: function () { coachDelete(null, s); } }),
             h('button', { class: 'btn pri sm', type: 'button', text: 'Publicar', onclick: function (ev) { busy(ev.currentTarget, 'Publicando…'); boxPublish(s); } })])]);
       });
-      wrap.appendChild(h('div', { class: 'card bx-pub' }, [h('h3', { class: 'bx-h3', text: 'Publicar en el box' }), pubs.length ? null : h('p', { class: 'muted small', text: 'Apunta el entreno de este día en tu diario y publícalo aquí.' })].concat(pubs, [
-        h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:8px', text: '+ Crear la sesión de este día', onclick: function () { S.editRet = 'box'; openEditor(newSession(d), true); } })
+      var nada = !pubs.length && !list.length;
+      wrap.appendChild(h('div', { class: 'card bx-pub' }, [h('h3', { class: 'bx-h3', text: 'Publicar el entreno de ' + (d === today ? 'hoy' : 'este día') }), pubs.length ? null : h('p', { class: 'muted small', text: nada ? 'Todavía no has publicado nada. Crea el entreno, guárdalo y pulsa «Publicar» para que lo vean tus alumnos.' : 'Si quieres publicar otro entreno este día, créalo aquí.' })].concat(pubs, [
+        h('button', { class: 'btn wide' + (nada ? ' pri' : ' ghost'), type: 'button', style: 'margin-top:8px', text: '+ Crear el entreno de ' + (d === today ? 'hoy' : 'este día'), onclick: function () { S.editRet = 'box'; openEditor(newSession(d), true); } })
       ])));
     }
   }
@@ -6476,14 +6482,25 @@
     });
     return el;
   }
+  // Si las pestañas no caben, una flecha al borde avisa de que hay más y lleva a ellas
+  function tabsMore(el) {
+    var w = h('div', { class: 'bx-tw' }, [el,
+      h('button', { class: 'bx-tmore l', type: 'button', tabindex: '-1', 'aria-hidden': 'true', text: '‹', onclick: function () { el.scrollBy({ left: -el.clientWidth * 0.7, behavior: reduce ? 'auto' : 'smooth' }); } }),
+      h('button', { class: 'bx-tmore r', type: 'button', tabindex: '-1', 'aria-hidden': 'true', text: '›', onclick: function () { el.scrollBy({ left: el.clientWidth * 0.7, behavior: reduce ? 'auto' : 'smooth' }); } })]);
+    // se mide cuando ya está en pantalla (al pintar la vista todavía no tiene tamaño)
+    function upd() { var m = el.scrollWidth - el.clientWidth, l = el.scrollLeft > 2, r = m > 2 && el.scrollLeft < m - 2; [el, w].forEach(function (x) { x.classList.toggle('ml', l); x.classList.toggle('mr', r); }); }
+    el.addEventListener('scroll', upd, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(upd).observe(el); else setTimeout(upd, 60);
+    return w;
+  }
   function boxTabs() {
     var opts = [['dia', 'Día'], ['cal', 'Calendario']];
     if (boxCoach()) opts.push(['horario', 'Horario'], ['anuncios', 'Anuncios'], ['ind', 'Individuales'], ['tarifas', 'Tarifas']);
-    return tabsFit(h('div', { class: 'seg seg-w bx-tabs', role: 'tablist' }, opts.map(function (o) {
+    return tabsMore(tabsFit(h('div', { class: 'seg seg-w bx-tabs', role: 'tablist' }, opts.map(function (o) {
       return h('button', { type: 'button', role: 'tab', 'aria-pressed': (BX.tab || 'dia') === o[0] ? 'true' : 'false', text: o[1], onclick: function () {
         BX.tab = o[0]; render(); bxTabLoad(o[0]);
       } });
-    })));
+    }))));
   }
   function bxTabLoad(t) {
     if (t === 'anuncios') anLoadBox(true).then(function () { rerender(false); }, function () {});
