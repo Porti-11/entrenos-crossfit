@@ -7896,15 +7896,21 @@
         h('span', { class: 'mb-sd' }, [h('b', { text: x.nombre }), x.direccion ? h('span', { text: x.direccion }) : null]), x.direccion ? h('span', { class: 'bx-ban-go', 'aria-hidden': 'true', text: '›' }) : null]));
     });
     else if (b.direccion) inf.appendChild(h('a', { class: 'mb-dir', href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.direccion), target: '_blank', rel: 'noopener' }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.pin }), h('span', { text: b.direccion }), h('span', { class: 'bx-ban-go', text: '›' })]));
-    var links = [];
-    if (b.telefono) links.push(['tel:' + b.telefono.replace(/[^\d+]/g, ''), ICON.phone, 'Llamar']);
-    if (b.whatsapp) { var wn = b.whatsapp.replace(/\D/g, ''); if (wn.length === 9) wn = '34' + wn; links.push(['https://wa.me/' + wn, ICON.chat, 'WhatsApp']); }
-    if (b.instagram) { var ig = b.instagram.trim(); links.push([/^https?:\/\//i.test(ig) ? ig : 'https://instagram.com/' + ig.replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, ''), ICON.cam, 'Instagram']); }
-    if (b.tiktok) links.push([redUrl(b.tiktok, 'https://www.tiktok.com/@'), ICON.tiktok, 'TikTok']);
-    if (b.facebook) links.push([redUrl(b.facebook, 'https://www.facebook.com/'), ICON.facebook, 'Facebook']);
-    if (b.youtube) links.push([redUrl(b.youtube, 'https://www.youtube.com/@'), ICON.youtube, 'YouTube']);
-    if (b.web) { var wb = b.web.trim(); links.push([/^https?:\/\//i.test(wb) ? wb : 'https://' + wb, ICON.globe, 'Web']); }
-    if (links.length) inf.appendChild(h('div', { class: 'mb-links' }, links.map(function (l) { return h('a', { class: 'btn sm', href: l[0], target: l[0].slice(0, 4) === 'tel:' ? null : '_blank', rel: 'noopener' }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: l[1] }), l[2]]); })));
+    // contacto: llamar y WhatsApp, grandes; redes: cada una con su color, para reconocerlas de un vistazo
+    var cto = [], reds = [];
+    if (b.telefono) cto.push(['tel:' + b.telefono.replace(/[^\d+]/g, ''), ICON.phone, 'Llamar', 'tel']);
+    if (b.whatsapp) { var wn = b.whatsapp.replace(/\D/g, ''); if (wn.length === 9) wn = '34' + wn; cto.push(['https://wa.me/' + wn, ICON.chat, 'WhatsApp', 'wa']); }
+    if (b.instagram) { var ig = b.instagram.trim(); reds.push([/^https?:\/\//i.test(ig) ? ig : 'https://instagram.com/' + ig.replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, ''), ICON.cam, 'Instagram', 'ig']); }
+    if (b.tiktok) reds.push([redUrl(b.tiktok, 'https://www.tiktok.com/@'), ICON.tiktok, 'TikTok', 'tt']);
+    if (b.facebook) reds.push([redUrl(b.facebook, 'https://www.facebook.com/'), ICON.facebook, 'Facebook', 'fb']);
+    if (b.youtube) reds.push([redUrl(b.youtube, 'https://www.youtube.com/@'), ICON.youtube, 'YouTube', 'yt']);
+    if (b.web) { var wb = b.web.trim(); reds.push([/^https?:\/\//i.test(wb) ? wb : 'https://' + wb, ICON.globe, 'Web', 'web']); }
+    if (cto.length) inf.appendChild(h('div', { class: 'mb-cto' }, cto.map(function (l) {
+      return h('a', { class: 'mb-ct mb-' + l[3], href: l[0], target: l[3] === 'tel' ? null : '_blank', rel: 'noopener' }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: l[1] }), l[2]]);
+    })));
+    if (reds.length) inf.appendChild(h('div', { class: 'mb-reds' }, [h('div', { class: 'rk-h', text: 'Síguenos' }), h('div', { class: 'mb-rg' }, reds.map(function (l) {
+      return h('a', { class: 'mb-rd', href: l[0], target: '_blank', rel: 'noopener', 'aria-label': l[2] + ' de ' + b.nombre }, [h('span', { class: 'mb-ri mb-' + l[3], 'aria-hidden': 'true', html: l[1] }), h('span', { class: 'mb-rn', text: l[2] })]);
+    }))]));
     if (b.normas) inf.appendChild(h('div', { class: 'mb-nor' }, [h('div', { class: 'rk-h', text: 'Normas del box' }), h('p', { text: b.normas })]));
     inf.appendChild(h('div', { class: 'mb-nor' }, [h('div', { class: 'rk-h', text: 'Reservas' }), h('p', { text: 'Las reservas de cada semana se abren el domingo anterior a las 20:00. ' + (rsCancelH() ? 'Puedes borrarte hasta ' + plural(rsCancelH(), 'hora', 'horas') + ' antes de la clase.' : 'Puedes borrarte hasta que empiece la clase.') + ' Si una clase está llena, te apuntas a la lista de espera y entras solo si alguien se borra.' })]));
     wrap.appendChild(inf);
