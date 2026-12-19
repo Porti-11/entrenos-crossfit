@@ -2379,3 +2379,28 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
 .tc-lab{font:600 11.5px/1 var(--body);color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 0}
 .tc-luego{display:block;font-size:12.5px;font-weight:700;color:var(--acct,var(--acc));margin-top:2px}
 .tc-f{margin-top:14px;line-height:1.3}
+/* Box › Horario: desplegables */
+.card.hz-fold{padding:0;margin-top:10px}
+.hz-fh{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:11px 14px 11px 14px;background:none;border:0;border-radius:16px;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.hz-fh:focus-visible{outline:2px solid var(--acct,var(--acc));outline-offset:-2px}
+.hz-tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.hz-tt b{font:700 18px/1.1 var(--disp);letter-spacing:.04em;text-transform:uppercase}
+.hz-sum{font-size:13.5px;line-height:1.3;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hz-chev{flex:none;width:22px;text-align:center;font-size:26px;line-height:1;color:var(--mute);transition:transform .2s ease}
+.hz-fold.open .hz-chev{transform:rotate(90deg);color:var(--acct,var(--acc))}
+.hz-fold.open .hz-fh{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.hz-fold.open .hz-sum{display:none}
+.hz-fbody{padding:2px 16px 16px}
+.hz-fbody:not([hidden]){animation:pfIn .18s ease-out}
+.hz-fbody > :first-child{margin-top:0}
+.hz-ic{flex:none;width:38px;height:38px}
+.hz-ic svg{width:19px;height:19px}
+.hz-dots{gap:0}
+.hz-dots .dd{width:13px;height:13px;border:2px solid var(--card);box-sizing:content-box;margin-left:-6px}
+.hz-dots .dd:first-child{margin-left:0}
+.hz-plus{background:var(--acc);color:#fff;font:600 26px/1 var(--body);padding-bottom:2px;box-sizing:border-box}
+.hz-fold[data-hz="add"]{border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.hz-fold[data-hz="add"] .hz-tt b{color:var(--acct,var(--acc))}
+.bx-h3.hz-list{margin:22px 0 4px}
+:root.dz main .hz-fold{border-top:3px solid var(--xs)}
+.hz-ic.hz-dots,:root.dz main .hz-ic.hz-dots{background:color-mix(in srgb,var(--ink) 9%,transparent)}
