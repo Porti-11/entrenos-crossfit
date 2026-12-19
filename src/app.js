@@ -3572,6 +3572,9 @@
      Al añadir novedades nuevas, se pone otra entrada en NOVS (con su clave y, si es solo para algunos, sus tipos de cuenta).
      Quien hace el tutorial completo las da todas por vistas (ya van dentro). */
   var NOVS = [
+    { k: 'horario-desplegables', roles: ['coach'], cards: function () {
+      return CLOUD ? [{ ico: 'cal', t: 'Box › Horario más ordenado', p: '«+ Añadir clase» está ahora arriba del todo, para poner clases más rápido. Reservas, Sedes, Teles y Tipos de clase van en desplegables: pulsa el título para abrirlos y verás un resumen aunque estén cerrados.' }] : [];
+    } },
     { k: 'tipos-clase', roles: ['coach'], cards: function () {
       return CLOUD ? [{ ico: 'cal', t: 'Novedad: tus propios tipos de clase', p: 'Además de Cross Training, Hyrox y los demás, ya puedes crear los tuyos con su nombre y su color: Open Box, Movilidad, Yoga… Está en Box › «Horario», en «Tipos de clase». Y si un día una clase es distinta, en Box › «Día» le cambias el tipo solo para ese día.' }] : [];
     } },
@@ -3809,16 +3812,16 @@
       ir: [['Colores del box', guModal(function (b, cb) { boxColores(b, cb); })]] },
     { id: 'horario', g: 1, ico: 'cal', t: 'El horario de clases', sub: 'Crear las clases y sus plazas',
       para: 'Las clases se repiten cada semana. Con ellas tus alumnos reservan y tú pones el entreno a cada una.',
-      pasos: ['Ve a Box › «Horario» y baja hasta «+ Añadir clase».',
+      pasos: ['Ve a Box › «Horario» y abre «+ Añadir clase», arriba del todo.',
         'Marca los días (L, M, X…), elige el tipo de clase (o crea uno tuyo con «+ Nuevo tipo de clase…») y pon a qué hora empieza y a qué hora acaba.',
         'Si quieres, ponle un nombre, las plazas (vacío = sin límite), el coach y la sede.',
-        'Pulsa «Añadir clase». Te sale en cada día que marcaste.',
+        'Pulsa «Añadir clase». Te sale abajo, en «Clases de la semana», en cada día que marcaste. «+ Añadir clase» se queda abierto por si quieres poner otra.',
         'Para cambiar una clase, usa sus botones: la sede, «Coach», «Plazas» o «Quitar» para borrarla.'],
       trucos: ['En Box › «Calendario» ves la semana con todas las clases. Pulsa una sin entreno para ponérselo.', 'Cada tipo de clase tiene su color en el calendario. Los que más usa tu box salen primero en la lista.'],
       ir: [['Box › Horario', guBox('horario')]] },
     { id: 'tipos', g: 1, ico: 'cal', t: 'Tipos de clase', sub: 'Crea los tuyos con su nombre y su color',
       para: 'Además de los de Wodia (Cross Training, Hyrox, Funcional…), puedes crear los tuyos: Open Box, Movilidad, Yoga… Cada uno con su color.',
-      pasos: ['Ve a Box › «Horario» y baja hasta «Tipos de clase».',
+      pasos: ['Ve a Box › «Horario» y abre «Tipos de clase».',
         'Pulsa «+ Nuevo tipo de clase», escribe el nombre y elige un color (o «Otro color»). Abajo ves cómo quedará.',
         'Pulsa «Crear». Ya lo puedes elegir al añadir una clase y al escribir el entreno.',
         'Para cambiarle el nombre o el color, pulsa «Editar». Cambia en todas sus clases.',
@@ -3829,13 +3832,13 @@
       para: 'Tus alumnos reservan su plaza en cada clase desde la app. Tú solo eliges hasta cuándo se pueden borrar.',
       pasos: ['Las reservas de cada semana se abren el domingo anterior a las 20:00 y se cierran al empezar la clase.',
         'Si una clase se llena, los demás se apuntan a la lista de espera y entran solos cuando alguien se borra.',
-        'En Box › «Horario», en «Reservas», elige hasta cuántas horas antes de la clase se pueden borrar.',
+        'En Box › «Horario», abre «Reservas» y elige hasta cuántas horas antes de la clase se pueden borrar.',
         'En Box › «Día», en «Clases de este día», ves cuántas plazas quedan en cada clase. Con «Ver apuntados» ves quiénes van y la lista de espera.'],
       trucos: ['Si un alumno tiene una tarifa, solo puede reservar las clases que entran en ella. En vez de «Reservar» le sale por qué.'],
       ir: [['Box › Horario', guBox('horario')]] },
     { id: 'sedes', g: 1, ico: 'pin', t: 'Varias sedes', sub: 'Si tu box tiene más de un local',
       para: 'Cada clase es de una sede y tus alumnos eligen cuál ver. El entreno del día es el mismo en todas.',
-      pasos: ['En Box › «Horario», en «Sedes», pulsa «+ Añadir sede» y ponle su nombre y su dirección.',
+      pasos: ['En Box › «Horario», abre «Sedes», pulsa «+ Añadir sede» y ponle su nombre y su dirección.',
         'La primera sede se queda con las clases que ya tenías.',
         'Para pasar una clase a otra sede, pulsa el botón de la sede en esa clase (por ejemplo «Centro ▾») y elige la otra.',
         'Tus alumnos verán arriba un botón para cada sede, y la app recuerda la suya. En «Todas» ven las de todas las sedes.'],
@@ -3946,7 +3949,7 @@
         'Si tu box tiene varias sedes, elige de qué sede es esa tele.',
         'Si hay varias teles, ponle un nombre a cada una (por ejemplo «Tele del rack»). Así podrás mandar algo distinto a cada una.',
         'Listo: la tele se queda esperando lo que le mandes desde tu móvil.'],
-      trucos: ['Las teles con nombre las ves en Box › «Horario», donde puedes cambiarles el nombre o quitarlas.', 'Si esa tele no puede abrir Wodia, mira el tema «Otras formas de conectar la tele»: con cable o duplicando la pantalla.'],
+      trucos: ['Las teles con nombre las ves en Box › «Horario», en «Teles»: ahí puedes cambiarles el nombre o quitarlas.', 'Si esa tele no puede abrir Wodia, mira el tema «Otras formas de conectar la tele»: con cable o duplicando la pantalla.'],
       ir: [['Mi diario', guTab('diario')]] },
     { id: 'proyectar', g: 6, ico: 'cast', t: 'Mandar el entreno a la tele', sub: 'Todo, una parte o a una tele concreta',
       para: 'Mandas el entreno desde tu móvil y sigues usando la app mientras se ve en la tele.',
@@ -3994,6 +3997,8 @@
   function gdNav(tab, t) { return { el: gdQ('nav.tabs button[data-tab="' + tab + '"]'), tap: 1, t: t }; }
   function gdBx(name, t) { return { el: gdQ('.bx-tabs button', name), tap: 1, t: t }; }
   function gdBox(t) { return gdNav('box', t || 'Pulsa «Box». Desde aquí llevas todo tu box.'); }
+  // abre un desplegable de Box › Horario (si ya está abierto o no existe, este paso se salta)
+  function gdHz(key, t) { return { el: gdQ('[data-hz="' + key + '"] .hz-fh'), tap: 1, salta: function () { return !!(BX.hzOpen && BX.hzOpen[key]) || !$('[data-hz="' + key + '"]'); }, t: t }; }
   function gdMiem(t) { return { el: gdQ('.bx-mems > summary'), tap: 1, salta: function () { var d = $('.bx-mems'); return !!(d && d.open); }, t: t || 'Abre «Miembros»: ahí están todos los de tu box.' }; }
   function gdCard(sel, titulo) { return function () { var L = document.querySelectorAll(sel); for (var i = 0; i < L.length; i++) { var t = L[i].querySelector('h3'); if (t && t.textContent.trim().toLowerCase() === titulo.toLowerCase() && L[i].getBoundingClientRect().height) return L[i]; } return null; }; }
   function gdHay(sel, dentro) { return function () { var L = document.querySelectorAll(sel); for (var i = 0; i < L.length; i++) if (L[i].querySelector(dentro) && L[i].getBoundingClientRect().height) return L[i]; return null; }; }
@@ -4029,8 +4034,9 @@
     horario: [[
       gdBox('Pulsa «Box». Ahí tienes todo lo de tu box.'),
       gdBx('Horario', 'Ahora pulsa «Horario». Aquí están las clases que se repiten cada semana.'),
+      gdHz('add', 'Arriba del todo, pulsa «+ Añadir clase» para abrirlo.'),
       { el: gdQ('.h-add .h-days'), next: 1, usa: 1, t: 'Marca los días en que se repite la clase. Puedes marcar varios a la vez.' },
-      { el: gdQ('.h-add label', 'Tipo de clase'), next: 1, usa: 1, t: 'Elige el tipo de clase. Cada tipo tiene su color en el calendario. ¿No está el tuyo? Lo creas en «Tipos de clase», más arriba en esta pantalla.' },
+      { el: gdQ('.h-add label', 'Tipo de clase'), next: 1, usa: 1, t: 'Elige el tipo de clase. Cada tipo tiene su color en el calendario. ¿No está el tuyo? Elige «+ Nuevo tipo de clase…» al final de la lista.' },
       { el: gdQ('.h-add .row2'), next: 1, usa: 1, t: 'Pon a qué hora empieza y a qué hora acaba.' },
       { el: gdQ('.h-add label', 'Plazas'), next: 1, usa: 1, t: 'Las plazas: cuántos caben en la clase. Si lo dejas vacío, no hay límite.' },
       { el: gdQ('.h-add label', 'Coach'), next: 1, usa: 1, t: 'El coach que la da normalmente. Si un día falta, lo cambias solo para ese día desde Box › «Día».' },
@@ -4040,6 +4046,7 @@
     tipos: [[
       gdBox('Pulsa «Box». Ahí tienes todo lo de tu box.'),
       gdBx('Horario', 'Ahora pulsa «Horario».'),
+      gdHz('tipos', 'Abre «Tipos de clase».'),
       { el: gdQ('.tc-card'), next: 1, t: 'Estos son los tipos de clase de tu box: arriba los tuyos y abajo los de Wodia, con cuántas clases tiene cada uno.' },
       { el: gdQ('.tc-card button', '+ Nuevo tipo de clase'), tap: 1, t: 'Pulsa «+ Nuevo tipo de clase».' },
       { el: gdQ('.tc-sh label', 'Nombre'), next: 1, usa: 1, t: 'Escribe el nombre: Open Box, Movilidad, Yoga…' },
@@ -4051,6 +4058,7 @@
     reservas: [[
       gdBox(),
       gdBx('Horario', 'Pulsa «Horario».'),
+      gdHz('reservas', 'Abre «Reservas».'),
       { el: gdQ('.rs-aj'), next: 1, usa: 1, t: 'Aquí eliges hasta cuántas horas antes de la clase se pueden borrar tus alumnos. Las reservas de cada semana se abren el domingo anterior a las 20:00.' },
       gdBx('Día', 'Ahora pulsa «Día».'),
       { el: gdQ('.bx-cls'), next: 1, t: 'En «Clases de este día» ves cuántas plazas quedan en cada clase. Con «Ver apuntados» ves quiénes van y la lista de espera.', falta: 'Este día no hay clases. Cámbialo con las flechas ‹ › y verás las plazas de cada clase.' }],
@@ -4058,6 +4066,7 @@
     sedes: [[
       gdBox(),
       gdBx('Horario', 'Pulsa «Horario».'),
+      gdHz('sedes', 'Abre «Sedes».'),
       { el: gdQ('.sede-c:not(.tel-c)'), next: 1, t: 'En «Sedes» tienes tus locales. Con «+ Añadir sede» creas otro, con su nombre y su dirección.' },
       { el: gdQ('.h-row .sede-tb'), next: 1, t: 'Este botón dice de qué sede es cada clase. Desde él la pasas a otra sede.', falta: 'Cuando tengas más de una sede, cada clase tendrá un botón para elegir la suya.' },
       gdBx('Día', 'Ahora pulsa «Día».'),
@@ -4167,6 +4176,7 @@
       { el: gdQ('.tvbtn'), next: 1, t: 'En la tele, pulsa «Usar este dispositivo como pantalla (TV)». Hazlo en la tele, no en tu móvil.' },
       gdBox(),
       gdBx('Horario', 'Pulsa «Horario».'),
+      gdHz('teles', 'Abre «Teles».'),
       { el: gdQ('.tel-c'), next: 1, t: 'Aquí tienes tus teles con nombre: puedes cambiárselo o quitarlas.', falta: 'Cuando pongas nombre a tus teles, aquí podrás cambiárselo o quitarlas.' }],
       '¡Listo! Cuando la tele esté en «Modo pantalla», mándale el entreno con «Proyectar».'],
     proyectar: [[
@@ -4491,7 +4501,7 @@
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo conectar la tele con un cable?', a: 'Sí. Desde un ordenador con cable HDMI: en el entreno pulsa «Proyectar» › «En una ventana aparte», pasa esa ventana a la tele y pulsa «Pantalla completa» (en Windows, tecla de Windows + P › «Extender»). Desde el móvil, con un adaptador de USB‑C a HDMI (iPhone 15 o posterior y muchos Android) o el de Lightning a HDMI de Apple en iPhone más antiguos; así la tele copia todo el móvil. Con cable, la tele no necesita internet.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo duplicar la pantalla del móvil en la tele?', a: 'Sí, por wifi: en iPhone con AirPlay (a un Apple TV o a una tele compatible), en Android con «Enviar pantalla» o «Smart View», y en Windows con la tecla de Windows + K. Pero en la tele sale todo el móvil, también las notificaciones, y mientras no lo puedes usar para otra cosa. Es mejor que la tele abra Wodia en «Modo pantalla».' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo poner Wodia en la tele por Bluetooth?', a: 'No. El Bluetooth solo lleva sonido, no imagen, y ningún móvil ni tele comparte la pantalla así. Sí puedes usarlo para sacar los pitidos del reloj por un altavoz. Para la imagen, usa «Modo pantalla», un cable o duplicar la pantalla por wifi.' },
-    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo monto el horario de clases?', a: 'En Box, en el horario, pulsa «+ Añadir clase» con su día, hora y plazas. Se repite cada semana.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo monto el horario de clases?', a: 'En Box › «Horario», abre «+ Añadir clase» (arriba del todo), elige los días, la hora y las plazas y pulsa «Añadir clase». Se repite cada semana.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo entran mis alumnos?', a: 'Dales el código del box (lo tienes en Mi perfil, en «Mi box»). Lo ponen en Box y te llega su solicitud para que la aceptes.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Hasta cuándo se pueden borrar de una clase?', a: 'Lo eliges tú en el horario, en «Horas para borrarse».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo paso lista?', a: 'En Hoy, en la tarjeta «Asistencia», desde una hora antes de la clase. También en Box › «Día», con el botón «Pasar lista» de cada clase. Marca quién vino y pulsa «Guardar lista».' },
@@ -7097,20 +7107,55 @@
       return h('button', { class: 'sede-op', type: 'button', 'aria-pressed': c.sede_id === x.id ? 'true' : 'false', onclick: function () { set(x.id); } }, [sedeDot(x), h('span', { text: x.nombre }), c.sede_id === x.id ? h('b', { text: '✓' }) : null]);
     }), [h('button', { class: 'sede-op', type: 'button', 'aria-pressed': !c.sede_id ? 'true' : 'false', onclick: function () { set(null); } }, [h('i', { class: 'sede-dot none', 'aria-hidden': 'true' }), h('span', { text: 'Sin sede' }), !c.sede_id ? h('b', { text: '✓' }) : null])])));
   }
+  /* Desplegables de Box › Horario: cada uno se abre y se cierra por su cuenta (se recuerda mientras la app está abierta).
+     Cerrados enseñan su título y un resumen. card: la tarjeta ya hecha (su «h3.bx-h3» pasa a ser el título). */
+  function hzFold(key, ico, sum, card) {
+    if (!card) return null;
+    var hd = card.querySelector('h3.bx-h3'), title = hd ? hd.textContent.replace(/^\+\s*/, '').trim() : '';
+    if (hd) hd.parentNode.removeChild(hd);
+    var O = BX.hzOpen || (BX.hzOpen = {}), open = !!O[key], bid = 'hz-b-' + key;
+    var body = h('div', { class: 'hz-fbody', id: bid, role: 'region', 'aria-label': title });
+    while (card.firstChild) body.appendChild(card.firstChild);
+    body.hidden = !open;
+    var btn = h('button', { class: 'hz-fh', type: 'button', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': bid }, [
+      ico, h('span', { class: 'hz-tt' }, [h('b', { text: title }), sum ? h('span', { class: 'hz-sum', text: sum }) : null]),
+      h('span', { class: 'hz-chev', 'aria-hidden': 'true', text: '›' })]);
+    btn.onclick = function () {
+      var on = !card.classList.contains('open'); O[key] = on;
+      card.classList.toggle('open', on); btn.setAttribute('aria-expanded', on ? 'true' : 'false'); body.hidden = !on;
+    };
+    card.appendChild(btn); card.appendChild(body);
+    card.classList.add('hz-fold'); if (open) card.classList.add('open');
+    card.setAttribute('data-hz', key);
+    return card;
+  }
+  function hzIco(k) { return h('span', { class: 'an-ic hz-ic', 'aria-hidden': 'true', html: ICON[k] || '' }); }
+  function hzDots(l) { return h('span', { class: 'an-ic hz-ic hz-dots', 'aria-hidden': 'true' }, l.slice(0, 3).map(function (st) { return h('i', { class: 'dd', style: st }); })); }
+  function hzGrab(fn) { var t = h('div'); fn(t); return t.firstChild; }
   function viewBoxHorario(wrap) {
-    wrap.appendChild(h('p', { class: 'muted', style: 'margin:0 0 10px', text: 'Las clases de tu box. Se repiten cada semana: en «Semana» te salen para ponerles su entreno y en «Mes» las ve todo el box.' }));
+    // «+ Añadir clase» va arriba del todo: se pinta al final (usa lo de abajo) y se pone en este hueco
+    var addSlot = h('div');
+    wrap.appendChild(addSlot);
     // ajustes de las reservas
     var hsel = h('select', { class: 'i', 'aria-label': 'Horas para borrarse' }, [0, 1, 2, 3, 4, 6, 8, 12, 24, 48].map(function (n) { var o = h('option', { value: String(n), text: n ? 'Hasta ' + plural(n, 'hora', 'horas') + ' antes' : 'Hasta que empiece la clase' }); if (n === rsCancelH()) o.selected = true; return o; }));
     hsel.onchange = function () {
       var n = +hsel.value;
       nbRpc('box_ajustes', { p_box: BX.cur.id, p_cancelar_horas: n }).then(function (b) { BX.cur.cancelar_horas = b && b.cancelar_horas != null ? b.cancelar_horas : n; toast('Guardado ✓'); render(); }, function (e) { toast(nbMsg(e)); render(); });
     };
-    wrap.appendChild(h('div', { class: 'card rs-aj' }, [h('h3', { class: 'bx-h3', text: 'Reservas' }),
+    var rsH = rsCancelH();
+    wrap.appendChild(hzFold('reservas', hzIco('cal'), rsH ? 'Se pueden borrar hasta ' + plural(rsH, 'hora', 'horas') + ' antes' : 'Se pueden borrar hasta que empieza la clase', h('div', { class: 'card rs-aj' }, [h('h3', { class: 'bx-h3', text: 'Reservas' }),
       h('p', { class: 'muted small', text: 'Los alumnos reservan su plaza en cada clase. Las reservas de cada semana se abren el domingo anterior a las 20:00 y se cierran al empezar la clase. Si una clase se llena, se apuntan a la lista de espera y entran solos cuando alguien se borra.' }),
-      h('label', { class: 'f', style: 'margin-top:8px' }, ['Los alumnos pueden borrarse', hsel])]));
-    sedesCard(wrap);
-    telesCard(wrap);
-    tiposCard(wrap);
+      h('label', { class: 'f', style: 'margin-top:8px' }, ['Los alumnos pueden borrarse', hsel])])));
+    var sds = BX.sedes || [];
+    wrap.appendChild(hzFold('sedes', sds.length ? hzDots(sds.map(function (x) { return '--dc:' + (x.color || 'var(--acc)'); })) : hzIco('pin'),
+      sds.length ? (sds.length <= 2 ? sds.map(function (x) { return x.nombre; }).join(' · ') : plural(sds.length, 'sede', 'sedes')) : 'Para boxes con más de un local', hzGrab(sedesCard)));
+    var tls = BX.teles || [];
+    if (tls.length) wrap.appendChild(hzFold('teles', hzIco('tv'), tls.length <= 2 ? tls.map(function (x) { return x.nombre; }).join(' · ') : plural(tls.length, 'tele', 'teles'), hzGrab(telesCard)));
+    var tpL = discList(true), tpM = tpL.filter(function (x) { return x.mio; });
+    wrap.appendChild(hzFold('tipos', hzDots(tpL.map(function (x) { return dvar(x.k); })),
+      (tpM.length ? plural(tpM.length, 'tuyo', 'tuyos') + ' · ' : '') + (tpL.length - tpM.length) + ' de Wodia' + (tpM.length ? '' : ' · crea los tuyos'), hzGrab(tiposCard)));
+    wrap.appendChild(h('h3', { class: 'bx-h3 hz-list', text: 'Clases de la semana' }));
+    wrap.appendChild(h('p', { class: 'muted small', style: 'margin:0 0 10px', text: 'Se repiten cada semana: en «Semana» te salen para ponerles su entreno y en «Mes» las ve todo el box.' }));
     var sg = sedeSeg(); if (sg) wrap.appendChild(sg);
     var hoyH = todayStr();
     for (var dw = 1; dw <= 7; dw++) (function (dw) {
@@ -7165,7 +7210,7 @@
         return nbSelect('horario', 'select=*&box_id=eq.' + BX.cur.id + '&order=dia,inicio');
       }).then(function (r) { BX.hor = r; BX.hf = null; BX.hfOk = (BX.hfOk || 0) + 1; toast(plural(ds.length, 'clase añadida', 'clases añadidas') + ' ✓'); render(); }, function (e) { unbusy(add); toast(nbMsg(e)); });
     };
-    wrap.appendChild(h('div', { class: 'card h-add' }, [h('h3', { class: 'bx-h3', text: '+ Añadir clase' }),
+    var addCard = hzFold('add', h('span', { class: 'an-ic hz-ic hz-plus', 'aria-hidden': 'true', text: '+' }), 'Días, horas, tipo de clase, coach y plazas', h('div', { class: 'card h-add' }, [h('h3', { class: 'bx-h3', text: '+ Añadir clase' }),
       h('div', { class: 'f' }, ['Días', dsel]),
       h('label', { class: 'f', style: 'margin-top:10px' }, ['Tipo de clase', tipo]),
       h('div', { class: 'row2', style: 'margin-top:10px' }, [h('label', { class: 'f' }, ['Empieza', ini]), h('label', { class: 'f' }, ['Acaba', fin])]),
@@ -7175,6 +7220,7 @@
       ssel ? h('label', { class: 'f', style: 'margin-top:10px' }, ['Sede', ssel]) : null,
       h('div', { style: 'margin-top:12px' }, add)
     ]));
+    addSlot.parentNode.replaceChild(addCard, addSlot);
   }
   /* Colores del box: principal (de la lista, con «Otro color» o sacado del logo) y, si se quiere, uno secundario */
   function boxColores(b, after) {
