@@ -633,6 +633,199 @@
     }
     return ex._v2;
   }
+  /* ---------- Músculos que participan: un cuerpo de delante o de detrás, con el nombre de cada músculo ----------
+     Dibujo propio de Wodia. Primero la silueta del cuerpo entero (un solo contorno, natural); encima, recortados por ella,
+     los músculos. Cada uno es una lista de puntos de media figura (x hasta 100) que se une con curvas suaves y se refleja,
+     y lleva un degradado que le da volumen. Cabeza, manos, rodillas y pies son la propia silueta. */
+  function mbCurve(pts, t) {
+    t = t == null ? 0.5 : t; var n = pts.length, d = 'M' + pts[0][0] + ' ' + pts[0][1];
+    function r(v) { return Math.round(v * 10) / 10; }
+    for (var i = 0; i < n; i++) {
+      var p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      d += ' C' + r(p1[0] + (p2[0] - p0[0]) * t / 3) + ' ' + r(p1[1] + (p2[1] - p0[1]) * t / 3) + ' ' + r(p2[0] - (p3[0] - p1[0]) * t / 3) + ' ' + r(p2[1] - (p3[1] - p1[1]) * t / 3) + ' ' + p2[0] + ' ' + p2[1];
+    }
+    return d + ' Z';
+  }
+  // silueta: media figura de arriba de la cabeza a la entrepierna (se completa con su reflejo)
+  var SIL = [
+    [100,12],[91,14],[85,20],[82,30],[82,42],[84,52],[88,59],[91,64],
+    [90,72],[84,78],[72,82],[60,86],[52,90],[47,98],[45,110],[46,124],
+    [46,140],[46,158],[45,172],
+    [43,186],[42,204],[43,226],[44,244],
+    [42,256],[42,272],[45,286],[49,292],[53,288],[55,272],[55,256],[54,244],
+    [56,226],[60,204],[61,188],[60,176],
+    [62,160],[64,140],[66,124],[67,117],
+    [68,128],[69,150],[71,176],[71,196],[68,210],[65,222],
+    [63,240],[62,262],[63,286],[67,306],[70,322],[70,334],
+    [68,350],[68,366],[71,386],[75,404],[76,412],[72,420],[74,428],[86,430],[92,428],[93,420],[90,410],
+    [89,400],[94,382],[96,362],[95,346],[92,334],[92,322],[95,304],[97,284],[99,262],[100,236]
+  ];
+  function silPts(S) { S = S || SIL; var l = S.slice(), r = S.slice(1, -1).reverse().map(function (p) { return [200 - p[0], p[1]]; }); return l.concat(r); }
+  var BODY = {
+    F: [
+      ['trap', [[91,66],[86,74],[72,80],[56,84],[62,90],[78,87],[91,81]]],
+      ['delt', [[60,84],[50,88],[42,98],[40,114],[42,130],[48,140],[50,126],[50,108],[54,94]]],
+      ['delt', [[62,85],[54,94],[50,108],[50,126],[48,140],[54,140],[58,124],[62,108],[66,96],[68,88]]],
+      ['pecho', [[99,88],[88,86],[76,88],[68,92],[64,104],[72,104],[86,103],[99,104]]],
+      ['pecho', [[99,104],[86,103],[72,104],[64,104],[64,116],[70,126],[82,132],[92,134],[99,133]]],
+      ['dorsal', [[66,118],[70,126],[70,146],[72,172],[66,162],[64,138]]],
+      ['serrato', [[69,128],[76,131],[78,137],[72,139],[69,135]]],
+      ['serrato', [[69,141],[77,143],[79,149],[73,152],[70,148]]],
+      ['serrato', [[70,155],[78,156],[79,162],[73,164],[71,161]]],
+      ['oblicuo', [[77,134],[87,136],[87,165],[87,192],[85,206],[77,214],[68,208],[68,190],[70,172],[74,160],[78,148]]],
+      ['abdomen', [[88,136],[99.6,136],[99.6,152],[88,151]]],
+      ['abdomen', [[88,155],[99.6,155],[99.6,171],[88,170]]],
+      ['abdomen', [[88,174],[99.6,174],[99.6,190],[88,189]]],
+      ['abdomen', [[88,193],[99.6,193],[99.6,218],[94,216],[88,206]]],
+      ['biceps', [[52,124],[46,140],[46,160],[50,172],[57,172],[62,158],[64,140],[62,126]]],
+      ['antebrazo', [[45,178],[41,196],[41,220],[43,244],[49,244],[48,222],[50,200],[53,182]]],
+      ['antebrazo', [[53,182],[50,200],[48,222],[49,244],[55,244],[57,222],[61,200],[61,180]]],
+      ['flexor', [[70,212],[78,216],[88,220],[96,228],[100,236],[92,238],[82,232],[72,226],[64,220]]],
+      ['cuad', [[64,222],[60,250],[60,282],[64,306],[72,322],[76,318],[77,292],[77,262],[74,236],[70,226]]],
+      ['cuad', [[70,226],[78,226],[86,234],[90,256],[89,282],[85,302],[80,318],[76,318],[77,292],[77,262],[74,236]]],
+      ['cuad', [[89,282],[95,290],[95,306],[91,320],[84,326],[80,318],[85,302]]],
+      ['aductor', [[86,234],[94,236],[100,240],[100,258],[97,276],[95,290],[89,282],[90,256]]],
+      ['tibia', [[70,340],[66,358],[69,382],[74,406],[80,406],[81,382],[80,358],[78,342]]],
+      ['tibia', [[80,340],[91,342],[97,356],[96,380],[90,400],[84,406],[83,382],[82,358]]]
+    ],
+    B: [
+      ['trap', [[100,58],[92,62],[89,72],[74,80],[56,86],[68,93],[80,99],[88,110],[93,126],[96,142],[100,162]]],
+      ['delt', [[60,84],[50,88],[42,98],[40,114],[42,130],[48,140],[50,126],[50,108],[54,94]]],
+      ['delt', [[62,85],[54,94],[50,108],[50,126],[48,140],[54,140],[58,124],[62,108],[66,96],[70,90]]],
+      ['espalda', [[70,94],[81,100],[88,111],[90,122],[84,128],[73,126],[66,116],[66,104]]],
+      ['espalda', [[64,118],[73,127],[83,131],[79,137],[68,134],[63,126]]],
+      ['dorsal', [[63,126],[68,135],[79,139],[88,143],[94,153],[100,166],[100,196],[92,204],[82,208],[73,202],[69,184],[66,160],[64,142]]],
+      ['lumbar', [[91,172],[99.6,174],[99.6,218],[91,216],[87,198]]],
+      ['triceps', [[46,140],[45,156],[46,170],[50,176],[54,166],[54,152],[52,140]]],
+      ['triceps', [[52,134],[60,132],[64,146],[62,164],[57,176],[54,166],[54,152],[52,140]]],
+      ['antebrazo', [[45,178],[41,196],[41,220],[43,244],[49,244],[48,222],[50,200],[53,182]]],
+      ['antebrazo', [[53,182],[50,200],[48,222],[49,244],[55,244],[57,222],[61,200],[61,180]]],
+      ['gluteo', [[68,208],[80,206],[92,212],[88,224],[70,226],[64,218]]],
+      ['gluteo', [[64,228],[86,224],[100,226],[100,268],[88,276],[74,272],[63,256],[62,240]]],
+      ['isquio', [[62,272],[70,278],[78,282],[80,302],[77,322],[70,328],[64,312],[61,290]]],
+      ['isquio', [[78,282],[88,278],[100,272],[97,294],[93,314],[87,328],[80,324],[80,302]]],
+      ['gemelo', [[68,342],[79,340],[82,362],[80,384],[73,382],[66,364]]],
+      ['gemelo', [[81,340],[93,342],[97,358],[94,382],[86,390],[82,386],[84,362]]]
+    ]
+  };
+  var ANC = {
+    F: { trap: [78, 83], delt: [47, 112], pecho: [80, 108], dorsal: [67, 140], biceps: [54, 152], antebrazo: [47, 210], serrato: [73, 146], abdomen: [94, 162], oblicuo: [79, 184], flexor: [84, 227], cuad: [75, 270], aductor: [94, 256], tibia: [76, 374] },
+    B: { trap: [90, 104], delt: [47, 112], espalda: [78, 114], dorsal: [80, 172], lumbar: [95, 198], triceps: [52, 156], antebrazo: [47, 210], gluteo: [84, 250], isquio: [78, 302], gemelo: [82, 364] }
+  };
+  // ---------- mujer: misma figura con otras proporciones (hombros y cintura más estrechos, cadera más ancha), pecho y pelo ----------
+  var WARP = [[0, 1], [64, 1], [80, .9], [130, .91], [160, .89], [186, .86], [206, .97], [226, 1.06], [262, 1.05], [300, 1], [330, .97], [440, .97]];
+  function wsc(y) { for (var i = 1; i < WARP.length; i++) if (y <= WARP[i][0]) { var a = WARP[i - 1], b = WARP[i], t = (y - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * t; } return 1; }
+  function wpt(p) { var s = wsc(p[1]); return [Math.round((100 + (p[0] - 100) * s) * 10) / 10, p[1]]; }
+  var PECHO_M = [
+    ['pecho', [[99,92],[88,90],[77,92],[69,98],[66,108],[76,110],[88,110],[99,111]]],
+    ['pecho', [[99,111],[88,110],[76,110],[66,110],[65,120],[69,130],[78,137],[89,138],[96,134]]]
+  ];
+  var PELO = {
+    F: [[100,7],[111,9],[119,17],[122,30],[120,44],[117,51],[115,38],[111,26],[100,21],[89,26],[85,38],[83,51],[80,44],[78,30],[81,17],[89,9]],
+    B: [[100,7],[111,9],[119,17],[122,32],[119,50],[111,58],[105,60],[107,72],[105,88],[100,94],[95,88],[93,72],[95,60],[89,58],[81,50],[78,32],[81,17],[89,9]]
+  };
+  var MUJ = null;
+  function mujer() {
+    if (MUJ) return MUJ;
+    MUJ = { SIL: SIL.map(wpt), BODY: {}, ANC: {} };
+    ['F', 'B'].forEach(function (sd) {
+      var L = BODY[sd].map(function (it) { return [it[0], it[1].map(wpt)]; });
+      if (sd === 'F') L = L.filter(function (it) { return it[0] !== 'pecho'; }).concat(PECHO_M.map(function (it) { return [it[0], it[1].map(wpt)]; }));
+      MUJ.BODY[sd] = L;
+      MUJ.ANC[sd] = {}; Object.keys(ANC[sd]).forEach(function (k) { MUJ.ANC[sd][k] = wpt(ANC[sd][k]); });
+    });
+    MUJ.ANC.F.pecho = wpt([80, 116]);
+    return MUJ;
+  }
+  var MLADO = { pecho: 'F', biceps: 'F', abdomen: 'F', oblicuo: 'F', serrato: 'F', flexor: 'F', cuad: 'F', aductor: 'F', tibia: 'F', delt: 'F', antebrazo: 'F',
+    trap: 'B', espalda: 'B', dorsal: 'B', triceps: 'B', lumbar: 'B', gluteo: 'B', isquio: 'B', gemelo: 'B' };
+  var ZN = { trap: 'Trapecio', delt: 'Hombro', pecho: 'Pecho', biceps: 'Bíceps', antebrazo: 'Antebrazo', abdomen: 'Abdomen', oblicuo: 'Oblicuos', serrato: 'Serrato', flexor: 'Flexores de cadera', cuad: 'Cuádriceps', aductor: 'Aductores', tibia: 'Tibial y gemelo', espalda: 'Espalda alta', dorsal: 'Dorsal', triceps: 'Tríceps', lumbar: 'Lumbares', gluteo: 'Glúteos', isquio: 'Isquios', gemelo: 'Gemelos' };
+  // palabra de «músculos» del catálogo → zonas del dibujo
+  var MZ = {
+    'hombro': ['delt'], 'hombro posterior': ['delt'], 'glúteos': ['gluteo'], 'glúteo': ['gluteo'], 'glúteo medio': ['gluteo'],
+    'dorsal': ['dorsal'], 'columna dorsal': ['espalda'], 'core': ['abdomen', 'oblicuo', 'lumbar'], 'tríceps': ['triceps'],
+    'piernas': ['cuad', 'isquio', 'gemelo', 'tibia'], 'cuádriceps': ['cuad'], 'pecho': ['pecho'], 'pecho alto': ['pecho'], 'abdomen': ['abdomen'],
+    'bíceps': ['biceps'], 'isquios': ['isquio'], 'espalda': ['dorsal', 'espalda', 'lumbar'], 'oblicuos': ['oblicuo'], 'gemelos': ['gemelo', 'tibia'],
+    'trapecio': ['trap'], 'trapecio bajo': ['trap'], 'agarre': ['antebrazo'], 'antebrazo': ['antebrazo'], 'muñeca': ['antebrazo'],
+    'lumbares': ['lumbar'], 'flexores de cadera': ['flexor'], 'cadera': ['flexor', 'gluteo'], 'aductores': ['aductor'],
+    'brazos': ['biceps', 'triceps', 'antebrazo'], 'columna': ['lumbar', 'espalda'], 'tobillo': ['tibia', 'gemelo'], 'tobillos': ['tibia', 'gemelo'],
+    'escápulas': ['espalda', 'trap'], 'serrato': ['serrato'],
+    'todo el cuerpo': ['trap', 'delt', 'pecho', 'biceps', 'triceps', 'antebrazo', 'abdomen', 'oblicuo', 'serrato', 'dorsal', 'espalda', 'lumbar', 'gluteo', 'cuad', 'aductor', 'isquio', 'gemelo', 'tibia']
+  };
+  /* «Glúteos y piernas, espalda, cardio» → principal (lo primero), también (el resto de músculos) y además (lo que no es un músculo) */
+  function musParse(mus) {
+    var r = { pri: [], sec: [], otros: [], on: {} }, first = true;
+    String(mus || '').split(',').forEach(function (raw) {
+      var txt = raw.trim(); if (!txt) return;
+      var parts = txt.split(/\s+y\s+/), zs = [];
+      parts.forEach(function (pt) { var z = MZ[pt.toLowerCase().replace(/\(.*?\)/g, '').trim()]; if (z) zs = zs.concat(z); });
+      if (!zs.length) { r.otros.push(txt); return; }
+      var lv = first ? 1 : 2; first = false;
+      (lv === 1 ? r.pri : r.sec).push(txt);
+      zs.forEach(function (k) { if (!r.on[k]) r.on[k] = lv; });
+    });
+    return r;
+  }
+  var MBN = 0;
+  function bodySvg(on, side, fem) {
+    var M = fem ? mujer() : { SIL: SIL, BODY: BODY, ANC: ANC };
+    var u = 'mb' + (++MBN), sil = mbCurve(silPts(M.SIL)), top = '', labs = [];
+    M.BODY[side].forEach(function (it) {
+      var z = it[0], d = mbCurve(it[1]), c = on[z] === 1 ? 'p' : on[z] === 2 ? 's' : 'm';
+      var f = ' class="mu-' + c + '" fill="url(#' + u + c + ')"';
+      top += '<path' + f + ' d="' + d + '"/><path' + f + ' transform="matrix(-1 0 0 1 200 0)" d="' + d + '"/>';
+    });
+    Object.keys(M.ANC[side]).forEach(function (k) { if (on[k]) { var a = M.ANC[side][k]; labs.push({ k: k, x: 200 - a[0], y: a[1], ly: a[1] }); } });
+    labs.sort(function (a, b) { return a.y - b.y; });
+    for (var i = 1; i < labs.length; i++) if (labs[i].ly < labs[i - 1].ly + 24) labs[i].ly = labs[i - 1].ly + 24;
+    var lab = '';
+    labs.forEach(function (l) {
+      lab += '<path class="mu-ln" d="M' + l.x + ' ' + l.y + ' C' + (l.x + 14) + ' ' + l.y + ' 186 ' + l.ly + ' 200 ' + l.ly + ' L208 ' + l.ly + '"/>';
+      lab += '<circle class="mu-dt" cx="' + l.x + '" cy="' + l.y + '" r="3.4"/>';
+      lab += '<text class="' + (on[l.k] === 1 ? 'mu-lp' : 'mu-ls') + '" x="212" y="' + (l.ly + 5) + '">' + ZN[l.k] + '</text>';
+    });
+    var defs = '<defs><clipPath id="' + u + 'c"><path d="' + sil + '"/></clipPath>' + ['m', 'p', 's', 'n'].map(function (c) {
+      return '<radialGradient id="' + u + c + '" cx=".42" cy=".38" r="' + (c === 'n' ? '.9' : '.75') + '"><stop offset="0" class="mu-' + c + '0"/><stop offset="1" class="mu-' + c + '1"/></radialGradient>';
+    }).join('') + '</defs>';
+    return '<svg class="mu-svg" viewBox="24 6 300 428" aria-hidden="true">' + defs +
+      '<path class="mu-body" d="' + sil + '"/><g class="mu-top" clip-path="url(#' + u + 'c)">' + top + '</g><path class="mu-out" d="' + sil + '"/>' +
+      (fem ? '<path class="mu-pelo" d="' + mbCurve(PELO[side]) + '"/>' : '') + lab + '</svg>';
+  }
+  var musOpen = false;  // si lo abres en un ejercicio, sigue abierto en los demás mientras usas la app
+  function musEl(ex) {
+    if (!ex.mus) return null;
+    var m = musParse(ex.mus), cap1 = function (l) { var t = l.join(', '); return t.charAt(0).toUpperCase() + t.slice(1); };
+    var tx = h('div', { class: 'mus-tx' }, [
+      m.pri.length ? h('p', null, [h('span', { class: 'mus-dot p', 'aria-hidden': 'true' }), h('b', { text: 'Principal: ' }), cap1(m.pri)]) : null,
+      m.sec.length ? h('p', null, [h('span', { class: 'mus-dot s', 'aria-hidden': 'true' }), h('b', { text: 'También trabajan: ' }), cap1(m.sec)]) : null,
+      m.otros.length ? h('p', null, [h('b', { text: m.pri.length ? 'Además: ' : 'Trabaja: ' }), cap1(m.otros)]) : null]);
+    var kids = [h('summary', { text: 'Músculos que participan' }), tx];
+    if (m.pri.length) {
+      // se abre por el lado donde está el músculo principal; el puntito dice en qué lado hay músculos marcados
+      // cada músculo cuenta en el lado donde mejor se ve (el dorsal y el trapecio, detrás; el hombro, delante)
+      var cnt = function (sd) { var p = 0, a = 0; Object.keys(m.on).forEach(function (k) { if (MLADO[k] !== sd) return; if (m.on[k] === 1) p++; a++; }); return [p, a]; };
+      var hay = function (sd) { return Object.keys(ANC[sd]).some(function (k) { return m.on[k]; }); };
+      var cf = cnt('F'), cb = cnt('B'), side = cb[0] > cf[0] || (cb[0] === cf[0] && cb[1] > cf[1]) ? 'B' : 'F';
+      var fig = h('div', { class: 'mus-fig' }), bts = [];
+      var fem = !!(CLOUD && nbOn() && myPerfil().sexo === 'f');  // cuerpo de mujer si lo pone en su perfil; si no, de hombre
+      var paint = function () {
+        fig.innerHTML = bodySvg(m.on, side, fem);
+        bts.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.s === side ? 'true' : 'false'); });
+      };
+      var seg = h('div', { class: 'seg seg-w mus-seg', role: 'group', 'aria-label': 'Lado del cuerpo' }, [['F', 'Delante'], ['B', 'Detrás']].map(function (o) {
+        var b = h('button', { type: 'button', 'data-s': o[0], onclick: function () { if (side !== o[0]) { side = o[0]; paint(); } } },
+          [o[1], hay(o[0]) ? h('span', { class: 'mus-pt', 'aria-label': ' (tiene músculos marcados)' }) : null]);
+        bts.push(b); return b;
+      }));
+      paint();
+      kids.push(seg, fig);
+    }
+    var d = h('details', { class: 'ex-mus' }, kids);
+    if (musOpen) d.open = true;
+    d.addEventListener('toggle', function () { musOpen = d.open; });
+    return d;
+  }
+
   function openDetail(ex) {
     stopAnim(); anim.ex = null; anim.speed = 1;
     var stage = null;
@@ -715,6 +908,7 @@
     } else {
       kids.push(h('div', { class: 'nodraw' }, 'Todavía no tiene dibujo. Pídele a Claude que dibuje «' + ex.n + '» y aparecerá aquí.'));
     }
+    kids.push(musEl(ex));
     // progresión: de más fácil a más difícil, con el escalado
     exFams(ex).slice(0, 3).forEach(function (f) {
       var i = f.s.indexOf(ex.id), prev = i > 0 ? exById(f.s[i - 1]) : null, next = i < f.s.length - 1 ? exById(f.s[i + 1]) : null;
@@ -731,10 +925,9 @@
       ]));
     });
     if (ex.mat) kids.push(h('p', { class: 'ex-mat' }, [h('b', { text: 'Material: ' }), ex.mat]));
-    if (ex.tip || ex.mus || ex.nv) kids.push(h('details', { class: 'ex-info' }, [h('summary', { text: 'Información' }), h('dl', null, [
+    if (ex.tip || ex.nv) kids.push(h('details', { class: 'ex-info' }, [h('summary', { text: 'Información' }), h('dl', null, [
       ex.nv ? h('div', null, [h('dt', { text: 'Nivel' }), h('dd', null, h('span', { class: 'ex-nv nv' + ex.nv, text: NV[ex.nv] }))]) : null,
-      ex.tip ? h('div', null, [h('dt', { text: 'Cómo se hace' }), h('dd', { text: ex.tip })]) : null,
-      ex.mus ? h('div', null, [h('dt', { text: 'Músculos' }), h('dd', { text: ex.mus })]) : null])]));
+      ex.tip ? h('div', null, [h('dt', { text: 'Cómo se hace' }), h('dd', { text: ex.tip })]) : null])]));
     // relación calentamiento ↔ ejercicio de fuerza
     var L0 = lib().list, byId = {}; L0.forEach(function (e) { byId[e.id] = e; });
     var rel = ex.para ? ex.para.map(function (id) { return byId[id]; }).filter(Boolean) : L0.filter(function (w) { return w.para && w.para.indexOf(ex.id) >= 0; });
@@ -3386,7 +3579,7 @@
       ]), modo,
       h('label', { class: 'f', style: 'margin-top:14px' }, ['Nombre', nm]),
       h('label', { class: 'f', style: 'margin-top:10px' }, ['Apellidos', ap]), admMode() ? null : prev,
-      admMode() ? null : h('div', { class: 'f', style: 'margin-top:12px' }, ['Sexo (para separar el ranking)', h('div', { class: 'seg seg-w', role: 'group', 'aria-label': 'Sexo' }, segs)]),
+      admMode() ? null : h('div', { class: 'f', style: 'margin-top:12px' }, ['Sexo (para separar el ranking y para el cuerpo de «Músculos que participan»)', h('div', { class: 'seg seg-w', role: 'group', 'aria-label': 'Sexo' }, segs)]),
       h('div', { style: 'margin-top:14px' }, save)
     ]), p.nombre ? null : ['acc', 'Falta tu nombre']));
     function add(c) { if (c) wrap.appendChild(c); }
@@ -3629,6 +3822,9 @@
      Al añadir novedades nuevas, se pone otra entrada en NOVS (con su clave y, si es solo para algunos, sus tipos de cuenta).
      Quien hace el tutorial completo las da todas por vistas (ya van dentro). */
   var NOVS = [
+    { k: 'musculos', cards: function () {
+      return [{ ico: 'ex', t: 'Nuevo: los músculos que trabajas', p: 'Abre cualquier ejercicio y pulsa «Músculos que participan», debajo del dibujo. Te dice cuál trabaja más y cuáles ayudan, y los ves pintados en un cuerpo con su nombre. Con «Delante» y «Detrás» cambias de lado.' }];
+    } },
     { k: 'ranking-box', roles: ['coach', 'alumno'], cards: function () {
       return CLOUD ? [{ ico: 'rm', t: 'Nuevo: el ranking del box', p: tutRole() === 'coach'
         ? 'En Box › «Ranking» tienes dos rankings: Puntos (cada entreno da hasta 100 puntos según el puesto y cuántos lo hacen, con RX y Escalado por separado) y Constancia (clases, rachas y marcas nuevas). Por semana, mes o temporada; la temporada la empiezas tú.'
@@ -3716,7 +3912,7 @@
   function tutEx(ids) { return ids.map(function (id) { var p = String(id).split(':'), e = Fig.catById && Fig.catById[p[0]]; if (e && p[1] === '2') e = exV2(e); return e && hasPic(e) ? '<span class="tut-fig">' + thumbHTML(e) + '</span>' : ''; }).join(''); }
   function tutCards(r) {
     var on = CLOUD && nbOn(), box = BX.cur ? BX.cur.nombre : 'tu box';
-    var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 400 ejercicios con su dibujo en movimiento, cómo se hacen y cómo ir progresando. Los que llevan «2 vistas» se ven también desde otro sitio (de frente, de lado o desde arriba). Los de aguantar una postura (planchas, palancas…) salen quietos: pulsa «Cómo se llega» para ver cómo llegar a ella. Toca la ☆ de los que más uses y te saldrán arriba.' };
+    var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 400 ejercicios con su dibujo en movimiento, cómo se hacen, cómo ir progresando y qué músculos trabajan, pintados en un cuerpo. Los que llevan «2 vistas» se ven también desde otro sitio (de frente, de lado o desde arriba). Los de aguantar una postura (planchas, palancas…) salen quietos: pulsa «Cómo se llega» para ver cómo llegar a ella. Toca la ☆ de los que más uses y te saldrán arriba.' };
     var FIN = { ico: 'compes', t: on ? 'Tribu y tu perfil' : 'Copia de tus entrenos', p: on ? 'En Tribu tienes competiciones y tiendas recomendadas. Arriba a la derecha está tu perfil, por apartados: toca uno para abrirlo. Ahí tienes tus datos, tus avisos' + (r === 'alumno' ? ', tu privacidad' : '') + ', la copia de seguridad y este tutorial, por si lo quieres volver a ver.' : 'En Copia puedes descargar una copia de todos tus entrenos y recuperarla cuando quieras. Desde ahí también puedes volver a ver este tutorial.' };
     var GUIA_FIN = { ico: 'guia', t: 'Y para verlo todo paso a paso…', p: 'Tienes la «Guía completa del box»: cada cosa explicada paso a paso (publicar entrenos, horario, reservas, tarifas, anuncios, la tele…) y, si quieres, la app te lo enseña en directo, señalando cada botón. Está en tu perfil (tu foto, arriba a la derecha) › «Cómo funciona Wodia».', btn: ['Abrir la guía ahora', function () { closeModal(); openGuia(); }] };
     var C = {
@@ -4631,7 +4827,9 @@
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo me uno a mi box?', a: 'Pide el código a tu coach y ponlo en Box. Cuando te acepte, verás sus entrenos y sus clases.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Y si mi box no usa Wodia?', a: 'En Box, pulsa «Quiero Wodia en mi box» y dinos cuál es y dónde está. Nos pondremos en contacto para que lo puedan tener.' },
     { g: 'Cronómetro', q: '¿Hay cronómetro para el calentamiento?', a: 'Sí. Todos los bloques tienen su botón «Cronómetro». En un bloque «Normal», como el calentamiento o la vuelta a la calma, hace una cuenta atrás de los minutos del bloque; si no tiene minutos, cuenta hacia arriba. En AMRAP, EMOM, For Time… va según el tipo.' },
-    { g: 'Ejercicios', q: '¿Cómo veo bien cómo se hace un ejercicio?', a: 'Ábrelo en Ejercicios: el dibujo se mueve solo, con «Lento» lo ves más despacio y debajo tienes los pasos uno a uno. En «Información» pone cómo se hace y qué músculos trabaja.' },
+    { g: 'Ejercicios', q: '¿Cómo veo bien cómo se hace un ejercicio?', a: 'Ábrelo en Ejercicios: el dibujo se mueve solo, con «Lento» lo ves más despacio y debajo tienes los pasos uno a uno. En «Información» pone cómo se hace.' },
+    { g: 'Ejercicios', q: '¿Cómo veo qué músculos trabaja un ejercicio?', a: 'Ábrelo en Ejercicios y pulsa «Músculos que participan», debajo del dibujo. Te dice el músculo principal y los que también trabajan, y los ves pintados en un cuerpo con el nombre de cada uno: con color fuerte el principal y con color claro los demás. Con «Delante» y «Detrás» cambias de lado; el puntito te dice en qué lado hay músculos marcados.' },
+    { g: 'Ejercicios', q: '¿Puedo ver los músculos en un cuerpo de mujer?', a: CLOUD ? 'Sí: en Mi perfil, en «Mis datos», pon que eres mujer y en «Músculos que participan» verás un cuerpo de mujer. Si no lo pones, sale un cuerpo de hombre.' : 'Con cuenta, sí: si en Mi perfil pones que eres mujer, verás un cuerpo de mujer. Sin cuenta sale un cuerpo de hombre.' },
     { g: 'Ejercicios', q: '¿Qué significa «2 vistas»?', a: 'Que ese ejercicio se puede ver desde dos sitios: de lado, de frente o desde arriba. Ábrelo y, encima del dibujo, pulsa la vista que quieras; para volver, pulsa la otra.' },
     { g: 'Ejercicios', q: '¿Por qué algunos dibujos no se mueven?', a: 'Porque en esos ejercicios se aguanta una postura sin moverse: planchas, palancas, planche, banderas, colgados y estiramientos. Ábrelo y pulsa «Cómo se llega» (o toca el dibujo): verás cómo se llega a esa postura y, debajo, los pasos uno a uno.' },
     { g: 'Ejercicios', q: '¿Cómo marco un ejercicio como favorito?', a: 'En Ejercicios, toca la ☆ de su tarjeta. Te sale arriba, en «Mis favoritos».' },

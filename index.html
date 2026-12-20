@@ -2597,6 +2597,36 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
 .rk-cn b{color:var(--acct,var(--acc))}
 .rkv .pg-hd{align-items:center}
 @media (min-width:700px){.rk-podio{max-width:560px;margin:0 auto}}
+/* ---------- Músculos que participan (ficha del ejercicio) ---------- */
+.ex-mus{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:0 12px}
+.ex-mus summary{cursor:pointer;font-weight:800;padding:12px 0;list-style-position:inside}
+.mus-tx{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
+.mus-tx p{margin:0;line-height:1.45}
+.mus-tx b{font-weight:700}
+.mus-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.mus-dot.p{background:var(--acc)}
+.mus-dot.s{background:color-mix(in srgb,var(--acc) 38%,var(--card))}
+.mus-seg{margin:2px 0 4px}
+.mus-pt{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-left:7px;vertical-align:2px}
+.mus-fig{margin:4px auto 10px;max-width:380px}
+.mu-svg{display:block;width:100%;height:auto}
+/* la silueta: el cuerpo, su contorno y las líneas entre músculos */
+.ex-mus{--mbs:color-mix(in srgb,var(--ink) 38%,var(--card))}
+:root.dark .ex-mus{--mbs:#0d0e10}
+@media (prefers-color-scheme:dark){:root:not(.light) .ex-mus{--mbs:#0d0e10}}
+.mu-body{fill:color-mix(in srgb,var(--ink) 20%,var(--card))}
+.mu-out{fill:none;stroke:var(--mbs);stroke-width:1.6;stroke-linejoin:round}
+.mu-pelo{fill:color-mix(in srgb,var(--ink) 42%,var(--card));stroke:var(--mbs);stroke-width:1.4;stroke-linejoin:round}
+.mu-top path{stroke:var(--mbs);stroke-width:.9;stroke-linejoin:round}
+/* volumen: más claro en el centro de cada músculo */
+.mu-m0{stop-color:color-mix(in srgb,var(--ink) 7%,var(--card))}.mu-m1{stop-color:color-mix(in srgb,var(--ink) 16%,var(--card))}
+.mu-p0{stop-color:color-mix(in srgb,var(--acc) 78%,#fff)}.mu-p1{stop-color:color-mix(in srgb,var(--acc) 82%,#000)}
+.mu-s0{stop-color:color-mix(in srgb,var(--acc) 30%,var(--card))}.mu-s1{stop-color:color-mix(in srgb,var(--acc) 52%,var(--card))}
+/* nombres */
+.mu-ln{fill:none;stroke:color-mix(in srgb,var(--ink) 45%,var(--card));stroke-width:1}
+.mu-dt{fill:var(--card);stroke:var(--ink);stroke-width:1.6}
+.mu-lp{fill:var(--ink);font:700 14px var(--body)}
+.mu-ls{fill:var(--mute);font:600 13.5px var(--body)}
 
 </style>
 </head>
@@ -3900,7 +3930,7 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
 
   /* ---------- ejercicios que ya tenían dibujo ---------- */
   I('sentadilla-al-aire', 1, 'Sin material', 'Cuádriceps, glúteos', '', ['fun']);
-  I('burpee', 1, 'Sin material', 'Todo el cuerpo', '', ['fun']);
+  I('burpee', 1, 'Sin material', 'Pecho y piernas, hombro, tríceps, core', '', ['fun']);
   I('flexion', 1, 'Sin material', 'Pecho, tríceps, hombro', '', ['pmp']);
   I('dominada', 2, 'Barra de dominadas', 'Dorsal, bíceps');
   I('toes-to-bar', 3, 'Barra de dominadas', 'Abdomen, dorsal, flexores de cadera', '', ['cor']);
@@ -3919,8 +3949,8 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
   I('press-estricto', 1, 'Barra y discos', 'Hombro, tríceps', '', ['pmp']);
   I('push-press', 2, 'Barra y discos', 'Hombro, tríceps, piernas');
   I('thruster', 2, 'Barra y discos', 'Piernas, hombro');
-  I('clean', 3, 'Barra y discos', 'Todo el cuerpo');
-  I('snatch', 3, 'Barra y discos', 'Todo el cuerpo');
+  I('clean', 3, 'Barra y discos', 'Glúteos y piernas, espalda, trapecio, core');
+  I('snatch', 3, 'Barra y discos', 'Glúteos y piernas, hombro, espalda, trapecio, core');
   I('press-de-banca', 2, 'Barra, discos y banco', 'Pecho, tríceps', '', ['pmp']);
   I('remo-con-barra', 2, 'Barra y discos', 'Dorsal, bíceps', '', ['pmp']);
   I('kettlebell-swing', 1, 'Kettlebell', 'Glúteos, isquios', '', ['fun']);
@@ -3932,7 +3962,7 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
   I('kb-snatch', 3, 'Kettlebell', 'Glúteos, hombro, agarre');
   I('kb-clean', 2, 'Kettlebell', 'Glúteos, hombro');
   I('kb-press', 2, 'Kettlebell', 'Hombro, tríceps');
-  I('turkish-get-up', 2, 'Kettlebell', 'Hombro, core, todo el cuerpo', '', ['fun']);
+  I('turkish-get-up', 2, 'Kettlebell', 'Hombro y core, glúteos, piernas', '', ['fun']);
   I('kb-deadlift', 1, 'Kettlebell', 'Glúteos, isquios');
   I('kb-thruster', 2, 'Kettlebell', 'Piernas, hombro');
   I('kb-front-rack-lunge', 2, 'Kettlebell', 'Cuádriceps, glúteos, core');
@@ -3940,7 +3970,7 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
   I('skierg', 1, 'SkiErg', 'Dorsal, tríceps, core');
   I('sled-push', 1, 'Trineo', 'Cuádriceps, glúteos', '', ['fun']);
   I('sled-pull', 1, 'Trineo y cuerda', 'Dorsal, bíceps, agarre', '', ['fun']);
-  I('burpee-broad-jump', 2, 'Sin material', 'Todo el cuerpo');
+  I('burpee-broad-jump', 2, 'Sin material', 'Piernas y glúteos, pecho, hombro, core');
   I('sandbag-lunge', 2, 'Sandbag', 'Cuádriceps, glúteos', '', ['pes']);
   I('air-bike', 1, 'Bici de aire', 'Piernas, brazos, cardio');
   I('dip', 2, 'Paralelas', 'Pecho, tríceps', '', ['gym']);
@@ -3966,18 +3996,18 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
   I('knees-to-elbows', 1, 'Barra de dominadas', 'Abdomen, flexores de cadera', '', ['cor']);
   I('ghd-sit-up', 3, 'GHD', 'Abdomen, flexores de cadera', '', ['cor']);
   I('hollow-rock', 2, 'Sin material', 'Abdomen', '', ['cor']);
-  I('power-clean', 2, 'Barra y discos', 'Todo el cuerpo');
-  I('hang-clean', 2, 'Barra y discos', 'Todo el cuerpo');
-  I('clean-and-jerk', 3, 'Barra y discos', 'Todo el cuerpo');
+  I('power-clean', 2, 'Barra y discos', 'Glúteos y piernas, espalda, trapecio, core');
+  I('hang-clean', 2, 'Barra y discos', 'Glúteos y piernas, espalda, trapecio, core');
+  I('clean-and-jerk', 3, 'Barra y discos', 'Glúteos y piernas, hombro, tríceps, espalda, trapecio, core');
   I('split-jerk', 3, 'Barra y discos', 'Hombro, piernas');
   I('push-jerk', 2, 'Barra y discos', 'Hombro, piernas');
-  I('power-snatch', 2, 'Barra y discos', 'Todo el cuerpo');
-  I('hang-snatch', 2, 'Barra y discos', 'Todo el cuerpo');
+  I('power-snatch', 2, 'Barra y discos', 'Glúteos y piernas, hombro, espalda, trapecio, core');
+  I('hang-snatch', 2, 'Barra y discos', 'Glúteos y piernas, hombro, espalda, trapecio, core');
   I('snatch-balance', 2, 'Barra y discos', 'Piernas, hombro');
   I('clean-pull', 2, 'Barra y discos', 'Isquios, glúteos, trapecio');
   I('romanian-deadlift', 2, 'Barra o mancuernas', 'Isquios, glúteos');
   I('dumbbell-snatch', 2, 'Mancuerna', 'Glúteos, hombro');
-  I('devil-press', 3, 'Mancuernas', 'Todo el cuerpo');
+  I('devil-press', 3, 'Mancuernas', 'Glúteos y hombro, pecho, tríceps, isquios, core');
   I('dumbbell-thruster', 2, 'Mancuernas', 'Piernas, hombro');
   I('box-step-up', 1, 'Cajón o banco', 'Cuádriceps, glúteos', '', ['hyx', 'fun']);
   I('plate-squat', 1, 'Disco', 'Cuádriceps, glúteos', '', ['pmp']);
@@ -3987,7 +4017,7 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
   I('plate-front-raise', 1, 'Disco', 'Hombro', '', ['pmp']);
   I('pvc-pass-through', 1, 'Pica o goma', 'Hombro (movilidad)');
   I('good-morning', 2, 'Pica o barra', 'Isquios, lumbares');
-  I('burgener-down-and-up', 1, 'Pica o barra', 'Técnica de arrancada');
+  I('burgener-down-and-up', 1, 'Pica o barra', 'Piernas y trapecio, hombro, técnica de arrancada');
   I('muscle-snatch', 2, 'Pica o barra', 'Hombro, trapecio, piernas');
   I('muscle-clean', 2, 'Pica o barra', 'Trapecio, bíceps, piernas');
   I('behind-the-neck-press', 2, 'Pica o barra', 'Hombro, tríceps');
@@ -4033,17 +4063,17 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
   E('pseudo-planche-push-up', 'Pseudo Planche Push-up', 'cal', 3, 'Sin material o paralettes', 'Hombro, pecho, core', 'Manos a la altura de la cadera con los dedos hacia fuera y el cuerpo inclinado hacia delante.', ['flexión pseudo planche', 'pppu']);
   E('flexion-arquero', 'Archer Push-up', 'cal', 3, 'Sin material', 'Pecho, tríceps', 'Manos muy abiertas; baja hacia un brazo mientras el otro queda estirado al lado.', ['flexión arquero', 'archer push up']);
   E('flexion-una-mano', 'One-Arm Push-up', 'cal', 4, 'Sin material', 'Pecho, tríceps, core', 'Pies abiertos, una mano bajo el pecho; baja sin girar la cadera.', ['flexión a una mano', 'flexión a un brazo']);
-  E('up-down', 'Up-Down', 'gim', 1, 'Sin material', 'Todo el cuerpo', 'Al suelo hasta tumbarte y de pie otra vez, sin flexión ni salto.', ['up down', 'tumbarse y levantarse']);
-  E('burpee-paso-atras', 'Step-Back Burpee', 'gim', 1, 'Sin material', 'Todo el cuerpo', 'Manos al suelo, pies atrás de uno en uno, vuelve igual y ponte de pie sin saltar.', ['burpee sin salto', 'burpee paso atrás']);
-  E('burpee-sobre-barra', 'Lateral Burpee Over Bar', 'gim', 2, 'Barra', 'Todo el cuerpo', 'Burpee al lado de la barra y salto lateral por encima con los dos pies a la vez.', ['burpee sobre la barra', 'burpee lateral', 'lateral burpee']);
-  E('bar-facing-burpee', 'Bar-Facing Burpee', 'gim', 2, 'Barra', 'Todo el cuerpo', 'Burpee de cara a la barra y salto por encima con los dos pies a la vez.', ['burpee frente a la barra', 'bfb']);
-  E('burpee-box-jump', 'Burpee Box Jump-over', 'gim', 2, 'Cajón', 'Todo el cuerpo', 'Burpee frente al cajón y salto al cajón o por encima; arriba, de pie del todo si se pide.', ['burpee con salto al cajón', 'bbjo', 'burpee box jump']);
-  E('burpee-dominada', 'Burpee Pull-up', 'gim', 2, 'Barra de dominadas', 'Todo el cuerpo, dorsal', 'Burpee bajo la barra, salta a colgarte y sube la barbilla por encima.', ['burpee con dominada', 'burpee pull up'], ['gym']);
+  E('up-down', 'Up-Down', 'gim', 1, 'Sin material', 'Piernas, pecho, hombro, core', 'Al suelo hasta tumbarte y de pie otra vez, sin flexión ni salto.', ['up down', 'tumbarse y levantarse']);
+  E('burpee-paso-atras', 'Step-Back Burpee', 'gim', 1, 'Sin material', 'Pecho y piernas, hombro, tríceps, core', 'Manos al suelo, pies atrás de uno en uno, vuelve igual y ponte de pie sin saltar.', ['burpee sin salto', 'burpee paso atrás']);
+  E('burpee-sobre-barra', 'Lateral Burpee Over Bar', 'gim', 2, 'Barra', 'Pecho y piernas, hombro, tríceps, core', 'Burpee al lado de la barra y salto lateral por encima con los dos pies a la vez.', ['burpee sobre la barra', 'burpee lateral', 'lateral burpee']);
+  E('bar-facing-burpee', 'Bar-Facing Burpee', 'gim', 2, 'Barra', 'Pecho y piernas, hombro, tríceps, core', 'Burpee de cara a la barra y salto por encima con los dos pies a la vez.', ['burpee frente a la barra', 'bfb']);
+  E('burpee-box-jump', 'Burpee Box Jump-over', 'gim', 2, 'Cajón', 'Piernas y pecho, glúteos, hombro, tríceps, core', 'Burpee frente al cajón y salto al cajón o por encima; arriba, de pie del todo si se pide.', ['burpee con salto al cajón', 'bbjo', 'burpee box jump']);
+  E('burpee-dominada', 'Burpee Pull-up', 'gim', 2, 'Barra de dominadas', 'Pecho y dorsal, piernas, bíceps, tríceps, hombro, core', 'Burpee bajo la barra, salta a colgarte y sube la barbilla por encima.', ['burpee con dominada', 'burpee pull up'], ['gym']);
   E('salto-vertical', 'Vertical Jump', 'gim', 1, 'Sin material', 'Cuádriceps, glúteos, gemelos', 'Brazos atrás, salta lo más alto posible y cae suave con las rodillas hacia fuera.', ['salto vertical', 'salto']);
   E('box-jump-over', 'Box Jump-over', 'gim', 2, 'Cajón', 'Piernas, potencia', 'Salta al cajón y pasa al otro lado, apoyando o por encima.', ['salto por encima del cajón', 'box jump over']);
   E('broad-jump', 'Broad Jump', 'gim', 2, 'Sin material', 'Glúteos, cuádriceps', 'Brazos atrás y salto lo más lejos posible; cae con los pies juntos y las rodillas dobladas.', ['salto horizontal', 'salto de longitud'], ['hyx']);
   E('tuck-jump', 'Tuck Jump', 'gim', 2, 'Sin material', 'Piernas, core', 'Salta y lleva las rodillas al pecho en el aire; cae suave.', ['salto rodillas al pecho', 'tuck jumps']);
-  E('jumping-jacks', 'Jumping Jacks', 'gim', 1, 'Sin material', 'Cardio', 'Salta abriendo piernas y brazos a la vez y vuelve a cerrar.', ['saltos de tijera', 'jumping jack'], ['mov', 'car']);
+  E('jumping-jacks', 'Jumping Jacks', 'gim', 1, 'Sin material', 'Gemelos, hombro, cardio', 'Salta abriendo piernas y brazos a la vez y vuelve a cerrar.', ['saltos de tijera', 'jumping jack'], ['mov', 'car']);
   E('bear-crawl', 'Bear Crawl', 'gim', 1, 'Sin material', 'Hombro, core', 'A cuatro patas con las rodillas a un palmo del suelo, avanza mano y pie contrarios con la espalda plana.', ['paso de oso', 'gateo de oso'], ['mov', 'fun']);
 
   /* ---------- Gymnastics ---------- */
@@ -4120,10 +4150,10 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
   E('snatch-pull', 'Snatch Pull', 'wl', 2, 'Barra y discos', 'Isquios, glúteos, trapecio', 'Como la arrancada sin meterse debajo: tirón hasta la extensión completa.', ['tirón de arrancada']);
   E('snatch-high-pull', 'Snatch High Pull', 'wl', 2, 'Barra y discos', 'Trapecio, hombro', 'Tirón de arrancada terminando con los codos altos y la barra hasta el pecho.', ['tirón alto de arrancada', 'high pull']);
   E('snatch-deadlift', 'Snatch Deadlift', 'wl', 2, 'Barra y discos', 'Isquios, glúteos, espalda', 'Peso muerto con agarre ancho y la misma postura de salida que la arrancada.', ['peso muerto de arrancada']);
-  E('med-ball-clean', 'Medicine Ball Clean', 'wl', 1, 'Balón medicinal', 'Todo el cuerpo', 'Del suelo, extiende cadera y piernas, encoge los hombros y métete debajo a sentadilla con el balón al pecho.', ['cargada con balón', 'med ball clean'], ['pes']);
+  E('med-ball-clean', 'Medicine Ball Clean', 'wl', 1, 'Balón medicinal', 'Glúteos y piernas, espalda, bíceps, core', 'Del suelo, extiende cadera y piernas, encoge los hombros y métete debajo a sentadilla con el balón al pecho.', ['cargada con balón', 'med ball clean'], ['pes']);
   E('jerk-desde-nuca', 'Behind-the-Neck Jerk', 'wl', 2, 'Barra', 'Hombro, piernas', 'Envión con la barra en la nuca: flexión, empuje y meterse debajo.', ['jerk tras nuca', 'envión desde nuca']);
-  E('block-snatch', 'Block Snatch', 'wl', 2, 'Barra y tacos', 'Todo el cuerpo', 'Arrancada saliendo desde tacos a la altura de la rodilla o del muslo.', ['arrancada desde tacos', 'arrancada desde bloques']);
-  E('block-clean', 'Block Clean', 'wl', 2, 'Barra y tacos', 'Todo el cuerpo', 'Cargada saliendo desde tacos a la altura de la rodilla o del muslo.', ['cargada desde tacos', 'cargada desde bloques']);
+  E('block-snatch', 'Block Snatch', 'wl', 2, 'Barra y tacos', 'Glúteos y piernas, hombro, espalda, trapecio, core', 'Arrancada saliendo desde tacos a la altura de la rodilla o del muslo.', ['arrancada desde tacos', 'arrancada desde bloques']);
+  E('block-clean', 'Block Clean', 'wl', 2, 'Barra y tacos', 'Glúteos y piernas, espalda, trapecio, core', 'Cargada saliendo desde tacos a la altura de la rodilla o del muslo.', ['cargada desde tacos', 'cargada desde bloques']);
 
   /* ---------- Fuerza con barra ---------- */
   E('sentadilla-pausa-barra', 'Pause Back Squat', 'bar', 2, 'Barra, discos y rack', 'Cuádriceps, glúteos', 'Sentadilla trasera con 2 o 3 segundos abajo sin rebotar.', ['sentadilla con pausa con barra']);
@@ -4133,7 +4163,7 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
   E('hip-thrust', 'Barbell Hip Thrust', 'bar', 2, 'Barra, discos y banco', 'Glúteos', 'Espalda apoyada en el banco y barra en la cadera; súbela apretando glúteos sin arquear.', ['hip thrust', 'empuje de cadera'], ['fun']);
   E('close-grip-bench', 'Close-Grip Bench Press', 'bar', 2, 'Barra y banco', 'Tríceps, pecho', 'Press de banca con las manos al ancho de hombros y los codos pegados.', ['press banca agarre estrecho', 'press de tríceps estrecho', 'tricep narrow press'], ['pmp']);
   E('pendlay-row', 'Pendlay Row', 'bar', 2, 'Barra y discos', 'Dorsal', 'Tronco horizontal; tira la barra desde el suelo al pecho en cada repetición.', ['remo pendlay']);
-  E('cluster', 'Cluster', 'bar', 3, 'Barra y discos', 'Todo el cuerpo', 'Cargada completa y, desde el fondo de la sentadilla, sube directo al thruster.', ['cluster', 'cargada y thruster'], ['wl']);
+  E('cluster', 'Cluster', 'bar', 3, 'Barra y discos', 'Glúteos y piernas, hombro, tríceps, espalda, core', 'Cargada completa y, desde el fondo de la sentadilla, sube directo al thruster.', ['cluster', 'cargada y thruster'], ['wl']);
   E('barbell-lunge', 'Barbell Lunge', 'bar', 2, 'Barra y discos', 'Cuádriceps, glúteos', 'Zancadas con la barra en la espalda o al frente, tronco recto.', ['zancada con barra'], ['pmp']);
   E('barbell-overhead-lunge', 'Barbell Overhead Lunge', 'bar', 3, 'Barra', 'Piernas, hombro, core', 'Zancadas con la barra bloqueada encima de la cabeza.', ['zancada overhead con barra', 'overhead lunge']);
   E('barbell-shrug', 'Barbell Shrug', 'bar', 1, 'Barra', 'Trapecio', 'Sube los hombros hacia las orejas sin doblar los codos.', ['encogimiento con barra', 'shrug']);
@@ -4148,9 +4178,9 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
   E('double-kb-front-squat', 'Double Kettlebell Front Squat', 'kb', 2, 'Dos kettlebells', 'Cuádriceps, core', 'Sentadilla con dos kettlebells en rack, codos cerca del cuerpo.', ['sentadilla frontal con dos kettlebells']);
   E('kb-rack-carry', 'Kettlebell Rack Carry', 'kb', 2, 'Kettlebells', 'Core, hombro', 'Camina con las kettlebells en rack sin que se muevan.', ['paseo en rack', 'front rack carry'], ['fun']);
   E('kb-row', 'Kettlebell Row', 'kb', 1, 'Kettlebell', 'Dorsal, bíceps', 'Espalda plana inclinada, tira la kettlebell hacia la cadera.', ['remo con kettlebell']);
-  E('dumbbell-clean', 'Dumbbell Clean', 'pes', 1, 'Mancuernas', 'Todo el cuerpo', 'Sube las mancuernas pegadas al cuerpo hasta los hombros con un salto de cadera.', ['cargada con mancuerna', 'db clean']);
-  E('db-clean-and-jerk', 'Dumbbell Clean and Jerk', 'pes', 2, 'Mancuerna', 'Todo el cuerpo', 'Cargada de la mancuerna al hombro y empuje arriba con ayuda de las piernas.', ['cargada y envión con mancuerna', 'db clean and jerk']);
-  E('man-maker', 'Man Maker', 'pes', 3, 'Mancuernas', 'Todo el cuerpo', 'Flexión sobre las mancuernas, remo con cada brazo, cargada y thruster.', ['man maker']);
+  E('dumbbell-clean', 'Dumbbell Clean', 'pes', 1, 'Mancuernas', 'Glúteos y piernas, espalda, trapecio, agarre', 'Sube las mancuernas pegadas al cuerpo hasta los hombros con un salto de cadera.', ['cargada con mancuerna', 'db clean']);
+  E('db-clean-and-jerk', 'Dumbbell Clean and Jerk', 'pes', 2, 'Mancuerna', 'Glúteos y piernas, hombro, tríceps, core', 'Cargada de la mancuerna al hombro y empuje arriba con ayuda de las piernas.', ['cargada y envión con mancuerna', 'db clean and jerk']);
+  E('man-maker', 'Man Maker', 'pes', 3, 'Mancuernas', 'Pecho y hombro, piernas, dorsal, tríceps, core', 'Flexión sobre las mancuernas, remo con cada brazo, cargada y thruster.', ['man maker']);
   E('renegade-row', 'Renegade Row', 'pes', 2, 'Mancuernas', 'Dorsal, core', 'En plancha sobre las mancuernas, rema con un brazo sin girar la cadera.', ['remo renegado'], ['cor']);
   E('db-shoulder-press', 'Dumbbell Shoulder Press', 'pes', 1, 'Mancuernas', 'Hombro', 'Codos un poco por delante; empuja arriba sin arquear la zona lumbar.', ['press de hombro con mancuernas', 'press militar con mancuernas'], ['pmp']);
   E('db-lunge', 'Dumbbell Lunge', 'pes', 1, 'Mancuernas', 'Cuádriceps, glúteos', 'Zancadas con una mancuerna en cada mano o en los hombros, paso largo.', ['zancada con mancuernas'], ['hyx']);
@@ -4178,7 +4208,7 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
   E('pulse-squat', 'Pulse Squat', 'pmp', 1, 'Barra o sin material', 'Cuádriceps, glúteos', 'Abajo en la sentadilla, pequeños rebotes sin subir del todo.', ['sentadilla con pulsos', 'pulsos de sentadilla']);
   E('wide-fly', 'Plate Wide Fly', 'pmp', 1, 'Discos y step', 'Pecho', 'Tumbado, brazos casi rectos con un disco en cada mano: abre y cierra.', ['aperturas con discos', 'aperturas']);
   E('dead-row', 'Dead Row', 'pmp', 1, 'Barra de Pump', 'Espalda, glúteos', 'Peso muerto hasta las rodillas y desde ahí remo de la barra al ombligo.', ['peso muerto y remo', 'deadrow']);
-  E('clean-and-press', 'Clean and Press', 'pmp', 2, 'Barra de Pump', 'Todo el cuerpo', 'Cargada de potencia ligera a los hombros y press arriba.', ['cargada y press', 'clean & press'], ['bar']);
+  E('clean-and-press', 'Clean and Press', 'pmp', 2, 'Barra de Pump', 'Glúteos y hombro, piernas, tríceps, espalda, core', 'Cargada de potencia ligera a los hombros y press arriba.', ['cargada y press', 'clean & press'], ['bar']);
   E('upright-row', 'Upright Row', 'pmp', 1, 'Barra de Pump', 'Hombro, trapecio', 'Sube la barra pegada al cuerpo con los codos por encima de las manos.', ['remo al mentón', 'remo vertical'], ['bar']);
   E('overhead-tricep-extension', 'Overhead Tricep Extension', 'pmp', 1, 'Disco o mancuerna', 'Tríceps', 'Disco detrás de la cabeza con los codos quietos y estira los brazos arriba.', ['extensión de tríceps con disco', 'extensión de tríceps por encima'], ['pes']);
   E('tricep-kickback', 'Tricep Kickback', 'pmp', 1, 'Disco o mancuerna', 'Tríceps', 'Inclinado, codo alto y fijo; estira el brazo hacia atrás.', ['patada de tríceps', 'kickback'], ['pes']);
@@ -4209,7 +4239,7 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
   E('agility-ladder', 'Agility Ladder', 'fun', 1, 'Escalera de agilidad', 'Coordinación, piernas', 'Apoyos rápidos con la parte delantera del pie en cada hueco.', ['escalera de agilidad', 'escalera']);
   E('skater-jump', 'Skater Jump', 'fun', 1, 'Sin material', 'Glúteos, equilibrio', 'Salta de lado y cae en una pierna, como un patinador.', ['saltos laterales', 'patinador', 'skater'], ['gim']);
   E('hurdle-hops', 'Hurdle Hops', 'fun', 2, 'Vallas bajas', 'Piernas, potencia', 'Saltos seguidos por encima de vallas bajas con poco tiempo en el suelo.', ['saltos de vallas', 'vallas']);
-  E('tire-flip', 'Tire Flip', 'fun', 3, 'Neumático', 'Todo el cuerpo', 'Pecho contra la rueda; empuja con piernas y cadera y voltéala.', ['volteo de neumático', 'rueda']);
+  E('tire-flip', 'Tire Flip', 'fun', 3, 'Neumático', 'Glúteos y piernas, espalda, pecho, bíceps', 'Pecho contra la rueda; empuja con piernas y cadera y voltéala.', ['volteo de neumático', 'rueda']);
   E('sledgehammer', 'Sledgehammer Strike', 'fun', 2, 'Maza y neumático', 'Core, hombro', 'Golpe a la rueda con la maza, cambiando de mano en cada golpe.', ['mazazo', 'golpe con maza']);
 
   /* ---------- Core ---------- */
@@ -4250,21 +4280,21 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
   /* ---------- Box de CrossFit: los que faltaban (Open, Games y clases) ---------- */
   // Halterofilia y fuerza
   E('shoulder-to-overhead', 'Shoulder to Overhead', 'wl', 2, 'Barra', 'Hombro, piernas', 'De los hombros a arriba del todo como quieras: press, push press o jerk. Vale cuando acabas con los brazos bloqueados y el cuerpo recto.', ['s2oh', 'stoh', 'del hombro arriba', 'hombros arriba'], ['bar']);
-  E('ground-to-overhead', 'Ground to Overhead', 'wl', 2, 'Barra y discos', 'Todo el cuerpo', 'Del suelo arriba del todo como quieras: arrancada o cargada y envión. Vale cuando acabas con los brazos bloqueados y el cuerpo recto.', ['g2oh', 'gtoh', 'del suelo arriba', 'suelo arriba'], ['bar']);
+  E('ground-to-overhead', 'Ground to Overhead', 'wl', 2, 'Barra y discos', 'Glúteos y piernas, hombro, espalda, core', 'Del suelo arriba del todo como quieras: arrancada o cargada y envión. Vale cuando acabas con los brazos bloqueados y el cuerpo recto.', ['g2oh', 'gtoh', 'del suelo arriba', 'suelo arriba'], ['bar']);
   E('barbell-front-rack-lunge', 'Barbell Front Rack Lunge', 'bar', 2, 'Barra y discos', 'Cuádriceps, glúteos, core', 'Zancadas con la barra apoyada delante en los hombros y los codos altos; el tronco no se va adelante.', ['zancada con barra delante', 'zancada en rack', 'front rack lunge']);
-  E('hang-power-clean', 'Hang Power Clean', 'wl', 2, 'Barra y discos', 'Todo el cuerpo', 'Desde colgado, con la barra por encima de las rodillas: salto de cadera y recibe la barra en los hombros en media sentadilla.', ['hpc', 'cargada de fuerza colgante', 'cargada colgante de fuerza']);
-  E('hang-power-snatch', 'Hang Power Snatch', 'wl', 2, 'Barra y discos', 'Todo el cuerpo', 'Desde colgado, con la barra por encima de las rodillas: salto de cadera y recibe la barra arriba en media sentadilla con los brazos bloqueados.', ['hps', 'arrancada de fuerza colgante', 'arrancada colgante de fuerza']);
+  E('hang-power-clean', 'Hang Power Clean', 'wl', 2, 'Barra y discos', 'Glúteos y piernas, espalda, trapecio, core', 'Desde colgado, con la barra por encima de las rodillas: salto de cadera y recibe la barra en los hombros en media sentadilla.', ['hpc', 'cargada de fuerza colgante', 'cargada colgante de fuerza']);
+  E('hang-power-snatch', 'Hang Power Snatch', 'wl', 2, 'Barra y discos', 'Glúteos y piernas, hombro, espalda, trapecio, core', 'Desde colgado, con la barra por encima de las rodillas: salto de cadera y recibe la barra arriba en media sentadilla con los brazos bloqueados.', ['hps', 'arrancada de fuerza colgante', 'arrancada colgante de fuerza']);
   E('power-jerk', 'Power Jerk', 'wl', 2, 'Barra', 'Hombro, piernas', 'Barra en los hombros: flexión, empuje fuerte y salta a abrir un poco los pies para recibirla arriba en media sentadilla.', ['envión de potencia', 'envión de fuerza con salto']);
   E('pause-front-squat', 'Pause Front Squat', 'bar', 2, 'Barra, discos y rack', 'Cuádriceps, core', 'Sentadilla frontal con 2 o 3 segundos quieto abajo, codos altos y sin rebotar.', ['sentadilla frontal con pausa', 'front squat con pausa']);
   E('clean-deadlift', 'Clean Deadlift', 'wl', 2, 'Barra y discos', 'Isquios, glúteos, espalda', 'Peso muerto con el agarre y la postura de la cargada: hombros por delante de la barra y espalda firme.', ['peso muerto de cargada']);
   E('clean-high-pull', 'Clean High Pull', 'wl', 2, 'Barra y discos', 'Trapecio, hombro, piernas', 'Tirón de cargada terminando con los codos altos y la barra a la altura del pecho.', ['tirón alto de cargada']);
   E('zercher-squat', 'Zercher Squat', 'bar', 3, 'Barra, discos y rack', 'Cuádriceps, core, espalda', 'Barra en el hueco de los codos y pegada al cuerpo; baja a sentadilla con el pecho alto.', ['sentadilla zercher', 'zercher']);
-  E('split-clean', 'Split Clean', 'wl', 3, 'Barra y discos', 'Todo el cuerpo', 'Cargada recibiendo la barra en los hombros con las piernas en tijera; luego junta los pies.', ['cargada en tijera']);
-  E('split-snatch', 'Split Snatch', 'wl', 3, 'Barra y discos', 'Todo el cuerpo', 'Arrancada recibiendo la barra arriba con las piernas en tijera; luego junta los pies.', ['arrancada en tijera']);
+  E('split-clean', 'Split Clean', 'wl', 3, 'Barra y discos', 'Glúteos y piernas, espalda, trapecio, core', 'Cargada recibiendo la barra en los hombros con las piernas en tijera; luego junta los pies.', ['cargada en tijera']);
+  E('split-snatch', 'Split Snatch', 'wl', 3, 'Barra y discos', 'Glúteos y piernas, hombro, espalda, trapecio, core', 'Arrancada recibiendo la barra arriba con las piernas en tijera; luego junta los pies.', ['arrancada en tijera']);
   E('sots-press', 'Sots Press', 'wl', 3, 'Pica o barra', 'Hombro, core, movilidad', 'Sentado abajo en la sentadilla con la barra en la nuca: empújala arriba sin levantarte.', ['press sots', 'press en sentadilla'], ['mov']);
-  E('tall-clean', 'Tall Clean', 'wl', 2, 'Barra', 'Técnica de cargada', 'De puntillas con la barra en la cadera: métete rápido debajo y recíbela en sentadilla, sin salto.', ['cargada alta', 'cargada desde de pie'], ['mov']);
-  E('tall-snatch', 'Tall Snatch', 'wl', 2, 'Pica o barra', 'Técnica de arrancada', 'De puntillas con la barra en la cadera: métete rápido debajo y recíbela arriba en sentadilla.', ['arrancada alta', 'arrancada desde de pie'], ['mov']);
-  E('bear-complex', 'Bear Complex', 'bar', 3, 'Barra y discos', 'Todo el cuerpo', 'Sin soltar la barra: power clean, front squat, push press, back squat y push press. Eso es una repetición.', ['complejo del oso', 'the bear'], ['wl']);
+  E('tall-clean', 'Tall Clean', 'wl', 2, 'Barra', 'Trapecio y piernas, hombro, técnica de cargada', 'De puntillas con la barra en la cadera: métete rápido debajo y recíbela en sentadilla, sin salto.', ['cargada alta', 'cargada desde de pie'], ['mov']);
+  E('tall-snatch', 'Tall Snatch', 'wl', 2, 'Pica o barra', 'Hombro y trapecio, piernas, core, técnica de arrancada', 'De puntillas con la barra en la cadera: métete rápido debajo y recíbela arriba en sentadilla.', ['arrancada alta', 'arrancada desde de pie'], ['mov']);
+  E('bear-complex', 'Bear Complex', 'bar', 3, 'Barra y discos', 'Glúteos y piernas, hombro, espalda, tríceps, core', 'Sin soltar la barra: power clean, front squat, push press, back squat y push press. Eso es una repetición.', ['complejo del oso', 'the bear'], ['wl']);
   E('floor-press', 'Floor Press', 'bar', 2, 'Barra, discos y rack', 'Pecho, tríceps', 'Tumbado en el suelo: baja hasta que los codos toquen el suelo, pausa y empuja.', ['press desde el suelo', 'press de suelo'], ['pmp']);
   E('incline-bench-press', 'Incline Bench Press', 'bar', 2, 'Barra y banco inclinado', 'Pecho alto, hombro', 'Press de banca con el respaldo inclinado: baja la barra a la parte alta del pecho y empuja.', ['press inclinado', 'press de banca inclinado'], ['pmp']);
   // Gimnásticos
@@ -4287,36 +4317,36 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
   E('shoot-through', 'Shoot-through', 'gym', 2, 'Paralelas bajas', 'Hombro, core', 'En plancha con las manos en las paralelas, pasa las piernas entre los brazos hasta quedar sentado y vuelve atrás.', ['paso de piernas', 'shoot through'], ['cal']);
   E('back-scale', 'Back Scale', 'gym', 2, 'Sin material', 'Glúteos, espalda, equilibrio', 'Sobre una pierna, inclina el tronco al frente y sube la otra pierna atrás hasta quedar en horizontal.', ['balanza atrás', 'avión', 'equilibrio en balanza'], ['mov']);
   E('front-scale', 'Front Scale', 'gym', 2, 'Sin material', 'Cadera, abdomen, equilibrio', 'Sobre una pierna, sube la otra estirada al frente lo más alto posible y aguanta con el tronco recto.', ['balanza al frente', 'equilibrio con pierna al frente'], ['mov']);
-  E('inverted-burpee', 'Inverted Burpee', 'gym', 4, 'Esterilla', 'Todo el cuerpo', 'Burpee y, al levantarte, siéntate y rueda atrás hasta apoyarte en los hombros con las piernas arriba; vuelve rodando y ponte de pie.', ['burpee invertido'], ['gim']);
+  E('inverted-burpee', 'Inverted Burpee', 'gym', 4, 'Esterilla', 'Core y piernas, glúteos, hombro', 'Burpee y, al levantarte, siéntate y rueda atrás hasta apoyarte en los hombros con las piernas arriba; vuelve rodando y ponte de pie.', ['burpee invertido'], ['gim']);
   // Mancuernas, kettlebell, saco y objetos
   E('db-overhead-walking-lunge', 'Dumbbell Overhead Walking Lunge', 'pes', 2, 'Mancuerna', 'Piernas, hombro, core', 'Zancadas caminando con una mancuerna arriba y el brazo bloqueado. Cambia de brazo cuando toque.', ['zancada con mancuerna arriba', 'db overhead lunge', 'overhead lunge con mancuerna', 'zancada overhead con mancuerna']);
-  E('db-hang-clean-and-jerk', 'Dumbbell Hang Clean and Jerk', 'pes', 2, 'Mancuerna', 'Todo el cuerpo', 'Desde colgado, con la mancuerna junto a la rodilla: súbela al hombro con un salto de cadera y empújala arriba con ayuda de las piernas.', ['db hang clean to overhead', 'hang clean to overhead con mancuerna', 'cargada colgante y envión con mancuerna']);
-  E('lateral-burpee-over-db', 'Lateral Burpee Over Dumbbell', 'gim', 1, 'Mancuerna', 'Todo el cuerpo', 'Burpee al lado de la mancuerna y salto lateral por encima de ella, con los dos pies en el aire.', ['burpee lateral sobre mancuerna', 'burpee sobre mancuerna', 'burpee over dumbbell'], ['pes']);
+  E('db-hang-clean-and-jerk', 'Dumbbell Hang Clean and Jerk', 'pes', 2, 'Mancuerna', 'Glúteos y piernas, hombro, tríceps, core', 'Desde colgado, con la mancuerna junto a la rodilla: súbela al hombro con un salto de cadera y empújala arriba con ayuda de las piernas.', ['db hang clean to overhead', 'hang clean to overhead con mancuerna', 'cargada colgante y envión con mancuerna']);
+  E('lateral-burpee-over-db', 'Lateral Burpee Over Dumbbell', 'gim', 1, 'Mancuerna', 'Pecho y piernas, hombro, tríceps, core', 'Burpee al lado de la mancuerna y salto lateral por encima de ella, con los dos pies en el aire.', ['burpee lateral sobre mancuerna', 'burpee sobre mancuerna', 'burpee over dumbbell'], ['pes']);
   E('db-box-step-up', 'Dumbbell Box Step-up', 'pes', 1, 'Mancuerna y cajón', 'Cuádriceps, glúteos', 'Sube al cajón con la mancuerna en la mano o en el hombro, estira del todo arriba y baja de un pie en un pie.', ['subidas al cajón con mancuerna', 'step up con mancuerna', 'db step up', 'box step over', 'db box step over'], ['gim']);
   E('db-front-squat', 'Dumbbell Front Squat', 'pes', 1, 'Mancuernas', 'Cuádriceps, glúteos', 'Mancuernas apoyadas en los hombros y codos altos; baja a sentadilla completa.', ['sentadilla frontal con mancuernas', 'db front squat']);
   E('db-push-press', 'Dumbbell Push Press', 'pes', 1, 'Mancuernas', 'Hombro, piernas', 'Mancuernas en los hombros: pequeña flexión de piernas y empuje arriba hasta bloquear los brazos.', ['push press con mancuernas', 'db push press']);
-  E('plate-ground-to-overhead', 'Plate Ground to Overhead', 'pes', 1, 'Disco', 'Todo el cuerpo', 'Coge el disco del suelo y súbelo con los brazos rectos hasta arriba en un solo movimiento, ayudándote de la cadera.', ['disco del suelo arriba', 'plate g2oh', 'disco arriba'], ['fun']);
+  E('plate-ground-to-overhead', 'Plate Ground to Overhead', 'pes', 1, 'Disco', 'Glúteos y hombro, piernas, espalda, core', 'Coge el disco del suelo y súbelo con los brazos rectos hasta arriba en un solo movimiento, ayudándote de la cadera.', ['disco del suelo arriba', 'plate g2oh', 'disco arriba'], ['fun']);
   E('db-front-rack-lunge', 'Dumbbell Front Rack Lunge', 'pes', 1, 'Mancuernas', 'Cuádriceps, glúteos', 'Zancadas con las mancuernas apoyadas en los hombros y el tronco recto.', ['zancada con mancuernas en los hombros', 'db front rack lunge']);
-  E('db-hang-power-clean', 'Dumbbell Hang Power Clean', 'pes', 1, 'Mancuernas', 'Todo el cuerpo', 'Desde colgado, con las mancuernas junto a las rodillas: salto de cadera y recíbelas en los hombros en media sentadilla.', ['cargada colgante con mancuernas', 'db hang power clean']);
+  E('db-hang-power-clean', 'Dumbbell Hang Power Clean', 'pes', 1, 'Mancuernas', 'Glúteos y piernas, espalda, trapecio, agarre', 'Desde colgado, con las mancuernas junto a las rodillas: salto de cadera y recíbelas en los hombros en media sentadilla.', ['cargada colgante con mancuernas', 'db hang power clean']);
   E('db-deadlift', 'Dumbbell Deadlift', 'pes', 1, 'Mancuernas', 'Isquios, glúteos', 'Mancuernas a los lados: baja llevando la cadera atrás con la espalda recta y sube apretando glúteos.', ['peso muerto con mancuernas', 'db deadlift']);
   E('db-overhead-squat', 'Dumbbell Overhead Squat', 'pes', 3, 'Mancuerna', 'Piernas, hombro, core', 'Con una mancuerna arriba y el brazo bloqueado, baja a sentadilla sin que se mueva el brazo.', ['sentadilla overhead con mancuerna', 'db ohs', 'sentadilla con mancuerna arriba']);
   E('db-goblet-lunge', 'Dumbbell Goblet Lunge', 'pes', 1, 'Mancuerna o kettlebell', 'Cuádriceps, glúteos', 'Zancadas con una mancuerna sujeta en vertical delante del pecho.', ['zancada goblet', 'zancada con mancuerna al pecho'], ['kb']);
   E('db-curl', 'Dumbbell Curl', 'pes', 1, 'Mancuernas', 'Bíceps', 'Codos pegados y quietos: sube las mancuernas girando las palmas hacia arriba, sin balancearte.', ['curl con mancuernas', 'curl de bíceps con mancuernas'], ['pmp']);
   E('sandbag-to-shoulder', 'Sandbag to Shoulder', 'pes', 2, 'Sandbag', 'Glúteos, espalda', 'Del suelo, sube el saco al pecho y con un salto de cadera déjalo sobre un hombro. Alterna el hombro.', ['saco al hombro', 'cargada de saco al hombro'], ['fun', 'hyx']);
   E('db-push-jerk', 'Dumbbell Push Jerk', 'pes', 2, 'Mancuernas', 'Hombro, piernas', 'Mancuernas en los hombros: flexión, empuje y métete debajo en media sentadilla con los brazos bloqueados.', ['push jerk con mancuernas', 'envión con mancuernas']);
-  E('db-squat-snatch', 'Dumbbell Squat Snatch', 'pes', 3, 'Mancuerna', 'Todo el cuerpo', 'Arrancada con mancuerna recibiéndola arriba en sentadilla completa.', ['arrancada con mancuerna en sentadilla', 'db squat snatch']);
+  E('db-squat-snatch', 'Dumbbell Squat Snatch', 'pes', 3, 'Mancuerna', 'Glúteos y piernas, hombro, espalda, core', 'Arrancada con mancuerna recibiéndola arriba en sentadilla completa.', ['arrancada con mancuerna en sentadilla', 'db squat snatch']);
   E('sandbag-front-squat', 'Sandbag Front Squat', 'pes', 1, 'Sandbag', 'Cuádriceps, core', 'Saco abrazado alto contra el pecho; baja a sentadilla con el tronco recto.', ['sentadilla con saco', 'sentadilla con sandbag'], ['fun']);
-  E('kb-clean-and-jerk', 'Kettlebell Clean and Jerk', 'kb', 2, 'Kettlebell', 'Todo el cuerpo', 'Cargada de la kettlebell al rack y, desde ahí, flexión, empuje y métete debajo con el brazo bloqueado.', ['cargada y envión con kettlebell', 'kb clean and jerk']);
+  E('kb-clean-and-jerk', 'Kettlebell Clean and Jerk', 'kb', 2, 'Kettlebell', 'Glúteos y piernas, hombro, tríceps, core', 'Cargada de la kettlebell al rack y, desde ahí, flexión, empuje y métete debajo con el brazo bloqueado.', ['cargada y envión con kettlebell', 'kb clean and jerk']);
   E('kb-windmill', 'Kettlebell Windmill', 'kb', 2, 'Kettlebell', 'Oblicuos, hombro, cadera', 'Kettlebell arriba con el brazo bloqueado: lleva la cadera atrás y baja la otra mano hacia el pie sin dejar de mirar la pesa.', ['molino con kettlebell', 'windmill', 'molino'], ['mov', 'cor']);
   E('kb-halo', 'Kettlebell Halo', 'kb', 1, 'Kettlebell', 'Hombro (movilidad)', 'Sujeta la kettlebell por los cuernos y rodéala alrededor de la cabeza, cerca del cuello.', ['halo con kettlebell'], ['mov']);
   E('kb-single-leg-deadlift', 'Kettlebell Single-Leg Deadlift', 'kb', 2, 'Kettlebell', 'Isquios, glúteos, equilibrio', 'Sobre una pierna, baja la kettlebell hacia el suelo con la otra pierna atrás y la espalda recta.', ['peso muerto a una pierna con kettlebell', 'kb single leg deadlift']);
   E('med-ball-chest-pass', 'Medicine Ball Chest Pass', 'pes', 1, 'Balón medicinal y pared', 'Pecho, tríceps', 'Balón al pecho: lánzalo fuerte contra la pared con los dos brazos, recógelo y repite.', ['pase de pecho', 'lanzamiento de pecho', 'chest pass'], ['fun']);
-  E('med-ball-overhead-throw', 'Medicine Ball Overhead Throw', 'pes', 1, 'Balón medicinal', 'Todo el cuerpo', 'Balón detrás de la cabeza: lánzalo fuerte al frente o contra la pared usando todo el cuerpo.', ['lanzamiento por encima de la cabeza', 'overhead throw', 'lanzamiento de balón por encima'], ['fun']);
+  E('med-ball-overhead-throw', 'Medicine Ball Overhead Throw', 'pes', 1, 'Balón medicinal', 'Glúteos y piernas, hombro, core', 'Balón detrás de la cabeza: lánzalo fuerte al frente o contra la pared usando todo el cuerpo.', ['lanzamiento por encima de la cabeza', 'overhead throw', 'lanzamiento de balón por encima'], ['fun']);
   E('yoke-carry', 'Yoke Carry', 'fun', 3, 'Yugo (yoke)', 'Piernas, core, espalda', 'Yugo en la espalda como en la sentadilla: camina con pasos cortos y rápidos sin que se balancee.', ['paseo con yugo', 'yugo', 'yoke'], ['pes']);
   // Cardio, máquinas y Hyrox
   E('sled-drag', 'Sled Drag', 'hyx', 1, 'Trineo y cuerda o asas', 'Cuádriceps, glúteos', 'De cara al trineo y agarrado a la cuerda o las asas, camina hacia atrás con pasos cortos y la cadera baja.', ['arrastre de trineo hacia atrás', 'trineo hacia atrás', 'backward sled drag'], ['fun']);
   E('assault-runner', 'Assault Runner', 'car', 1, 'Cinta curva', 'Piernas, cardio', 'Corre en la cinta curva: la cinta la mueves tú y, cuanto más adelante pisas, más rápido va.', ['cinta curva', 'curved treadmill', 'cinta de correr curva'], ['hyx']);
-  E('swim', 'Swim', 'car', 2, 'Piscina', 'Todo el cuerpo, cardio', 'Nada a crol con brazadas largas y la cara en el agua, respirando de lado.', ['nadar', 'natación', 'crol']);
+  E('swim', 'Swim', 'car', 2, 'Piscina', 'Dorsal y hombro, pecho, tríceps, piernas, core, cardio', 'Nada a crol con brazadas largas y la cara en el agua, respirando de lado.', ['nadar', 'natación', 'crol']);
   // Calentamiento y movilidad
   E('downward-dog', 'Downward Dog', 'mov', 1, 'Esterilla', 'Isquios, gemelos, hombro', 'Manos y pies en el suelo con la cadera arriba, en forma de V: empuja el suelo y lleva los talones abajo.', ['perro boca abajo', 'down dog']);
   E('down-dog-to-cobra', 'Down Dog to Cobra', 'mov', 1, 'Esterilla', 'Columna, hombro, cadera', 'Desde el perro boca abajo, baja la cadera al suelo y sube el pecho con los brazos estirados (cobra); vuelve.', ['perro a cobra', 'cobra', 'perro boca abajo a cobra']);
@@ -6893,6 +6923,199 @@ window.WODIA_LEGAL = {
     }
     return ex._v2;
   }
+  /* ---------- Músculos que participan: un cuerpo de delante o de detrás, con el nombre de cada músculo ----------
+     Dibujo propio de Wodia. Primero la silueta del cuerpo entero (un solo contorno, natural); encima, recortados por ella,
+     los músculos. Cada uno es una lista de puntos de media figura (x hasta 100) que se une con curvas suaves y se refleja,
+     y lleva un degradado que le da volumen. Cabeza, manos, rodillas y pies son la propia silueta. */
+  function mbCurve(pts, t) {
+    t = t == null ? 0.5 : t; var n = pts.length, d = 'M' + pts[0][0] + ' ' + pts[0][1];
+    function r(v) { return Math.round(v * 10) / 10; }
+    for (var i = 0; i < n; i++) {
+      var p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      d += ' C' + r(p1[0] + (p2[0] - p0[0]) * t / 3) + ' ' + r(p1[1] + (p2[1] - p0[1]) * t / 3) + ' ' + r(p2[0] - (p3[0] - p1[0]) * t / 3) + ' ' + r(p2[1] - (p3[1] - p1[1]) * t / 3) + ' ' + p2[0] + ' ' + p2[1];
+    }
+    return d + ' Z';
+  }
+  // silueta: media figura de arriba de la cabeza a la entrepierna (se completa con su reflejo)
+  var SIL = [
+    [100,12],[91,14],[85,20],[82,30],[82,42],[84,52],[88,59],[91,64],
+    [90,72],[84,78],[72,82],[60,86],[52,90],[47,98],[45,110],[46,124],
+    [46,140],[46,158],[45,172],
+    [43,186],[42,204],[43,226],[44,244],
+    [42,256],[42,272],[45,286],[49,292],[53,288],[55,272],[55,256],[54,244],
+    [56,226],[60,204],[61,188],[60,176],
+    [62,160],[64,140],[66,124],[67,117],
+    [68,128],[69,150],[71,176],[71,196],[68,210],[65,222],
+    [63,240],[62,262],[63,286],[67,306],[70,322],[70,334],
+    [68,350],[68,366],[71,386],[75,404],[76,412],[72,420],[74,428],[86,430],[92,428],[93,420],[90,410],
+    [89,400],[94,382],[96,362],[95,346],[92,334],[92,322],[95,304],[97,284],[99,262],[100,236]
+  ];
+  function silPts(S) { S = S || SIL; var l = S.slice(), r = S.slice(1, -1).reverse().map(function (p) { return [200 - p[0], p[1]]; }); return l.concat(r); }
+  var BODY = {
+    F: [
+      ['trap', [[91,66],[86,74],[72,80],[56,84],[62,90],[78,87],[91,81]]],
+      ['delt', [[60,84],[50,88],[42,98],[40,114],[42,130],[48,140],[50,126],[50,108],[54,94]]],
+      ['delt', [[62,85],[54,94],[50,108],[50,126],[48,140],[54,140],[58,124],[62,108],[66,96],[68,88]]],
+      ['pecho', [[99,88],[88,86],[76,88],[68,92],[64,104],[72,104],[86,103],[99,104]]],
+      ['pecho', [[99,104],[86,103],[72,104],[64,104],[64,116],[70,126],[82,132],[92,134],[99,133]]],
+      ['dorsal', [[66,118],[70,126],[70,146],[72,172],[66,162],[64,138]]],
+      ['serrato', [[69,128],[76,131],[78,137],[72,139],[69,135]]],
+      ['serrato', [[69,141],[77,143],[79,149],[73,152],[70,148]]],
+      ['serrato', [[70,155],[78,156],[79,162],[73,164],[71,161]]],
+      ['oblicuo', [[77,134],[87,136],[87,165],[87,192],[85,206],[77,214],[68,208],[68,190],[70,172],[74,160],[78,148]]],
+      ['abdomen', [[88,136],[99.6,136],[99.6,152],[88,151]]],
+      ['abdomen', [[88,155],[99.6,155],[99.6,171],[88,170]]],
+      ['abdomen', [[88,174],[99.6,174],[99.6,190],[88,189]]],
+      ['abdomen', [[88,193],[99.6,193],[99.6,218],[94,216],[88,206]]],
+      ['biceps', [[52,124],[46,140],[46,160],[50,172],[57,172],[62,158],[64,140],[62,126]]],
+      ['antebrazo', [[45,178],[41,196],[41,220],[43,244],[49,244],[48,222],[50,200],[53,182]]],
+      ['antebrazo', [[53,182],[50,200],[48,222],[49,244],[55,244],[57,222],[61,200],[61,180]]],
+      ['flexor', [[70,212],[78,216],[88,220],[96,228],[100,236],[92,238],[82,232],[72,226],[64,220]]],
+      ['cuad', [[64,222],[60,250],[60,282],[64,306],[72,322],[76,318],[77,292],[77,262],[74,236],[70,226]]],
+      ['cuad', [[70,226],[78,226],[86,234],[90,256],[89,282],[85,302],[80,318],[76,318],[77,292],[77,262],[74,236]]],
+      ['cuad', [[89,282],[95,290],[95,306],[91,320],[84,326],[80,318],[85,302]]],
+      ['aductor', [[86,234],[94,236],[100,240],[100,258],[97,276],[95,290],[89,282],[90,256]]],
+      ['tibia', [[70,340],[66,358],[69,382],[74,406],[80,406],[81,382],[80,358],[78,342]]],
+      ['tibia', [[80,340],[91,342],[97,356],[96,380],[90,400],[84,406],[83,382],[82,358]]]
+    ],
+    B: [
+      ['trap', [[100,58],[92,62],[89,72],[74,80],[56,86],[68,93],[80,99],[88,110],[93,126],[96,142],[100,162]]],
+      ['delt', [[60,84],[50,88],[42,98],[40,114],[42,130],[48,140],[50,126],[50,108],[54,94]]],
+      ['delt', [[62,85],[54,94],[50,108],[50,126],[48,140],[54,140],[58,124],[62,108],[66,96],[70,90]]],
+      ['espalda', [[70,94],[81,100],[88,111],[90,122],[84,128],[73,126],[66,116],[66,104]]],
+      ['espalda', [[64,118],[73,127],[83,131],[79,137],[68,134],[63,126]]],
+      ['dorsal', [[63,126],[68,135],[79,139],[88,143],[94,153],[100,166],[100,196],[92,204],[82,208],[73,202],[69,184],[66,160],[64,142]]],
+      ['lumbar', [[91,172],[99.6,174],[99.6,218],[91,216],[87,198]]],
+      ['triceps', [[46,140],[45,156],[46,170],[50,176],[54,166],[54,152],[52,140]]],
+      ['triceps', [[52,134],[60,132],[64,146],[62,164],[57,176],[54,166],[54,152],[52,140]]],
+      ['antebrazo', [[45,178],[41,196],[41,220],[43,244],[49,244],[48,222],[50,200],[53,182]]],
+      ['antebrazo', [[53,182],[50,200],[48,222],[49,244],[55,244],[57,222],[61,200],[61,180]]],
+      ['gluteo', [[68,208],[80,206],[92,212],[88,224],[70,226],[64,218]]],
+      ['gluteo', [[64,228],[86,224],[100,226],[100,268],[88,276],[74,272],[63,256],[62,240]]],
+      ['isquio', [[62,272],[70,278],[78,282],[80,302],[77,322],[70,328],[64,312],[61,290]]],
+      ['isquio', [[78,282],[88,278],[100,272],[97,294],[93,314],[87,328],[80,324],[80,302]]],
+      ['gemelo', [[68,342],[79,340],[82,362],[80,384],[73,382],[66,364]]],
+      ['gemelo', [[81,340],[93,342],[97,358],[94,382],[86,390],[82,386],[84,362]]]
+    ]
+  };
+  var ANC = {
+    F: { trap: [78, 83], delt: [47, 112], pecho: [80, 108], dorsal: [67, 140], biceps: [54, 152], antebrazo: [47, 210], serrato: [73, 146], abdomen: [94, 162], oblicuo: [79, 184], flexor: [84, 227], cuad: [75, 270], aductor: [94, 256], tibia: [76, 374] },
+    B: { trap: [90, 104], delt: [47, 112], espalda: [78, 114], dorsal: [80, 172], lumbar: [95, 198], triceps: [52, 156], antebrazo: [47, 210], gluteo: [84, 250], isquio: [78, 302], gemelo: [82, 364] }
+  };
+  // ---------- mujer: misma figura con otras proporciones (hombros y cintura más estrechos, cadera más ancha), pecho y pelo ----------
+  var WARP = [[0, 1], [64, 1], [80, .9], [130, .91], [160, .89], [186, .86], [206, .97], [226, 1.06], [262, 1.05], [300, 1], [330, .97], [440, .97]];
+  function wsc(y) { for (var i = 1; i < WARP.length; i++) if (y <= WARP[i][0]) { var a = WARP[i - 1], b = WARP[i], t = (y - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * t; } return 1; }
+  function wpt(p) { var s = wsc(p[1]); return [Math.round((100 + (p[0] - 100) * s) * 10) / 10, p[1]]; }
+  var PECHO_M = [
+    ['pecho', [[99,92],[88,90],[77,92],[69,98],[66,108],[76,110],[88,110],[99,111]]],
+    ['pecho', [[99,111],[88,110],[76,110],[66,110],[65,120],[69,130],[78,137],[89,138],[96,134]]]
+  ];
+  var PELO = {
+    F: [[100,7],[111,9],[119,17],[122,30],[120,44],[117,51],[115,38],[111,26],[100,21],[89,26],[85,38],[83,51],[80,44],[78,30],[81,17],[89,9]],
+    B: [[100,7],[111,9],[119,17],[122,32],[119,50],[111,58],[105,60],[107,72],[105,88],[100,94],[95,88],[93,72],[95,60],[89,58],[81,50],[78,32],[81,17],[89,9]]
+  };
+  var MUJ = null;
+  function mujer() {
+    if (MUJ) return MUJ;
+    MUJ = { SIL: SIL.map(wpt), BODY: {}, ANC: {} };
+    ['F', 'B'].forEach(function (sd) {
+      var L = BODY[sd].map(function (it) { return [it[0], it[1].map(wpt)]; });
+      if (sd === 'F') L = L.filter(function (it) { return it[0] !== 'pecho'; }).concat(PECHO_M.map(function (it) { return [it[0], it[1].map(wpt)]; }));
+      MUJ.BODY[sd] = L;
+      MUJ.ANC[sd] = {}; Object.keys(ANC[sd]).forEach(function (k) { MUJ.ANC[sd][k] = wpt(ANC[sd][k]); });
+    });
+    MUJ.ANC.F.pecho = wpt([80, 116]);
+    return MUJ;
+  }
+  var MLADO = { pecho: 'F', biceps: 'F', abdomen: 'F', oblicuo: 'F', serrato: 'F', flexor: 'F', cuad: 'F', aductor: 'F', tibia: 'F', delt: 'F', antebrazo: 'F',
+    trap: 'B', espalda: 'B', dorsal: 'B', triceps: 'B', lumbar: 'B', gluteo: 'B', isquio: 'B', gemelo: 'B' };
+  var ZN = { trap: 'Trapecio', delt: 'Hombro', pecho: 'Pecho', biceps: 'Bíceps', antebrazo: 'Antebrazo', abdomen: 'Abdomen', oblicuo: 'Oblicuos', serrato: 'Serrato', flexor: 'Flexores de cadera', cuad: 'Cuádriceps', aductor: 'Aductores', tibia: 'Tibial y gemelo', espalda: 'Espalda alta', dorsal: 'Dorsal', triceps: 'Tríceps', lumbar: 'Lumbares', gluteo: 'Glúteos', isquio: 'Isquios', gemelo: 'Gemelos' };
+  // palabra de «músculos» del catálogo → zonas del dibujo
+  var MZ = {
+    'hombro': ['delt'], 'hombro posterior': ['delt'], 'glúteos': ['gluteo'], 'glúteo': ['gluteo'], 'glúteo medio': ['gluteo'],
+    'dorsal': ['dorsal'], 'columna dorsal': ['espalda'], 'core': ['abdomen', 'oblicuo', 'lumbar'], 'tríceps': ['triceps'],
+    'piernas': ['cuad', 'isquio', 'gemelo', 'tibia'], 'cuádriceps': ['cuad'], 'pecho': ['pecho'], 'pecho alto': ['pecho'], 'abdomen': ['abdomen'],
+    'bíceps': ['biceps'], 'isquios': ['isquio'], 'espalda': ['dorsal', 'espalda', 'lumbar'], 'oblicuos': ['oblicuo'], 'gemelos': ['gemelo', 'tibia'],
+    'trapecio': ['trap'], 'trapecio bajo': ['trap'], 'agarre': ['antebrazo'], 'antebrazo': ['antebrazo'], 'muñeca': ['antebrazo'],
+    'lumbares': ['lumbar'], 'flexores de cadera': ['flexor'], 'cadera': ['flexor', 'gluteo'], 'aductores': ['aductor'],
+    'brazos': ['biceps', 'triceps', 'antebrazo'], 'columna': ['lumbar', 'espalda'], 'tobillo': ['tibia', 'gemelo'], 'tobillos': ['tibia', 'gemelo'],
+    'escápulas': ['espalda', 'trap'], 'serrato': ['serrato'],
+    'todo el cuerpo': ['trap', 'delt', 'pecho', 'biceps', 'triceps', 'antebrazo', 'abdomen', 'oblicuo', 'serrato', 'dorsal', 'espalda', 'lumbar', 'gluteo', 'cuad', 'aductor', 'isquio', 'gemelo', 'tibia']
+  };
+  /* «Glúteos y piernas, espalda, cardio» → principal (lo primero), también (el resto de músculos) y además (lo que no es un músculo) */
+  function musParse(mus) {
+    var r = { pri: [], sec: [], otros: [], on: {} }, first = true;
+    String(mus || '').split(',').forEach(function (raw) {
+      var txt = raw.trim(); if (!txt) return;
+      var parts = txt.split(/\s+y\s+/), zs = [];
+      parts.forEach(function (pt) { var z = MZ[pt.toLowerCase().replace(/\(.*?\)/g, '').trim()]; if (z) zs = zs.concat(z); });
+      if (!zs.length) { r.otros.push(txt); return; }
+      var lv = first ? 1 : 2; first = false;
+      (lv === 1 ? r.pri : r.sec).push(txt);
+      zs.forEach(function (k) { if (!r.on[k]) r.on[k] = lv; });
+    });
+    return r;
+  }
+  var MBN = 0;
+  function bodySvg(on, side, fem) {
+    var M = fem ? mujer() : { SIL: SIL, BODY: BODY, ANC: ANC };
+    var u = 'mb' + (++MBN), sil = mbCurve(silPts(M.SIL)), top = '', labs = [];
+    M.BODY[side].forEach(function (it) {
+      var z = it[0], d = mbCurve(it[1]), c = on[z] === 1 ? 'p' : on[z] === 2 ? 's' : 'm';
+      var f = ' class="mu-' + c + '" fill="url(#' + u + c + ')"';
+      top += '<path' + f + ' d="' + d + '"/><path' + f + ' transform="matrix(-1 0 0 1 200 0)" d="' + d + '"/>';
+    });
+    Object.keys(M.ANC[side]).forEach(function (k) { if (on[k]) { var a = M.ANC[side][k]; labs.push({ k: k, x: 200 - a[0], y: a[1], ly: a[1] }); } });
+    labs.sort(function (a, b) { return a.y - b.y; });
+    for (var i = 1; i < labs.length; i++) if (labs[i].ly < labs[i - 1].ly + 24) labs[i].ly = labs[i - 1].ly + 24;
+    var lab = '';
+    labs.forEach(function (l) {
+      lab += '<path class="mu-ln" d="M' + l.x + ' ' + l.y + ' C' + (l.x + 14) + ' ' + l.y + ' 186 ' + l.ly + ' 200 ' + l.ly + ' L208 ' + l.ly + '"/>';
+      lab += '<circle class="mu-dt" cx="' + l.x + '" cy="' + l.y + '" r="3.4"/>';
+      lab += '<text class="' + (on[l.k] === 1 ? 'mu-lp' : 'mu-ls') + '" x="212" y="' + (l.ly + 5) + '">' + ZN[l.k] + '</text>';
+    });
+    var defs = '<defs><clipPath id="' + u + 'c"><path d="' + sil + '"/></clipPath>' + ['m', 'p', 's', 'n'].map(function (c) {
+      return '<radialGradient id="' + u + c + '" cx=".42" cy=".38" r="' + (c === 'n' ? '.9' : '.75') + '"><stop offset="0" class="mu-' + c + '0"/><stop offset="1" class="mu-' + c + '1"/></radialGradient>';
+    }).join('') + '</defs>';
+    return '<svg class="mu-svg" viewBox="24 6 300 428" aria-hidden="true">' + defs +
+      '<path class="mu-body" d="' + sil + '"/><g class="mu-top" clip-path="url(#' + u + 'c)">' + top + '</g><path class="mu-out" d="' + sil + '"/>' +
+      (fem ? '<path class="mu-pelo" d="' + mbCurve(PELO[side]) + '"/>' : '') + lab + '</svg>';
+  }
+  var musOpen = false;  // si lo abres en un ejercicio, sigue abierto en los demás mientras usas la app
+  function musEl(ex) {
+    if (!ex.mus) return null;
+    var m = musParse(ex.mus), cap1 = function (l) { var t = l.join(', '); return t.charAt(0).toUpperCase() + t.slice(1); };
+    var tx = h('div', { class: 'mus-tx' }, [
+      m.pri.length ? h('p', null, [h('span', { class: 'mus-dot p', 'aria-hidden': 'true' }), h('b', { text: 'Principal: ' }), cap1(m.pri)]) : null,
+      m.sec.length ? h('p', null, [h('span', { class: 'mus-dot s', 'aria-hidden': 'true' }), h('b', { text: 'También trabajan: ' }), cap1(m.sec)]) : null,
+      m.otros.length ? h('p', null, [h('b', { text: m.pri.length ? 'Además: ' : 'Trabaja: ' }), cap1(m.otros)]) : null]);
+    var kids = [h('summary', { text: 'Músculos que participan' }), tx];
+    if (m.pri.length) {
+      // se abre por el lado donde está el músculo principal; el puntito dice en qué lado hay músculos marcados
+      // cada músculo cuenta en el lado donde mejor se ve (el dorsal y el trapecio, detrás; el hombro, delante)
+      var cnt = function (sd) { var p = 0, a = 0; Object.keys(m.on).forEach(function (k) { if (MLADO[k] !== sd) return; if (m.on[k] === 1) p++; a++; }); return [p, a]; };
+      var hay = function (sd) { return Object.keys(ANC[sd]).some(function (k) { return m.on[k]; }); };
+      var cf = cnt('F'), cb = cnt('B'), side = cb[0] > cf[0] || (cb[0] === cf[0] && cb[1] > cf[1]) ? 'B' : 'F';
+      var fig = h('div', { class: 'mus-fig' }), bts = [];
+      var fem = !!(CLOUD && nbOn() && myPerfil().sexo === 'f');  // cuerpo de mujer si lo pone en su perfil; si no, de hombre
+      var paint = function () {
+        fig.innerHTML = bodySvg(m.on, side, fem);
+        bts.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.s === side ? 'true' : 'false'); });
+      };
+      var seg = h('div', { class: 'seg seg-w mus-seg', role: 'group', 'aria-label': 'Lado del cuerpo' }, [['F', 'Delante'], ['B', 'Detrás']].map(function (o) {
+        var b = h('button', { type: 'button', 'data-s': o[0], onclick: function () { if (side !== o[0]) { side = o[0]; paint(); } } },
+          [o[1], hay(o[0]) ? h('span', { class: 'mus-pt', 'aria-label': ' (tiene músculos marcados)' }) : null]);
+        bts.push(b); return b;
+      }));
+      paint();
+      kids.push(seg, fig);
+    }
+    var d = h('details', { class: 'ex-mus' }, kids);
+    if (musOpen) d.open = true;
+    d.addEventListener('toggle', function () { musOpen = d.open; });
+    return d;
+  }
+
   function openDetail(ex) {
     stopAnim(); anim.ex = null; anim.speed = 1;
     var stage = null;
@@ -6975,6 +7198,7 @@ window.WODIA_LEGAL = {
     } else {
       kids.push(h('div', { class: 'nodraw' }, 'Todavía no tiene dibujo. Pídele a Claude que dibuje «' + ex.n + '» y aparecerá aquí.'));
     }
+    kids.push(musEl(ex));
     // progresión: de más fácil a más difícil, con el escalado
     exFams(ex).slice(0, 3).forEach(function (f) {
       var i = f.s.indexOf(ex.id), prev = i > 0 ? exById(f.s[i - 1]) : null, next = i < f.s.length - 1 ? exById(f.s[i + 1]) : null;
@@ -6991,10 +7215,9 @@ window.WODIA_LEGAL = {
       ]));
     });
     if (ex.mat) kids.push(h('p', { class: 'ex-mat' }, [h('b', { text: 'Material: ' }), ex.mat]));
-    if (ex.tip || ex.mus || ex.nv) kids.push(h('details', { class: 'ex-info' }, [h('summary', { text: 'Información' }), h('dl', null, [
+    if (ex.tip || ex.nv) kids.push(h('details', { class: 'ex-info' }, [h('summary', { text: 'Información' }), h('dl', null, [
       ex.nv ? h('div', null, [h('dt', { text: 'Nivel' }), h('dd', null, h('span', { class: 'ex-nv nv' + ex.nv, text: NV[ex.nv] }))]) : null,
-      ex.tip ? h('div', null, [h('dt', { text: 'Cómo se hace' }), h('dd', { text: ex.tip })]) : null,
-      ex.mus ? h('div', null, [h('dt', { text: 'Músculos' }), h('dd', { text: ex.mus })]) : null])]));
+      ex.tip ? h('div', null, [h('dt', { text: 'Cómo se hace' }), h('dd', { text: ex.tip })]) : null])]));
     // relación calentamiento ↔ ejercicio de fuerza
     var L0 = lib().list, byId = {}; L0.forEach(function (e) { byId[e.id] = e; });
     var rel = ex.para ? ex.para.map(function (id) { return byId[id]; }).filter(Boolean) : L0.filter(function (w) { return w.para && w.para.indexOf(ex.id) >= 0; });
@@ -9646,7 +9869,7 @@ window.WODIA_LEGAL = {
       ]), modo,
       h('label', { class: 'f', style: 'margin-top:14px' }, ['Nombre', nm]),
       h('label', { class: 'f', style: 'margin-top:10px' }, ['Apellidos', ap]), admMode() ? null : prev,
-      admMode() ? null : h('div', { class: 'f', style: 'margin-top:12px' }, ['Sexo (para separar el ranking)', h('div', { class: 'seg seg-w', role: 'group', 'aria-label': 'Sexo' }, segs)]),
+      admMode() ? null : h('div', { class: 'f', style: 'margin-top:12px' }, ['Sexo (para separar el ranking y para el cuerpo de «Músculos que participan»)', h('div', { class: 'seg seg-w', role: 'group', 'aria-label': 'Sexo' }, segs)]),
       h('div', { style: 'margin-top:14px' }, save)
     ]), p.nombre ? null : ['acc', 'Falta tu nombre']));
     function add(c) { if (c) wrap.appendChild(c); }
@@ -9889,6 +10112,9 @@ window.WODIA_LEGAL = {
      Al añadir novedades nuevas, se pone otra entrada en NOVS (con su clave y, si es solo para algunos, sus tipos de cuenta).
      Quien hace el tutorial completo las da todas por vistas (ya van dentro). */
   var NOVS = [
+    { k: 'musculos', cards: function () {
+      return [{ ico: 'ex', t: 'Nuevo: los músculos que trabajas', p: 'Abre cualquier ejercicio y pulsa «Músculos que participan», debajo del dibujo. Te dice cuál trabaja más y cuáles ayudan, y los ves pintados en un cuerpo con su nombre. Con «Delante» y «Detrás» cambias de lado.' }];
+    } },
     { k: 'ranking-box', roles: ['coach', 'alumno'], cards: function () {
       return CLOUD ? [{ ico: 'rm', t: 'Nuevo: el ranking del box', p: tutRole() === 'coach'
         ? 'En Box › «Ranking» tienes dos rankings: Puntos (cada entreno da hasta 100 puntos según el puesto y cuántos lo hacen, con RX y Escalado por separado) y Constancia (clases, rachas y marcas nuevas). Por semana, mes o temporada; la temporada la empiezas tú.'
@@ -9976,7 +10202,7 @@ window.WODIA_LEGAL = {
   function tutEx(ids) { return ids.map(function (id) { var p = String(id).split(':'), e = Fig.catById && Fig.catById[p[0]]; if (e && p[1] === '2') e = exV2(e); return e && hasPic(e) ? '<span class="tut-fig">' + thumbHTML(e) + '</span>' : ''; }).join(''); }
   function tutCards(r) {
     var on = CLOUD && nbOn(), box = BX.cur ? BX.cur.nombre : 'tu box';
-    var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 400 ejercicios con su dibujo en movimiento, cómo se hacen y cómo ir progresando. Los que llevan «2 vistas» se ven también desde otro sitio (de frente, de lado o desde arriba). Los de aguantar una postura (planchas, palancas…) salen quietos: pulsa «Cómo se llega» para ver cómo llegar a ella. Toca la ☆ de los que más uses y te saldrán arriba.' };
+    var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 400 ejercicios con su dibujo en movimiento, cómo se hacen, cómo ir progresando y qué músculos trabajan, pintados en un cuerpo. Los que llevan «2 vistas» se ven también desde otro sitio (de frente, de lado o desde arriba). Los de aguantar una postura (planchas, palancas…) salen quietos: pulsa «Cómo se llega» para ver cómo llegar a ella. Toca la ☆ de los que más uses y te saldrán arriba.' };
     var FIN = { ico: 'compes', t: on ? 'Tribu y tu perfil' : 'Copia de tus entrenos', p: on ? 'En Tribu tienes competiciones y tiendas recomendadas. Arriba a la derecha está tu perfil, por apartados: toca uno para abrirlo. Ahí tienes tus datos, tus avisos' + (r === 'alumno' ? ', tu privacidad' : '') + ', la copia de seguridad y este tutorial, por si lo quieres volver a ver.' : 'En Copia puedes descargar una copia de todos tus entrenos y recuperarla cuando quieras. Desde ahí también puedes volver a ver este tutorial.' };
     var GUIA_FIN = { ico: 'guia', t: 'Y para verlo todo paso a paso…', p: 'Tienes la «Guía completa del box»: cada cosa explicada paso a paso (publicar entrenos, horario, reservas, tarifas, anuncios, la tele…) y, si quieres, la app te lo enseña en directo, señalando cada botón. Está en tu perfil (tu foto, arriba a la derecha) › «Cómo funciona Wodia».', btn: ['Abrir la guía ahora', function () { closeModal(); openGuia(); }] };
     var C = {
@@ -10891,7 +11117,9 @@ window.WODIA_LEGAL = {
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo me uno a mi box?', a: 'Pide el código a tu coach y ponlo en Box. Cuando te acepte, verás sus entrenos y sus clases.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Y si mi box no usa Wodia?', a: 'En Box, pulsa «Quiero Wodia en mi box» y dinos cuál es y dónde está. Nos pondremos en contacto para que lo puedan tener.' },
     { g: 'Cronómetro', q: '¿Hay cronómetro para el calentamiento?', a: 'Sí. Todos los bloques tienen su botón «Cronómetro». En un bloque «Normal», como el calentamiento o la vuelta a la calma, hace una cuenta atrás de los minutos del bloque; si no tiene minutos, cuenta hacia arriba. En AMRAP, EMOM, For Time… va según el tipo.' },
-    { g: 'Ejercicios', q: '¿Cómo veo bien cómo se hace un ejercicio?', a: 'Ábrelo en Ejercicios: el dibujo se mueve solo, con «Lento» lo ves más despacio y debajo tienes los pasos uno a uno. En «Información» pone cómo se hace y qué músculos trabaja.' },
+    { g: 'Ejercicios', q: '¿Cómo veo bien cómo se hace un ejercicio?', a: 'Ábrelo en Ejercicios: el dibujo se mueve solo, con «Lento» lo ves más despacio y debajo tienes los pasos uno a uno. En «Información» pone cómo se hace.' },
+    { g: 'Ejercicios', q: '¿Cómo veo qué músculos trabaja un ejercicio?', a: 'Ábrelo en Ejercicios y pulsa «Músculos que participan», debajo del dibujo. Te dice el músculo principal y los que también trabajan, y los ves pintados en un cuerpo con el nombre de cada uno: con color fuerte el principal y con color claro los demás. Con «Delante» y «Detrás» cambias de lado; el puntito te dice en qué lado hay músculos marcados.' },
+    { g: 'Ejercicios', q: '¿Puedo ver los músculos en un cuerpo de mujer?', a: CLOUD ? 'Sí: en Mi perfil, en «Mis datos», pon que eres mujer y en «Músculos que participan» verás un cuerpo de mujer. Si no lo pones, sale un cuerpo de hombre.' : 'Con cuenta, sí: si en Mi perfil pones que eres mujer, verás un cuerpo de mujer. Sin cuenta sale un cuerpo de hombre.' },
     { g: 'Ejercicios', q: '¿Qué significa «2 vistas»?', a: 'Que ese ejercicio se puede ver desde dos sitios: de lado, de frente o desde arriba. Ábrelo y, encima del dibujo, pulsa la vista que quieras; para volver, pulsa la otra.' },
     { g: 'Ejercicios', q: '¿Por qué algunos dibujos no se mueven?', a: 'Porque en esos ejercicios se aguanta una postura sin moverse: planchas, palancas, planche, banderas, colgados y estiramientos. Ábrelo y pulsa «Cómo se llega» (o toca el dibujo): verás cómo se llega a esa postura y, debajo, los pasos uno a uno.' },
     { g: 'Ejercicios', q: '¿Cómo marco un ejercicio como favorito?', a: 'En Ejercicios, toca la ☆ de su tarjeta. Te sale arriba, en «Mis favoritos».' },

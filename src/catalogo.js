@@ -23,7 +23,7 @@
 
   /* ---------- ejercicios que ya tenían dibujo ---------- */
   I('sentadilla-al-aire', 1, 'Sin material', 'Cuádriceps, glúteos', '', ['fun']);
-  I('burpee', 1, 'Sin material', 'Todo el cuerpo', '', ['fun']);
+  I('burpee', 1, 'Sin material', 'Pecho y piernas, hombro, tríceps, core', '', ['fun']);
   I('flexion', 1, 'Sin material', 'Pecho, tríceps, hombro', '', ['pmp']);
   I('dominada', 2, 'Barra de dominadas', 'Dorsal, bíceps');
   I('toes-to-bar', 3, 'Barra de dominadas', 'Abdomen, dorsal, flexores de cadera', '', ['cor']);
@@ -42,8 +42,8 @@
   I('press-estricto', 1, 'Barra y discos', 'Hombro, tríceps', '', ['pmp']);
   I('push-press', 2, 'Barra y discos', 'Hombro, tríceps, piernas');
   I('thruster', 2, 'Barra y discos', 'Piernas, hombro');
-  I('clean', 3, 'Barra y discos', 'Todo el cuerpo');
-  I('snatch', 3, 'Barra y discos', 'Todo el cuerpo');
+  I('clean', 3, 'Barra y discos', 'Glúteos y piernas, espalda, trapecio, core');
+  I('snatch', 3, 'Barra y discos', 'Glúteos y piernas, hombro, espalda, trapecio, core');
   I('press-de-banca', 2, 'Barra, discos y banco', 'Pecho, tríceps', '', ['pmp']);
   I('remo-con-barra', 2, 'Barra y discos', 'Dorsal, bíceps', '', ['pmp']);
   I('kettlebell-swing', 1, 'Kettlebell', 'Glúteos, isquios', '', ['fun']);
@@ -55,7 +55,7 @@
   I('kb-snatch', 3, 'Kettlebell', 'Glúteos, hombro, agarre');
   I('kb-clean', 2, 'Kettlebell', 'Glúteos, hombro');
   I('kb-press', 2, 'Kettlebell', 'Hombro, tríceps');
-  I('turkish-get-up', 2, 'Kettlebell', 'Hombro, core, todo el cuerpo', '', ['fun']);
+  I('turkish-get-up', 2, 'Kettlebell', 'Hombro y core, glúteos, piernas', '', ['fun']);
   I('kb-deadlift', 1, 'Kettlebell', 'Glúteos, isquios');
   I('kb-thruster', 2, 'Kettlebell', 'Piernas, hombro');
   I('kb-front-rack-lunge', 2, 'Kettlebell', 'Cuádriceps, glúteos, core');
@@ -63,7 +63,7 @@
   I('skierg', 1, 'SkiErg', 'Dorsal, tríceps, core');
   I('sled-push', 1, 'Trineo', 'Cuádriceps, glúteos', '', ['fun']);
   I('sled-pull', 1, 'Trineo y cuerda', 'Dorsal, bíceps, agarre', '', ['fun']);
-  I('burpee-broad-jump', 2, 'Sin material', 'Todo el cuerpo');
+  I('burpee-broad-jump', 2, 'Sin material', 'Piernas y glúteos, pecho, hombro, core');
   I('sandbag-lunge', 2, 'Sandbag', 'Cuádriceps, glúteos', '', ['pes']);
   I('air-bike', 1, 'Bici de aire', 'Piernas, brazos, cardio');
   I('dip', 2, 'Paralelas', 'Pecho, tríceps', '', ['gym']);
@@ -89,18 +89,18 @@
   I('knees-to-elbows', 1, 'Barra de dominadas', 'Abdomen, flexores de cadera', '', ['cor']);
   I('ghd-sit-up', 3, 'GHD', 'Abdomen, flexores de cadera', '', ['cor']);
   I('hollow-rock', 2, 'Sin material', 'Abdomen', '', ['cor']);
-  I('power-clean', 2, 'Barra y discos', 'Todo el cuerpo');
-  I('hang-clean', 2, 'Barra y discos', 'Todo el cuerpo');
-  I('clean-and-jerk', 3, 'Barra y discos', 'Todo el cuerpo');
+  I('power-clean', 2, 'Barra y discos', 'Glúteos y piernas, espalda, trapecio, core');
+  I('hang-clean', 2, 'Barra y discos', 'Glúteos y piernas, espalda, trapecio, core');
+  I('clean-and-jerk', 3, 'Barra y discos', 'Glúteos y piernas, hombro, tríceps, espalda, trapecio, core');
   I('split-jerk', 3, 'Barra y discos', 'Hombro, piernas');
   I('push-jerk', 2, 'Barra y discos', 'Hombro, piernas');
-  I('power-snatch', 2, 'Barra y discos', 'Todo el cuerpo');
-  I('hang-snatch', 2, 'Barra y discos', 'Todo el cuerpo');
+  I('power-snatch', 2, 'Barra y discos', 'Glúteos y piernas, hombro, espalda, trapecio, core');
+  I('hang-snatch', 2, 'Barra y discos', 'Glúteos y piernas, hombro, espalda, trapecio, core');
   I('snatch-balance', 2, 'Barra y discos', 'Piernas, hombro');
   I('clean-pull', 2, 'Barra y discos', 'Isquios, glúteos, trapecio');
   I('romanian-deadlift', 2, 'Barra o mancuernas', 'Isquios, glúteos');
   I('dumbbell-snatch', 2, 'Mancuerna', 'Glúteos, hombro');
-  I('devil-press', 3, 'Mancuernas', 'Todo el cuerpo');
+  I('devil-press', 3, 'Mancuernas', 'Glúteos y hombro, pecho, tríceps, isquios, core');
   I('dumbbell-thruster', 2, 'Mancuernas', 'Piernas, hombro');
   I('box-step-up', 1, 'Cajón o banco', 'Cuádriceps, glúteos', '', ['hyx', 'fun']);
   I('plate-squat', 1, 'Disco', 'Cuádriceps, glúteos', '', ['pmp']);
@@ -110,7 +110,7 @@
   I('plate-front-raise', 1, 'Disco', 'Hombro', '', ['pmp']);
   I('pvc-pass-through', 1, 'Pica o goma', 'Hombro (movilidad)');
   I('good-morning', 2, 'Pica o barra', 'Isquios, lumbares');
-  I('burgener-down-and-up', 1, 'Pica o barra', 'Técnica de arrancada');
+  I('burgener-down-and-up', 1, 'Pica o barra', 'Piernas y trapecio, hombro, técnica de arrancada');
   I('muscle-snatch', 2, 'Pica o barra', 'Hombro, trapecio, piernas');
   I('muscle-clean', 2, 'Pica o barra', 'Trapecio, bíceps, piernas');
   I('behind-the-neck-press', 2, 'Pica o barra', 'Hombro, tríceps');
@@ -156,17 +156,17 @@
   E('pseudo-planche-push-up', 'Pseudo Planche Push-up', 'cal', 3, 'Sin material o paralettes', 'Hombro, pecho, core', 'Manos a la altura de la cadera con los dedos hacia fuera y el cuerpo inclinado hacia delante.', ['flexión pseudo planche', 'pppu']);
   E('flexion-arquero', 'Archer Push-up', 'cal', 3, 'Sin material', 'Pecho, tríceps', 'Manos muy abiertas; baja hacia un brazo mientras el otro queda estirado al lado.', ['flexión arquero', 'archer push up']);
   E('flexion-una-mano', 'One-Arm Push-up', 'cal', 4, 'Sin material', 'Pecho, tríceps, core', 'Pies abiertos, una mano bajo el pecho; baja sin girar la cadera.', ['flexión a una mano', 'flexión a un brazo']);
-  E('up-down', 'Up-Down', 'gim', 1, 'Sin material', 'Todo el cuerpo', 'Al suelo hasta tumbarte y de pie otra vez, sin flexión ni salto.', ['up down', 'tumbarse y levantarse']);
-  E('burpee-paso-atras', 'Step-Back Burpee', 'gim', 1, 'Sin material', 'Todo el cuerpo', 'Manos al suelo, pies atrás de uno en uno, vuelve igual y ponte de pie sin saltar.', ['burpee sin salto', 'burpee paso atrás']);
-  E('burpee-sobre-barra', 'Lateral Burpee Over Bar', 'gim', 2, 'Barra', 'Todo el cuerpo', 'Burpee al lado de la barra y salto lateral por encima con los dos pies a la vez.', ['burpee sobre la barra', 'burpee lateral', 'lateral burpee']);
-  E('bar-facing-burpee', 'Bar-Facing Burpee', 'gim', 2, 'Barra', 'Todo el cuerpo', 'Burpee de cara a la barra y salto por encima con los dos pies a la vez.', ['burpee frente a la barra', 'bfb']);
-  E('burpee-box-jump', 'Burpee Box Jump-over', 'gim', 2, 'Cajón', 'Todo el cuerpo', 'Burpee frente al cajón y salto al cajón o por encima; arriba, de pie del todo si se pide.', ['burpee con salto al cajón', 'bbjo', 'burpee box jump']);
-  E('burpee-dominada', 'Burpee Pull-up', 'gim', 2, 'Barra de dominadas', 'Todo el cuerpo, dorsal', 'Burpee bajo la barra, salta a colgarte y sube la barbilla por encima.', ['burpee con dominada', 'burpee pull up'], ['gym']);
+  E('up-down', 'Up-Down', 'gim', 1, 'Sin material', 'Piernas, pecho, hombro, core', 'Al suelo hasta tumbarte y de pie otra vez, sin flexión ni salto.', ['up down', 'tumbarse y levantarse']);
+  E('burpee-paso-atras', 'Step-Back Burpee', 'gim', 1, 'Sin material', 'Pecho y piernas, hombro, tríceps, core', 'Manos al suelo, pies atrás de uno en uno, vuelve igual y ponte de pie sin saltar.', ['burpee sin salto', 'burpee paso atrás']);
+  E('burpee-sobre-barra', 'Lateral Burpee Over Bar', 'gim', 2, 'Barra', 'Pecho y piernas, hombro, tríceps, core', 'Burpee al lado de la barra y salto lateral por encima con los dos pies a la vez.', ['burpee sobre la barra', 'burpee lateral', 'lateral burpee']);
+  E('bar-facing-burpee', 'Bar-Facing Burpee', 'gim', 2, 'Barra', 'Pecho y piernas, hombro, tríceps, core', 'Burpee de cara a la barra y salto por encima con los dos pies a la vez.', ['burpee frente a la barra', 'bfb']);
+  E('burpee-box-jump', 'Burpee Box Jump-over', 'gim', 2, 'Cajón', 'Piernas y pecho, glúteos, hombro, tríceps, core', 'Burpee frente al cajón y salto al cajón o por encima; arriba, de pie del todo si se pide.', ['burpee con salto al cajón', 'bbjo', 'burpee box jump']);
+  E('burpee-dominada', 'Burpee Pull-up', 'gim', 2, 'Barra de dominadas', 'Pecho y dorsal, piernas, bíceps, tríceps, hombro, core', 'Burpee bajo la barra, salta a colgarte y sube la barbilla por encima.', ['burpee con dominada', 'burpee pull up'], ['gym']);
   E('salto-vertical', 'Vertical Jump', 'gim', 1, 'Sin material', 'Cuádriceps, glúteos, gemelos', 'Brazos atrás, salta lo más alto posible y cae suave con las rodillas hacia fuera.', ['salto vertical', 'salto']);
   E('box-jump-over', 'Box Jump-over', 'gim', 2, 'Cajón', 'Piernas, potencia', 'Salta al cajón y pasa al otro lado, apoyando o por encima.', ['salto por encima del cajón', 'box jump over']);
   E('broad-jump', 'Broad Jump', 'gim', 2, 'Sin material', 'Glúteos, cuádriceps', 'Brazos atrás y salto lo más lejos posible; cae con los pies juntos y las rodillas dobladas.', ['salto horizontal', 'salto de longitud'], ['hyx']);
   E('tuck-jump', 'Tuck Jump', 'gim', 2, 'Sin material', 'Piernas, core', 'Salta y lleva las rodillas al pecho en el aire; cae suave.', ['salto rodillas al pecho', 'tuck jumps']);
-  E('jumping-jacks', 'Jumping Jacks', 'gim', 1, 'Sin material', 'Cardio', 'Salta abriendo piernas y brazos a la vez y vuelve a cerrar.', ['saltos de tijera', 'jumping jack'], ['mov', 'car']);
+  E('jumping-jacks', 'Jumping Jacks', 'gim', 1, 'Sin material', 'Gemelos, hombro, cardio', 'Salta abriendo piernas y brazos a la vez y vuelve a cerrar.', ['saltos de tijera', 'jumping jack'], ['mov', 'car']);
   E('bear-crawl', 'Bear Crawl', 'gim', 1, 'Sin material', 'Hombro, core', 'A cuatro patas con las rodillas a un palmo del suelo, avanza mano y pie contrarios con la espalda plana.', ['paso de oso', 'gateo de oso'], ['mov', 'fun']);
 
   /* ---------- Gymnastics ---------- */
@@ -243,10 +243,10 @@
   E('snatch-pull', 'Snatch Pull', 'wl', 2, 'Barra y discos', 'Isquios, glúteos, trapecio', 'Como la arrancada sin meterse debajo: tirón hasta la extensión completa.', ['tirón de arrancada']);
   E('snatch-high-pull', 'Snatch High Pull', 'wl', 2, 'Barra y discos', 'Trapecio, hombro', 'Tirón de arrancada terminando con los codos altos y la barra hasta el pecho.', ['tirón alto de arrancada', 'high pull']);
   E('snatch-deadlift', 'Snatch Deadlift', 'wl', 2, 'Barra y discos', 'Isquios, glúteos, espalda', 'Peso muerto con agarre ancho y la misma postura de salida que la arrancada.', ['peso muerto de arrancada']);
-  E('med-ball-clean', 'Medicine Ball Clean', 'wl', 1, 'Balón medicinal', 'Todo el cuerpo', 'Del suelo, extiende cadera y piernas, encoge los hombros y métete debajo a sentadilla con el balón al pecho.', ['cargada con balón', 'med ball clean'], ['pes']);
+  E('med-ball-clean', 'Medicine Ball Clean', 'wl', 1, 'Balón medicinal', 'Glúteos y piernas, espalda, bíceps, core', 'Del suelo, extiende cadera y piernas, encoge los hombros y métete debajo a sentadilla con el balón al pecho.', ['cargada con balón', 'med ball clean'], ['pes']);
   E('jerk-desde-nuca', 'Behind-the-Neck Jerk', 'wl', 2, 'Barra', 'Hombro, piernas', 'Envión con la barra en la nuca: flexión, empuje y meterse debajo.', ['jerk tras nuca', 'envión desde nuca']);
-  E('block-snatch', 'Block Snatch', 'wl', 2, 'Barra y tacos', 'Todo el cuerpo', 'Arrancada saliendo desde tacos a la altura de la rodilla o del muslo.', ['arrancada desde tacos', 'arrancada desde bloques']);
-  E('block-clean', 'Block Clean', 'wl', 2, 'Barra y tacos', 'Todo el cuerpo', 'Cargada saliendo desde tacos a la altura de la rodilla o del muslo.', ['cargada desde tacos', 'cargada desde bloques']);
+  E('block-snatch', 'Block Snatch', 'wl', 2, 'Barra y tacos', 'Glúteos y piernas, hombro, espalda, trapecio, core', 'Arrancada saliendo desde tacos a la altura de la rodilla o del muslo.', ['arrancada desde tacos', 'arrancada desde bloques']);
+  E('block-clean', 'Block Clean', 'wl', 2, 'Barra y tacos', 'Glúteos y piernas, espalda, trapecio, core', 'Cargada saliendo desde tacos a la altura de la rodilla o del muslo.', ['cargada desde tacos', 'cargada desde bloques']);
 
   /* ---------- Fuerza con barra ---------- */
   E('sentadilla-pausa-barra', 'Pause Back Squat', 'bar', 2, 'Barra, discos y rack', 'Cuádriceps, glúteos', 'Sentadilla trasera con 2 o 3 segundos abajo sin rebotar.', ['sentadilla con pausa con barra']);
@@ -256,7 +256,7 @@
   E('hip-thrust', 'Barbell Hip Thrust', 'bar', 2, 'Barra, discos y banco', 'Glúteos', 'Espalda apoyada en el banco y barra en la cadera; súbela apretando glúteos sin arquear.', ['hip thrust', 'empuje de cadera'], ['fun']);
   E('close-grip-bench', 'Close-Grip Bench Press', 'bar', 2, 'Barra y banco', 'Tríceps, pecho', 'Press de banca con las manos al ancho de hombros y los codos pegados.', ['press banca agarre estrecho', 'press de tríceps estrecho', 'tricep narrow press'], ['pmp']);
   E('pendlay-row', 'Pendlay Row', 'bar', 2, 'Barra y discos', 'Dorsal', 'Tronco horizontal; tira la barra desde el suelo al pecho en cada repetición.', ['remo pendlay']);
-  E('cluster', 'Cluster', 'bar', 3, 'Barra y discos', 'Todo el cuerpo', 'Cargada completa y, desde el fondo de la sentadilla, sube directo al thruster.', ['cluster', 'cargada y thruster'], ['wl']);
+  E('cluster', 'Cluster', 'bar', 3, 'Barra y discos', 'Glúteos y piernas, hombro, tríceps, espalda, core', 'Cargada completa y, desde el fondo de la sentadilla, sube directo al thruster.', ['cluster', 'cargada y thruster'], ['wl']);
   E('barbell-lunge', 'Barbell Lunge', 'bar', 2, 'Barra y discos', 'Cuádriceps, glúteos', 'Zancadas con la barra en la espalda o al frente, tronco recto.', ['zancada con barra'], ['pmp']);
   E('barbell-overhead-lunge', 'Barbell Overhead Lunge', 'bar', 3, 'Barra', 'Piernas, hombro, core', 'Zancadas con la barra bloqueada encima de la cabeza.', ['zancada overhead con barra', 'overhead lunge']);
   E('barbell-shrug', 'Barbell Shrug', 'bar', 1, 'Barra', 'Trapecio', 'Sube los hombros hacia las orejas sin doblar los codos.', ['encogimiento con barra', 'shrug']);
@@ -271,9 +271,9 @@
   E('double-kb-front-squat', 'Double Kettlebell Front Squat', 'kb', 2, 'Dos kettlebells', 'Cuádriceps, core', 'Sentadilla con dos kettlebells en rack, codos cerca del cuerpo.', ['sentadilla frontal con dos kettlebells']);
   E('kb-rack-carry', 'Kettlebell Rack Carry', 'kb', 2, 'Kettlebells', 'Core, hombro', 'Camina con las kettlebells en rack sin que se muevan.', ['paseo en rack', 'front rack carry'], ['fun']);
   E('kb-row', 'Kettlebell Row', 'kb', 1, 'Kettlebell', 'Dorsal, bíceps', 'Espalda plana inclinada, tira la kettlebell hacia la cadera.', ['remo con kettlebell']);
-  E('dumbbell-clean', 'Dumbbell Clean', 'pes', 1, 'Mancuernas', 'Todo el cuerpo', 'Sube las mancuernas pegadas al cuerpo hasta los hombros con un salto de cadera.', ['cargada con mancuerna', 'db clean']);
-  E('db-clean-and-jerk', 'Dumbbell Clean and Jerk', 'pes', 2, 'Mancuerna', 'Todo el cuerpo', 'Cargada de la mancuerna al hombro y empuje arriba con ayuda de las piernas.', ['cargada y envión con mancuerna', 'db clean and jerk']);
-  E('man-maker', 'Man Maker', 'pes', 3, 'Mancuernas', 'Todo el cuerpo', 'Flexión sobre las mancuernas, remo con cada brazo, cargada y thruster.', ['man maker']);
+  E('dumbbell-clean', 'Dumbbell Clean', 'pes', 1, 'Mancuernas', 'Glúteos y piernas, espalda, trapecio, agarre', 'Sube las mancuernas pegadas al cuerpo hasta los hombros con un salto de cadera.', ['cargada con mancuerna', 'db clean']);
+  E('db-clean-and-jerk', 'Dumbbell Clean and Jerk', 'pes', 2, 'Mancuerna', 'Glúteos y piernas, hombro, tríceps, core', 'Cargada de la mancuerna al hombro y empuje arriba con ayuda de las piernas.', ['cargada y envión con mancuerna', 'db clean and jerk']);
+  E('man-maker', 'Man Maker', 'pes', 3, 'Mancuernas', 'Pecho y hombro, piernas, dorsal, tríceps, core', 'Flexión sobre las mancuernas, remo con cada brazo, cargada y thruster.', ['man maker']);
   E('renegade-row', 'Renegade Row', 'pes', 2, 'Mancuernas', 'Dorsal, core', 'En plancha sobre las mancuernas, rema con un brazo sin girar la cadera.', ['remo renegado'], ['cor']);
   E('db-shoulder-press', 'Dumbbell Shoulder Press', 'pes', 1, 'Mancuernas', 'Hombro', 'Codos un poco por delante; empuja arriba sin arquear la zona lumbar.', ['press de hombro con mancuernas', 'press militar con mancuernas'], ['pmp']);
   E('db-lunge', 'Dumbbell Lunge', 'pes', 1, 'Mancuernas', 'Cuádriceps, glúteos', 'Zancadas con una mancuerna en cada mano o en los hombros, paso largo.', ['zancada con mancuernas'], ['hyx']);
@@ -301,7 +301,7 @@
   E('pulse-squat', 'Pulse Squat', 'pmp', 1, 'Barra o sin material', 'Cuádriceps, glúteos', 'Abajo en la sentadilla, pequeños rebotes sin subir del todo.', ['sentadilla con pulsos', 'pulsos de sentadilla']);
   E('wide-fly', 'Plate Wide Fly', 'pmp', 1, 'Discos y step', 'Pecho', 'Tumbado, brazos casi rectos con un disco en cada mano: abre y cierra.', ['aperturas con discos', 'aperturas']);
   E('dead-row', 'Dead Row', 'pmp', 1, 'Barra de Pump', 'Espalda, glúteos', 'Peso muerto hasta las rodillas y desde ahí remo de la barra al ombligo.', ['peso muerto y remo', 'deadrow']);
-  E('clean-and-press', 'Clean and Press', 'pmp', 2, 'Barra de Pump', 'Todo el cuerpo', 'Cargada de potencia ligera a los hombros y press arriba.', ['cargada y press', 'clean & press'], ['bar']);
+  E('clean-and-press', 'Clean and Press', 'pmp', 2, 'Barra de Pump', 'Glúteos y hombro, piernas, tríceps, espalda, core', 'Cargada de potencia ligera a los hombros y press arriba.', ['cargada y press', 'clean & press'], ['bar']);
   E('upright-row', 'Upright Row', 'pmp', 1, 'Barra de Pump', 'Hombro, trapecio', 'Sube la barra pegada al cuerpo con los codos por encima de las manos.', ['remo al mentón', 'remo vertical'], ['bar']);
   E('overhead-tricep-extension', 'Overhead Tricep Extension', 'pmp', 1, 'Disco o mancuerna', 'Tríceps', 'Disco detrás de la cabeza con los codos quietos y estira los brazos arriba.', ['extensión de tríceps con disco', 'extensión de tríceps por encima'], ['pes']);
   E('tricep-kickback', 'Tricep Kickback', 'pmp', 1, 'Disco o mancuerna', 'Tríceps', 'Inclinado, codo alto y fijo; estira el brazo hacia atrás.', ['patada de tríceps', 'kickback'], ['pes']);
@@ -332,7 +332,7 @@
   E('agility-ladder', 'Agility Ladder', 'fun', 1, 'Escalera de agilidad', 'Coordinación, piernas', 'Apoyos rápidos con la parte delantera del pie en cada hueco.', ['escalera de agilidad', 'escalera']);
   E('skater-jump', 'Skater Jump', 'fun', 1, 'Sin material', 'Glúteos, equilibrio', 'Salta de lado y cae en una pierna, como un patinador.', ['saltos laterales', 'patinador', 'skater'], ['gim']);
   E('hurdle-hops', 'Hurdle Hops', 'fun', 2, 'Vallas bajas', 'Piernas, potencia', 'Saltos seguidos por encima de vallas bajas con poco tiempo en el suelo.', ['saltos de vallas', 'vallas']);
-  E('tire-flip', 'Tire Flip', 'fun', 3, 'Neumático', 'Todo el cuerpo', 'Pecho contra la rueda; empuja con piernas y cadera y voltéala.', ['volteo de neumático', 'rueda']);
+  E('tire-flip', 'Tire Flip', 'fun', 3, 'Neumático', 'Glúteos y piernas, espalda, pecho, bíceps', 'Pecho contra la rueda; empuja con piernas y cadera y voltéala.', ['volteo de neumático', 'rueda']);
   E('sledgehammer', 'Sledgehammer Strike', 'fun', 2, 'Maza y neumático', 'Core, hombro', 'Golpe a la rueda con la maza, cambiando de mano en cada golpe.', ['mazazo', 'golpe con maza']);
 
   /* ---------- Core ---------- */
@@ -373,21 +373,21 @@
   /* ---------- Box de CrossFit: los que faltaban (Open, Games y clases) ---------- */
   // Halterofilia y fuerza
   E('shoulder-to-overhead', 'Shoulder to Overhead', 'wl', 2, 'Barra', 'Hombro, piernas', 'De los hombros a arriba del todo como quieras: press, push press o jerk. Vale cuando acabas con los brazos bloqueados y el cuerpo recto.', ['s2oh', 'stoh', 'del hombro arriba', 'hombros arriba'], ['bar']);
-  E('ground-to-overhead', 'Ground to Overhead', 'wl', 2, 'Barra y discos', 'Todo el cuerpo', 'Del suelo arriba del todo como quieras: arrancada o cargada y envión. Vale cuando acabas con los brazos bloqueados y el cuerpo recto.', ['g2oh', 'gtoh', 'del suelo arriba', 'suelo arriba'], ['bar']);
+  E('ground-to-overhead', 'Ground to Overhead', 'wl', 2, 'Barra y discos', 'Glúteos y piernas, hombro, espalda, core', 'Del suelo arriba del todo como quieras: arrancada o cargada y envión. Vale cuando acabas con los brazos bloqueados y el cuerpo recto.', ['g2oh', 'gtoh', 'del suelo arriba', 'suelo arriba'], ['bar']);
   E('barbell-front-rack-lunge', 'Barbell Front Rack Lunge', 'bar', 2, 'Barra y discos', 'Cuádriceps, glúteos, core', 'Zancadas con la barra apoyada delante en los hombros y los codos altos; el tronco no se va adelante.', ['zancada con barra delante', 'zancada en rack', 'front rack lunge']);
-  E('hang-power-clean', 'Hang Power Clean', 'wl', 2, 'Barra y discos', 'Todo el cuerpo', 'Desde colgado, con la barra por encima de las rodillas: salto de cadera y recibe la barra en los hombros en media sentadilla.', ['hpc', 'cargada de fuerza colgante', 'cargada colgante de fuerza']);
-  E('hang-power-snatch', 'Hang Power Snatch', 'wl', 2, 'Barra y discos', 'Todo el cuerpo', 'Desde colgado, con la barra por encima de las rodillas: salto de cadera y recibe la barra arriba en media sentadilla con los brazos bloqueados.', ['hps', 'arrancada de fuerza colgante', 'arrancada colgante de fuerza']);
+  E('hang-power-clean', 'Hang Power Clean', 'wl', 2, 'Barra y discos', 'Glúteos y piernas, espalda, trapecio, core', 'Desde colgado, con la barra por encima de las rodillas: salto de cadera y recibe la barra en los hombros en media sentadilla.', ['hpc', 'cargada de fuerza colgante', 'cargada colgante de fuerza']);
+  E('hang-power-snatch', 'Hang Power Snatch', 'wl', 2, 'Barra y discos', 'Glúteos y piernas, hombro, espalda, trapecio, core', 'Desde colgado, con la barra por encima de las rodillas: salto de cadera y recibe la barra arriba en media sentadilla con los brazos bloqueados.', ['hps', 'arrancada de fuerza colgante', 'arrancada colgante de fuerza']);
   E('power-jerk', 'Power Jerk', 'wl', 2, 'Barra', 'Hombro, piernas', 'Barra en los hombros: flexión, empuje fuerte y salta a abrir un poco los pies para recibirla arriba en media sentadilla.', ['envión de potencia', 'envión de fuerza con salto']);
   E('pause-front-squat', 'Pause Front Squat', 'bar', 2, 'Barra, discos y rack', 'Cuádriceps, core', 'Sentadilla frontal con 2 o 3 segundos quieto abajo, codos altos y sin rebotar.', ['sentadilla frontal con pausa', 'front squat con pausa']);
   E('clean-deadlift', 'Clean Deadlift', 'wl', 2, 'Barra y discos', 'Isquios, glúteos, espalda', 'Peso muerto con el agarre y la postura de la cargada: hombros por delante de la barra y espalda firme.', ['peso muerto de cargada']);
   E('clean-high-pull', 'Clean High Pull', 'wl', 2, 'Barra y discos', 'Trapecio, hombro, piernas', 'Tirón de cargada terminando con los codos altos y la barra a la altura del pecho.', ['tirón alto de cargada']);
   E('zercher-squat', 'Zercher Squat', 'bar', 3, 'Barra, discos y rack', 'Cuádriceps, core, espalda', 'Barra en el hueco de los codos y pegada al cuerpo; baja a sentadilla con el pecho alto.', ['sentadilla zercher', 'zercher']);
-  E('split-clean', 'Split Clean', 'wl', 3, 'Barra y discos', 'Todo el cuerpo', 'Cargada recibiendo la barra en los hombros con las piernas en tijera; luego junta los pies.', ['cargada en tijera']);
-  E('split-snatch', 'Split Snatch', 'wl', 3, 'Barra y discos', 'Todo el cuerpo', 'Arrancada recibiendo la barra arriba con las piernas en tijera; luego junta los pies.', ['arrancada en tijera']);
+  E('split-clean', 'Split Clean', 'wl', 3, 'Barra y discos', 'Glúteos y piernas, espalda, trapecio, core', 'Cargada recibiendo la barra en los hombros con las piernas en tijera; luego junta los pies.', ['cargada en tijera']);
+  E('split-snatch', 'Split Snatch', 'wl', 3, 'Barra y discos', 'Glúteos y piernas, hombro, espalda, trapecio, core', 'Arrancada recibiendo la barra arriba con las piernas en tijera; luego junta los pies.', ['arrancada en tijera']);
   E('sots-press', 'Sots Press', 'wl', 3, 'Pica o barra', 'Hombro, core, movilidad', 'Sentado abajo en la sentadilla con la barra en la nuca: empújala arriba sin levantarte.', ['press sots', 'press en sentadilla'], ['mov']);
-  E('tall-clean', 'Tall Clean', 'wl', 2, 'Barra', 'Técnica de cargada', 'De puntillas con la barra en la cadera: métete rápido debajo y recíbela en sentadilla, sin salto.', ['cargada alta', 'cargada desde de pie'], ['mov']);
-  E('tall-snatch', 'Tall Snatch', 'wl', 2, 'Pica o barra', 'Técnica de arrancada', 'De puntillas con la barra en la cadera: métete rápido debajo y recíbela arriba en sentadilla.', ['arrancada alta', 'arrancada desde de pie'], ['mov']);
-  E('bear-complex', 'Bear Complex', 'bar', 3, 'Barra y discos', 'Todo el cuerpo', 'Sin soltar la barra: power clean, front squat, push press, back squat y push press. Eso es una repetición.', ['complejo del oso', 'the bear'], ['wl']);
+  E('tall-clean', 'Tall Clean', 'wl', 2, 'Barra', 'Trapecio y piernas, hombro, técnica de cargada', 'De puntillas con la barra en la cadera: métete rápido debajo y recíbela en sentadilla, sin salto.', ['cargada alta', 'cargada desde de pie'], ['mov']);
+  E('tall-snatch', 'Tall Snatch', 'wl', 2, 'Pica o barra', 'Hombro y trapecio, piernas, core, técnica de arrancada', 'De puntillas con la barra en la cadera: métete rápido debajo y recíbela arriba en sentadilla.', ['arrancada alta', 'arrancada desde de pie'], ['mov']);
+  E('bear-complex', 'Bear Complex', 'bar', 3, 'Barra y discos', 'Glúteos y piernas, hombro, espalda, tríceps, core', 'Sin soltar la barra: power clean, front squat, push press, back squat y push press. Eso es una repetición.', ['complejo del oso', 'the bear'], ['wl']);
   E('floor-press', 'Floor Press', 'bar', 2, 'Barra, discos y rack', 'Pecho, tríceps', 'Tumbado en el suelo: baja hasta que los codos toquen el suelo, pausa y empuja.', ['press desde el suelo', 'press de suelo'], ['pmp']);
   E('incline-bench-press', 'Incline Bench Press', 'bar', 2, 'Barra y banco inclinado', 'Pecho alto, hombro', 'Press de banca con el respaldo inclinado: baja la barra a la parte alta del pecho y empuja.', ['press inclinado', 'press de banca inclinado'], ['pmp']);
   // Gimnásticos
@@ -410,36 +410,36 @@
   E('shoot-through', 'Shoot-through', 'gym', 2, 'Paralelas bajas', 'Hombro, core', 'En plancha con las manos en las paralelas, pasa las piernas entre los brazos hasta quedar sentado y vuelve atrás.', ['paso de piernas', 'shoot through'], ['cal']);
   E('back-scale', 'Back Scale', 'gym', 2, 'Sin material', 'Glúteos, espalda, equilibrio', 'Sobre una pierna, inclina el tronco al frente y sube la otra pierna atrás hasta quedar en horizontal.', ['balanza atrás', 'avión', 'equilibrio en balanza'], ['mov']);
   E('front-scale', 'Front Scale', 'gym', 2, 'Sin material', 'Cadera, abdomen, equilibrio', 'Sobre una pierna, sube la otra estirada al frente lo más alto posible y aguanta con el tronco recto.', ['balanza al frente', 'equilibrio con pierna al frente'], ['mov']);
-  E('inverted-burpee', 'Inverted Burpee', 'gym', 4, 'Esterilla', 'Todo el cuerpo', 'Burpee y, al levantarte, siéntate y rueda atrás hasta apoyarte en los hombros con las piernas arriba; vuelve rodando y ponte de pie.', ['burpee invertido'], ['gim']);
+  E('inverted-burpee', 'Inverted Burpee', 'gym', 4, 'Esterilla', 'Core y piernas, glúteos, hombro', 'Burpee y, al levantarte, siéntate y rueda atrás hasta apoyarte en los hombros con las piernas arriba; vuelve rodando y ponte de pie.', ['burpee invertido'], ['gim']);
   // Mancuernas, kettlebell, saco y objetos
   E('db-overhead-walking-lunge', 'Dumbbell Overhead Walking Lunge', 'pes', 2, 'Mancuerna', 'Piernas, hombro, core', 'Zancadas caminando con una mancuerna arriba y el brazo bloqueado. Cambia de brazo cuando toque.', ['zancada con mancuerna arriba', 'db overhead lunge', 'overhead lunge con mancuerna', 'zancada overhead con mancuerna']);
-  E('db-hang-clean-and-jerk', 'Dumbbell Hang Clean and Jerk', 'pes', 2, 'Mancuerna', 'Todo el cuerpo', 'Desde colgado, con la mancuerna junto a la rodilla: súbela al hombro con un salto de cadera y empújala arriba con ayuda de las piernas.', ['db hang clean to overhead', 'hang clean to overhead con mancuerna', 'cargada colgante y envión con mancuerna']);
-  E('lateral-burpee-over-db', 'Lateral Burpee Over Dumbbell', 'gim', 1, 'Mancuerna', 'Todo el cuerpo', 'Burpee al lado de la mancuerna y salto lateral por encima de ella, con los dos pies en el aire.', ['burpee lateral sobre mancuerna', 'burpee sobre mancuerna', 'burpee over dumbbell'], ['pes']);
+  E('db-hang-clean-and-jerk', 'Dumbbell Hang Clean and Jerk', 'pes', 2, 'Mancuerna', 'Glúteos y piernas, hombro, tríceps, core', 'Desde colgado, con la mancuerna junto a la rodilla: súbela al hombro con un salto de cadera y empújala arriba con ayuda de las piernas.', ['db hang clean to overhead', 'hang clean to overhead con mancuerna', 'cargada colgante y envión con mancuerna']);
+  E('lateral-burpee-over-db', 'Lateral Burpee Over Dumbbell', 'gim', 1, 'Mancuerna', 'Pecho y piernas, hombro, tríceps, core', 'Burpee al lado de la mancuerna y salto lateral por encima de ella, con los dos pies en el aire.', ['burpee lateral sobre mancuerna', 'burpee sobre mancuerna', 'burpee over dumbbell'], ['pes']);
   E('db-box-step-up', 'Dumbbell Box Step-up', 'pes', 1, 'Mancuerna y cajón', 'Cuádriceps, glúteos', 'Sube al cajón con la mancuerna en la mano o en el hombro, estira del todo arriba y baja de un pie en un pie.', ['subidas al cajón con mancuerna', 'step up con mancuerna', 'db step up', 'box step over', 'db box step over'], ['gim']);
   E('db-front-squat', 'Dumbbell Front Squat', 'pes', 1, 'Mancuernas', 'Cuádriceps, glúteos', 'Mancuernas apoyadas en los hombros y codos altos; baja a sentadilla completa.', ['sentadilla frontal con mancuernas', 'db front squat']);
   E('db-push-press', 'Dumbbell Push Press', 'pes', 1, 'Mancuernas', 'Hombro, piernas', 'Mancuernas en los hombros: pequeña flexión de piernas y empuje arriba hasta bloquear los brazos.', ['push press con mancuernas', 'db push press']);
-  E('plate-ground-to-overhead', 'Plate Ground to Overhead', 'pes', 1, 'Disco', 'Todo el cuerpo', 'Coge el disco del suelo y súbelo con los brazos rectos hasta arriba en un solo movimiento, ayudándote de la cadera.', ['disco del suelo arriba', 'plate g2oh', 'disco arriba'], ['fun']);
+  E('plate-ground-to-overhead', 'Plate Ground to Overhead', 'pes', 1, 'Disco', 'Glúteos y hombro, piernas, espalda, core', 'Coge el disco del suelo y súbelo con los brazos rectos hasta arriba en un solo movimiento, ayudándote de la cadera.', ['disco del suelo arriba', 'plate g2oh', 'disco arriba'], ['fun']);
   E('db-front-rack-lunge', 'Dumbbell Front Rack Lunge', 'pes', 1, 'Mancuernas', 'Cuádriceps, glúteos', 'Zancadas con las mancuernas apoyadas en los hombros y el tronco recto.', ['zancada con mancuernas en los hombros', 'db front rack lunge']);
-  E('db-hang-power-clean', 'Dumbbell Hang Power Clean', 'pes', 1, 'Mancuernas', 'Todo el cuerpo', 'Desde colgado, con las mancuernas junto a las rodillas: salto de cadera y recíbelas en los hombros en media sentadilla.', ['cargada colgante con mancuernas', 'db hang power clean']);
+  E('db-hang-power-clean', 'Dumbbell Hang Power Clean', 'pes', 1, 'Mancuernas', 'Glúteos y piernas, espalda, trapecio, agarre', 'Desde colgado, con las mancuernas junto a las rodillas: salto de cadera y recíbelas en los hombros en media sentadilla.', ['cargada colgante con mancuernas', 'db hang power clean']);
   E('db-deadlift', 'Dumbbell Deadlift', 'pes', 1, 'Mancuernas', 'Isquios, glúteos', 'Mancuernas a los lados: baja llevando la cadera atrás con la espalda recta y sube apretando glúteos.', ['peso muerto con mancuernas', 'db deadlift']);
   E('db-overhead-squat', 'Dumbbell Overhead Squat', 'pes', 3, 'Mancuerna', 'Piernas, hombro, core', 'Con una mancuerna arriba y el brazo bloqueado, baja a sentadilla sin que se mueva el brazo.', ['sentadilla overhead con mancuerna', 'db ohs', 'sentadilla con mancuerna arriba']);
   E('db-goblet-lunge', 'Dumbbell Goblet Lunge', 'pes', 1, 'Mancuerna o kettlebell', 'Cuádriceps, glúteos', 'Zancadas con una mancuerna sujeta en vertical delante del pecho.', ['zancada goblet', 'zancada con mancuerna al pecho'], ['kb']);
   E('db-curl', 'Dumbbell Curl', 'pes', 1, 'Mancuernas', 'Bíceps', 'Codos pegados y quietos: sube las mancuernas girando las palmas hacia arriba, sin balancearte.', ['curl con mancuernas', 'curl de bíceps con mancuernas'], ['pmp']);
   E('sandbag-to-shoulder', 'Sandbag to Shoulder', 'pes', 2, 'Sandbag', 'Glúteos, espalda', 'Del suelo, sube el saco al pecho y con un salto de cadera déjalo sobre un hombro. Alterna el hombro.', ['saco al hombro', 'cargada de saco al hombro'], ['fun', 'hyx']);
   E('db-push-jerk', 'Dumbbell Push Jerk', 'pes', 2, 'Mancuernas', 'Hombro, piernas', 'Mancuernas en los hombros: flexión, empuje y métete debajo en media sentadilla con los brazos bloqueados.', ['push jerk con mancuernas', 'envión con mancuernas']);
-  E('db-squat-snatch', 'Dumbbell Squat Snatch', 'pes', 3, 'Mancuerna', 'Todo el cuerpo', 'Arrancada con mancuerna recibiéndola arriba en sentadilla completa.', ['arrancada con mancuerna en sentadilla', 'db squat snatch']);
+  E('db-squat-snatch', 'Dumbbell Squat Snatch', 'pes', 3, 'Mancuerna', 'Glúteos y piernas, hombro, espalda, core', 'Arrancada con mancuerna recibiéndola arriba en sentadilla completa.', ['arrancada con mancuerna en sentadilla', 'db squat snatch']);
   E('sandbag-front-squat', 'Sandbag Front Squat', 'pes', 1, 'Sandbag', 'Cuádriceps, core', 'Saco abrazado alto contra el pecho; baja a sentadilla con el tronco recto.', ['sentadilla con saco', 'sentadilla con sandbag'], ['fun']);
-  E('kb-clean-and-jerk', 'Kettlebell Clean and Jerk', 'kb', 2, 'Kettlebell', 'Todo el cuerpo', 'Cargada de la kettlebell al rack y, desde ahí, flexión, empuje y métete debajo con el brazo bloqueado.', ['cargada y envión con kettlebell', 'kb clean and jerk']);
+  E('kb-clean-and-jerk', 'Kettlebell Clean and Jerk', 'kb', 2, 'Kettlebell', 'Glúteos y piernas, hombro, tríceps, core', 'Cargada de la kettlebell al rack y, desde ahí, flexión, empuje y métete debajo con el brazo bloqueado.', ['cargada y envión con kettlebell', 'kb clean and jerk']);
   E('kb-windmill', 'Kettlebell Windmill', 'kb', 2, 'Kettlebell', 'Oblicuos, hombro, cadera', 'Kettlebell arriba con el brazo bloqueado: lleva la cadera atrás y baja la otra mano hacia el pie sin dejar de mirar la pesa.', ['molino con kettlebell', 'windmill', 'molino'], ['mov', 'cor']);
   E('kb-halo', 'Kettlebell Halo', 'kb', 1, 'Kettlebell', 'Hombro (movilidad)', 'Sujeta la kettlebell por los cuernos y rodéala alrededor de la cabeza, cerca del cuello.', ['halo con kettlebell'], ['mov']);
   E('kb-single-leg-deadlift', 'Kettlebell Single-Leg Deadlift', 'kb', 2, 'Kettlebell', 'Isquios, glúteos, equilibrio', 'Sobre una pierna, baja la kettlebell hacia el suelo con la otra pierna atrás y la espalda recta.', ['peso muerto a una pierna con kettlebell', 'kb single leg deadlift']);
   E('med-ball-chest-pass', 'Medicine Ball Chest Pass', 'pes', 1, 'Balón medicinal y pared', 'Pecho, tríceps', 'Balón al pecho: lánzalo fuerte contra la pared con los dos brazos, recógelo y repite.', ['pase de pecho', 'lanzamiento de pecho', 'chest pass'], ['fun']);
-  E('med-ball-overhead-throw', 'Medicine Ball Overhead Throw', 'pes', 1, 'Balón medicinal', 'Todo el cuerpo', 'Balón detrás de la cabeza: lánzalo fuerte al frente o contra la pared usando todo el cuerpo.', ['lanzamiento por encima de la cabeza', 'overhead throw', 'lanzamiento de balón por encima'], ['fun']);
+  E('med-ball-overhead-throw', 'Medicine Ball Overhead Throw', 'pes', 1, 'Balón medicinal', 'Glúteos y piernas, hombro, core', 'Balón detrás de la cabeza: lánzalo fuerte al frente o contra la pared usando todo el cuerpo.', ['lanzamiento por encima de la cabeza', 'overhead throw', 'lanzamiento de balón por encima'], ['fun']);
   E('yoke-carry', 'Yoke Carry', 'fun', 3, 'Yugo (yoke)', 'Piernas, core, espalda', 'Yugo en la espalda como en la sentadilla: camina con pasos cortos y rápidos sin que se balancee.', ['paseo con yugo', 'yugo', 'yoke'], ['pes']);
   // Cardio, máquinas y Hyrox
   E('sled-drag', 'Sled Drag', 'hyx', 1, 'Trineo y cuerda o asas', 'Cuádriceps, glúteos', 'De cara al trineo y agarrado a la cuerda o las asas, camina hacia atrás con pasos cortos y la cadera baja.', ['arrastre de trineo hacia atrás', 'trineo hacia atrás', 'backward sled drag'], ['fun']);
   E('assault-runner', 'Assault Runner', 'car', 1, 'Cinta curva', 'Piernas, cardio', 'Corre en la cinta curva: la cinta la mueves tú y, cuanto más adelante pisas, más rápido va.', ['cinta curva', 'curved treadmill', 'cinta de correr curva'], ['hyx']);
-  E('swim', 'Swim', 'car', 2, 'Piscina', 'Todo el cuerpo, cardio', 'Nada a crol con brazadas largas y la cara en el agua, respirando de lado.', ['nadar', 'natación', 'crol']);
+  E('swim', 'Swim', 'car', 2, 'Piscina', 'Dorsal y hombro, pecho, tríceps, piernas, core, cardio', 'Nada a crol con brazadas largas y la cara en el agua, respirando de lado.', ['nadar', 'natación', 'crol']);
   // Calentamiento y movilidad
   E('downward-dog', 'Downward Dog', 'mov', 1, 'Esterilla', 'Isquios, gemelos, hombro', 'Manos y pies en el suelo con la cadera arriba, en forma de V: empuja el suelo y lleva los talones abajo.', ['perro boca abajo', 'down dog']);
   E('down-dog-to-cobra', 'Down Dog to Cobra', 'mov', 1, 'Esterilla', 'Columna, hombro, cadera', 'Desde el perro boca abajo, baja la cadera al suelo y sube el pecho con los brazos estirados (cobra); vuelve.', ['perro a cobra', 'cobra', 'perro boca abajo a cobra']);
