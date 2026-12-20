@@ -18,6 +18,16 @@ App publicada: https://porti-11.github.io/entrenos-crossfit/ (GitHub Pages, rama
 - Trabaja en una rama aparte, enséñale el resultado (capturas si puede ser) y une a `main` solo cuando diga que sí.
 - Los mensajes de los commits van en español y cuentan el cambio como lo notaría quien usa la app, como los anteriores.
 
+## Trabajo a la vez con el chat de Claude
+
+Álvaro también mejora Wodia desde el chat de Claude, que ve esta misma carpeta. Para no pisaros, os dejáis notas en `Documentos Wodia/En curso.md`. Esa carpeta solo está en su ordenador y no se sube a GitHub.
+
+- Al empezar una tarea, lee ese archivo. Si el chat tiene algo a medias en lo mismo, avisa a Álvaro antes de tocarlo.
+- Apunta en tu apartado, en una línea, qué vas a hacer y en qué rama.
+- Al publicarlo o dejarlo, cambia esa línea por lo que quedó publicado o lo que queda a medias.
+- Solo lo que está en marcha ahora, sin historial: así el archivo sigue siendo corto.
+- No pongas ahí claves ni datos de nadie.
+
 ## Este repositorio es público: nunca subas
 
 - Datos reales de nadie: copias de seguridad de entrenos (los `.json` que descarga la app), correos o nombres reales.
