@@ -11679,8 +11679,8 @@
     var ex = findEx(e.nombre), n = ex ? ex.n : e.nombre.trim(), d = exLines(e, b, true).join(' / ');
     if (!d) return n;
     var p = d.split(' · ');
-    p[0] = p[0].replace(/^(\d[\d.,]*) reps$/, '$1');
-    if (/^\d[\d.,]*( [a-zñ]+)?$/i.test(p[0]) && p[0].indexOf('×') < 0 && d.indexOf(' / ') < 0) return p.shift() + ' ' + n + (p.length ? ' · ' + p.join(' · ') : '');
+    if (/^\d[\d.,]*(?:[-–/]\d[\d.,]*)* reps$/.test(p[0])) p[0] = p[0].slice(0, -5);
+    if (/^\d[\d.,]*(?:[-–/]\d[\d.,]*)*( [a-zñ]+)?$/i.test(p[0]) && p[0].indexOf('×') < 0 && d.indexOf(' / ') < 0) return p.shift() + ' ' + n + (p.length ? ' · ' + p.join(' · ') : '');
     return n + ' · ' + d;
   }
   function tmBtn(s, bi, cls) {
