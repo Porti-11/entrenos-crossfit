@@ -745,19 +745,19 @@
     'hombro': ['delt'], 'hombro posterior': ['delt'], 'glúteos': ['gluteo'], 'glúteo': ['gluteo'], 'glúteo medio': ['gluteo'],
     'dorsal': ['dorsal'], 'columna dorsal': ['espalda'], 'core': ['abdomen', 'oblicuo', 'lumbar'], 'tríceps': ['triceps'],
     'piernas': ['cuad', 'isquio', 'gemelo', 'tibia'], 'cuádriceps': ['cuad'], 'pecho': ['pecho'], 'pecho alto': ['pecho'], 'abdomen': ['abdomen'],
-    'bíceps': ['biceps'], 'isquios': ['isquio'], 'espalda': ['dorsal', 'espalda', 'lumbar'], 'oblicuos': ['oblicuo'], 'gemelos': ['gemelo', 'tibia'],
+    'bíceps': ['biceps'], 'isquios': ['isquio'], 'espalda': ['dorsal', 'espalda'], 'oblicuos': ['oblicuo'], 'gemelos': ['gemelo', 'tibia'],
     'trapecio': ['trap'], 'trapecio bajo': ['trap'], 'agarre': ['antebrazo'], 'antebrazo': ['antebrazo'], 'muñeca': ['antebrazo'],
     'lumbares': ['lumbar'], 'flexores de cadera': ['flexor'], 'cadera': ['flexor', 'gluteo'], 'aductores': ['aductor'],
     'brazos': ['biceps', 'triceps', 'antebrazo'], 'columna': ['lumbar', 'espalda'], 'tobillo': ['tibia', 'gemelo'], 'tobillos': ['tibia', 'gemelo'],
     'escápulas': ['espalda', 'trap'], 'serrato': ['serrato'],
     'todo el cuerpo': ['trap', 'delt', 'pecho', 'biceps', 'triceps', 'antebrazo', 'abdomen', 'oblicuo', 'serrato', 'dorsal', 'espalda', 'lumbar', 'gluteo', 'cuad', 'aductor', 'isquio', 'gemelo', 'tibia']
   };
-  /* «Glúteos y piernas, espalda, cardio» → principal (lo primero), también (el resto de músculos) y además (lo que no es un músculo) */
+  /* «Glúteos y piernas, espalda, cardio» → principal (lo primero; con «y» o «e», varios), también (el resto de músculos) y además (lo que no es un músculo) */
   function musParse(mus) {
     var r = { pri: [], sec: [], otros: [], on: {} }, first = true;
     String(mus || '').split(',').forEach(function (raw) {
       var txt = raw.trim(); if (!txt) return;
-      var parts = txt.split(/\s+y\s+/), zs = [];
+      var parts = txt.split(/\s+[ye]\s+/), zs = [];  // «Glúteos y piernas», «Glúteos e isquios»: los dos al mismo nivel
       parts.forEach(function (pt) { var z = MZ[pt.toLowerCase().replace(/\(.*?\)/g, '').trim()]; if (z) zs = zs.concat(z); });
       if (!zs.length) { r.otros.push(txt); return; }
       var lv = first ? 1 : 2; first = false;
