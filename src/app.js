@@ -11209,28 +11209,33 @@
   /* En «Hoy»: aviso del WOD publicado en el box */
   function boxHoyBanner(today) {
     var goBox = function () { BX.date = today; BX.tab = 'dia'; S.view = 'box'; render(); scrTo(0); };
+    // una fila: icono del box, qué hay hoy y la flecha (en pantallas anchas, también el texto de la flecha)
+    var fila = function (cls, onclick, lab, tit, sub, go) {
+      return h('button', { class: 'bx-ban' + (cls ? ' ' + cls : ''), type: 'button', onclick: onclick }, [
+        h('span', { class: 'bx-ban-ic', 'aria-hidden': 'true', html: ICON.box }),
+        h('span', { class: 'bx-ban-tx' }, [h('span', { class: 'bx-ban-l', text: lab }), h('b', { text: tit }), sub ? h('span', { class: 'bx-ban-s', text: sub }) : null]),
+        h('span', { class: 'bx-ban-go' }, [go ? h('span', { class: 'bx-ban-gt', text: go }) : null, h('span', { class: 'bx-ban-ch', 'aria-hidden': 'true', text: '›' })])]);
+    };
     if (nbOn() && BX.loaded && BX.cur && BX.me && (BX.me.rol === 'pendiente' || BX.me.rol === 'pausa')) {
       var pend = BX.me.rol === 'pendiente';
-      return h('button', { class: 'bx-ban bx-ban-w', type: 'button', onclick: function () { S.view = 'box'; render(); scrTo(0); } }, [
-        h('span', { class: 'bx-ban-l', text: pend ? 'Has pedido entrar en ' + BX.cur.nombre : BX.cur.nombre + ' está en pausa' }),
-        h('b', { text: pend ? 'Esperando a que tu coach te acepte' : 'Ahora no puedes ver sus entrenos' }),
-        h('span', { class: 'bx-ban-go', text: pend ? 'Cuando te acepte, aquí verás los entrenos del box ›' : 'Ver en Box ›' })]);
+      return fila('bx-ban-w', function () { S.view = 'box'; render(); scrTo(0); },
+        pend ? 'Has pedido entrar en ' + BX.cur.nombre : BX.cur.nombre + ' está en pausa',
+        pend ? 'Esperando a que tu coach te acepte' : 'Ahora no puedes ver sus entrenos',
+        pend ? 'Cuando te acepte, aquí verás los entrenos del box' : null, pend ? null : 'Ver en Box');
     }
     if (!boxIn()) return null;
     var l = BX.wods[today];
     if (boxCoach()) {
       if (!l) return null;
       var t0 = l.length ? (l[0].s.titulo || tagOf(l[0].s) || 'Entreno del día') : '';
-      return h('button', { class: 'bx-ban' + (l.length ? '' : ' bx-ban-w'), type: 'button', onclick: goBox }, [
-        h('span', { class: 'bx-ban-l', text: 'Hoy en ' + BX.cur.nombre }),
-        h('b', { text: l.length ? t0 + (l.length > 1 ? ' (+' + (l.length - 1) + ')' : '') : 'Todavía no hay entreno publicado' }),
-        h('span', { class: 'bx-ban-go', text: l.length ? 'Ver en el box ›' : 'Añadir en el box ›' })]);
+      return fila(l.length ? '' : 'bx-ban-w', goBox, 'Hoy en ' + BX.cur.nombre,
+        l.length ? t0 + (l.length > 1 ? ' (+' + (l.length - 1) + ')' : '') : 'Todavía no hay entreno publicado', null,
+        l.length ? 'Ver en el box' : 'Añadir en el box');
     }
     if (!l || !l.length) return null;
     var w = l[0], t = w.s.titulo || tagOf(w.s) || 'Entreno del día';
-    return h('button', { class: 'bx-ban', type: 'button', onclick: function () { BX.date = today; S.view = 'box'; render(); scrTo(0); } }, [
-      h('span', { class: 'bx-ban-l', text: 'Hoy en ' + BX.cur.nombre }), h('b', { text: t + (l.length > 1 ? ' (+' + (l.length - 1) + ')' : '') }), h('span', { class: 'bx-ban-go', text: 'Ver y apuntar resultado ›' })
-    ]);
+    return fila('', function () { BX.date = today; S.view = 'box'; render(); scrTo(0); }, 'Hoy en ' + BX.cur.nombre,
+      t + (l.length > 1 ? ' (+' + (l.length - 1) + ')' : ''), null, 'Ver y apuntar resultado');
   }
   function boxDelBtn(s) {
     if (!boxCoach() || !BX.pub[s.id]) return null;
