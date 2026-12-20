@@ -2599,3 +2599,25 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
 .mu-dt{fill:var(--card);stroke:var(--ink);stroke-width:1.6}
 .mu-lp{fill:var(--ink);font:700 14px var(--body)}
 .mu-ls{fill:var(--mute);font:600 13.5px var(--body)}
+/* ---------- El ranking del box en la tele ---------- */
+.pj-rkk{font:700 1.05em var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--acct,var(--acc))}
+.pj-rkg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:1.4vw}
+.pj-rkc{min-height:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:1.1em;padding:1em 1.1em .8em;overflow:hidden}
+.pj-rkh{margin:0 0 .5em;display:flex;align-items:baseline;gap:.5em;font:700 1.9em/1 var(--disp);text-transform:uppercase;letter-spacing:.03em}
+.pj-rkh span{font-size:.62em;color:var(--mute)}
+.pj-rkl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;flex:1;min-height:0}
+.pj-rkr{display:flex;align-items:center;gap:.7em;padding:.45em 0;border-top:1px solid var(--line);min-height:0}
+.pj-rkr:first-child{border-top:0}
+.pj-rkp{flex:none;width:1.9em;height:1.9em;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:700 1.15em var(--disp);background:var(--soft);color:var(--ink)}
+.pj-rkr.p1 .pj-rkp{background:#e8b923;color:#1a1405}
+.pj-rkr.p2 .pj-rkp{background:#c3c7cf;color:#16181b}
+.pj-rkr.p3 .pj-rkp{background:#c98549;color:#1a0f05}
+.pj-rkr .av{flex:none;width:2.4em;height:2.4em;font-size:.95em}
+.pj-rkn{flex:1;min-width:0;display:flex;flex-direction:column;gap:.1em}
+.pj-rkn b{font-size:1.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pj-rkn span{font-size:.9em;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pj-rkpt{flex:none;font:700 1.5em var(--disp);color:var(--acct,var(--acc))}
+.pj-rkr.p1 .pj-rkn b{font-size:1.45em}
+.pj-rkm{margin-top:auto;padding-top:.4em;color:var(--mute);font-weight:600}
+.rk-tv .ico{width:16px;height:16px;display:inline-flex;margin-right:6px;vertical-align:-3px}
+.rk-tv .ico svg{width:16px;height:16px}

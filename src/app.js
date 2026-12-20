@@ -2477,6 +2477,7 @@
     try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
     pjTvStop();
     pjClkStop(); PJ.clk = null;
+    pjRkStop();
     PJ.el.remove(); PJ.el = null; PJ.sesId = null; PJ.tv = false; PJ.rs = null;
     if (PJ.solo) { try { window.close(); } catch (e) {} }
     document.body.classList.remove('noscroll');
@@ -2543,6 +2544,7 @@
     el.textContent = '';
     if (PJ.clk) { drawClk(); return; }
     pjClkStop();
+    if (PJ.rk) { drawRk(); return; }
     if (!s) {
       var today = todayStr(), list = (byDay()[today] || []);
       el.className = 'proj wait' + (el.classList.contains('idle') ? ' idle' : '') + pjBx();
@@ -2583,6 +2585,8 @@
   function pjShowRemote(d) {
     if (!d || typeof d !== 'object') return;
     if (d.pjreloj && typeof d.pjreloj === 'object') { pjClkSet(d.pjreloj); return; }
+    if (d.pjrank && typeof d.pjrank === 'object') { pjRkSet(d.pjrank); return; }
+    pjRkStop();
     if (PJ.clk) { pjClkStop(); PJ.clk = null; }
     var src = String(d.pjid || ''), s = normSes('pj-remoto', d);
     if (src !== PJ.rsSrc || PJ.sesId !== s.id) PJ.focus = -1;
@@ -2591,6 +2595,7 @@
     drawProj(); pjWake();
   }
   function pjNoRemote() {
+    if (PJ.rk) { pjRkStop(); drawProj(); }
     if (PJ.clk) { pjClkStop(); PJ.clk = null; drawProj(); }
     if (!PJ.rs) return; PJ.rs = null; PJ.rsSrc = ''; PJ.sesId = null; PJ.focus = -1; drawProj();
   }
@@ -2604,11 +2609,59 @@
     var est = ['listo', 'marcha', 'pausa', 'fin'].indexOf(c.estado) >= 0 ? c.estado : 'listo';
     var nu = { plan: plan, estado: est, base: Math.max(0, toNum(c.base, 0)), desde: toNum(c.desde, 0), res: c.res && typeof c.res === 'object' ? { val: str(c.res.val, 40), why: str(c.res.why, 10), total: toNum(c.res.total, 0) } : null };
     var same = PJ.clk && JSON.stringify(PJ.clk.plan) === JSON.stringify(plan);
+    pjRkStop();
     PJ.clk = nu; PJ.rs = null; PJ.sesId = null;
     if (!same || !PJ.cr) drawProj(); else pjClkTick();
     pjWake();
   }
   function pjClkStop() { if (PJ.clkIv) { clearInterval(PJ.clkIv); PJ.clkIv = 0; } PJ.cr = null; }
+  /* El ranking del box que manda el coach: la tele lo pide con su cuenta del box y se pone al día sola cada minuto.
+     Solo el de puntos (los resultados ya los ve todo el box); el de constancia no, porque dice cuántas veces viene cada uno. */
+  function pjRkSet(c) {
+    var per = ['sem', 'mes', 'temp'].indexOf(c.per) >= 0 ? c.per : 'mes', off = Math.max(-36, Math.min(0, Math.floor(toNum(c.off, 0)))) || 0;
+    var same = PJ.rk && PJ.rk.per === per && PJ.rk.off === off;
+    if (PJ.clk) { pjClkStop(); PJ.clk = null; }
+    PJ.rs = null; PJ.sesId = null;
+    if (!same) { pjRkStop(); PJ.rk = { per: per, off: off, D: null }; }
+    if (!PJ.rkIv) PJ.rkIv = setInterval(function () { if (PJ.rk && document.visibilityState !== 'hidden') pjRkLoad(); }, 60000);
+    drawProj(); pjRkLoad(); pjWake();
+  }
+  function pjRkStop() { if (PJ.rkIv) { clearInterval(PJ.rkIv); PJ.rkIv = 0; } PJ.rk = null; }
+  function pjRkLoad() {
+    var r = PJ.rk; if (!r || !CLOUD || !BX.cur || r.busy) return;
+    var P = rkPeriodo(r.per, r.off); r.busy = true;
+    nbRpc('ranking_box', { p_box: BX.cur.id, p_desde: P.d, p_hasta: P.h }).then(function (d) {
+      r.busy = false; if (PJ.rk !== r) return;
+      var j = JSON.stringify(d || null); if (j === r.j && r.D) return;
+      r.j = j; r.D = d || { puntos: [] }; r.err = false; if (PJ.el) drawProj();
+    }, function () { r.busy = false; if (PJ.rk !== r) return; r.err = true; if (!r.D && PJ.el) drawProj(); });
+  }
+  function drawRk() {
+    var r = PJ.rk, el = PJ.el, P = rkPeriodo(r.per, r.off), D = r.D;
+    el.className = 'proj pj-rk' + (el.classList.contains('idle') ? ' idle' : '') + pjBx();
+    el.style.cssText = '';
+    el.appendChild(h('header', { class: 'pj-h' }, [
+      h('div', { class: 'pj-tt' }, [h('div', { class: 'pj-rkk', text: 'Ranking del box' }), h('h1', { text: P.lab }),
+        h('div', { class: 'pj-meta', text: (P.per === 'mes' ? (r.off === 0 ? 'Este mes' : P.sub) : P.sub) + '  ·  Puntos de cada entreno' })]),
+      pjControls(null, 0)]));
+    if (!D) { el.appendChild(h('div', { class: 'pj-wait' }, h('h1', { text: r.err ? 'No se ha podido cargar el ranking' : 'Cargando el ranking…' }))); return; }
+    // con todos los que puntúan con su sexo puesto, chicas y chicos por separado (los puntos ya se dan así); si no, juntos
+    var ps = (D.puntos || []), sexo = ps.length && ps.every(function (x) { var p = memPerf(x.u); return p && (p.sexo === 'f' || p.sexo === 'm'); });
+    var cols = (sexo ? [[true, 'f', 'RX', 'Mujeres'], [true, 'm', 'RX', 'Hombres'], [false, 'f', 'Escalado', 'Mujeres'], [false, 'm', 'Escalado', 'Hombres']]
+      : [[true, 'all', 'RX', ''], [false, 'all', 'Escalado', '']]).map(function (c) { return { c: c, l: rkLista(D, 'puntos', c[0], c[1]) }; }).filter(function (x) { return x.l.length; });
+    if (!cols.length) { el.appendChild(h('div', { class: 'pj-wait' }, [h('h1', { text: 'Todavía no hay puntos' }), h('p', { text: 'En cuanto apuntéis resultados en los entrenos del box, el ranking saldrá aquí solo.' })])); return; }
+    var max = cols.length > 2 ? 8 : 10;
+    el.appendChild(h('main', { class: 'pj-rkg', style: '--cols:' + cols.length }, cols.map(function (x) {
+      var l = x.l, mas = l.length - max;
+      return h('section', { class: 'pj-rkc' }, [
+        h('h2', { class: 'pj-rkh' }, [h('b', { text: x.c[2] }), x.c[3] ? h('span', { text: x.c[3] }) : null]),
+        h('ol', { class: 'pj-rkl' }, l.slice(0, max).map(function (y) {
+          return h('li', { class: 'pj-rkr' + (y.pos <= 3 ? ' p' + y.pos : '') }, [h('span', { class: 'pj-rkp', text: String(y.pos) }), memAvatar(y.u, 'sm'),
+            h('span', { class: 'pj-rkn' }, [h('b', { text: memName(y.u) }), h('span', { text: rkDet(y, 'puntos') })]), h('b', { class: 'pj-rkpt', text: y.pts + ' pts' })]);
+        })),
+        mas > 0 ? h('div', { class: 'pj-rkm', text: 'y ' + mas + ' más' }) : null]);
+    })));
+  }
   function drawClk() {
     var c = PJ.clk, P = c.plan, el = PJ.el;
     el.className = 'proj clk' + (el.classList.contains('idle') ? ' idle' : '') + pjBx();
@@ -3825,6 +3878,9 @@
     { k: 'musculos', cards: function () {
       return [{ ico: 'ex', t: 'Nuevo: los músculos que trabajas', p: 'Abre cualquier ejercicio y pulsa «Músculos que participan», debajo del dibujo. Te dice cuál trabaja más y cuáles ayudan, y los ves pintados en un cuerpo con su nombre. Con «Delante» y «Detrás» cambias de lado.' }];
     } },
+    { k: 'ranking-tele', roles: ['coach'], cards: function () {
+      return !CLOUD ? [] : [{ ico: 'tv', t: 'Nuevo: el ranking en la tele', p: 'En Box › Ranking, en «Puntos», pulsa «En la tele» y elige dónde. Salen RX y Escalado a la vez y se pone al día solo cada minuto, mientras apuntáis resultados.' }];
+    } },
     { k: 'ranking-box', roles: ['coach', 'alumno'], cards: function () {
       return CLOUD ? [{ ico: 'rm', t: 'Nuevo: el ranking del box', p: tutRole() === 'coach'
         ? 'En Box › «Ranking» tienes dos rankings: Puntos (cada entreno da hasta 100 puntos según el puesto y cuántos lo hacen, con RX y Escalado por separado) y Constancia (clases, rachas y marcas nuevas). Por semana, mes o temporada; la temporada la empiezas tú.'
@@ -4160,7 +4216,8 @@
         'En cada entreno, el primero de su grupo se lleva 100 y el resto según cuántos son: con 10 personas, 100, 90, 80…',
         'En «Constancia» suman 1 punto por clase (como mucho 5 por semana), +2 por cada semana de racha (2 o más clases esa semana y la anterior) y +3 por marca personal nueva.',
         'En «Temporada», pulsa «Cambiar» para elegir desde qué día cuenta (si no, desde el 1 de enero).'],
-      trucos: ['¿Un bloque que no quieres que sume? Al escribir el entreno, en ese bloque, quita «Suma puntos para el ranking del box». Su ranking del día se sigue viendo.', 'Tus alumnos ven su puesto en Mi box, y el ranking entero con «Ver el ranking».'],
+      trucos: ['¿Un bloque que no quieres que sume? Al escribir el entreno, en ese bloque, quita «Suma puntos para el ranking del box». Su ranking del día se sigue viendo.', 'Tus alumnos ven su puesto en Mi box, y el ranking entero con «Ver el ranking».',
+        'Con «En la tele», abajo del ranking de puntos, lo pones en la tele del box: RX y Escalado a la vez, y se pone al día solo cada minuto.'],
       ir: [['Box › Ranking', guBox('rank')]] },
     { id: 'lista', g: 3, ico: 'hoy', t: 'Hoy y pasar lista', sub: 'Las clases del día y quién ha venido',
       para: 'En «Hoy» tienes a mano tu próxima clase y la asistencia de cada clase del día.',
@@ -4403,7 +4460,8 @@
       { el: gdQ('#app main .rk-per'), next: 1, usa: 1, t: 'Y aquí, si lo ves por semana, por mes o por temporada. Con las flechas de debajo ves las semanas o los meses anteriores.' },
       { el: gdQ('#app main .rk-fil'), next: 1, usa: 1, t: 'En «Puntos», RX y Escalado van por separado, y puedes verlo de mujeres, de hombres o de todos.', falta: 'Esto sale en «Puntos»: RX y Escalado por separado, y mujeres, hombres o todos.' },
       { el: gdQ('#app main .rk-main, #app main .rk-vacio'), next: 1, t: 'Los tres primeros, en el podio, y debajo el resto con sus puntos.' },
-      { el: gdQ('#app main .rk-pie button'), next: 1, t: 'Con «¿Cómo se puntúa?» tú y tus alumnos veis las reglas.' }],
+      { el: gdQ('#app main .rk-pie button'), next: 1, t: 'Con «¿Cómo se puntúa?» tú y tus alumnos veis las reglas.' },
+      { el: gdQ('#app main .rk-tv'), next: 1, t: 'Y con «En la tele» pones el ranking de puntos en la tele del box. Sale RX y Escalado a la vez y se pone al día solo.', falta: 'En «Puntos», abajo, tienes «En la tele» para poner el ranking en la tele del box.' }],
       '¡Listo! Tus alumnos ven su puesto en Mi box. Cuantos más resultados apunten y más vengan, más vivo estará el ranking.'],
     lista: [[
       gdNav('hoy', 'Pulsa «Hoy».'),
@@ -4789,6 +4847,7 @@
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo mandar un entreno a un solo alumno?', a: 'Sí: desde el entreno, en «Enviar a alumnos», eliges a quién. Solo lo ven ellos, y tú ves si lo han hecho y su resultado.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo usar Wodia en el ordenador?', a: 'Sí. Abre Wodia en el navegador del ordenador y entra con tu cuenta. En una pantalla grande ocupa toda la pantalla y el menú flota abajo, en una barra redondeada, así es más cómodo preparar los entrenos y llevar el box.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo poner el entreno en las teles de dos sedes a la vez?', a: 'Sí. Pulsa «Proyectar» › «En todas las teles» y sale en la tele de cada sede. Si cambias el entreno, se cambia en todas. En la barra de arriba pulsa «Parar todas» para quitarlo de todas, o «Parar» al lado de una sede para quitarlo solo de esa.' },
+    { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo poner el ranking del box en la tele?', a: 'Sí, el de puntos. En Box › Ranking, en «Puntos», elige el periodo (semana, mes o temporada) y pulsa «En la tele», abajo. Salen a la vez RX y Escalado (y chicas y chicos por separado, si todos tienen puesto su sexo), con los primeros de cada uno, y se pone al día solo cada minuto. Lo quitas con «Dejar de proyectar» en la barra de arriba. El de constancia no se pone en la tele, porque dice cuántas veces viene cada uno.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo poner el reloj del WOD en la tele?', a: 'Sí. Pulsa «Proyectar», en «Reloj» elige el bloque (por ejemplo el WOD) y luego la tele o las teles. En tu móvil se abre el cronómetro: al pulsar «Empezar», la tele hace la cuenta atrás de 10 segundos y arranca a la vez. «Pausa», «Seguir», «Reiniciar» y «Terminar» también llegan a la tele. Si cierras el cronómetro, el reloj sigue en la tele: vuelve a abrirlo con «Mando» en la barra de arriba, o quítalo con «Parar». La tele cuenta con su propia hora: tenla con la hora automática.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo mandar algo distinto a cada tele?', a: 'Sí. En cada tele, en «Modo pantalla», ponle un nombre (por ejemplo «Tele del rack»). Luego, al pulsar «Proyectar», arriba eliges qué mandar: todo el entreno, solo una parte (como el calentamiento) o el reloj de un bloque. Y debajo de cada sede salen sus teles: pulsa una para mandárselo solo a ella. Si lo mandas a toda la sede, les llega a todas sus teles. Las teles con nombre las ves en Box › Horario, donde puedes cambiarles el nombre o quitarlas.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Dónde pongo las redes sociales del box?', a: 'En Box, abajo del todo, en «Miembros», pulsa «Editar box». Ahí tienes Instagram, TikTok, Facebook, YouTube y la web: vale el nombre (@tubox) o el enlace entero. Tus alumnos las ven como botones en «Mi box», en «Información». Lo que dejes vacío no sale.' },
@@ -5863,7 +5922,42 @@
         })) : null]));
     }
     wrap.appendChild(h('div', { class: 'rk-pie' }, [h('button', { class: 'btn sm', type: 'button', text: '¿Cómo se puntúa?', onclick: rkInfo }),
+      coach && CLOUD && RK.modo === 'puntos' ? h('button', { class: 'btn sm rk-tv', type: 'button', onclick: function () { rkTvAsk(P); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv }), 'En la tele']) : null,
       RK.modo === 'puntos' && D.bloques ? h('span', { class: 'muted small', text: plural(D.bloques, 'entreno con ranking', 'entrenos con ranking') + ' en este periodo' }) : null]));
+  }
+  // el coach pone el ranking de puntos en la tele del box (o en esta pantalla): sale el periodo que está viendo
+  function rkTvAsk(P) {
+    var per = RK.per, off = RK.off;
+    function opt(t, p, fn, extra) { return h('div', { class: 'pj-optw' }, [h('button', { class: 'pj-opt', type: 'button', onclick: function () { closeModal(); fn(); } }, [h('b', { text: t }), h('span', { class: 'muted small', text: p })]), extra || null]); }
+    function chips(sede) {
+      var tl = telesDe(sede); if (!tl.length) return null;
+      return h('div', { class: 'pj-tels', role: 'group', 'aria-label': 'Solo en una tele' }, [h('span', { class: 'muted small', text: 'Solo en:' })].concat(tl.map(function (x) {
+        return h('button', { class: 'chip pj-tel', type: 'button', text: x.nombre, onclick: function () { closeModal(); rkTv([{ sede: sede, tele: x.id }], per, off, P); } });
+      })));
+    }
+    var cue = 'Con Wodia abierta en «Modo pantalla». Se pone al día sola cada minuto.', kids = [
+      opt('En esta pantalla', 'El ranking ocupa toda la pantalla. Para volver a la app, pulsa «Salir».', function () { openProj(null, false); pjRkSet({ per: per, off: off }); })];
+    if (sedesOn() && BX.sedes.length > 1) kids.push(opt('En todas las teles', 'Las teles de todas las sedes a la vez (' + BX.sedes.map(function (x) { return x.nombre; }).join(', ') + ').', function () { rkTv(BX.sedes.map(function (x) { return { sede: x.id, tele: null }; }), per, off, P); }));
+    if (sedesOn()) BX.sedes.forEach(function (x) { kids.push(opt((telesDe(x.id).length ? 'En las teles de ' : 'En la tele de ') + x.nombre, cue, function () { rkTv([{ sede: x.id, tele: null }], per, off, P); }, chips(x.id))); });
+    else kids.push(opt(telesDe(null).length ? 'En las teles del box' : 'En la tele del box', cue, function () { rkTv([{ sede: null, tele: null }], per, off, P); }, chips(null)));
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
+      h('h3', { text: 'Ranking en la tele' }),
+      h('p', { class: 'muted small', style: 'margin:0 0 10px', text: 'El ranking de puntos de «' + P.lab + '», con RX y Escalado a la vez, y se pone al día solo. El de constancia no sale en la tele, porque dice cuántas veces viene cada uno.' }),
+      h('div', { class: 'rk-h eb-h', text: 'Dónde' }),
+      h('div', { class: 'pj-opts' }, kids)]));
+  }
+  function rkTv(sitios, per, off, P) {
+    var box = BX.cur.id, d = { pjid: 'rank', pjrank: { per: per, off: off } }, j = JSON.stringify(d), err = null;
+    Promise.all(sitios.map(function (x) {
+      var call = x.tele ? nbRpc('pantalla_enviar_tele', { p_box: box, p_tele: x.tele, p_sesion: d }) : nbRpc('pantalla_enviar', { p_box: box, p_sede: x.sede, p_sesion: d });
+      return call.then(function () { return x; }, function (e) { err = err || e; return null; });
+    })).then(function (ok) {
+      ok = ok.filter(Boolean);
+      if (ok.length) { pjoPut(box, ok, { part: -1, clk: -1, pn: 'Ranking', id: 'rank', t: 'Ranking · ' + P.lab, j: j }); render(); }
+      if (err) toast((ok.length ? 'No llegó a todas las teles. ' : '') + nbMsg(err));
+      else toast((ok.length > 1 ? 'Ranking en todas las teles ✓' : 'Ranking en la tele ✓') + ' Se pone al día solo');
+    });
   }
   // pantalla completa (alumnos, desde «Mi box»)
   function viewRank() {
