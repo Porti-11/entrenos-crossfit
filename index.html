@@ -9121,7 +9121,7 @@ window.WODIA_LEGAL = {
   }
   function pjLock() { try { if (navigator.wakeLock && !PJ.wl && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(function (l) { PJ.wl = l; l.addEventListener('release', function () { PJ.wl = null; }); }, function () {}); } catch (e) {} }
   // pregunta cada 4 s; con un reloj en pantalla, cada segundo (para que la pausa y el empezar lleguen enseguida)
-  function pjTvStart() { pjTvStop(); if (!CLOUD) return; PJ.poll = setInterval(function () { if (Date.now() - (PJ.tvLast || 0) >= (PJ.clk && PJ.clk.estado !== 'fin' ? 900 : 3900)) pjTvTick(); }, 500); pjTvTick(); }
+  function pjTvStart() { pjTvStop(); if (!CLOUD) return; PJ.poll = setInterval(function () { if (Date.now() - (PJ.tvLast || 0) >= (PJ.clk && PJ.clk.estado !== 'fin' ? 900 : PJ.solo ? 1900 : 3900)) pjTvTick(); }, 500); pjTvTick(); }
   function pjTvStop() {
     if (PJ.poll) { clearInterval(PJ.poll); PJ.poll = 0; }
     PJ.tvAt = null; PJ.tvKey = ''; PJ.tvBusy = false;
@@ -9141,7 +9141,7 @@ window.WODIA_LEGAL = {
       if (!PJ.el || !(PJ.tv || PJ.solo) || PJ.tvKey !== key) return;
       r = r || {}; if (r.igual) return;
       var first = PJ.tvAt === null; PJ.tvAt = r.enviado || null;
-      if (PJ.solo && first) return;   // ventana aparte: lo que ya había en la tele no tapa lo que manda el ordenador
+      if (PJ.solo && first && PJ.winLast) return;   // ventana aparte sin internet de por medio: lo que ya había en la tele no tapa lo que manda el ordenador
       if (r.sesion && !(first && Date.now() - Date.parse(r.enviado) > 12 * 3600e3)) pjShowRemote(r.sesion);
       else if (PJ.solo && PJ.winLast) pjShowRemote(PJ.winLast);   // el móvil ha parado: vuelve lo del ordenador
       else pjNoRemote();
@@ -9160,14 +9160,14 @@ window.WODIA_LEGAL = {
       var v = JSON.parse(localStorage.getItem('cf_proyectando') || 'null'); if (!v || v.modo !== 'tv' || !v.box) return;
       var ts = Array.isArray(v.teles) ? v.teles : okId(v.id) ? [{ sede: v.sede || null, id: v.id, t: v.t, j: v.j }] : [];   // antes: una sola tele
       ts = ts.filter(function (x) { return x && okId(x.id) && typeof x.j === 'string'; }).map(function (x) {
-        return { sede: x.sede || null, tele: x.tele || null, part: typeof x.part === 'number' ? x.part : -1, clk: typeof x.clk === 'number' ? x.clk : -1, pn: String(x.pn || ''), id: x.id, t: String(x.t || ''), j: x.j };
+        return { sede: x.sede || null, tele: x.tele || null, part: typeof x.part === 'number' ? x.part : -1, clk: typeof x.clk === 'number' ? x.clk : -1, pn: String(x.pn || ''), id: x.id, t: String(x.t || ''), j: x.j, ext: !!x.ext, at: String(x.at || '') };
       });
       if (ts.length) PJO = { modo: 'tv', box: v.box, teles: ts };
     } catch (e) {}
   }
   function pjoSave() {
     try {
-      if (PJO && PJO.modo === 'tv' && PJO.teles.length) localStorage.setItem('cf_proyectando', JSON.stringify({ modo: 'tv', box: PJO.box, teles: PJO.teles.map(function (x) { return { sede: x.sede, tele: x.tele, part: x.part, clk: x.clk, pn: x.pn, id: x.id, t: x.t, j: x.j }; }) }));
+      if (PJO && PJO.modo === 'tv' && PJO.teles.length) localStorage.setItem('cf_proyectando', JSON.stringify({ modo: 'tv', box: PJO.box, teles: PJO.teles.map(function (x) { return { sede: x.sede, tele: x.tele, part: x.part, clk: x.clk, pn: x.pn, id: x.id, t: x.t, j: x.j, ext: x.ext ? 1 : 0, at: x.at || '' }; }) }));
       else localStorage.removeItem('cf_proyectando');
     } catch (e) {}
   }
@@ -9183,6 +9183,7 @@ window.WODIA_LEGAL = {
   function pjSame(x, list) { return list.some(function (y) { return x.tele ? y.tele === x.tele : !y.tele && (y.sede || null) === (x.sede || null); }); }
   // apunta lo mandado a esos sitios (lo de antes en esos sitios se olvida; si es una sede, también lo de sus teles)
   function pjoPut(box, sitios, entry) {
+    PJS.put = Date.now();
     if (PJO && PJO.modo === 'win') PJO = null;   // la ventana aparte sigue abierta: también hace de tele del box y enseñará lo que se mande
     if (!PJO || PJO.modo !== 'tv' || PJO.box !== box) PJO = { modo: 'tv', box: box, teles: [] };
     sitios.forEach(function (x) {
@@ -9204,7 +9205,7 @@ window.WODIA_LEGAL = {
       PJC = new BroadcastChannel('wodia-proyectar');
       PJC.onmessage = function (ev) {
         var m = ev.data || {};
-        if (PJ.solo) { if (m.t === 'ver') { PJ.winLast = m.s; pjShowRemote(m.s); } else if (m.t === 'parar') { pjNoRemote(); try { window.close(); } catch (e) {} } return; }
+        if (PJ.solo) { if (m.t === 'ver') { if (!m.nube) PJ.winLast = m.s; pjShowRemote(m.s); } else if (m.t === 'parar') { pjNoRemote(); try { window.close(); } catch (e) {} } return; }
         if (!PJO || PJO.modo !== 'win') return;
         if (m.t === 'hola') PJC.postMessage({ t: 'ver', s: JSON.parse(PJO.j) });
         else if (m.t === 'adios') { var o = PJO; setTimeout(function () { if (PJO === o && (!o.w || o.w.closed)) { PJO = null; render(); } }, 900); }
@@ -9330,6 +9331,12 @@ window.WODIA_LEGAL = {
     var d = pjPayload(s, part), w = null;
     try { w = window.open(location.href.split('#')[0] + '#proyectar', 'wodia-proyectar', 'popup,width=1280,height=720'); } catch (e) {}
     if (!w) { toast('El navegador no ha dejado abrir la ventana: permite las ventanas emergentes para Wodia.'); return; }
+    var sede = sedesOn() ? pjTvSede() : null;
+    if (CLOUD && boxCoach() && (!sedesOn() || sede)) {
+      pjChan().postMessage({ t: 'ver', s: d, nube: true });
+      projTv(s, [{ sede: sede, tele: null }], part, true);
+      toast('Ventana abierta: pásala a la tele y pulsa «Pantalla completa». La manejas desde aquí o desde tu móvil'); return;
+    }
     if (PJO && PJO.modo === 'tv') pjoStop(true);
     PJO = { modo: 'win', id: s.id, part: part, t: pjTitleP(s, part), j: JSON.stringify(d), w: w }; pjoSave();
     pjChan().postMessage({ t: 'ver', s: d });
@@ -9346,7 +9353,7 @@ window.WODIA_LEGAL = {
     }
     var o = PJO, ch = false;
     o.teles.forEach(function (x) {
-      if (x.clk >= 0) return;   // el reloj lo manda el cronómetro
+      if (x.clk >= 0 || x.ext) return;   // el reloj lo manda el cronómetro; lo que llegó de otro aparato no se pisa con la copia de aquí
       var s2 = sesById(x.id); if (!s2) return;
       var j2 = JSON.stringify(pjPayload(s2, x.part)); if (j2 === x.j) return;
       x.j = j2; x.t = pjTitleP(s2, x.part); x.pn = pjPartName(s2, x.part); x.cambio = true; ch = true;
@@ -9397,14 +9404,20 @@ window.WODIA_LEGAL = {
     if (PJO && PJO.modo === 'win') { var d = pjPayload(s, part); PJO.part = part; PJO.j = JSON.stringify(d); PJO.t = pjTitleP(s, part); pjoSave(); pjChan().postMessage({ t: 'ver', s: d }); render(); return; }
     projTv(s, [{ sede: x.sede, tele: x.tele }], part, true);
   }
+  function pjoSes(x) {
+    var s = sesById(x.id); if (s) return s;
+    try { var d = JSON.parse(x.j); if (d && Array.isArray(d.bloques) && okId(x.id)) return normSes(x.id, d); } catch (e) {}
+    return null;
+  }
   function pjoNav(x, ghost) {
-    var s = sesById(x.id); if (!s) return [];
-    var bl = projBlocks(s), n = bl.length, cls = 'btn sm' + (ghost ? ' ghost' : ''), out = [], clk = typeof x.clk === 'number' ? x.clk : -1, part = typeof x.part === 'number' ? x.part : -1;
+    var s = pjoSes(x), cls = 'btn sm' + (ghost ? ' ghost' : ''), out = [], clk = typeof x.clk === 'number' ? x.clk : -1, part = typeof x.part === 'number' ? x.part : -1;
     if (clk >= 0) {
       out.push(h('button', { class: cls, type: 'button', text: 'Mando', 'aria-label': 'Abrir el mando del reloj', onclick: function () { tmCastOpen(x); } }));
-      out.push(h('button', { class: cls, type: 'button', text: 'Ver el entreno', onclick: function () { pjoGo(x, s, Math.max(-1, bl.indexOf(s.bloques[clk]))); } }));
+      if (s) out.push(h('button', { class: cls, type: 'button', text: 'Ver el entreno', onclick: function () { pjoGo(x, s, Math.max(-1, projBlocks(s).indexOf(s.bloques[clk]))); } }));
       return out;
     }
+    if (!s) return out;
+    var bl = projBlocks(s), n = bl.length;
     function step(d) { var f = part + d; if (f < -1) f = n - 1; if (f > n - 1) f = -1; pjoGo(x, s, f); }
     if (n > 1) {
       out.push(h('button', { class: cls, type: 'button', text: '‹ Anterior', 'aria-label': 'Parte anterior', onclick: function () { step(-1); } }));
@@ -9414,6 +9427,56 @@ window.WODIA_LEGAL = {
     if (cur && PJO && PJO.modo === 'tv' && (cur.tipo || pnum(cur.min) > 0)) out.push(h('button', { class: cls + ' pjo-clk', type: 'button', 'aria-label': 'Poner el reloj de ' + (cur.nombre || 'esta parte'), onclick: function () { projClk(s, s.bloques.indexOf(cur), [{ sede: x.sede, tele: x.tele }]); } },
       [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.timer }), 'Reloj']));
     return out;
+  }
+  /* Lo que sale en las teles del box, lo mande quien lo mande (el móvil, el ordenador u otro coach): cada pocos segundos
+     se mira y se pone en la barra de arriba, para poder pasar de parte, poner el reloj o quitarlo desde cualquier aparato */
+  var PJS = { busy: false, last: 0, dirty: false };
+  function pjCanon(o) { return JSON.stringify(o, function (k, v) { return v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce(function (a, q) { a[q] = v[q]; return a; }, {}) : v; }); }
+  function pjoFrom(d) {
+    var j = JSON.stringify(d);
+    if (d.pjrank) return { part: -1, clk: -1, pn: 'Ranking', id: 'rank', t: 'Ranking', j: j };
+    if (d.pjreloj && typeof d.pjreloj === 'object') {
+      var nm = str((d.pjreloj.plan || {}).title, 60) || 'Bloque';
+      return { part: -1, clk: Math.max(0, Math.floor(toNum(d.pjreloj.bi, 0))), pn: 'Reloj · ' + nm, id: String(d.pjid || 'reloj'), t: 'Reloj de ' + nm, j: j };
+    }
+    if (!Array.isArray(d.bloques) || !okId(String(d.pjid || ''))) return null;
+    var id = String(d.pjid), part = typeof d.pjfocus === 'number' ? Math.floor(d.pjfocus) : -1, mine = sesById(id), s = mine || normSes(id, d), e = { part: part, clk: -1, pn: pjPartName(s, part), id: id, t: pjTitleP(s, part), j: j };
+    // si aquí está el mismo entreno, se apunta como propio (así, si lo cambias aquí, la tele se pone al día); si no, no se pisa
+    if (mine) { var j2 = JSON.stringify(pjPayload(mine, part)); if (pjCanon(JSON.parse(j2)) === pjCanon(d)) e.j = j2; else e.ext = true; } else e.ext = true;
+    return e;
+  }
+  function pjoCloud(force) {
+    if (PJS.busy || PJ.tv || PJ.solo || !CLOUD || !boxCoach() || document.visibilityState === 'hidden') return;
+    if (PJS.dirty && !modalEl && !vpTyping() && S.view !== 'edit') { PJS.dirty = false; render(); }
+    if (!force && Date.now() - PJS.last < 9500) return;
+    if (PJO && PJO.modo === 'win') return;
+    PJS.busy = true; PJS.last = Date.now(); var t0 = PJS.last;
+    var box = BX.cur.id, sites = sedesOn() ? BX.sedes.map(function (x) { return x.id; }) : [null];
+    Promise.all(sites.map(function (sd) {
+      return nbRpc('pantalla_ver', { p_box: box, p_sede: sd, p_desde: null }).then(function (r) { return { sede: sd, r: r || {} }; }, function () { return null; });
+    })).then(function (res) {
+      PJS.busy = false;
+      if (!BX.cur || BX.cur.id !== box || (PJO && PJO.modo === 'win') || (PJS.put || 0) >= t0) return;   // si aquí se ha mandado algo mientras tanto, esta respuesta ya es vieja
+      var ch = false;
+      res.forEach(function (q) {
+        if (!q) return;
+        var r = q.r, d = r.sesion, mineBox = PJO && PJO.modo === 'tv' && PJO.box === box;
+        var old = mineBox ? PJO.teles.filter(function (y) { return !y.tele && (y.sede || null) === (q.sede || null); })[0] : null;
+        var live = !!(d && typeof d === 'object' && r.enviado && Date.now() - Date.parse(r.enviado) < 12 * 3600e3);
+        if (!live) { if (old) { PJO.teles = PJO.teles.filter(function (y) { return y !== old; }); ch = true; } return; }
+        if (old && old.at === r.enviado) return;
+        if (old && pjCanon(JSON.parse(old.j)) === pjCanon(d)) { old.at = r.enviado; return; }
+        var e = pjoFrom(d); if (!e) return;
+        e.at = r.enviado;
+        if (!mineBox) PJO = { modo: 'tv', box: box, teles: [] };
+        PJO.teles = PJO.teles.filter(function (y) { return y !== old; });
+        PJO.teles.push(Object.assign({ sede: q.sede || null, tele: null }, e)); ch = true;
+      });
+      if (PJO && PJO.modo === 'tv' && !PJO.teles.length) PJO = null;
+      if (!ch) return;
+      pjoSave();
+      if (!modalEl && !vpTyping() && S.view !== 'edit') render(); else PJS.dirty = true;
+    });
   }
   function pjoBar() {
     var o = PJO, tv = h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.tv });
@@ -10667,9 +10730,9 @@ window.WODIA_LEGAL = {
       pasos: ['Abre el entreno (en «Hoy» o en Box › «Día») y pulsa «Proyectar».',
         'Arriba elige qué mandar: todo el entreno o solo una parte, como el calentamiento.',
         'Elige dónde: la tele del box, todas las teles, las de una sede o una tele concreta.',
-        'Arriba te sale una barra con dónde se está viendo. Con «‹ Anterior» y «Siguiente ›» pasas de parte, y con «Reloj» pones el reloj de esa parte.',
+        'Arriba te sale una barra con dónde se está viendo. Con «‹ Anterior» y «Siguiente ›» pasas de parte, y con «Reloj» pones el reloj de esa parte. La barra sale en el móvil y en el ordenador de los coaches del box, lo hayas mandado desde donde lo hayas mandado.',
         'Para quitarlo, pulsa «Dejar de proyectar». Si está en varias teles, «Parar todas» o «Parar» en una.'],
-      trucos: ['Si cambias el entreno, se cambia también en la tele.', '¿Ordenador con cable a la tele? Elige «En una ventana aparte», pasa esa ventana a la tele y pulsa «Pantalla completa». En Windows, la tecla de Windows + P › «Extender».', 'Esa ventana aparte también hace de tele del box: desde tu móvil, con «Proyectar» › «En la tele del box», le cambias la parte y le pones el reloj sin tocar el ordenador.'],
+      trucos: ['Si cambias el entreno, se cambia también en la tele.', '¿Ordenador con cable a la tele? Elige «En una ventana aparte», pasa esa ventana a la tele y pulsa «Pantalla completa». En Windows, la tecla de Windows + P › «Extender».', 'Da igual desde dónde lo mandes: en el móvil y en el ordenador de cualquier coach del box sale la barra naranja con lo que se ve en la tele, y desde ahí pasas de parte, pones el reloj o lo quitas. También con la ventana aparte del ordenador.'],
       ir: [['Box › Día', guBox('dia')]] },
     { id: 'reloj', g: 6, ico: 'timer', t: 'El reloj del WOD en la tele', sub: 'Lo manejas desde tu móvil',
       para: 'La tele enseña el reloj en grande y tú lo arrancas, lo paras o lo reinicias desde tu móvil.',
@@ -11224,7 +11287,7 @@ window.WODIA_LEGAL = {
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo mandar algo distinto a cada tele?', a: 'Sí. En cada tele, en «Modo pantalla», ponle un nombre (por ejemplo «Tele del rack»). Luego, al pulsar «Proyectar», arriba eliges qué mandar: todo el entreno, solo una parte (como el calentamiento) o el reloj de un bloque. Y debajo de cada sede salen sus teles: pulsa una para mandárselo solo a ella. Si lo mandas a toda la sede, les llega a todas sus teles. Las teles con nombre las ves en Box › Horario, donde puedes cambiarles el nombre o quitarlas.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Dónde pongo las redes sociales del box?', a: 'En Box, abajo del todo, en «Miembros», pulsa «Editar box». Ahí tienes Instagram, TikTok, Facebook, YouTube y la web: vale el nombre (@tubox) o el enlace entero. Tus alumnos las ven como botones en «Mi box», en «Información». Lo que dejes vacío no sale.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo pongo el entreno en la tele del box?', a: 'Pulsa «Proyectar» en el entreno y elige dónde. «En la tele del box»: abre Wodia en la tele (Smart TV, Fire TV, tablet u ordenador), entra con tu cuenta de coach y, en «Mi diario», pulsa «Usar este dispositivo como pantalla (TV)». Después mandas el entreno desde tu móvil y sigues usando la app. Si el box tiene varias sedes, en cada tele eliges de qué sede es, y con «En todas las teles» lo mandas a todas a la vez. Si hay varias teles, ponle nombre a cada una y podrás mandar algo distinto a cada tele. «En una ventana aparte»: si tienes un ordenador con cable a la tele, pasa esa ventana a la tele y pulsa «Pantalla completa»; en el ordenador sigues trabajando. Para eso la tele tiene que ser una segunda pantalla y no una copia: en Windows, pulsa la tecla de Windows + P y elige «Extender»; en Mac, en Ajustes › Pantallas, que la tele no esté en «Duplicar». «En esta pantalla»: el entreno ocupa todo el aparato hasta que pulsas «Salir». Para quitarlo de la tele, pulsa «Dejar de proyectar» en la barra de arriba; si está en varias teles, «Parar todas» o «Parar» en cada una. Ojo: si la tele solo copia la pantalla del móvil (Chromecast o AirPlay), enseña lo mismo que ves en el móvil.' },
-    { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo conectar la tele con un cable?', a: 'Sí. Desde un ordenador con cable HDMI: en el entreno pulsa «Proyectar» › «En una ventana aparte», pasa esa ventana a la tele y pulsa «Pantalla completa» (en Windows, tecla de Windows + P › «Extender»). Desde el móvil, con un adaptador de USB‑C a HDMI (iPhone 15 o posterior y muchos Android) o el de Lightning a HDMI de Apple en iPhone más antiguos; así la tele copia todo el móvil. Con cable, la tele no necesita internet. Y si en el móvil entras con tu cuenta del box, la ventana aparte hace de tele del box: con «Proyectar» › «En la tele del box» la manejas desde el móvil (pasar de parte, poner el reloj…).' },
+    { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo conectar la tele con un cable?', a: 'Sí. Desde un ordenador con cable HDMI: en el entreno pulsa «Proyectar» › «En una ventana aparte», pasa esa ventana a la tele y pulsa «Pantalla completa» (en Windows, tecla de Windows + P › «Extender»). Desde el móvil, con un adaptador de USB‑C a HDMI (iPhone 15 o posterior y muchos Android) o el de Lightning a HDMI de Apple en iPhone más antiguos; así la tele copia todo el móvil. Con cable, la tele no necesita internet. Y esa ventana hace de tele del box: si proyectas desde el ordenador, en tu móvil sale la barra naranja para pasar de parte, poner el reloj o quitarlo, y al revés.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo duplicar la pantalla del móvil en la tele?', a: 'Sí, por wifi: en iPhone con AirPlay (a un Apple TV o a una tele compatible), en Android con «Enviar pantalla» o «Smart View», y en Windows con la tecla de Windows + K. Pero en la tele sale todo el móvil, también las notificaciones, y mientras no lo puedes usar para otra cosa. Es mejor que la tele abra Wodia en «Modo pantalla».' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo poner Wodia en la tele por Bluetooth?', a: 'No. El Bluetooth solo lleva sonido, no imagen, y ningún móvil ni tele comparte la pantalla así. Sí puedes usarlo para sacar los pitidos del reloj por un altavoz. Para la imagen, usa «Modo pantalla», un cable o duplicar la pantalla por wifi.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo monto el horario de clases?', a: 'En Box › «Horario», abre «+ Añadir clase» (arriba del todo), elige los días, la hora y las plazas y pulsa «Añadir clase». Se repite cada semana.' },
@@ -18228,6 +18291,7 @@ window.WODIA_LEGAL = {
   }
   function tmCast() {
     var c = TM.cast; if (!c || !c.sitios.length || !nbOn()) return;
+    PJS.put = Date.now();
     var d = tmCastData(), j = JSON.stringify(d);
     c.sitios.forEach(function (x) {
       (x.tele ? nbRpc('pantalla_enviar_tele', { p_box: c.box, p_tele: x.tele, p_sesion: d }) : nbRpc('pantalla_enviar', { p_box: c.box, p_sede: x.sede, p_sesion: d })).catch(function (e) { toast(nbMsg(e)); });
@@ -18390,6 +18454,8 @@ window.WODIA_LEGAL = {
           else if (d.wodia === 'push') { nfLoad(); if (S.view === 'chat') chTick(true); else chSum(); }
         });
         setInterval(function () { if (document.visibilityState === 'visible' && nbOn()) { nfLoad(); if (S.view !== 'chat') chSum(); } }, 60000);
+        setInterval(function () { try { pjoCloud(false); } catch (e) {} }, 2500);
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { try { pjoCloud(true); } catch (e) {} } });
         document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { plLoad(); nfLoad(); actHoy(); cpCheck(); if (S.view === 'chat') chTick(true); else chSum(); } });
       }
       window.addEventListener('hashchange', function () { try { if (hashDay()) return; if (location.hash === '#pantalla' && !PJ.el) openProj(null, true); else if (CLOUD && /access_token=/.test(location.hash)) nbFromHash(); } catch (e) {} });
