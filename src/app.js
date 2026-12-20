@@ -2599,6 +2599,7 @@
     var P = c.plan && typeof c.plan === 'object' ? c.plan : {}, ph = Array.isArray(P.phases) ? P.phases.slice(0, 400) : [];
     var plan = { title: str(P.title, 60) || 'Cronómetro', tag: str(P.tag, 120), kind: str(P.kind, 20), up: !!P.up, cap: Math.max(0, toNum(P.cap, 0)), result: P.result === 'time' || P.result === 'rounds' || P.result === 'minute' ? P.result : null,
       exs: (Array.isArray(P.exs) ? P.exs : []).slice(0, 20).map(function (x) { return str(x, 140); }),
+      exn: (Array.isArray(P.exn) ? P.exn : []).slice(0, 20).map(function (x) { return str(x, 80); }), exd: (Array.isArray(P.exd) ? P.exd : []).slice(0, 20).map(function (x) { return str(x, 120); }),
       phases: ph.map(function (q) { q = q && typeof q === 'object' ? q : {}; return { d: Math.max(1, toNum(q.d, 60)), lab: str(q.lab, 40), k: q.k === 'rest' ? 'rest' : 'work', ex: Math.floor(toNum(q.ex, -1)), sub: str(q.sub, 60) }; }) };
     if (!plan.phases.length) plan.phases = [{ d: 99 * 3600, lab: 'CRONÓMETRO', k: 'work', ex: -1, sub: '' }];
     var est = ['listo', 'marcha', 'pausa', 'fin'].indexOf(c.estado) >= 0 ? c.estado : 'listo';
@@ -2614,11 +2615,12 @@
     el.className = 'proj clk' + (el.classList.contains('idle') ? ' idle' : '') + pjBx();
     el.style.cssText = '';
     var r = PJ.cr = { lab: h('div', { class: 'tm-lab' }), time: h('div', { class: 'tm-time', 'aria-live': 'off' }), sub: h('div', { class: 'tm-sub' }), bar: h('i'), mark: '' };
-    r.box = h('div', { class: 'pj-tmr' }, [
+    var body = h('div', { class: 'tm-body' + (P.exs.length ? ' hasx' : '') }, [h('main', { class: 'tm-mid' }, [r.lab, r.time, h('div', { class: 'tm-bar' }, r.bar), r.sub])]);
+    r.box = h('div', { class: 'pj-tmr' + (P.exs.length ? ' hasx' : '') }, [
       h('header', { class: 'tm-h' }, [h('div', { class: 'tm-tt' }, [h('div', { class: 'tm-brand', html: brandHTML() }), h('div', { class: 'tm-name', text: P.title }), P.tag ? h('div', { class: 'tm-tag', text: P.tag }) : null]), pjControls(null, 0)]),
-      h('main', { class: 'tm-mid' }, [r.lab, r.time, h('div', { class: 'tm-bar' }, r.bar), r.sub])
+      body
     ]);
-    if (P.exs.length) { r.exs = h('div', { class: 'tm-exs' }, P.exs.map(function (x) { return h('span', { text: x }); })); r.box.appendChild(r.exs); r.box.classList.add('hasx'); }
+    if (P.exs.length) { r.exs = tmExsEl(P); body.appendChild(r.exs); }
     el.appendChild(r.box);
     pjClkTick();
     if (!PJ.clkIv) PJ.clkIv = setInterval(pjClkTick, 200);
@@ -4274,7 +4276,7 @@
         'Pulsa «Empezar»: la tele hace la cuenta atrás de 10 segundos y arranca a la vez.',
         '«Pausa», «Seguir», «Reiniciar» y «Terminar» también llegan a la tele.',
         'Si cierras el cronómetro, el reloj sigue en la tele. Vuelve a abrirlo con «Mando» en la barra de arriba, o quítalo con «Parar». Con «Ver el entreno» vuelve a salir el entreno.'],
-      trucos: ['Debajo del reloj salen los ejercicios del bloque con sus repeticiones, series y peso, para que nadie tenga que ir a mirar la pizarra.', 'Como es para que lo vean los alumnos, al proyectar el cronómetro no pide rondas ni resultado: cada uno apunta el suyo.', 'La tele cuenta con su propia hora: tenla con la hora automática.'],
+      trucos: ['Al lado del reloj (debajo en el móvil) salen los ejercicios del bloque con su dibujo en movimiento, sus repeticiones, series y peso, para que nadie tenga que ir a mirar la pizarra.', 'Como es para que lo vean los alumnos, al proyectar el cronómetro no pide rondas ni resultado: cada uno apunta el suyo.', 'La tele cuenta con su propia hora: tenla con la hora automática.'],
       ir: [['Box › Día', guBox('dia')]] },
     { id: 'conectar', g: 6, ico: 'tv', t: 'Otras formas de conectar la tele', sub: 'Con cable o duplicando la pantalla (por Bluetooth no se puede)',
       para: 'Lo mejor es que la tele abra Wodia en «Modo pantalla» (tema «Prepara la tele»): no hace falta cable y sigues usando tu móvil. Si esa tele no puede, hay otras formas.',
@@ -4814,7 +4816,7 @@
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo mandar un entreno a un solo alumno?', a: 'Sí: desde el entreno, en «Enviar a alumnos», eliges a quién. Solo lo ven ellos, y tú ves si lo han hecho y su resultado.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo usar Wodia en el ordenador?', a: 'Sí. Abre Wodia en el navegador del ordenador y entra con tu cuenta. En una pantalla grande ocupa toda la pantalla y el menú flota abajo, en una barra redondeada, así es más cómodo preparar los entrenos y llevar el box.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo poner el entreno en las teles de dos sedes a la vez?', a: 'Sí. Pulsa «Proyectar» › «En todas las teles» y sale en la tele de cada sede. Si cambias el entreno, se cambia en todas. En la barra de arriba pulsa «Parar todas» para quitarlo de todas, o «Parar» al lado de una sede para quitarlo solo de esa.' },
-    { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo poner el reloj del WOD en la tele?', a: 'Sí. Pulsa «Proyectar», en «Reloj» elige el bloque (por ejemplo el WOD) y luego la tele o las teles. En tu móvil se abre el cronómetro: al pulsar «Empezar», la tele hace la cuenta atrás de 10 segundos y arranca a la vez. «Pausa», «Seguir», «Reiniciar» y «Terminar» también llegan a la tele. Debajo del reloj salen los ejercicios con sus repeticiones, series y peso. Al proyectar, el cronómetro no pide rondas ni resultado: es para que lo vean los alumnos. Si cierras el cronómetro, el reloj sigue en la tele: vuelve a abrirlo con «Mando» en la barra de arriba, o quítalo con «Parar». La tele cuenta con su propia hora: tenla con la hora automática.' },
+    { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo poner el reloj del WOD en la tele?', a: 'Sí. Pulsa «Proyectar», en «Reloj» elige el bloque (por ejemplo el WOD) y luego la tele o las teles. En tu móvil se abre el cronómetro: al pulsar «Empezar», la tele hace la cuenta atrás de 10 segundos y arranca a la vez. «Pausa», «Seguir», «Reiniciar» y «Terminar» también llegan a la tele. Al lado del reloj salen los ejercicios con su dibujo, sus repeticiones, series y peso. Al proyectar, el cronómetro no pide rondas ni resultado: es para que lo vean los alumnos. Si cierras el cronómetro, el reloj sigue en la tele: vuelve a abrirlo con «Mando» en la barra de arriba, o quítalo con «Parar». La tele cuenta con su propia hora: tenla con la hora automática.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo mandar algo distinto a cada tele?', a: 'Sí. En cada tele, en «Modo pantalla», ponle un nombre (por ejemplo «Tele del rack»). Luego, al pulsar «Proyectar», arriba eliges qué mandar: todo el entreno, solo una parte (como el calentamiento) o el reloj de un bloque. Y debajo de cada sede salen sus teles: pulsa una para mandárselo solo a ella. Si lo mandas a toda la sede, les llega a todas sus teles. Las teles con nombre las ves en Box › Horario, donde puedes cambiarles el nombre o quitarlas.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Dónde pongo las redes sociales del box?', a: 'En Box, abajo del todo, en «Miembros», pulsa «Editar box». Ahí tienes Instagram, TikTok, Facebook, YouTube y la web: vale el nombre (@tubox) o el enlace entero. Tus alumnos las ven como botones en «Mi box», en «Información». Lo que dejes vacío no sale.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo pongo el entreno en la tele del box?', a: 'Pulsa «Proyectar» en el entreno y elige dónde. «En la tele del box»: abre Wodia en la tele (Smart TV, Fire TV, tablet u ordenador), entra con tu cuenta de coach y, en «Mi diario», pulsa «Usar este dispositivo como pantalla (TV)». Después mandas el entreno desde tu móvil y sigues usando la app. Si el box tiene varias sedes, en cada tele eliges de qué sede es, y con «En todas las teles» lo mandas a todas a la vez. Si hay varias teles, ponle nombre a cada una y podrás mandar algo distinto a cada tele. «En una ventana aparte»: si tienes un ordenador con cable a la tele, pasa esa ventana a la tele y pulsa «Pantalla completa»; en el ordenador sigues trabajando. Para eso la tele tiene que ser una segunda pantalla y no una copia: en Windows, pulsa la tecla de Windows + P y elige «Extender»; en Mac, en Ajustes › Pantallas, que la tele no esté en «Duplicar». «En esta pantalla»: el entreno ocupa todo el aparato hasta que pulsas «Salir». Para quitarlo de la tele, pulsa «Dejar de proyectar» en la barra de arriba; si está en varias teles, «Parar todas» o «Parar» en cada una. Ojo: si la tele solo copia la pantalla del móvil (Chromecast o AirPlay), enseña lo mismo que ves en el móvil.' },
@@ -11663,7 +11665,8 @@
   }
   function tmFromBlock(s, bi) {
     var b = s.bloques[bi], w = b.wod || {}, t = b.tipo || '', kind = tmKind(t);
-    var exs = b.ejercicios.filter(function (e) { return e.nombre.trim(); }).map(function (e) { return tmExTxt(e, b); });
+    var exl = b.ejercicios.filter(function (e) { return e.nombre.trim(); });
+    var exs = exl.map(function (e) { return tmExTxt(e, b); });
     var o = { title: b.nombre || 'Bloque', tag: tipoInfo(t)[1] + (tipoLine(b) ? ' · ' + tipoLine(b) : ''), exs: exs, dur: pnum(w.dur), cada: pnum(w.cada) || 1, cap: pnum(w.cap), rondas: t === 'rft' ? pnum(w.rondas) : 0, trab: pnum(w.trab), desc: pnum(w.desc), inc: w.inc };
     // Bloque «Normal» (calentamiento, vuelta a la calma…): cuenta atrás de sus minutos; sin minutos, cronómetro normal
     if (!t && pnum(b.min) > 0) { kind = 'down'; o.dur = pnum(b.min); o.tag = 'Cuenta atrás · ' + pnum(b.min) + ' min'; }
@@ -11671,7 +11674,9 @@
     if ((kind === 'amrap' || kind === 'emom') && !(o.dur > 0)) o.dur = pnum(b.min) || (kind === 'amrap' ? 12 : 10);
     if (kind === 'tabata') o.rondas = pnum(w.rondas) || 8;
     if (kind === 'int') o.rondas = pnum(w.rondas) || 5;
-    var P = tmPlan(kind, o); P.sid = s.id; P.bi = bi; P.resLab = ((TCFG[t] || {}).res || ['Resultado'])[0];
+    var P = tmPlan(kind, o); P.sid = s.id; P.bi = bi;
+    P.exn = exl.map(function (e) { var ex = findEx(e.nombre); return ex ? ex.n : e.nombre.trim(); });   // para el dibujo de cada ejercicio
+    P.exd = exl.map(function (e) { return tmExDet(e, b); }); P.resLab = ((TCFG[t] || {}).res || ['Resultado'])[0];
     return P;
   }
   // cómo sale un ejercicio debajo del reloj: «5 Pull-up», «15 cal Row», «Back Squat · 5 × 3 · 80 kg»
@@ -11682,6 +11687,21 @@
     if (/^\d[\d.,]*(?:[-–/]\d[\d.,]*)* reps$/.test(p[0])) p[0] = p[0].slice(0, -5);
     if (/^\d[\d.,]*(?:[-–/]\d[\d.,]*)*( [a-zñ]+)?$/i.test(p[0]) && p[0].indexOf('×') < 0 && d.indexOf(' / ') < 0) return p.shift() + ' ' + n + (p.length ? ' · ' + p.join(' · ') : '');
     return n + ' · ' + d;
+  }
+  function tmExDet(e, b) {
+    var p = exLines(e, b, true).join(' / ').split(' · ');
+    if (/^\d[\d.,]*(?:[-–/]\d[\d.,]*)* reps$/.test(p[0])) p[0] = p[0].slice(0, -5);
+    return p.join(' · ');
+  }
+  // los ejercicios debajo (o al lado) del reloj: cada uno con su dibujo en movimiento, el nombre y lo que hay que hacer
+  function tmExsEl(P) {
+    var nm = Array.isArray(P.exn) && P.exn.length === P.exs.length ? P.exn : null;
+    if (!nm) return h('div', { class: 'tm-exs' }, P.exs.map(function (x) { return h('span', { text: x }); }));
+    return h('div', { class: 'tm-xs' + (nm.length > 4 ? ' many' : '') }, nm.map(function (n, i) {
+      var ex = findEx(n), fig = h('div', { class: 'tm-xf', 'aria-hidden': 'true' }), d = P.exd && P.exd[i];
+      if (hasPic(ex)) { fig.innerHTML = thumbHTML(ex); liveAdd(fig, ex); } else fig.classList.add('none');
+      return h('div', { class: 'tm-x' }, [fig, h('div', { class: 'tm-xt' }, [h('b', { text: ex ? ex.n : n }), d ? h('span', { text: d }) : null])]);
+    }));
   }
   function tmBtn(s, bi, cls) {
     return h('button', { class: cls || 'tmb', type: 'button', title: 'Cronómetro', onclick: function (ev) { ev.stopPropagation(); openTimer(tmFromBlock(s, bi)); } },
@@ -11761,7 +11781,7 @@
   }
   /* El reloj en las teles: este cronómetro es el mando. Cada cambio (empezar, pausa, seguir, reiniciar, terminar) llega a las teles,
      que cuentan solas con la hora de su aparato. TM.cast = { box, sid, bi, sitios: [{ sede, tele }] } */
-  function tmCastPlan(P) { return { title: P.title, tag: P.tag, kind: P.kind, phases: P.phases, up: P.up, cap: P.cap, rounds: P.rounds, roundsTotal: P.roundsTotal, result: P.result, exs: P.exs }; }
+  function tmCastPlan(P) { return { title: P.title, tag: P.tag, kind: P.kind, phases: P.phases, up: P.up, cap: P.cap, rounds: P.rounds, roundsTotal: P.roundsTotal, result: P.result, exs: P.exs, exn: P.exn, exd: P.exd }; }
   function tmCastData() {
     var c = TM.cast;
     return { pjid: c.sid, pjreloj: { plan: tmCastPlan(TM.plan), bi: c.bi, estado: TM.done ? 'fin' : TM.run ? 'marcha' : TM.started ? 'pausa' : 'listo',
@@ -11808,9 +11828,10 @@
     if (TM.done) { el.appendChild(tmEnd()); el.dataset.k = 'end'; return; }
     var r = TM.r = { lab: h('div', { class: 'tm-lab' }), time: h('div', { class: 'tm-time', 'aria-live': 'off' }), sub: h('div', { class: 'tm-sub' }), bar: h('i') };
     var mid = h('main', { class: 'tm-mid' }, [r.lab, r.time, h('div', { class: 'tm-bar' }, r.bar), r.sub]);
-    el.appendChild(mid);
+    var body = h('div', { class: 'tm-body' + (P.exs.length ? ' hasx' : '') }, [mid]);
+    el.appendChild(body);
     el.classList.toggle('hasx', !!P.exs.length);
-    if (P.exs.length) { r.exs = h('div', { class: 'tm-exs' }, P.exs.map(function (x) { return h('span', { text: x }); })); el.appendChild(r.exs); }
+    if (P.exs.length) { r.exs = tmExsEl(P); body.appendChild(r.exs); }
     var foot = [];
     if (P.rounds && !tmProj()) {
       r.rounds = h('b');

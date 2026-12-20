@@ -509,6 +509,31 @@ nav.tabs button{font-size:11px}
 .tm-exs span{border:1.5px solid var(--line);border-radius:14px;background:var(--card);padding:.35em .85em;font-weight:700;font-size:clamp(15px,2.1vw,30px);line-height:1.2;color:var(--ink);text-align:center}
 .tm-exs span.on{border-color:var(--acc);background:rgba(255,106,43,.16)}
 .tmr.hasx .tm-time{font-size:clamp(80px,min(28vw,36vh),380px)}
+/* los ejercicios al lado del reloj (debajo en vertical), con su dibujo */
+.tm-body{flex:1 1 auto;display:flex;flex-direction:column;gap:2vh;min-height:0}
+.tm-xs{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;width:100%;min-height:0}
+.tm-x{display:flex;align-items:center;gap:10px;min-width:0;padding:6px 12px 6px 6px;border-radius:16px;background:var(--card);border:2px solid var(--line);transition:border-color .2s,background .2s}
+.tm-x.on{border-color:var(--acc);background:rgba(255,106,43,.16)}
+.tm-xf{flex:none;width:56px;aspect-ratio:1/1;border-radius:12px;background:#22252b;display:flex;align-items:center;justify-content:center;padding:4px;color:var(--ink)}
+.tm-xf svg{width:100%;height:100%}
+.tm-xf.none{display:none}
+.tm-xt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tm-xt b{font:700 clamp(15px,1.5vw,30px)/1.05 var(--disp);text-transform:uppercase;letter-spacing:.02em;overflow-wrap:anywhere}
+.tm-xt span{font-weight:800;font-size:clamp(14px,1.5vw,30px);line-height:1.15;color:var(--acct,var(--acc))}
+@media (min-aspect-ratio:5/4) and (min-width:700px){
+  .tm-body.hasx{flex-direction:row;align-items:center;gap:3vw}
+  .tm-body.hasx .tm-mid{flex:1.45 1 0;min-width:0}
+  .tm-body.hasx .tm-xs{flex:1 1 0;grid-template-columns:1fr;align-content:center;gap:1.4vh}
+  .tm-body.hasx .tm-xs.many{grid-template-columns:1fr 1fr}
+  .tm-body.hasx .tm-x{padding:1vh 1.2vw 1vh 1vh;gap:1.2vw;border-radius:1.2vw}
+  .tm-body.hasx .tm-xf{width:clamp(64px,16vh,230px);border-radius:.9vw}
+  .tm-body.hasx .tm-xt b{font-size:clamp(17px,2.1vw,44px)}
+  .tm-body.hasx .tm-xt span{font-size:clamp(17px,2.3vw,48px)}
+  .tm-body.hasx .tm-xs.many .tm-xt b,.tm-body.hasx .tm-xs.many .tm-xt span{font-size:clamp(14px,1.5vw,32px)}
+  .tm-body.hasx .tm-xs.many .tm-xf{width:clamp(50px,9vh,130px)}
+  .tmr.hasx .tm-time,.pj-tmr.hasx .tm-time{font-size:clamp(80px,min(19vw,40vh),440px)}
+  .tm-body.hasx .tm-bar{width:100%}
+}
 .tm-f{display:flex;flex-direction:column;align-items:center;gap:14px}
 .tm-rounds{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
 .tm-rc{display:flex;flex-direction:column;align-items:center;min-width:90px}
