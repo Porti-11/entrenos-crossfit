@@ -4129,7 +4129,7 @@ begin
     'matricula_pend', public.matricula_pend(p_box, auth.uid()));
 end $$;
 
--- ---------- 41. Ranking del box: puntos por entreno (de 0 a 100 según el puesto y cuántos lo han hecho) y ranking de constancia ----------
+-- ---------- 45. Ranking del box: puntos por entreno (de 0 a 100 según el puesto y cuántos lo han hecho) y ranking de constancia ----------
 -- Puntos de cada entreno: en cada bloque con ranking, por separado RX y Escalado, y chicas y chicos, el 1.º se lleva 100 y el resto
 -- baja según cuántos sois: puntos = 100 × (personas − puesto + 1) ÷ personas (con 10 personas: 100, 90, 80…; con 20: 100, 95, 90…).
 -- Los empatados se llevan los mismos puntos. Constancia: 1 punto por clase (máximo 5 por semana), +2 por cada semana de racha
@@ -4159,6 +4159,14 @@ begin
   end if;
   if p is not null and (p = d or p in ('tiempo', 'rondas', 'reps', 'kilos', 'minutos', 'metros', 'calorias')) then return p; end if;
   return d;
+end $$;
+-- Una fecha escrita como texto (AAAA-MM-DD), o nada si no es una fecha de verdad (un 30 de febrero no rompe el ranking)
+create or replace function public.rk_fecha(t text) returns date
+language plpgsql immutable as $$
+begin
+  if t is null or t !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then return null; end if;
+  return t::date;
+exception when others then return null;
 end $$;
 -- Valor para ordenar un resultado (cuanto más alto, mejor), igual que en la app. Solo resultados apuntados por casillas.
 create or replace function public.rk_clave(m text, d jsonb) returns numeric
@@ -4227,12 +4235,12 @@ language sql stable security definer set search_path = public as $$
   mk as (
     select x.user_id, x.fecha, x.kg, lag(x.kg) over (partition by x.user_id, x.id order by x.fecha, x.o) as antes
       from (
-        select e.user_id, e.id, (h.v->>'fecha') as f, public.rk_num(h.v->>'kg') as kg, h.o, (h.v->>'fecha')::date as fecha
+        select e.user_id, e.id, public.rk_num(h.v->>'kg') as kg, h.o, public.rk_fecha(h.v->>'fecha') as fecha
           from public.entrenos e join al on al.user_id = e.user_id
           cross join lateral (
             select v, o from jsonb_array_elements(case when jsonb_typeof(e.data->'hist') = 'array' then e.data->'hist' else '[]'::jsonb end) with ordinality as t(v, o)
             union all select jsonb_build_object('kg', e.data->'kg', 'fecha', e.data->'fecha'), 1000) h
-         where e.col = 'marcas' and (h.v->>'fecha') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') x),
+         where e.col = 'marcas' and public.rk_fecha(h.v->>'fecha') is not null) x),
   pmk as (
     select y.user_id, sum(least(y.n, 2))::int as n
       from (select m.user_id, date_trunc('week', m.fecha)::date as lun, count(*)::int as n from mk m
