@@ -4129,6 +4129,166 @@ begin
     'matricula_pend', public.matricula_pend(p_box, auth.uid()));
 end $$;
 
+-- ---------- 41. Ranking del box: puntos por entreno (de 0 a 100 según el puesto y cuántos lo han hecho) y ranking de constancia ----------
+-- Puntos de cada entreno: en cada bloque con ranking, por separado RX y Escalado, y chicas y chicos, el 1.º se lleva 100 y el resto
+-- baja según cuántos sois: puntos = 100 × (personas − puesto + 1) ÷ personas (con 10 personas: 100, 90, 80…; con 20: 100, 95, 90…).
+-- Los empatados se llevan los mismos puntos. Constancia: 1 punto por clase (máximo 5 por semana), +2 por cada semana de racha
+-- (2 o más clases esa semana y la anterior) y +3 por cada marca personal nueva (máximo 2 por semana).
+alter table public.boxes add column if not exists rk_desde date;  -- desde cuándo cuenta la temporada del ranking (si no hay, el 1 de enero)
+
+-- Un número escrito como texto, o nada si no es un número (para que un dato raro no rompa el ranking de todos)
+create or replace function public.rk_num(t text) returns numeric
+language sql immutable as $$
+  select case when t ~ '^-?[0-9]{1,12}(\.[0-9]{1,6})?$' then t::numeric end
+$$;
+-- Cómo se puntúa un bloque (lo mismo que hace la app); null si no tiene ranking o el coach lo ha quitado del ranking del box
+create or replace function public.rk_modo(b jsonb) returns text
+language plpgsql immutable set search_path = public as $$
+declare t text; d text; p text; rr text;
+begin
+  if b is null or jsonb_typeof(b) <> 'object' then return null; end if;
+  t := b->>'tipo'; p := b->'wod'->>'punt';
+  d := case t when 'fortime' then 'tiempo' when 'rft' then 'tiempo' when 'chipper' then 'tiempo' when 'escalera' then 'tiempo'
+              when 'amrap' then 'rondas' when 'emom' then 'minutos' when 'deathby' then 'deathby' when 'tabata' then 'tabata'
+              when 'rm' then 'kilos' when 'intervalos' then 'reps' else null end;
+  if d is null then return null; end if;
+  if coalesce(b->'wod'->>'noRk', '') = 'true' then return null; end if;
+  if t = 'rm' then
+    rr := (regexp_match(coalesce(b->'wod'->>'rmReps', ''), '([0-9]+(?:[.,][0-9]+)?)'))[1];
+    if rr is not null and replace(rr, ',', '.')::numeric > 1 then return null; end if;
+  end if;
+  if p is not null and (p = d or p in ('tiempo', 'rondas', 'reps', 'kilos', 'minutos', 'metros', 'calorias')) then return p; end if;
+  return d;
+end $$;
+-- Valor para ordenar un resultado (cuanto más alto, mejor), igual que en la app. Solo resultados apuntados por casillas.
+create or replace function public.rk_clave(m text, d jsonb) returns numeric
+language sql immutable set search_path = public as $$
+  select case when d is null or jsonb_typeof(d) <> 'object' or d->>'m' is distinct from m then null
+    when m = 'tiempo' then case when d->>'fin' = 'true' then 1e9 - coalesce(public.rk_num(d->>'t'), 0) else coalesce(public.rk_num(d->>'reps'), 0) end
+    when m = 'rondas' then coalesce(public.rk_num(d->>'r'), 0) * 10000 + coalesce(public.rk_num(d->>'reps'), 0)
+    when m = 'minutos' then coalesce(public.rk_num(d->>'ok'), 0)
+    when m = 'deathby' then coalesce(public.rk_num(d->>'min'), 0) * 10000 + coalesce(public.rk_num(d->>'reps'), 0)
+    when m = 'tabata' then coalesce(public.rk_num(d->>'tot'), 0)
+    when m = 'kilos' then coalesce(public.rk_num(d->>'kg'), 0)
+    else coalesce(public.rk_num(d->>'n'), 0) end
+$$;
+-- Los puntos de cada resultado de los alumnos en los entrenos del box entre dos fechas
+create or replace function public.rk_puntos(p_box uuid, p_desde date, p_hasta date)
+returns table (wod_id text, fecha date, bloque int, user_id uuid, rx boolean, sexo text, pos int, n int, pts int)
+language sql stable security definer set search_path = public as $$
+  with bl as (
+    select w.id, w.fecha, (x.o - 1)::int as bloque, public.rk_modo(x.b) as modo
+      from public.wods w
+      cross join lateral jsonb_array_elements(case when jsonb_typeof(w.sesion->'bloques') = 'array' then w.sesion->'bloques' else '[]'::jsonb end) with ordinality as x(b, o)
+     where w.box_id = p_box and w.fecha between p_desde and p_hasta),
+  r as (
+    select bl.id, bl.fecha, bl.bloque, re.user_id, re.rx, coalesce(pf.sexo, '') as sexo, public.rk_clave(bl.modo, re.det) as k
+      from bl
+      join public.resultados re on re.box_id = p_box and re.wod_id = bl.id and re.bloque = bl.bloque
+      join public.miembros mm on mm.box_id = p_box and mm.user_id = re.user_id and mm.rol = 'alumno'
+      left join public.perfiles pf on pf.user_id = re.user_id
+     where bl.modo is not null),
+  q as (
+    select r.*, rank() over (partition by r.id, r.bloque, r.rx, r.sexo order by r.k desc) as ps,
+           count(*) over (partition by r.id, r.bloque, r.rx, r.sexo) as nn
+      from r where r.k is not null)
+  select q.id, q.fecha, q.bloque, q.user_id, q.rx, q.sexo, q.ps::int, q.nn::int, round(100.0 * (q.nn - q.ps + 1) / q.nn)::int from q
+$$;
+-- Ranking de constancia de los alumnos entre dos fechas
+create or replace function public.rk_constancia(p_box uuid, p_desde date, p_hasta date)
+returns table (user_id uuid, pts int, clases int, rachas int, racha int, marcas int)
+language sql stable security definer set search_path = public as $$
+  with al as (select m.user_id from public.miembros m where m.box_id = p_box and m.rol = 'alumno'),
+  -- clases a las que vino (una vez por clase y día), desde un año antes para poder contar la racha
+  cl as (
+    select distinct e.user_id, e.clase_id, e.fecha from public.asist_efectiva(p_box, p_desde - 371) e join al on al.user_id = e.user_id
+     where e.fecha <= p_hasta),
+  sem as (select c.user_id, date_trunc('week', c.fecha)::date as lun, count(*)::int as n from cl c group by 1, 2),
+  -- puntos por clases: las del periodo, como mucho 5 por semana
+  pcl as (
+    select c.user_id, sum(least(c.n, 5))::int as p, sum(c.n)::int as total
+      from (select x.user_id, date_trunc('week', x.fecha)::date as lun, count(*)::int as n from cl x where x.fecha between p_desde and p_hasta group by 1, 2) c
+     group by 1),
+  -- semanas de racha del periodo: 2 o más clases esa semana y la anterior
+  rch as (
+    select s.user_id, count(*)::int as n from sem s
+      join sem a on a.user_id = s.user_id and a.lun = s.lun - 7 and a.n >= 2
+     where s.n >= 2 and s.lun + 6 >= p_desde and s.lun <= p_hasta
+     group by 1),
+  -- racha de ahora (o al final del periodo): semanas seguidas con 2 o más clases, sin contar la semana en curso si todavía no llega
+  ult as (
+    select al.user_id, coalesce((
+      select min(g) from generate_series(0, 52) g
+       where coalesce((select s.n from sem s where s.user_id = al.user_id
+                         and s.lun = date_trunc('week', p_hasta)::date - 7 * g
+                                     - case when coalesce((select s3.n from sem s3 where s3.user_id = al.user_id and s3.lun = date_trunc('week', p_hasta)::date), 0) >= 2 then 0 else 7 end), 0) < 2), 53)::int as n
+      from al),
+  -- marcas personales nuevas del periodo (subir una marca que ya tenías), como mucho 2 por semana
+  mk as (
+    select x.user_id, x.fecha, x.kg, lag(x.kg) over (partition by x.user_id, x.id order by x.fecha, x.o) as antes
+      from (
+        select e.user_id, e.id, (h.v->>'fecha') as f, public.rk_num(h.v->>'kg') as kg, h.o, (h.v->>'fecha')::date as fecha
+          from public.entrenos e join al on al.user_id = e.user_id
+          cross join lateral (
+            select v, o from jsonb_array_elements(case when jsonb_typeof(e.data->'hist') = 'array' then e.data->'hist' else '[]'::jsonb end) with ordinality as t(v, o)
+            union all select jsonb_build_object('kg', e.data->'kg', 'fecha', e.data->'fecha'), 1000) h
+         where e.col = 'marcas' and (h.v->>'fecha') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') x),
+  pmk as (
+    select y.user_id, sum(least(y.n, 2))::int as n
+      from (select m.user_id, date_trunc('week', m.fecha)::date as lun, count(*)::int as n from mk m
+             where m.fecha between p_desde and p_hasta and m.antes is not null and m.kg > m.antes group by 1, 2) y
+     group by 1)
+  select al.user_id,
+         (coalesce(pcl.p, 0) + 2 * coalesce(rch.n, 0) + 3 * coalesce(pmk.n, 0))::int,
+         coalesce(pcl.total, 0), coalesce(rch.n, 0), coalesce(ult.n, 0), coalesce(pmk.n, 0)
+    from al left join pcl on pcl.user_id = al.user_id left join rch on rch.user_id = al.user_id
+    left join ult on ult.user_id = al.user_id left join pmk on pmk.user_id = al.user_id
+$$;
+-- Lo que ve la app: el ranking por puntos (RX y Escalado), el de constancia y, para ti, tus puntos entreno a entreno
+create or replace function public.ranking_box(p_box uuid, p_desde date, p_hasta date) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare hoy date := (now() at time zone 'Europe/Madrid')::date; h date; yo uuid := auth.uid();
+begin
+  if not public.es_miembro(p_box) then raise exception 'solo_miembros'; end if;
+  if p_desde is null or p_hasta is null or p_hasta < p_desde or p_hasta - p_desde > 400 then raise exception 'fecha_no_valida'; end if;
+  h := least(p_hasta, hoy);
+  if h < p_desde then return json_build_object('puntos', '[]'::json, 'const', '[]'::json, 'mios', '[]'::json, 'bloques', 0); end if;
+  return (with p as (select * from public.rk_puntos(p_box, p_desde, h))
+    select json_build_object(
+      'puntos', (select coalesce(json_agg(x), '[]'::json) from (
+          select p.user_id as u, p.rx, sum(p.pts)::int as pts, count(*)::int as n, max(p.pts)::int as mejor, (count(*) filter (where p.pos = 1))::int as oros
+            from p group by p.user_id, p.rx) x),
+      'const', (select coalesce(json_agg(c), '[]'::json) from (
+          select k.user_id as u, k.pts, k.clases, k.rachas, k.racha, k.marcas from public.rk_constancia(p_box, p_desde, h) k
+           where (k.pts > 0 or k.racha > 0)
+             -- quien ha elegido que no se vea a qué clases va no sale en el ranking de constancia de sus compañeros (él y los coaches sí lo ven)
+             and (k.user_id = yo or public.es_coach(p_box) or not public.oculto_clases(k.user_id))) c),
+      'mios', (select coalesce(json_agg(m order by m.fecha desc, m.bloque), '[]'::json) from (
+          select p.wod_id, p.fecha, p.bloque, p.rx, p.pos, p.n, p.pts, w.sesion->>'titulo' as titulo,
+                 w.sesion->'bloques'->p.bloque->>'nombre' as nom, w.sesion->'bloques'->p.bloque->>'tipo' as tipo
+            from p join public.wods w on w.box_id = p_box and w.id = p.wod_id where p.user_id = yo) m),
+      'bloques', (select count(distinct (p.wod_id, p.bloque)) from p)));
+end $$;
+-- El coach elige desde cuándo cuenta la temporada
+create or replace function public.box_rk_desde(p_box uuid, p_desde date) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if p_desde is not null and (p_desde < date '2020-01-01' or p_desde > (now() at time zone 'Europe/Madrid')::date) then raise exception 'fecha_no_valida'; end if;
+  update public.boxes set rk_desde = p_desde where id = p_box;
+end $$;
+do $$
+declare f text;
+begin
+  foreach f in array array['public.rk_puntos(uuid, date, date)', 'public.rk_constancia(uuid, date, date)'] loop
+    execute 'revoke execute on function ' || f || ' from public, anon, authenticated';
+  end loop;
+  foreach f in array array['public.ranking_box(uuid, date, date)', 'public.box_rk_desde(uuid, date)'] loop
+    execute 'revoke execute on function ' || f || ' from public, anon';
+    execute 'grant execute on function ' || f || ' to authenticated';
+  end loop;
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;

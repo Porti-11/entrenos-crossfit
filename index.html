@@ -2524,6 +2524,68 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
 .dm-tc b{font:700 18px/1 var(--disp);color:var(--acct,var(--acc))}
 @media (min-width:700px){.dm{padding:18px}.dm-c{min-height:92px;padding:6px 5px}.dm-p{font-size:12px;padding:4px 6px}.dm-ps{display:none}.dm-pl{display:inline}.dm-n{font-size:13.5px}}
 @media (min-width:1000px){.dm-wrap{grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:'cal day' 'res day';align-items:start}.dm{grid-area:cal}.dm-res{grid-area:res}.dm-dayw{grid-area:day;position:sticky;top:12px}}
+/* Ranking del box */
+.rk-pt{flex:none;font:700 11.5px/1 var(--body);color:var(--mute);background:var(--soft);border-radius:9px;padding:3px 6px;white-space:nowrap}
+.bpunt-rk{margin-top:8px}
+.rk-modo{margin:4px 0 10px}
+.rk-modo button{font-weight:700}
+.card.rk-hd{padding:12px}
+.rk-nav{display:flex;align-items:center;gap:8px;margin-top:12px}
+.rk-tt{flex:1;min-width:0;text-align:center}
+.rk-tt b{display:block;font:700 24px/1.05 var(--disp);text-transform:uppercase;letter-spacing:.02em}
+.rk-tt span{display:block;font-size:13px;color:var(--mute);margin-top:3px}
+.rk-fil{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.rk-fil .seg{flex:1 1 240px}
+.card.rk-yo{display:flex;align-items:center;gap:14px;margin-top:12px;border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 6%,var(--card))}
+.rk-yop{flex:none;text-align:center;min-width:64px}
+.rk-yop b{display:block;font:800 38px/1 "Archivo",var(--disp);color:var(--acct,var(--acc))}
+.rk-yop span{font-size:12.5px;color:var(--mute)}
+.rk-yot{display:flex;flex-direction:column;gap:3px;min-width:0}
+.rk-yot b{font:700 20px/1.1 var(--disp);text-transform:uppercase;letter-spacing:.02em}
+.rk-yot span{font-size:13.5px;color:var(--mute)}
+.rk-yod{font-size:12.5px!important}
+.card.rk-yo.none{display:block}.rk-yo.none p{margin:0;color:var(--mute)}
+.card.rk-mios{margin-top:12px;padding:0}
+.rk-mios summary{padding:13px 14px;font-weight:600;cursor:pointer}
+.rk-mi{display:grid;grid-template-columns:56px 1fr auto auto;align-items:center;gap:8px;padding:8px 14px;border-top:1px solid var(--line);font-size:14px}
+.rk-mid{color:var(--mute);font-size:12.5px;text-transform:capitalize}
+.rk-min{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.rk-mip{font-size:12.5px;color:var(--mute)}
+.rk-mi b{font:700 16px/1 var(--disp);color:var(--acct,var(--acc));min-width:52px;text-align:right}
+.card.rk-main{margin-top:12px;padding:14px 10px 6px}
+.rk-podio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:6px;padding:4px 2px 0}
+.rk-podio:has(.rk-pd:only-child){grid-template-columns:minmax(0,1fr);max-width:200px;margin:0 auto}
+.rk-pd{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;gap:3px}
+.rk-pda{position:relative;margin-bottom:4px}
+.rk-pda .av{width:52px;height:52px;font-size:19px}
+.rk-pd.p1 .rk-pda .av{width:64px;height:64px;font-size:24px;box-shadow:0 0 0 3px var(--card),0 0 0 6px #e6b422}
+.rk-pd.p2 .rk-pda .av{box-shadow:0 0 0 3px var(--card),0 0 0 5px #a9b1bb}
+.rk-pd.p3 .rk-pda .av{box-shadow:0 0 0 3px var(--card),0 0 0 5px #c4834f}
+.rk-pdn{position:absolute;right:-6px;bottom:-4px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 12.5px/1 "Archivo",var(--disp);background:var(--ink);color:var(--card);border:2px solid var(--card)}
+.rk-pd.p1 .rk-pdn{background:#e6b422;color:#1b1c1e}
+.rk-pdnm{font:700 14px/1.15 var(--body);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-pdp{font:700 20px/1 var(--disp);color:var(--acct,var(--acc))}
+.rk-pdd{font-size:11.5px;color:var(--mute);line-height:1.25;min-height:2.5em}
+.rk-pdb{display:block;width:100%;border-radius:10px 10px 0 0;margin-top:6px;background:color-mix(in srgb,var(--acc) 14%,var(--soft))}
+.rk-pd.p1 .rk-pdb{height:46px;background:color-mix(in srgb,var(--acc) 30%,var(--soft))}
+.rk-pd.p2 .rk-pdb{height:30px}
+.rk-pd.p3 .rk-pdb{height:18px}
+.rk-pd.me .rk-pdnm{color:var(--acct,var(--acc))}
+.rk-lista{border-top:1px solid var(--line);margin-top:0}
+.rk-fila{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line)}
+.rk-fila:last-child{border-bottom:0}
+.rk-fila.me{background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:10px}
+.rk-fn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rk-fn b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk-fn span{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk-fp{font:700 17px/1 var(--disp);min-width:58px;text-align:right}
+.card.rk-vacio{margin-top:12px}.rk-vacio p{margin:0;color:var(--mute)}
+.rk-pie{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 2px 4px}
+.rk-info h4.rk-ih{margin:14px 0 6px;font:700 15px/1 var(--disp);text-transform:uppercase;letter-spacing:.05em}
+.rk-info ul{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14.5px}
+.rk-cn b{color:var(--acct,var(--acc))}
+.rkv .pg-hd{align-items:center}
+@media (min-width:700px){.rk-podio{max-width:560px;margin:0 auto}}
 
 </style>
 </head>
@@ -6412,7 +6474,10 @@ window.WODIA_LEGAL = {
       PUNT_ALT.filter(function (k) { return k !== def; }).forEach(function (k) { var o = h('option', { value: k, text: PUNT[k][0] }); if (b.wod.punt === k) o.selected = true; ps.appendChild(o); });
       var pd = h('p', { class: 'tdesc', text: PUNT[puntOf(b)][1] });
       ps.addEventListener('change', function () { if (ps.value) b.wod.punt = ps.value; else delete b.wod.punt; pd.textContent = PUNT[puntOf(b)][1]; touch(); });
-      punt = h('div', { class: 'bpunt' }, [h('label', { class: 'f' }, ['Ranking: se puntúa por', ps]), pd]);
+      var cu = h('input', { type: 'checkbox' }); cu.checked = !b.wod.noRk;
+      cu.addEventListener('change', function () { if (cu.checked) delete b.wod.noRk; else b.wod.noRk = true; touch(); });
+      punt = h('div', { class: 'bpunt' }, [h('label', { class: 'f' }, ['Ranking: se puntúa por', ps]), pd,
+        h('label', { class: 'tf-ck bpunt-rk' }, [cu, h('span', { text: 'Suma puntos para el ranking del box' })])]);
     }
     return h('div', { class: 'bt' }, [
       h('label', { class: 'f' }, ['Tipo', sel]),
@@ -8406,7 +8471,7 @@ window.WODIA_LEGAL = {
     if (!stu && !adm && S.view === 'cal') S.view = diarioVista() === 'mes' ? 'mes' : 'ses';
     if (!stu && (S.view === 'ses' || S.view === 'mes')) diarioSet(S.view === 'mes' ? 'mes' : 'semana');
     if (S.view === 'guia' && !(CLOUD && tutRole() === 'coach')) S.view = 'perfil';
-    var v = S.view === 'guia' ? viewGuia() : S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'plus' && CLOUD ? viewPlus() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'conta' && CLOUD ? viewConta() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    var v = S.view === 'guia' ? viewGuia() : S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'rank' && CLOUD ? viewRank() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'plus' && CLOUD ? viewPlus() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'conta' && CLOUD ? viewConta() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     var conv = chInConv();
     app.appendChild(h('main', null, conv ? v : [h('div', { class: 'dz-bg', 'aria-hidden': 'true' }, [h('i'), dzLogo()]), v]));
     app.classList.toggle('in-chat', conv);
@@ -9813,6 +9878,11 @@ window.WODIA_LEGAL = {
      Al añadir novedades nuevas, se pone otra entrada en NOVS (con su clave y, si es solo para algunos, sus tipos de cuenta).
      Quien hace el tutorial completo las da todas por vistas (ya van dentro). */
   var NOVS = [
+    { k: 'ranking-box', roles: ['coach', 'alumno'], cards: function () {
+      return CLOUD ? [{ ico: 'rm', t: 'Nuevo: el ranking del box', p: tutRole() === 'coach'
+        ? 'En Box › «Ranking» tienes dos rankings: Puntos (cada entreno da hasta 100 puntos según el puesto y cuántos lo hacen, con RX y Escalado por separado) y Constancia (clases, rachas y marcas nuevas). Por semana, mes o temporada; la temporada la empiezas tú.'
+        : 'En Mi box ves tu puesto. En Puntos, cada entreno te da hasta 100 según tu puesto y cuántos lo habéis hecho (RX y Escalado van por separado). En Constancia sumas por venir a clase, por tus rachas y por tus marcas nuevas.' }] : [];
+    } },
     { k: 'horario-desplegables', roles: ['coach'], cards: function () {
       return CLOUD ? [{ ico: 'cal', t: 'Box › Horario más ordenado', p: '«+ Añadir clase» está ahora arriba del todo, para poner clases más rápido. Reservas, Sedes, Teles y Tipos de clase van en desplegables: pulsa el título para abrirlos y verás un resumen aunque estén cerrados.' }] : [];
     } },
@@ -9903,11 +9973,11 @@ window.WODIA_LEGAL = {
         { brand: 1, t: 'Bienvenido a Wodia', p: 'Aquí tienes los entrenos de ' + box + ', tus clases y tu progreso. Te enseñamos lo básico en un minuto.' },
         { ico: 'hoy', t: 'Hoy', p: 'El entreno del día y las clases que hay. Toca una clase para apuntarte; si está llena, entras en la lista de espera y te avisamos si queda sitio.' },
         { ico: 'cal', t: 'Calendario', p: 'Los entrenos y las clases de cualquier día. Reserva con antelación y bórrate si al final no puedes ir.' },
-        { ico: 'rm', t: 'Resultados y marcas', p: 'Después de entrenar apunta tu resultado y compárate con los de tu box. En Marcas guardas tus pesos máximos (1RM) y la app te calcula los kilos de cada porcentaje.' },
+        { ico: 'rm', t: 'Resultados y ranking', p: 'Después de entrenar apunta tu resultado: cada entreno te da hasta 100 puntos para el ranking del box, y venir a clase suma en el de constancia. Lo ves en Mi box. En Marcas guardas tus pesos máximos (1RM) y la app te calcula los kilos de cada porcentaje.' },
         EJ,
         sedesOn() ? { ico: 'pin', t: 'Tu sede', p: 'Tu box tiene ' + BX.sedes.length + ' sedes. Arriba de las clases toca la tuya y la app la recuerda. Las direcciones están en Mi box.' } : null,
         tfMine() ? { ico: 'card', t: 'Tu tarifa', p: 'En tu perfil (tu foto, arriba a la derecha), en «Mi tarifa», ves lo que incluye y cuándo te toca pagar. Si una clase no entra en tu tarifa, en vez de «Reservar» te sale por qué.' } : null,
-        { ico: 'chat', t: 'Mi box, chat y avisos', p: 'En Mi box ves los anuncios de tus coaches y tu asistencia. Con el bocadillo de arriba escribes a tus coaches y la campana te avisa de lo importante. Activa las notificaciones (te lo pide la app en «Hoy») y te llegará todo al móvil.' },
+        { ico: 'chat', t: 'Mi box, chat y avisos', p: 'En Mi box ves los anuncios de tus coaches, tu puesto en el ranking y tu asistencia. Con el bocadillo de arriba escribes a tus coaches y la campana te avisa de lo importante. Activa las notificaciones (te lo pide la app en «Hoy») y te llegará todo al móvil.' },
         FIN
       ],
       coach: [
@@ -10128,13 +10198,23 @@ window.WODIA_LEGAL = {
         'En «Individuales» ves si lo han hecho y su resultado.'],
       trucos: ['También puedes mandar cualquier entreno de tu diario con el botón «Enviar a alumnos».'],
       ir: [['Box › Individuales', guBox('ind')]] },
-    { id: 'resultados', g: 2, ico: 'star', t: 'Resultados y ranking', sub: 'Cómo les ha ido a tus alumnos',
-      para: 'Tus alumnos apuntan su resultado y se comparan en el ranking del box.',
+    { id: 'resultados', g: 2, ico: 'star', t: 'Resultados del día', sub: 'Cómo les ha ido a tus alumnos',
+      para: 'Tus alumnos apuntan su resultado y se comparan en el ranking de cada entreno. Cada resultado da puntos para el ranking del box.',
       pasos: ['Cada alumno apunta su resultado en el entreno del box, en RX o en Escalado.',
         'Tú lo ves debajo de cada entreno, en Box › «Día»: el ranking del box, con RX y Escalado por separado.',
         'Para ver la evolución de un alumno, pulsa «Progreso» al lado de su nombre en «Miembros».'],
-      trucos: ['Anima a tus alumnos a completar su perfil con su nombre y una foto: así se ven bien en el ranking.', 'Si han puesto si son mujer u hombre en su perfil, el ranking se puede ver por separado.'],
+      trucos: ['Anima a tus alumnos a completar su perfil con su nombre y una foto: así se ven bien en el ranking.', 'Si han puesto si son mujer u hombre en su perfil, el ranking se puede ver por separado.', 'Al lado de cada resultado salen los puntos que da para el ranking del box.'],
       ir: [['Box › Día', guBox('dia')]] },
+    { id: 'ranking', g: 2, ico: 'rm', t: 'El ranking del box', sub: 'Puntos y constancia por semana, mes o temporada',
+      para: 'Hay dos rankings. Puntos: cada entreno da hasta 100 según el puesto y cuántos lo hacen. Constancia: clases, rachas y marcas nuevas, para que cualquiera pueda ir arriba.',
+      pasos: ['Ve a Box › «Ranking».',
+        'Arriba eliges «Puntos» o «Constancia», y si lo quieres ver por semana, por mes o por temporada. Con las flechas ves las semanas o los meses anteriores.',
+        'En «Puntos», RX y Escalado van por separado, y puedes verlo de mujeres, de hombres o de todos.',
+        'En cada entreno, el primero de su grupo se lleva 100 y el resto según cuántos son: con 10 personas, 100, 90, 80…',
+        'En «Constancia» suman 1 punto por clase (como mucho 5 por semana), +2 por cada semana de racha (2 o más clases esa semana y la anterior) y +3 por marca personal nueva.',
+        'En «Temporada», pulsa «Cambiar» para elegir desde qué día cuenta (si no, desde el 1 de enero).'],
+      trucos: ['¿Un bloque que no quieres que sume? Al escribir el entreno, en ese bloque, quita «Suma puntos para el ranking del box». Su ranking del día se sigue viendo.', 'Tus alumnos ven su puesto en Mi box, y el ranking entero con «Ver el ranking».'],
+      ir: [['Box › Ranking', guBox('rank')]] },
     { id: 'lista', g: 3, ico: 'hoy', t: 'Hoy y pasar lista', sub: 'Las clases del día y quién ha venido',
       para: 'En «Hoy» tienes a mano tu próxima clase y la asistencia de cada clase del día.',
       pasos: ['Abre «Hoy». En la tarjeta «Asistencia» pasas de una clase a otra con ‹ ›.',
@@ -10368,6 +10448,15 @@ window.WODIA_LEGAL = {
       gdMiem(),
       { el: gdQ('.bx-mems button', 'Progreso'), next: 1, t: 'Con «Progreso» ves cómo va cada alumno: asistencia, marcas y resultados.', falta: 'Cuando tengas alumnos, al lado de cada uno tendrás «Progreso».' }],
       '¡Listo! Cuantos más resultados apunten tus alumnos, más completo estará el ranking.'],
+    ranking: [[
+      gdBox('Pulsa «Box».'),
+      gdBx('Ranking', 'Ahora pulsa «Ranking».'),
+      { el: gdQ('#app main .rk-modo'), next: 1, usa: 1, t: 'Aquí eliges el ranking: «Puntos» (los resultados de los entrenos) o «Constancia» (clases, rachas y marcas nuevas).' },
+      { el: gdQ('#app main .rk-per'), next: 1, usa: 1, t: 'Y aquí, si lo ves por semana, por mes o por temporada. Con las flechas de debajo ves las semanas o los meses anteriores.' },
+      { el: gdQ('#app main .rk-fil'), next: 1, usa: 1, t: 'En «Puntos», RX y Escalado van por separado, y puedes verlo de mujeres, de hombres o de todos.', falta: 'Esto sale en «Puntos»: RX y Escalado por separado, y mujeres, hombres o todos.' },
+      { el: gdQ('#app main .rk-main, #app main .rk-vacio'), next: 1, t: 'Los tres primeros, en el podio, y debajo el resto con sus puntos.' },
+      { el: gdQ('#app main .rk-pie button'), next: 1, t: 'Con «¿Cómo se puntúa?» tú y tus alumnos veis las reglas.' }],
+      '¡Listo! Tus alumnos ven su puesto en Mi box. Cuantos más resultados apunten y más vengan, más vivo estará el ranking.'],
     lista: [[
       gdNav('hoy', 'Pulsa «Hoy».'),
       { el: gdQ('.as-card .as-sds'), next: 1, usa: 1, salta: function () { return !$('.as-card .as-sds'); }, t: 'Tienes dos clases a la misma hora en sedes distintas. Toca la sede de la clase que quieras: se abre primero la tuya.' },
@@ -10735,6 +10824,9 @@ window.WODIA_LEGAL = {
     { g: 'Clases y reservas', r: ['alumno'], on: function () { return !!tfMine(); }, q: '¿Dónde veo mi tarifa y cuándo pago?', a: 'En tu perfil (toca tu foto, arriba a la derecha), en «Mi tarifa»: lo que incluye, lo que llevas reservado y tu próximo pago. Cuando vence, te sale un aviso y tienes 7 días para pagar en tu box. Si tienes un bono, ahí ves cuántas clases te quedan.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Dónde veo el entreno de mañana?', a: 'En Hoy, toca el día en la tira de arriba, o entra en Calendario. Si pone que no está publicado, tu coach todavía no lo ha subido.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Cómo apunto mi resultado?', a: 'Abre el entreno del día, rellena tu resultado en el WOD y pulsa «Guardar resultado». Tu coach lo ve y sales en el ranking del box.' },
+    { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Cómo funciona el ranking del box?', a: 'En Mi box ves tu puesto y, con «Ver el ranking», el ranking entero. Hay dos. Puntos: cada entreno te da hasta 100 según tu puesto y cuántos lo habéis hecho (RX y Escalado, y chicas y chicos, van por separado). Constancia: 1 punto por clase (como mucho 5 por semana), +2 por cada semana de racha y +3 por cada marca personal nueva. Puedes verlo por semana, mes o temporada. En «¿Cómo se puntúa?» tienes las reglas.' },
+    { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Por qué no salgo en el ranking de puntos?', a: 'Tienes que apuntar tu resultado en el entreno del box, en sus casillas. Si lo hiciste en Escalado, sales en el ranking de Escalado.' },
+    { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Los demás ven mis marcas en el ranking?', a: 'No. En el ranking de constancia solo cuenta cuántas marcas personales nuevas has apuntado, no cuáles ni el peso. Si no quieres salir en el ranking de constancia de tus compañeros, en Mi perfil, en «Privacidad», elige «No» en «quién va».' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Por qué salgo así en el ranking?', a: 'El ranking separa chicos y chicas: pon tu sexo en Mi perfil, en «Mis datos». Ahí también ves cómo sale tu nombre.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: 'Mi coach me ha mandado un entreno solo para mí, ¿dónde está?', a: 'Te llega un aviso a la campana: tócalo y se abre. Cuando lo hagas, apunta tu resultado.' },
     { g: 'Entrenos y resultados', r: ['alumno', 'libre'], q: '¿Para qué sirven las Marcas?', a: 'Guardas tus pesos máximos (1RM) de cada ejercicio. Cuando un entreno diga «al 70 %», la app te calcula los kilos.' },
@@ -10763,6 +10855,9 @@ window.WODIA_LEGAL = {
     { g: 'Clases y alumnos', r: ['coach'], on: function () { return sedesOn(); }, q: '¿Cómo paso lista si hay dos clases a la vez en sedes distintas?', a: 'En Hoy, arriba de la tarjeta «Asistencia», sale «A la misma hora» con un botón para cada sede y quién da cada clase. Se abre primero la tuya; toca la otra sede para pasar su lista. En Box › «Día», con «Todas», salen las dos clases, cada una con su «Pasar lista».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Pueden pasar lista dos coaches a la vez?', a: 'Sí, cada uno desde su móvil y con su cuenta. Cada clase tiene su propia lista. Si dos coaches abren la misma, se guarda lo que marca cada uno; si los dos marcan a la misma persona, cuenta lo último que se guardó. Cualquier coach del box puede pasar la lista de cualquier clase.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo cambiar el coach de una clase solo un día?', a: 'Sí: toca la clase y en «Coach de esta clase» elige quién la da ese día.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo funciona el ranking del box?', a: 'En Box › «Ranking» hay dos. Puntos: en cada entreno con ranking, el primero de su grupo se lleva 100 y el resto según cuántos son (con 10 personas, 100, 90, 80…); RX y Escalado, y chicas y chicos, van por separado. Constancia: 1 punto por clase (como mucho 5 por semana), +2 por cada semana de racha y +3 por cada marca personal nueva. Se ve por semana, mes o temporada.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo quitar un bloque del ranking del box?', a: 'Sí. Al escribir el entreno, en ese bloque, quita «Suma puntos para el ranking del box». Sigue teniendo su ranking del día, pero no suma puntos.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cuándo empieza la temporada del ranking?', a: 'Si no eliges nada, el 1 de enero. En Box › «Ranking» › «Temporada», pulsa «Cambiar» y elige el día, por ejemplo cuando empezáis un ciclo o una competición interna.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo crear mis propios tipos de clase?', a: 'Sí. En Box › «Horario», en «Tipos de clase», pulsa «+ Nuevo tipo de clase», ponle nombre y color y pulsa «Crear». También al añadir una clase, en «Tipo de clase» › «+ Nuevo tipo de clase…». Los que más usa tu box salen primero.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo cambiar el tipo de una clase solo un día?', a: 'Sí: en Box › «Día», en esa clase, pulsa «Cambiar» en la línea de su tipo y elige otro. Solo cambia ese día; el horario sigue igual. Para volver, elige «Como en el horario».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa si borro un tipo de clase?', a: 'Si ninguna clase lo usa, se borra y ya. Si alguna lo usa, eliges desde qué día deja de usarse y qué tipo pasan a ser esas clases. Hasta ese día todo sigue igual y lo que ya pasó no cambia.' },
@@ -11611,8 +11706,26 @@ window.WODIA_LEGAL = {
   }
   function memFull(m) { var p = memPerf(m.user_id); return p ? (p.apellidos != null && p.apellidos !== '' ? p.nombre + ' ' + p.apellidos : shortName(p.nombre, p.inicial)) : m.nombre; }
   function memAvatar(id, cls) { var p = memPerf(id); return avatarEl(p && p.foto, p ? p.nombre + ' ' + (p.inicial || '') : memName(id), cls || 'xs'); }
+  /* Puntos de un entreno para el ranking del box (lo mismo que calcula el servidor): por separado RX y Escalado, y chicas y chicos,
+     el 1.º se lleva 100 y el resto según cuántos sois: 100 × (personas − los que lo hicieron mejor) ÷ personas */
+  function memRol(u) { for (var i = 0; i < BX.mem.length; i++) if (BX.mem[i].user_id === u) return BX.mem[i].rol; return ''; }
+  function wodPts(b, rows) {
+    var out = {}, g = {};
+    if (!conRanking(b) || (b.wod && b.wod.noRk)) return out;
+    var m = puntOf(b) || 'reps';
+    rows.forEach(function (r) {
+      var k = resKey(m, r.det); if (k == null || memRol(r.user_id) !== 'alumno') return;
+      var p = memPerf(r.user_id), key = (r.rx ? 'rx' : 'esc') + '|' + ((p && p.sexo) || '');
+      (g[key] = g[key] || []).push({ u: r.user_id, k: k });
+    });
+    Object.keys(g).forEach(function (key) {
+      var l = g[key], n = l.length;
+      l.forEach(function (x) { var mej = l.filter(function (y) { return y.k > x.k; }).length; out[x.u] = Math.round(100 * (n - mej) / n); });
+    });
+    return out;
+  }
   function rankEl(b, rows) {
-    var me = nbUser().id;
+    var me = nbUser().id, pts = wodPts(b, rows);
     var hasSex = rows.some(function (r) { var p = memPerf(r.user_id); return p && p.sexo; });
     var sx = hasSex ? (BX.sexo || 'all') : 'all';
     var shown = sx === 'all' ? rows : rows.filter(function (r) { var p = memPerf(r.user_id); return p && p.sexo === sx; });
@@ -11620,7 +11733,7 @@ window.WODIA_LEGAL = {
       if (!list.length) return null;
       return h('div', { class: 'rk-g' }, [h('div', { class: 'rk-h', text: lab + ' · ' + list.length })].concat(rankList(b, list).map(function (x) {
         return h('div', { class: 'rk-r' + (x.r.user_id === me ? ' me' : '') + (x.pos === 1 ? ' is-top' : '') }, [
-          h('span', { class: 'rk-p', text: x.pos ? String(x.pos) : '–' }), memAvatar(x.r.user_id), h('span', { class: 'rk-n', text: memName(x.r.user_id) + (x.r.user_id === me ? ' (tú)' : '') }), h('b', { class: 'rk-v', text: x.r.valor })
+          h('span', { class: 'rk-p', text: x.pos ? String(x.pos) : '–' }), memAvatar(x.r.user_id), h('span', { class: 'rk-n', text: memName(x.r.user_id) + (x.r.user_id === me ? ' (tú)' : '') }), pts[x.r.user_id] != null ? h('span', { class: 'rk-pt', title: 'Puntos para el ranking del box', text: pts[x.r.user_id] + ' pts' }) : null, h('b', { class: 'rk-v', text: x.r.valor })
         ]);
       })));
     }
@@ -11640,6 +11753,193 @@ window.WODIA_LEGAL = {
     var bt = h('button', { class: 'rk-tg', type: 'button', 'aria-expanded': open ? 'true' : 'false', onclick: function () { BX.rkOpen[key] = !open; rerender(true); } }, [
       h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.rm }), h('span', { class: 'rk-tl', text: (open ? 'Ocultar ranking' : 'Ver ranking') + ' (' + rows.length + ')' + pos }), h('span', { class: 'rk-ch', 'aria-hidden': 'true', text: '›' })]);
     return h('div', { class: 'rk-fold' + (open ? ' open' : '') }, [bt, open ? rankEl(b, rows) : null]);
+  }
+  /* ---------- Ranking del box: puntos por entreno y constancia, por semana, mes o temporada ---------- */
+  var RK = { modo: 'puntos', per: 'mes', off: 0, rx: true, sx: null, ret: null };
+  function rkSexoYo() { var p = memPerf(nbUser().id); return p && p.sexo ? p.sexo : 'all'; }
+  function rkTempDesde() {
+    var t = todayStr(), d = (BX.cur && BX.cur.rk_desde) || (t.slice(0, 4) + '-01-01'), lim = addDays(t, -400);
+    return d > t ? t : d < lim ? lim : d;
+  }
+  function rkFecha(d) { return dayNum(d) + ' de ' + MN[monIdx(d)] + (d.slice(0, 4) !== todayStr().slice(0, 4) ? ' de ' + d.slice(0, 4) : ''); }
+  function rkPeriodo(per, off) {
+    var t = todayStr();
+    if (per === 'sem') {
+      var l = addDays(monday(t), 7 * off), dm = addDays(l, 6);
+      return { per: per, d: l, h: dm, nav: true, lab: off === 0 ? 'Esta semana' : off === -1 ? 'La semana pasada' : 'Semana del ' + dayNum(l) + ' ' + MN[monIdx(l)].slice(0, 3) + ' al ' + dayNum(dm) + ' ' + MN[monIdx(dm)].slice(0, 3),
+        sub: dayNum(l) + ' ' + MN[monIdx(l)].slice(0, 3) + ' – ' + dayNum(dm) + ' ' + MN[monIdx(dm)].slice(0, 3) };
+    }
+    if (per === 'mes') {
+      var y = +t.slice(0, 4), m = +t.slice(5, 7) - 1 + off; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+      var d = y + '-' + p2(m + 1) + '-01', nd = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+      return { per: per, d: d, h: d.slice(0, 8) + p2(nd), nav: true, lab: cap(MN[m]) + (String(y) !== t.slice(0, 4) ? ' ' + y : ''), sub: off === 0 ? 'Este mes' : off === -1 ? 'El mes pasado' : String(y) };
+    }
+    var dd = rkTempDesde();
+    return { per: per, d: dd, h: t, lab: 'Temporada', sub: 'Desde el ' + rkFecha(dd) };
+  }
+  function rkKey(P) { return BX.cur.id + '|' + P.d + '|' + P.h; }
+  function rkData(P) {
+    var c = BX.rk && BX.rk[rkKey(P)];
+    if (c && !c.d && !c.busy && !c.err) c.d = { puntos: [], const: [], mios: [], bloques: 0 };  // respuesta vacía: ranking vacío
+    return c || null;
+  }
+  function rkLoad(P, force) {
+    if (!BX.cur) return;
+    BX.rk = BX.rk || {};
+    var k = rkKey(P), c = BX.rk[k];
+    if (c && (c.busy || (!force && Date.now() - c.t < 60000))) return;
+    BX.rk[k] = { t: Date.now(), d: c && c.d, busy: true };
+    nbRpc('ranking_box', { p_box: BX.cur.id, p_desde: P.d, p_hasta: P.h }).then(function (r) { BX.rk[k] = { t: Date.now(), d: r }; rerender(false); },
+      function () { BX.rk[k] = { t: Date.now(), d: c && c.d, err: true }; rerender(false); });
+  }
+  // ordenar y poner puestos (los que empatan en todo comparten puesto)
+  function rkOrden(l, f) {
+    l.sort(function (a, b) { for (var i = 0; i < f.length; i++) { var x = (b[f[i]] || 0) - (a[f[i]] || 0); if (x) return x; } return memName(a.u).localeCompare(memName(b.u), 'es'); });
+    l.forEach(function (x, i) { var p = l[i - 1]; x.pos = p && f.every(function (k) { return (p[k] || 0) === (x[k] || 0); }) ? p.pos : i + 1; });
+    return l;
+  }
+  // la lista que toca: puntos (RX o Escalado, y chicas, chicos o todos) o constancia
+  function rkLista(D, modo, rx, sx) {
+    if (!D) return [];
+    if (modo === 'const') return rkOrden((D.const || []).map(function (x) { return Object.assign({}, x); }), ['pts', 'clases', 'marcas']);
+    var l = (D.puntos || []).filter(function (x) { return !!x.rx === !!rx; }).filter(function (x) {
+      if (sx === 'all') return true; var p = memPerf(x.u); return p && p.sexo === sx;
+    }).map(function (x) { return Object.assign({}, x); });
+    return rkOrden(l, ['pts', 'oros', 'mejor']);
+  }
+  function rkDet(x, modo) {
+    if (modo === 'const') return [plural(x.clases, 'clase', 'clases'), x.racha ? 'racha de ' + plural(x.racha, 'semana', 'semanas') : null, x.marcas ? plural(x.marcas, 'marca nueva', 'marcas nuevas') : null].filter(Boolean).join(' · ');
+    return plural(x.n, 'entreno', 'entrenos') + (x.oros ? ' · ' + plural(x.oros, 'vez 1.º', 'veces 1.º') : '');
+  }
+  function rkInfo() {
+    openModal(h('div', { class: 'sheet rk-info' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
+      h('h3', { text: 'Cómo se puntúa' }),
+      h('h4', { class: 'rk-ih', text: 'Puntos' }),
+      h('ul', null, [
+        h('li', { text: 'En cada entreno con ranking, el primero de su grupo se lleva 100 puntos y los demás, según cuántos lo habéis hecho: con 10 personas, 100, 90, 80…; con 4, 100, 75, 50 y 25.' }),
+        h('li', { text: 'Se compara por separado RX y Escalado, y chicas y chicos. Por eso hay un ranking de RX y otro de Escalado.' }),
+        h('li', { text: 'Si empatáis, os lleváis los mismos puntos. En el total, si empatáis, va delante quien haya quedado 1.º más veces.' }),
+        h('li', { text: 'Cuentan los resultados apuntados en el entreno del box. El coach puede quitar un bloque del ranking.' })]),
+      h('h4', { class: 'rk-ih', text: 'Constancia' }),
+      h('ul', null, [
+        h('li', { text: '1 punto por cada clase a la que vienes (como mucho 5 por semana).' }),
+        h('li', { text: '+2 por cada semana de racha: si vienes 2 o más días esa semana y también la anterior.' }),
+        h('li', { text: '+3 por cada marca personal nueva que apuntas en «Marcas» (como mucho 2 por semana). Solo se ve cuántas, no cuáles ni el peso.' })]),
+      h('p', { class: 'muted small', text: 'Puedes verlo por semana, por mes o por temporada. La temporada empieza el día que elija tu coach (si no, el 1 de enero).' })
+    ]));
+  }
+  function rkTemporada() {
+    var inp = h('input', { class: 'i', type: 'date', value: rkTempDesde(), max: todayStr(), 'aria-label': 'La temporada empieza el' });
+    function save(v) {
+      nbRpc('box_rk_desde', { p_box: BX.cur.id, p_desde: v }).then(function () { BX.cur.rk_desde = v; BX.rk = {}; closeModal(); toast('Temporada guardada'); render(); },
+        function (e) { toast(nbMsg(e)); });
+    }
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
+      h('h3', { text: 'Inicio de la temporada' }),
+      h('p', { class: 'muted', text: 'El ranking de la temporada suma desde este día. Ponlo, por ejemplo, el día que empezáis un ciclo o una competición interna.' }),
+      h('label', { class: 'f' }, ['La temporada empieza el', inp]),
+      h('div', { class: 'bar', style: 'margin-top:14px' }, [
+        h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar', onclick: function () { if (/^\d{4}-\d{2}-\d{2}$/.test(inp.value) && inp.value <= todayStr()) save(inp.value); else toast('Elige un día de hoy o de antes'); } }),
+        h('button', { class: 'btn ghost', type: 'button', text: 'Desde el 1 de enero', onclick: function () { save(null); } })])
+    ]));
+  }
+  function rkSeg(lab, opts, cur, set, cls) {
+    return h('div', { class: 'seg seg-w ' + (cls || ''), role: 'group', 'aria-label': lab }, opts.map(function (o) {
+      return h('button', { type: 'button', 'aria-pressed': cur === o[0] ? 'true' : 'false', text: o[1], onclick: function () { if (cur !== o[0]) { set(o[0]); render(); } } });
+    }));
+  }
+  function rkPodio(top, modo, me) {
+    var orden = [top[1], top[0], top[2]].filter(Boolean);
+    return h('div', { class: 'rk-podio', role: 'list', 'aria-label': 'Los tres primeros' }, orden.map(function (x) {
+      return h('div', { class: 'rk-pd p' + Math.min(x.pos, 3) + (x.u === me ? ' me' : ''), role: 'listitem', 'aria-label': x.pos + '.º ' + memName(x.u) + ', ' + x.pts + ' puntos' }, [
+        h('div', { class: 'rk-pda' }, [memAvatar(x.u, 'md'), h('span', { class: 'rk-pdn', text: String(x.pos) })]),
+        h('b', { class: 'rk-pdnm', text: memName(x.u) + (x.u === me ? ' (tú)' : '') }),
+        h('span', { class: 'rk-pdp', text: x.pts + ' pts' }),
+        h('span', { class: 'rk-pdd', text: rkDet(x, modo) }),
+        h('i', { class: 'rk-pdb', 'aria-hidden': 'true' })]);
+    }));
+  }
+  function rankView(wrap) {
+    var coach = boxCoach(), me = nbUser().id;
+    if (RK.sx == null) RK.sx = coach ? 'all' : rkSexoYo();
+    var P = rkPeriodo(RK.per, RK.off); rkLoad(P);
+    var C = rkData(P), D = C && C.d;
+    wrap.appendChild(rkSeg('Qué ranking ver', [['puntos', 'Puntos'], ['const', 'Constancia']], RK.modo, function (v) { RK.modo = v; }, 'rk-modo'));
+    var hd = h('div', { class: 'card rk-hd' }, [
+      rkSeg('Periodo', [['sem', 'Semana'], ['mes', 'Mes'], ['temp', 'Temporada']], RK.per, function (v) { RK.per = v; RK.off = 0; }, 'rk-per'),
+      h('div', { class: 'rk-nav' }, [
+        P.nav ? h('button', { class: 'dm-arr', type: 'button', 'aria-label': RK.per === 'sem' ? 'Semana anterior' : 'Mes anterior', text: '‹', onclick: function () { RK.off--; render(); } }) : null,
+        h('div', { class: 'rk-tt' }, [h('b', { text: P.lab }), h('span', { text: P.sub })]),
+        P.nav ? h('button', { class: 'dm-arr', type: 'button', 'aria-label': RK.per === 'sem' ? 'Semana siguiente' : 'Mes siguiente', disabled: RK.off >= 0 ? 'disabled' : null, text: '›', onclick: function () { if (RK.off < 0) { RK.off++; render(); } } }) : null,
+        !P.nav && coach ? h('button', { class: 'btn sm', type: 'button', text: 'Cambiar', onclick: rkTemporada }) : null])]);
+    if (RK.modo === 'puntos') {
+      var hasSex = boxMembers().some(function (m) { var p = memPerf(m.user_id); return m.rol === 'alumno' && p && p.sexo; });
+      if (!hasSex) RK.sx = 'all';
+      hd.appendChild(h('div', { class: 'rk-fil' }, [
+        rkSeg('RX o Escalado', [['rx', 'RX'], ['esc', 'Escalado']], RK.rx ? 'rx' : 'esc', function (v) { RK.rx = v === 'rx'; }, 'rk-rx'),
+        hasSex ? rkSeg('Chicas o chicos', [['f', 'Mujeres'], ['m', 'Hombres'], ['all', 'Todos']], RK.sx, function (v) { RK.sx = v; }, 'rk-sx') : null]));
+    }
+    wrap.appendChild(hd);
+    if (!D) { wrap.appendChild(h('div', { class: 'empty', text: C && C.err ? 'No se ha podido cargar el ranking. Prueba otra vez en un momento.' : 'Cargando el ranking…' })); return; }
+    var l = rkLista(D, RK.modo, RK.rx, RK.sx), mine = l.filter(function (x) { return x.u === me; })[0];
+    // tu puesto
+    if (!coach) {
+      var yo;
+      if (mine) yo = h('div', { class: 'card rk-yo' }, [h('div', { class: 'rk-yop' }, [h('b', { text: mine.pos + '.º' }), h('span', { text: 'de ' + l.length })]),
+        h('div', { class: 'rk-yot' }, [h('b', { text: mine.pts + ' puntos' }), h('span', { text: rkDet(mine, RK.modo) }),
+          RK.modo === 'const' ? h('span', { class: 'rk-yod', text: [Math.max(0, mine.pts - 2 * mine.rachas - 3 * mine.marcas) + ' por clases', mine.rachas ? 2 * mine.rachas + ' por racha' : null, mine.marcas ? 3 * mine.marcas + ' por marcas' : null].filter(Boolean).join(' · ') }) : null])]);
+      else yo = h('div', { class: 'card rk-yo none' }, [h('p', { text: RK.modo === 'const' ? 'Todavía no tienes puntos de constancia en este periodo. Cada clase a la que vienes suma.' : 'Todavía no tienes puntos ' + (RK.rx ? 'en RX' : 'en Escalado') + ' en este periodo. Apunta tu resultado en el entreno del box y sumarás.' })]);
+      wrap.appendChild(yo);
+      if (RK.modo === 'puntos') {
+        var mios = (D.mios || []).filter(function (x) { return !!x.rx === !!RK.rx; });
+        if (mios.length) wrap.appendChild(h('details', { class: 'card rk-mios' }, [h('summary', { text: 'Tus puntos, entreno a entreno (' + mios.length + ')' })].concat(mios.map(function (x) {
+          var nom = x.nom || (x.tipo ? tipoInfo(x.tipo)[0] : '') || x.titulo || 'Entreno';
+          return h('div', { class: 'rk-mi' }, [h('span', { class: 'rk-mid', text: DL[wd(x.fecha)].slice(0, 3) + ' ' + dayNum(x.fecha) }), h('span', { class: 'rk-min', text: nom }),
+            h('span', { class: 'rk-mip', text: x.pos + '.º de ' + x.n }), h('b', { text: x.pts + ' pts' })]);
+        }))));
+      }
+    }
+    if (!l.length) {
+      wrap.appendChild(h('div', { class: 'card rk-vacio' }, [h('p', { text: RK.modo === 'const' ? 'Nadie suma puntos de constancia en este periodo todavía.' : (D.bloques ? 'Nadie de este grupo ha apuntado resultados ' + (RK.rx ? 'en RX' : 'en Escalado') + ' en este periodo.' : 'Todavía no hay entrenos con ranking en este periodo.') })]));
+    } else {
+      var top = l.filter(function (x) { return x.pos <= 3; }).slice(0, 3);
+      wrap.appendChild(h('div', { class: 'card rk-main' }, [rkPodio(top, RK.modo, me),
+        l.length > top.length ? h('div', { class: 'rk-lista', role: 'list' }, l.slice(top.length).map(function (x) {
+          return h('div', { class: 'rk-fila' + (x.u === me ? ' me' : ''), role: 'listitem' }, [h('span', { class: 'rk-p', text: String(x.pos) }), memAvatar(x.u, 'sm'),
+            h('span', { class: 'rk-fn' }, [h('b', { text: memName(x.u) + (x.u === me ? ' (tú)' : '') }), h('span', { text: rkDet(x, RK.modo) })]), h('b', { class: 'rk-fp', text: x.pts + ' pts' })]);
+        })) : null]));
+    }
+    wrap.appendChild(h('div', { class: 'rk-pie' }, [h('button', { class: 'btn sm', type: 'button', text: '¿Cómo se puntúa?', onclick: rkInfo }),
+      RK.modo === 'puntos' && D.bloques ? h('span', { class: 'muted small', text: plural(D.bloques, 'entreno con ranking', 'entrenos con ranking') + ' en este periodo' }) : null]));
+  }
+  // pantalla completa (alumnos, desde «Mi box»)
+  function viewRank() {
+    var wrap = h('div', { class: 'bx rkv' });
+    wrap.appendChild(h('div', { class: 'pg-hd' }, [h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: function () { S.view = RK.ret && RK.ret !== 'rank' ? RK.ret : 'box'; render(); scrTo(0); } }),
+      h('h2', { class: 'h', style: 'margin:0', text: 'Ranking del box' })]));
+    if (!BX.cur) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
+    rankView(wrap);
+    return wrap;
+  }
+  function rkOpen() { RK.ret = S.view === 'rank' ? RK.ret : S.view; S.view = 'rank'; render(); scrTo(0); }
+  // tarjeta en «Mi box» del alumno: tu puesto este mes
+  function rkCard() {
+    var P = rkPeriodo('mes', 0); rkLoad(P);
+    var C = rkData(P), D = C && C.d, me = nbUser().id, sx = rkSexoYo();
+    var card = h('div', { class: 'card mb-c rk-card' }, [h('div', { class: 'mb-h' }, [h('span', { class: 'an-ic', 'aria-hidden': 'true', html: ICON.rm }), h('h3', { class: 'bx-h3', text: 'Ranking de ' + MN[monIdx(P.d)] })])]);
+    if (!D) { card.appendChild(h('p', { class: 'muted', text: C && C.err ? 'No se ha podido cargar.' : 'Cargando…' })); }
+    else {
+      var rx = (D.puntos || []).filter(function (x) { return x.u === me; }).sort(function (a, b) { return b.pts - a.pts; })[0];
+      var lp = rx ? rkLista(D, 'puntos', rx.rx, sx) : [], yp = lp.filter(function (x) { return x.u === me; })[0];
+      var lc = rkLista(D, 'const'), yc = lc.filter(function (x) { return x.u === me; })[0];
+      card.appendChild(h('div', { class: 'mb-nums rk-cn' }, [
+        h('div', null, [h('b', { text: yp ? yp.pos + '.º' : '–' }), h('span', { text: yp ? 'en puntos ' + (yp.rx ? 'RX' : 'Escalado') + ' · ' + yp.pts + ' pts' : 'en puntos: apunta tus resultados' })]),
+        h('div', null, [h('b', { text: yc ? yc.pos + '.º' : '–' }), h('span', { text: yc ? 'en constancia · ' + yc.pts + ' pts' : 'en constancia: ven a clase' })])]));
+    }
+    card.appendChild(h('button', { class: 'btn sm', type: 'button', style: 'margin-top:10px', text: 'Ver el ranking ›', onclick: function () { RK.modo = 'puntos'; RK.per = 'mes'; RK.off = 0; rkOpen(); } }));
+    return card;
   }
   function boxResEl(w, b, bi) {
     var key = w.id + '/' + bi, rows = (BX.res[w.id] || []).filter(function (r) { return r.bloque === bi; }), mine = myRes(w)[bi];
@@ -12190,8 +12490,8 @@ window.WODIA_LEGAL = {
     if (!aj || aj.err || NB.privOld) return null;
     var on = !aj.oculto_clases;
     return h('div', { class: 'card pf-priv' }, [h('h3', { class: 'bx-h3', text: 'Privacidad' }),
-      ajYesNo('Que mis compañeros vean mi nombre en «quién va» de las clases', on, function (v) { ajSave({ oculto_clases: !v }); }),
-      h('p', { class: 'muted small', style: 'margin:8px 0 0', text: on ? 'Si eliges «No», en la lista de la clase saldrás como «Un compañero». Tu plaza cuenta igual y tus coaches siempre ven quién va.' : 'En la lista de la clase sales como «Un compañero». Tu plaza cuenta igual y tus coaches siempre ven quién va.' })]);
+      ajYesNo('Que mis compañeros vean mi nombre en «quién va» de las clases y en el ranking de constancia', on, function (v) { ajSave({ oculto_clases: !v }); }),
+      h('p', { class: 'muted small', style: 'margin:8px 0 0', text: on ? 'Si eliges «No», en la lista de la clase saldrás como «Un compañero» y tus compañeros no te verán en el ranking de constancia. Tu plaza cuenta igual y tus coaches siempre ven quién va.' : 'En la lista de la clase sales como «Un compañero» y tus compañeros no te ven en el ranking de constancia (tú sí ves tu puesto). Tu plaza cuenta igual y tus coaches siempre ven quién va.' })]);
   }
   function avisosCard() {
     if (!CLOUD || !nbOn()) return null;
@@ -12662,6 +12962,7 @@ window.WODIA_LEGAL = {
     else if (tab === 'anuncios') viewBoxAnuncios(wrap);
     else if (tab === 'ind') viewBoxInd(wrap);
     else if (tab === 'tarifas') viewBoxTarifas(wrap);
+    else if (tab === 'rank') rankView(wrap);
     else boxDayEl(wrap);
     }
     // miembros
@@ -12892,7 +13193,7 @@ window.WODIA_LEGAL = {
     return w;
   }
   function boxTabs() {
-    var opts = [['dia', 'Día'], ['cal', 'Calendario']];
+    var opts = [['dia', 'Día'], ['cal', 'Calendario'], ['rank', 'Ranking']];
     if (boxCoach()) opts.push(['horario', 'Horario'], ['anuncios', 'Anuncios'], ['ind', 'Individuales'], ['tarifas', 'Tarifas']);
     return tabsMore(tabsFit(h('div', { class: 'seg seg-w bx-tabs', role: 'tablist' }, opts.map(function (o) {
       return h('button', { type: 'button', role: 'tab', 'aria-pressed': (BX.tab || 'dia') === o[0] ? 'true' : 'false', text: o[1], onclick: function () {
@@ -14165,6 +14466,7 @@ window.WODIA_LEGAL = {
       an.appendChild(h('button', { class: 'mb-an', type: 'button', onclick: function () { anPopup([a], 0, true); } }, [h('b', { class: 'an-tt tam-' + anTam(a), text: a.titulo }), h('span', { text: a.texto }), h('i', { text: 'Publicado ' + anAgo(a.publicado || a.creado) + ' · hasta el ' + anFecha(a.hasta) })]));
     });
     wrap.appendChild(an);
+    wrap.appendChild(rkCard());
     // asistencia
     var as = h('div', { class: 'card mb-c' }, [h('div', { class: 'mb-h' }, [h('span', { class: 'an-ic', 'aria-hidden': 'true', html: ICON.cal }), h('h3', { class: 'bx-h3', text: 'Tu asistencia' })])]);
     if (!mb) as.appendChild(h('p', { class: 'muted', text: 'Cargando…' }));
