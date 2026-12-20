@@ -4020,6 +4020,7 @@
       para: 'Llevas al día quién ha pagado, y la app avisa sola a quien le toca pagar.',
       pasos: ['En Box › «Tarifas», en «Alumnos y pagos», asigna una tarifa a cada alumno con su fecha de pago.',
         'Cuando te pague, pulsa «Pagado». Si tiene un bono, pulsa «Cargar bono»: se le suman sus clases.',
+        'Si alguien entra a mitad de mes, al darle la tarifa marca «Ya ha pagado»: te calcula la parte proporcional hasta el día de pago de todos. En «Pagado», si eliges otra fecha, también te dice lo que toca.',
         'El día del pago al alumno le sale un aviso y tiene 7 días. Si no paga, no puede reservar hasta que pulses «Pagado».',
         'Ahí ves quién está al día, quién está pendiente y quién está bloqueado. Para encontrar a alguien, escribe su nombre en el buscador.',
         'Para ver solo a los alumnos de una tarifa, elígela en «Tarifa», debajo de los filtros: te dice cuántos son y cuántos tienen el pago pendiente.',
@@ -4618,6 +4619,7 @@
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa con los pagos de un alumno que se va del box?', a: 'Se guardan. En Box, pestaña «Tarifas», lo verás en «Antiguos alumnos» con todos sus pagos, y si vuelve al box recupera su historial. Si ya no lo necesitas, ábrelo y pulsa «Borrar historial». Con «Historial» ves también todos los pagos de los alumnos que siguen en el box. Si un alumno borra su cuenta de Wodia, sus pagos se borran con ella.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Y si mi box tiene más de un local?', a: 'En Box, pestaña «Horario», en «Sedes», crea una para cada local con su dirección. La primera se queda con las clases que ya tenías; las de la otra las cambias con el botón «Sede» de cada clase. Tus alumnos eligen arriba qué sede ver. El entreno del día es el mismo en todas, y en «Tarifas» puedes hacer tarifas solo para una sede.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo hago un bono o un día suelto?', a: 'En Box, «Tarifas», pulsa «+ Nueva tarifa» y elige «Bono de clases». Pon cuántas clases tiene (para un día suelto, 1), su precio y, si quieres, cuántos días dura. Asígnaselo al alumno con «Tarifa» y, cuando pague, pulsa «Cargar bono». Cada reserva gasta una clase; si se borra a tiempo, la clase vuelve. Cuando se le acaban (o caduca), no puede reservar hasta que le cargues otro. Si recargas antes de que caduque, las clases que le quedaban se suman. Si alguien con bono viene sin reservar y lo añades al pasar lista, también se le gasta una clase.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Y si alguien entra a mitad de mes?', a: 'Al darle la tarifa (botón «Tarifa» en «Alumnos y pagos»), pon de «Próximo pago» el día en que pagan todos (por ejemplo, el 1 del mes que viene) y marca «Ya ha pagado». Wodia calcula la parte proporcional de los días que quedan (por ejemplo, si entra el 20 y la cuota es de 55 €, unos 21 €) y puedes cambiar el importe. Al pulsar «Pagado», si eliges una fecha que no es justo un mes después, también te dice lo que toca y lo usas con «Usar».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo cobro la matrícula?', a: 'En Box, «Tarifas», pulsa «Matrícula» (debajo de tus tarifas) y pon su precio. La paga cada alumno con tarifa al entrar, y otra vez si pasa más de un mes sin pagar (desde que se le acabó la cuota o el bono). Mientras la deba, no puede reservar y le sale un aviso. Cuando te la pague, pulsa «Matrícula» al lado de su nombre en «Alumnos y pagos»: queda en su historial. Los alumnos que ya tenían tarifa cuando pusiste la matrícula no tienen que pagarla. Para dejar de cobrarla, pulsa «Matrícula» y «Quitar matrícula».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa si un alumno no paga?', a: 'El día del pago le sale un aviso de que tiene que pagar y tiene 7 días. Si no paga, no puede reservar hasta que pulses «Pagado» en Tarifas. Ahí ves quién está al día, quién está pendiente y quién está bloqueado.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo mando un anuncio?', a: 'En Box, en «Anuncios»: escríbelo y publícalo al momento o prográmalo para otro día y hora.' },
@@ -7688,6 +7690,16 @@
   function p2(n) { return (n < 10 ? '0' : '') + n; }
   function addMonth(s) { var y = +s.slice(0, 4), m = +s.slice(5, 7) + 1, d = +s.slice(8, 10); if (m > 12) { m = 1; y++; } var last = new Date(Date.UTC(y, m, 0)).getUTCDate(); return y + '-' + p2(m) + '-' + p2(Math.min(d, last)); }
   function dDiff(a, b) { return Math.round((dParse(b) - dParse(a)) / 864e5); }
+  // parte proporcional de una cuota al mes entre dos fechas: meses enteros + los días que sobran (según los días de ese mes)
+  function tfProp(precio, desde, hasta) {
+    if (precio == null || !desde || !hasta || hasta <= desde) return null;
+    var m = 0, cur = desde;
+    while (addMonth(cur) <= hasta && m < 36) { cur = addMonth(cur); m++; }
+    var d = dDiff(cur, hasta), dm = dDiff(cur, addMonth(cur));
+    return { m: m, d: d, dm: dm, imp: Math.round(Number(precio) * (m + d / dm) * 100) / 100 };
+  }
+  function tfPropTxt(p) { return (p.m ? plural(p.m, 'mes', 'meses') : '') + (p.m && p.d ? ' y ' : '') + (p.d ? plural(p.d, 'día', 'días') : ''); }
+  function tfNum(v) { return v == null ? '' : String(v).replace('.', ','); }
   function tfEur(n) { var v = Number(n); return n == null || n === '' || isNaN(v) ? '' : (Math.round(v * 100) % 100 ? v.toFixed(2).replace('.', ',') : String(Math.round(v))) + ' €'; }
   function tfDias(t) {
     var d = (t.dias || []).slice().sort(); if (!d.length || d.length === 7) return 'Todos los días';
@@ -8058,8 +8070,14 @@
     var dv = a.vence || addMonth(todayStr().slice(0, 8) + '01');  // por defecto, el día 1 del mes que viene
     var fd = h('input', { class: 'i', type: 'date', value: a.tarifa_id ? (a.vence || '') : dv, 'aria-label': 'Próximo pago' });
     // con un bono: no hay fecha de pago; si ya ha pagado, se le carga al guardar
+    // si entra a mitad de mes: apuntar ya lo que paga hasta esa fecha (la parte proporcional)
+    var ckC = h('input', { type: 'checkbox' });
+    var fiC = h('input', { class: 'i', type: 'text', inputmode: 'decimal', placeholder: 'Ej.: 25', 'aria-label': 'Importe en euros', autocomplete: 'off' });
+    var fiCTocado = false; fiC.oninput = function () { fiCTocado = true; };
+    var propNota = h('p', { class: 'small tf-prop' });
+    var pagaBox = h('div', null, [h('label', { class: 'tf-ck' }, [ckC, h('span', { text: 'Ya ha pagado: apuntar el pago hasta esa fecha' })]), h('label', { class: 'f' }, ['Importe (€)', fiC]), propNota]);
     var cuotaBox = h('div', null, [h('label', { class: 'f' }, ['Próximo pago', fd]),
-      h('p', { class: 'muted small', text: 'Ese día le sale el aviso de que tiene que pagar y tiene 7 días; después no puede reservar hasta que marques el pago. Déjalo vacío si no quieres llevar los pagos.' })]);
+      h('p', { class: 'muted small', text: 'Ese día le sale el aviso de que tiene que pagar y tiene 7 días; después no puede reservar hasta que marques el pago. Déjalo vacío si no quieres llevar los pagos.' }), pagaBox]);
     var ck = h('input', { type: 'checkbox', checked: 'checked' });
     var fi = h('input', { class: 'i', type: 'text', inputmode: 'decimal', placeholder: 'Ej.: 50', 'aria-label': 'Importe en euros', autocomplete: 'off' });
     var bonoNota = h('p', { class: 'muted small' });
@@ -8068,13 +8086,21 @@
     function paint() {
       var t = selT(), bn = tfBono(t), mismo = bn && sel.value === a.tarifa_id;
       cuotaBox.hidden = !sel.value || bn; bonoBox.hidden = !bn;
+      pagaBox.hidden = !sel.value || bn || sel.value === a.tarifa_id || !fd.value;
+      if (!pagaBox.hidden) {
+        var pp = t && tfProp(t.precio, todayStr(), fd.value);
+        if (!fiCTocado) fiC.value = pp ? tfNum(pp.imp) : t && t.precio != null ? tfNum(t.precio) : '';
+        fiC.parentNode.hidden = !ckC.checked;
+        propNota.hidden = !ckC.checked || !pp;
+        if (pp) propNota.textContent = 'De hoy al ' + fmtDate(fd.value) + ': ' + tfPropTxt(pp) + (pp.m === 1 && !pp.d ? ', la cuota entera' : ' → parte proporcional: ' + tfEur(pp.imp)) + '. Puedes cambiar el importe.';
+      }
       if (!bn) return;
       if (mismo) { bonoBox.hidden = true; return; }  // para cargarle otro, «Cargar bono» en la lista
       fi.value = t.precio != null ? String(t.precio).replace('.', ',') : '';
       fi.parentNode.hidden = !ck.checked;
       bonoNota.textContent = ck.checked ? 'Se le cargan ' + plural(t.clases, 'clase', 'clases') + (t.caduca ? ' para usar en ' + plural(t.caduca, 'día', 'días') : '') + ' y se apunta el pago.' : 'No podrá reservar hasta que le cargues el bono con «Cargar bono».';
     }
-    sel.onchange = paint; ck.onchange = paint; paint();
+    sel.onchange = paint; ck.onchange = paint; ckC.onchange = paint; fd.addEventListener('change', paint); fd.addEventListener('input', paint); paint();
     var sv = h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar' });
     sv.onclick = function () {
       var t = selT(), cargar = tfBono(t) && sel.value !== a.tarifa_id && ck.checked, im = null;
@@ -8082,9 +8108,14 @@
         var it = fi.value.trim().replace(/\s/g, '').replace('€', '').replace(',', '.'); im = it === '' ? null : Number(it);
         if (im !== null && !(isFinite(im) && im >= 0 && /^\d+(\.\d{1,2})?$/.test(it))) { toast('Escribe un importe válido'); fi.focus(); return; }
       }
+      var pagado = !pagaBox.hidden && ckC.checked && !!fd.value, imC = null;
+      if (pagado) {
+        var itC = fiC.value.trim().replace(/\s/g, '').replace('€', '').replace(',', '.'); imC = itC === '' ? null : Number(itC);
+        if (imC !== null && !(isFinite(imC) && imC >= 0 && /^\d+(\.\d{1,2})?$/.test(itC))) { toast('Escribe un importe válido'); fiC.focus(); return; }
+      }
       busy(sv, 'Guardando…');
       nbRpc('alumno_tarifa_poner', { p_box: BX.cur.id, p_user: a.user_id, p_tarifa: sel.value || null, p_vence: sel.value && !tfBono(t) && fd.value ? fd.value : null })
-        .then(function () { return cargar ? nbRpc('bono_cargar', { p_box: BX.cur.id, p_user: a.user_id, p_importe: im }) : null; })
+        .then(function () { return cargar ? nbRpc('bono_cargar', { p_box: BX.cur.id, p_user: a.user_id, p_importe: im }) : pagado ? nbRpc('pago_marcar', { p_box: BX.cur.id, p_user: a.user_id, p_hasta: fd.value, p_importe: imC }) : null; })
         .then(function () { return tfAfter(sel.value ? 'Tarifa de ' + a.nombre + ' guardada ✓' : a.nombre + ' ya no tiene tarifa'); }, function (e) { unbusy(sv); toast(nbMsg(e)); });
     };
     openModal(h('div', { class: 'sheet eb' }, [
@@ -8163,6 +8194,17 @@
   function tfPagar(a, t) {
     var fi = h('input', { class: 'i', type: 'text', inputmode: 'decimal', value: t.precio != null ? String(t.precio).replace('.', ',') : '', placeholder: 'Ej.: 45', 'aria-label': 'Importe en euros', autocomplete: 'off' });
     var fd = h('input', { class: 'i', type: 'date', value: addMonth(a.vence || todayStr()), 'aria-label': 'Próximo pago' });
+    // si no es justo un mes (o son varios), se propone lo que toca pagar
+    var desde = a.vence || todayStr(), propBox = h('div', { class: 'tf-prop tf-propb', hidden: true });
+    function propPaint() {
+      var pp = tfProp(t.precio, desde, fd.value);
+      propBox.textContent = '';
+      propBox.hidden = !pp || (pp.m === 1 && !pp.d);
+      if (propBox.hidden) return;
+      propBox.appendChild(h('span', { class: 'small', text: 'Del ' + fmtDate(desde) + ' al ' + fmtDate(fd.value) + ': ' + tfPropTxt(pp) + ' → ' + tfEur(pp.imp) }));
+      propBox.appendChild(h('button', { class: 'btn sm', type: 'button', text: 'Usar ' + tfEur(pp.imp), onclick: function () { fi.value = tfNum(pp.imp); toast('Importe: ' + tfEur(pp.imp)); } }));
+    }
+    fd.addEventListener('change', propPaint); fd.addEventListener('input', propPaint); propPaint();
     var sv = h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar pago' });
     sv.onclick = function () {
       var it = fi.value.trim().replace(/\s/g, '').replace('€', '').replace(',', '.'), im = it === '' ? null : Number(it);
@@ -8177,7 +8219,8 @@
       h('p', { class: 'muted small', text: t.nombre + (a.vence ? ' · le tocaba pagar el ' + fmtDate(a.vence) : '') }),
       h('label', { class: 'f' }, ['Importe (€)', fi]),
       h('label', { class: 'f' }, ['Próximo pago', fd]),
-      h('p', { class: 'muted small', text: 'Hasta esa fecha queda al día. Si estaba bloqueado, ya puede volver a reservar.' }),
+      propBox,
+      h('p', { class: 'muted small', text: 'Hasta esa fecha queda al día. Si estaba bloqueado, ya puede volver a reservar. Si cambias la fecha, te calcula la parte proporcional.' }),
       h('div', { class: 'bar', style: 'margin-top:12px' }, [sv, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } })])
     ]));
   }
