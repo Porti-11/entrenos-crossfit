@@ -653,6 +653,9 @@ nav.tabs button span{white-space:nowrap}
 .bx-sol{background:color-mix(in srgb,var(--acc) 8%,transparent);border-radius:12px;padding:6px 10px;margin-bottom:8px}
 .bx-sol .bx-m:first-of-type{border-top:0}
 .bx-inv{margin-top:10px}.bx-inv .bx-mn{word-break:break-all}
+/* «Miembros» de la cuenta del box: coachs y alumnos por separado */
+.mi-c{margin-top:14px}.mi-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.mi-h .bx-h3{margin:0}
+.mi-q{margin:2px 0 6px}.mi-n{margin:10px 0 0}.mi-co .bx-inv{margin-top:6px}
 .bx-admc{display:flex;align-items:center;justify-content:space-between;gap:12px;border-style:dashed}
 .bx-admt{display:flex;flex-direction:column;gap:2px}
 .adm-b .adm-bh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
@@ -2144,7 +2147,7 @@ button.cls-st{min-height:44px}
 :root.dz nav.tabs button[aria-current=true]::after{content:'';position:absolute;top:-1px;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--acc)}
 :root.dz .stu-next>.ico{background:var(--acc);color:var(--accink);border-radius:50%;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 :root.dz .stu-next>.ico svg{width:20px;height:20px}
-:root.dz main :is(.mb-c,.as-card,.bx-cls,.bx-pub,.bx-mems,.bx-mk,.wk-d,.pf-card,.pf-box,.pf-avisos,.pf-priv,.pf-cp,.pf-tut,.pf-faq,.pf-accs,.faq-card,.faq-mias,.nf-list,.cm-list,.pg-c){border-top:3px solid var(--xs)}
+:root.dz main :is(.mb-c,.as-card,.bx-cls,.bx-pub,.bx-mems,.mi-c,.bx-opc,.bx-mk,.wk-d,.pf-card,.pf-box,.pf-avisos,.pf-priv,.pf-cp,.pf-tut,.pf-faq,.pf-accs,.faq-card,.faq-mias,.nf-list,.cm-list,.pg-c){border-top:3px solid var(--xs)}
 
 /* Logos con su forma: el del box (arriba, Mi box, tele, hoja de colores) y la foto de perfil cuando es un logo */
 img.bxl-img,img.bxl-img.sm{width:auto;height:32px;max-width:104px;border-radius:0;background:none;object-fit:contain}

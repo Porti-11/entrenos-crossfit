@@ -1060,6 +1060,7 @@
     conta: '<svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M3.5 14.5h17M9.5 9v11"/></svg>',
     down: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>',
     acta: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><path d="M16 5.3a3 3 0 0 1 0 5.6M18 14.6c1.6.7 2.7 2.4 3 4.9"/></svg>',
+    miem: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><path d="M16 5.3a3 3 0 0 1 0 5.6M18 14.6c1.6.7 2.7 2.4 3 4.9"/></svg>',
     box: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><path d="M16 5.3a3 3 0 0 1 0 5.6M18 14.6c1.6.7 2.7 2.4 3 4.9"/></svg>',
     rm: '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20.5h7M9.5 17h5"/></svg>',
     hoy: '<svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg>',
@@ -1280,12 +1281,12 @@
     var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' && !adm ? 'box' : S.view === 'chat' ? S.chatRet : S.view === 'prog' ? (PG.ret || 'box') : S.view;
     if (cur === 'ses' || cur === 'mes') cur = 'diario';
     function tb(id, label) {
-      return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id && ltGuard(function () { var b = document.querySelector('nav.tabs button[data-tab="' + id + '"]'); if (b) b.click(); })) return; if (id === 'compes' && S.view !== 'compes') cpEnter(); if (id === 'conta' && S.view !== 'conta' && !Object.keys(CT.dirty).length && !CT.saving) CT.filas = null; if (ADM_TABS[id] && S.view !== id) { if (Date.now() - (BX.admAt || 0) > 60000) admForget(); if (id === 'abox') { BX.admOpen = {}; BX.admQ = ''; } if (id === 'acta') { BX.actQ = ''; BX.actMore = false; } if (id === 'adudas') BX.duF = ''; if (id === 'anuevos') BX.ejF = ''; } if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); scrTo(0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: (id === 'compes' ? ICON.tribu : ICON[id]) + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') + (id === 'adudas' && admDudN() ? '<b class="tab-n" aria-hidden="true">' + (admDudN() > 9 ? '9+' : admDudN()) + '</b>' : '') + (id === 'anuevos' && admEjN() ? '<b class="tab-n" aria-hidden="true">' + (admEjN() > 9 ? '9+' : admEjN()) + '</b>' : '') + (id === 'abox' && admPetN() ? '<b class="tab-n" aria-hidden="true">' + (admPetN() > 9 ? '9+' : admPetN()) + '</b>' : '') });
+      return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id && ltGuard(function () { var b = document.querySelector('nav.tabs button[data-tab="' + id + '"]'); if (b) b.click(); })) return; if (id === 'compes' && S.view !== 'compes') cpEnter(); if (id === 'conta' && S.view !== 'conta' && !Object.keys(CT.dirty).length && !CT.saving) CT.filas = null; if (ADM_TABS[id] && S.view !== id) { if (Date.now() - (BX.admAt || 0) > 60000) admForget(); if (id === 'abox') { BX.admOpen = {}; BX.admQ = ''; } if (id === 'acta') { BX.actQ = ''; BX.actMore = false; } if (id === 'adudas') BX.duF = ''; if (id === 'anuevos') BX.ejF = ''; } if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); scrTo(0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: (id === 'compes' ? ICON.tribu : ICON[id]) + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') + (id === 'adudas' && admDudN() ? '<b class="tab-n" aria-hidden="true">' + (admDudN() > 9 ? '9+' : admDudN()) + '</b>' : '') + (id === 'anuevos' && admEjN() ? '<b class="tab-n" aria-hidden="true">' + (admEjN() > 9 ? '9+' : admEjN()) + '</b>' : '') + (id === 'abox' && admPetN() ? '<b class="tab-n" aria-hidden="true">' + (admPetN() > 9 ? '9+' : admPetN()) + '</b>' : '') + (id === 'miem' && boxCoach() && boxPending().length ? '<b class="tab-n" aria-hidden="true">' + (boxPending().length > 9 ? '9+' : boxPending().length) + '</b>' : '') });
     }
     var stu = CLOUD && !adm && stuMode(), cbx = !adm && cuentaBox();  // la cuenta del box: sin diario ni marcas
     var cps = CLOUD && nbOn() ? tb('compes', 'Tribu') : null;
     var items = adm ? [tb('admin', 'Resumen'), tb('abox', 'Boxes'), tb('acta', 'Cuentas'), tb('conta', '<span class="tl">Contabilidad</span><span class="ts">Contab.</span>'), tb('adudas', 'Dudas'), tb('anuevos', 'Nuevos'), tb('ex', 'Ejercicios'), cps] : stu ? [tb('hoy', 'Hoy'), tb('cal', 'Calendario'), tb('ex', 'Ejercicios'), tb('rm', 'Marcas'), cps, tb('box', 'Mi box')]
-      : [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null, cbx ? null : tb('diario', 'Mi diario'), tb('ex', 'Ejercicios'), cbx ? null : tb('rm', 'Marcas'), cps, CLOUD && nbOn() ? null : tb('cp', 'Copia')];  // con cuenta, la copia está en Mi perfil
+      : [tb('hoy', 'Hoy'), CLOUD ? tb('box', 'Box') : null, cbx ? tb('miem', 'Miembros') : tb('diario', 'Mi diario'), tb('ex', 'Ejercicios'), cbx ? null : tb('rm', 'Marcas'), cps, CLOUD && nbOn() ? null : tb('cp', 'Copia')];  // con cuenta, la copia está en Mi perfil
     var nTabs = items.filter(Boolean).length;
     return h('nav', { class: 'tabs' + (!adm && nTabs >= 7 ? ' t7' : '') + (adm ? ' t8' : ''), 'aria-label': 'Secciones' }, h('div', { class: 'in' }, items));
   }
@@ -2433,7 +2434,8 @@
     if (!stu && (S.view === 'ses' || S.view === 'mes')) diarioSet(S.view === 'mes' ? 'mes' : 'semana');
     if (S.view === 'guia' && !(CLOUD && tutRole() === 'coach')) S.view = 'perfil';
     if (!adm && /^(ses|mes|day|rm)$/.test(S.view) && cuentaBox()) S.view = 'hoy';  // la cuenta del box no tiene diario ni marcas
-    var v = S.view === 'logros' ? viewLogros() : S.view === 'amigo' && CLOUD ? viewAmigo() : S.view === 'guia' ? viewGuia() : S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'rank' && CLOUD ? viewRank() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'plus' && CLOUD ? viewPlus() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'conta' && CLOUD ? viewConta() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    if (S.view === 'miem' && (adm || !cuentaBox())) S.view = 'box';  // «Miembros» es de la cuenta del box
+    var v = S.view === 'miem' && CLOUD ? viewMiembros() : S.view === 'logros' ? viewLogros() : S.view === 'amigo' && CLOUD ? viewAmigo() : S.view === 'guia' ? viewGuia() : S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'rank' && CLOUD ? viewRank() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'plus' && CLOUD ? viewPlus() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'conta' && CLOUD ? viewConta() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     var conv = chInConv();
     app.appendChild(h('main', null, conv ? v : [h('div', { class: 'dz-bg', 'aria-hidden': 'true' }, [h('i'), dzLogo()]), v]));
     app.classList.toggle('in-chat', conv);
@@ -4034,6 +4036,9 @@
      Al añadir novedades nuevas, se pone otra entrada en NOVS (con su clave y, si es solo para algunos, sus tipos de cuenta).
      Quien hace el tutorial completo las da todas por vistas (ya van dentro). */
   var NOVS = [
+    { k: 'miembros-box', roles: ['coach'], cards: function () {
+      return CLOUD && nbOn() && cuentaBox() ? [{ ico: 'acta', t: 'Novedad: la pestaña «Miembros»', p: 'Abajo tienes «Miembros»: los coachs y los alumnos de tu box por separado. Ahí aceptas a quien pide entrar, buscas a un alumno por su nombre y añades coachs.', btn: ['Ver Miembros', function () { closeModal(); S.view = 'miem'; render(); scrTo(0); }] }] : [];
+    } },
     { k: 'coach-anadir', roles: ['coach'], cards: function () {
       return CLOUD && nbOn() ? [{ ico: 'user', t: 'Novedad: añade a tus coachs', p: 'En Box, abre «Miembros» (abajo del todo) y pulsa «+ Añadir coach». Escribe su correo: cuando entre en Wodia con ese correo, será coach de tu box. Si ya es alumno, pasa a coach al momento.' }] : [];
     } },
@@ -4185,7 +4190,7 @@
         sedesOn() ? { ico: 'pin', t: 'Tus sedes', p: 'En Box, «Horario», cada clase es de una sede y arriba eliges cuál ver. El entreno del día es el mismo en todas. Si en Hoy coinciden dos clases, arriba de «Asistencia» eliges la sede.' } : null,
         cbx ? null : { ico: 'diario', t: 'Mi diario y Marcas', p: 'Tus propios entrenos, aparte de los del box, y tus pesos máximos. Al escribir cualquier entreno, tus ejercicios favoritos te salen los primeros.' },
         { ico: 'medalla', t: 'Los logros de tus alumnos', p: 'Tus alumnos consiguen parches por sus entrenos, sus semanas seguidas, sus récords y cada habilidad nueva. Tú los ves todos en tu perfil › «Logros».' + (on && !cbx ? ' En Tribu › «Amigos» puedes seguirles y felicitarles, y ellos ven tu perfil con tus marcas.' : '') },
-        on ? { ico: 'user', t: cbx ? 'La cuenta del box' : '¿Es la cuenta del box?', p: cbx ? 'Esta es la cuenta del box: no tiene diario, ni marcas, ni logros, y nadie la puede seguir. El botón para usarla en la tele está al final de «Hoy». Si es la cuenta de una persona, cámbialo en tu perfil › «Mis datos».'
+        on ? { ico: 'user', t: cbx ? 'La cuenta del box' : '¿Es la cuenta del box?', p: cbx ? 'Esta es la cuenta del box: no tiene diario, ni marcas, ni logros, y nadie la puede seguir. Abajo tienes «Miembros», con los coachs y los alumnos por separado: ahí aceptas a quien pide entrar, buscas a un alumno y añades coachs. El botón para usarla en la tele está al final de «Hoy». Si es la cuenta de una persona, cámbialo en tu perfil › «Mis datos».'
           : 'Si esta cuenta no es de una persona sino del box (la de la tele, por ejemplo), márcalo en tu perfil › «Mis datos». Así no tendrá diario, ni marcas, ni logros, y nadie la podrá seguir.' } : null,
         EJ,
         FIN,
@@ -5209,10 +5214,10 @@
       pasos: ['En Box, arriba, tienes el código para tus alumnos. Pulsa «Invitar» para mandárselo por WhatsApp o por donde quieras.',
         'Cada alumno se crea su cuenta, entra en Box y pone el código.',
         'Te llega un aviso y en Box sale «1 solicitud nueva». Púlsalo y, en «Quieren entrar», pulsa «Aceptar» o «Rechazar».',
-        'En «Miembros» ves a todos los de tu box. Al lado de cada alumno tienes «Progreso» y «Quitar».',
+        'En «Miembros» ves a todos los de tu box (en la cuenta del box, es la pestaña de abajo, con los coachs y los alumnos por separado y un buscador). Al lado de cada alumno tienes «Progreso» y «Quitar».',
         'Para añadir a otro coach, en «Miembros» pulsa «+ Añadir coach» y escribe su correo. Cuando entre en Wodia con ese correo, será coach del box.'],
       trucos: ['Si cambias el código en «Editar box», el antiguo deja de valer para pedir entrar, pero los que ya están siguen dentro.', 'Si el nuevo coach ya es alumno de tu box, pasa a coach al momento. Para quitar a un coach, escríbenos desde Preguntas frecuentes, en «¿No encuentras tu duda?».'],
-      ir: [['Box › Miembros', guBox('dia', guMiembros)]] },
+      get ir() { return cuentaBox() ? [['Miembros', guTab('miem')]] : [['Box › Miembros', guBox('dia', guMiembros)]]; } },
     { id: 'colores', g: 0, ico: 'star', t: 'Colores y logo', sub: 'Wodia con el estilo de tu box',
       para: 'Tus alumnos verán la app con tu logo y tus colores.',
       pasos: ['En Box, arriba, pulsa «Colores del box».',
@@ -5457,14 +5462,15 @@
       { el: gdQ('.sheet.eb label', 'Normas del box'), next: 1, usa: 1, t: 'Y las normas del box: por ejemplo, que traigan toalla o que lleguen 5 minutos antes.' },
       { el: gdQ('.sheet.eb .bar .btn.pri'), tap: 1, next: 1, t: 'Cuando acabes, pulsa «Guardar».' }],
       '¡Listo! Te queda activar los avisos en Mi perfil › «Avisos» para enterarte de las solicitudes y los mensajes.'],
-    alumnos: [[
+    get alumnos() { var cb = cuentaBox(); return [[
       gdBox(),
       { el: gdQ('.bx-info button', 'Invitar'), tap: 1, next: 1, t: 'Este es el código para tus alumnos. Pulsa «Invitar» para mandárselo por WhatsApp o por donde quieras.' },
-      gdMiem(),
+      cb ? gdNav('miem', 'Ahora pulsa «Miembros», abajo: ahí tienes a los coachs y a los alumnos por separado.') : gdMiem(),
       { el: gdQ('.bx-sol'), tap: 1, next: 1, t: 'Quien pide entrar sale en «Quieren entrar». Pulsa «Aceptar» o «Rechazar».', falta: 'Ahora no hay nadie esperando. Cuando alguien pida entrar, te saldrá aquí con «Aceptar» y «Rechazar».' },
-      { el: gdQ('.bx-mems button', '+ Añadir coach'), next: 1, t: 'Con «+ Añadir coach» das de alta a otro coach con su correo.' },
-      { el: gdHay('.bx-mems .bx-ma', 'button.danger'), next: 1, t: 'Al lado de cada alumno tienes «Progreso», para ver cómo va, y «Quitar», para sacarlo del box.', falta: 'Cuando tengas alumnos, al lado de cada uno tendrás «Progreso» y «Quitar».' }],
-      '¡Listo! Cada vez que alguien pida entrar te llegará un aviso.'],
+      { el: gdQ(cb ? '.mi-co button' : '.bx-mems button', '+ Añadir coach'), next: 1, t: 'Con «+ Añadir coach» das de alta a otro coach con su correo.' },
+      cb ? { el: gdQ('.mi-q'), next: 1, usa: 1, t: 'Para encontrar a un alumno, escribe su nombre.', falta: 'Cuando tengas más alumnos, aquí podrás buscarlos por su nombre.' } : null,
+      { el: gdHay(cb ? '.mi-al .bx-ma' : '.bx-mems .bx-ma', 'button.danger'), next: 1, t: 'Al lado de cada alumno tienes «Progreso», para ver cómo va, y «Quitar», para sacarlo del box.', falta: 'Cuando tengas alumnos, al lado de cada uno tendrás «Progreso» y «Quitar».' }].filter(Boolean),
+      '¡Listo! Cada vez que alguien pida entrar te llegará un aviso.']; },
     colores: [[
       gdBox(),
       { el: gdQ('.bx-colb'), tap: 1, t: 'Pulsa «Colores del box».' },
@@ -5672,7 +5678,12 @@
       { el: gdQ('.pf-avisos'), next: 1, usa: 1, t: 'Actívalos para que te lleguen al móvil las solicitudes, los mensajes y los recordatorios. En iPhone, antes añade Wodia a la pantalla de inicio.' }],
       '¡Listo! Para instalar Wodia: en iPhone, Compartir › «Añadir a pantalla de inicio»; en Android, menú ⋮ › «Instalar aplicación».']
   };
-  GUIA.forEach(function (c) { var v = GUIA_VIVO[c.id]; if (v) { c.vivo = v[0]; c.vivoFin = v[1]; } });
+  // (se miran al usarlos: algunos cambian según la cuenta, como la del box)
+  GUIA.forEach(function (c) {
+    if (!GUIA_VIVO[c.id]) return;
+    Object.defineProperty(c, 'vivo', { get: function () { return GUIA_VIVO[c.id][0]; }, configurable: true });
+    Object.defineProperty(c, 'vivoFin', { get: function () { return GUIA_VIVO[c.id][1]; }, configurable: true });
+  });
   function guList() { return GUIA.filter(function (c) { return !c.on || c.on(); }); }
   function openGuia(cap) { if (S.view !== 'guia') GU.ret = S.view; GU.cap = cap || null; GU.volver = null; GU.q = ''; S.view = 'guia'; render(); scrTo(0); }
   function guBack() { S.view = GU.ret && GU.ret !== 'guia' ? GU.ret : 'perfil'; GU.cap = null; render(); scrTo(0); }
@@ -5988,7 +5999,7 @@
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo cambiar el tipo de una clase solo un día?', a: 'Sí: en Box › «Día», en esa clase, pulsa «Cambiar» en la línea de su tipo y elige otro. Solo cambia ese día; el horario sigue igual. Para volver, elige «Como en el horario».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa si borro un tipo de clase?', a: 'Si ninguna clase lo usa, se borra y ya. Si alguna lo usa, eliges desde qué día deja de usarse y qué tipo pasan a ser esas clases. Hasta ese día todo sigue igual y lo que ya pasó no cambia.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé quién lleva tiempo sin venir?', a: 'Si alguien lleva más de 2 semanas sin venir, en Box › «Día» te sale una tarjeta: tócala para ver quién es, escribirle o ver su progreso. Además, los lunes te mandamos un aviso.' },
-    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo añado a otro coach?', a: 'En Box, abre «Miembros» (abajo del todo) y pulsa «+ Añadir coach». Escribe su correo: cuando entre en Wodia con ese correo, será coach de tu box. Si ya es alumno, pasa a coach al momento. Mientras no entre, lo ves en «Coachs que aún no han entrado» y lo puedes cancelar.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo añado a otro coach?', a: 'En Box, abre «Miembros» (abajo del todo; en la cuenta del box, es la pestaña «Miembros» de abajo) y pulsa «+ Añadir coach». Escribe su correo: cuando entre en Wodia con ese correo, será coach de tu box. Si ya es alumno, pasa a coach al momento. Mientras no entre, lo ves en «Coachs que aún no han entrado» y lo puedes cancelar.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo quito a un coach?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», y lo quitamos nosotros.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo funcionan las tarifas?', a: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen: días, franjas horarias y número de clases por semana o por mes. También puedes hacer bonos de clases y días sueltos: al crear la tarifa elige «Bono de clases». Luego, en «Alumnos y pagos», asigna una a cada alumno con su fecha de pago (o, si es un bono, cárgaselo cuando pague). Quien no tenga tarifa puede reservar todo, como siempre. Para encontrar rápido a un alumno, escribe su nombre en el buscador de «Alumnos y pagos»: también busca en «Antiguos alumnos». Y para ver solo a los de una tarifa, elígela en «Tarifa», debajo de los filtros.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa con los pagos de un alumno que se va del box?', a: 'Se guardan. En Box, pestaña «Tarifas», lo verás en «Antiguos alumnos» con todos sus pagos, y si vuelve al box recupera su historial. Si ya no lo necesitas, ábrelo y pulsa «Borrar historial». Con «Historial» ves también todos los pagos de los alumnos que siguen en el box. Si un alumno borra su cuenta de Wodia, sus pagos se borran con ella.' },
@@ -7215,7 +7226,7 @@
     var bid = BX.cur.id;
     if (!BX.inv || BX.inv.box !== bid) {
       BX.inv = { box: bid, list: null };
-      nbRpc('coach_invitaciones', { p_box: bid }).then(function (r) { if (BX.inv && BX.inv.box === bid) { BX.inv.list = Array.isArray(r) ? r : []; if (S.view === 'box') rerender(true); } },
+      nbRpc('coach_invitaciones', { p_box: bid }).then(function (r) { if (BX.inv && BX.inv.box === bid) { BX.inv.list = Array.isArray(r) ? r : []; if (S.view === 'box' || S.view === 'miem') rerender(true); } },
         function () { if (BX.inv && BX.inv.box === bid) BX.inv.list = []; });
     }
     var L = BX.inv.list || []; if (!L.length) return null;
@@ -7227,6 +7238,37 @@
           });
         } })])]);
     })));
+  }
+  /* ---------- Miembros (cuenta del box): los coachs y los alumnos, por separado ---------- */
+  var MI = { q: '' };
+  function miNorm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function viewMiembros() {
+    var wrap = h('div', { class: 'bx mi-v' });
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Miembros' }), BX.cur ? h('span', { class: 'muted small', text: BX.cur.nombre }) : null]));
+    if (!BX.loaded) { if (!BX.loading && !BX.err) boxLoad(); wrap.appendChild(h('div', { class: 'empty', text: BX.err || 'Cargando…' })); return wrap; }
+    if (!BX.cur || !boxCoach()) { wrap.appendChild(h('div', { class: 'empty', text: 'Aquí verás a los coachs y a los alumnos de tu box.' })); return wrap; }
+    var ord = function (a, b) { return memFull(a).localeCompare(memFull(b), 'es'); };
+    var mem = boxMembers(), co = mem.filter(function (m) { return m.rol === 'coach'; }).sort(ord), al = mem.filter(function (m) { return m.rol === 'alumno'; }).sort(ord), pend = boxPending();
+    // coachs: los que hay, los que aún no han entrado y «+ Añadir coach»
+    var cc = [h('div', { class: 'mi-h' }, [h('h3', { class: 'bx-h3', text: 'Coachs (' + co.length + ')' }), h('button', { class: 'btn sm pri', type: 'button', text: '+ Añadir coach', onclick: coachAnadir })])].concat(co.map(memberRow));
+    var inv = coachInvEl(); if (inv) cc.push(inv);
+    cc.push(h('p', { class: 'muted small mi-n', text: 'Para quitar a un coach, escríbenos desde Preguntas frecuentes, en «¿No encuentras tu duda?».' }));
+    wrap.appendChild(h('div', { class: 'card mi-c mi-co' }, cc));
+    // alumnos: quién pide entrar, el buscador y la lista
+    var ac = [h('div', { class: 'mi-h' }, [h('h3', { class: 'bx-h3', text: 'Alumnos (' + al.length + ')' })])];
+    if (pend.length) ac.push(h('div', { class: 'bx-sol' }, [h('div', { class: 'rk-h', text: 'Quieren entrar' })].concat(pend.map(memberRow))));
+    var lista = h('div', { class: 'mi-l' }), vacio = h('p', { class: 'muted small mi-n', text: 'Nadie con ese nombre.' });
+    al.forEach(function (m) { var r = memberRow(m); r.setAttribute('data-q', miNorm(memFull(m))); lista.appendChild(r); });
+    function filtra() {
+      var q = miNorm(MI.q.trim()), n = 0;
+      Array.prototype.forEach.call(lista.children, function (r) { var ok = !q || r.getAttribute('data-q').indexOf(q) >= 0; r.style.display = ok ? '' : 'none'; if (ok) n++; });
+      vacio.style.display = q && !n ? '' : 'none';
+    }
+    if (al.length > 1) { var q = h('input', { class: 'i mi-q', type: 'search', placeholder: 'Buscar alumno por nombre', 'aria-label': 'Buscar alumno por nombre', autocomplete: 'off', value: MI.q, oninput: function () { MI.q = q.value; filtra(); } }); ac.push(q); }
+    ac.push(al.length ? lista : h('p', { class: 'muted small mi-n', text: 'Todavía no tienes alumnos. Comparte el código del box (' + BX.cur.codigo + ') para que pidan entrar.' }), vacio);
+    wrap.appendChild(h('div', { class: 'card mi-c mi-al' }, ac));
+    filtra();
+    return wrap;
   }
   function memberRow(m) {
     var me = nbUser().id, isMe = m.user_id === me, acts = [];
@@ -8187,7 +8229,7 @@
     // cabecera: miembros, solicitudes y código
     var pend = boxPending();
     var info = [h('span', { text: plural(boxMembers().length, 'miembro', 'miembros') })];
-    if (boxCoach() && pend.length) info.push(h('button', { class: 'btn pri sm', type: 'button', text: plural(pend.length, 'solicitud nueva', 'solicitudes nuevas'), onclick: function () { var d = $('.bx-mems'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } } }));
+    if (boxCoach() && pend.length) info.push(h('button', { class: 'btn pri sm', type: 'button', text: plural(pend.length, 'solicitud nueva', 'solicitudes nuevas'), onclick: function () { if (cuentaBox()) { S.view = 'miem'; render(); scrTo(0); return; } var d = $('.bx-mems'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } } }));
     if (boxCoach()) info.push(h('button', { class: 'btn sm bx-colb', type: 'button', onclick: function () { boxColores(BX.cur, function () { return boxLoad(); }); } }, [h('span', { class: 'bx-cold', 'aria-hidden': 'true', style: 'background:' + (BX.cur.color1 || 'var(--acc)') + (BX.cur.color2 ? ';box-shadow:6px 0 0 ' + BX.cur.color2 : '') }), 'Colores del box']));
     if (boxCoach()) info.push(h('span', { class: 'bx-codew' }, ['Código para tus alumnos: ', h('b', { class: 'bx-code-v', text: BX.cur.codigo })]), h('button', { class: 'btn sm', type: 'button', text: 'Invitar', onclick: shareCode }));
     if (BX.boxes.length > 1) info.push(h('select', { class: 'i bx-sel', 'aria-label': 'Cambiar de box', onchange: function (ev) {
@@ -8215,9 +8257,9 @@
     var memKids = [h('summary', { text: 'Miembros (' + list2.length + ')' + (boxCoach() && pend.length ? ' · ' + plural(pend.length, 'solicitud', 'solicitudes') : '') })];
     if (boxCoach() && pend.length) memKids.push(h('div', { class: 'bx-sol' }, [h('div', { class: 'rk-h', text: 'Quieren entrar' })].concat(pend.map(memberRow))));
     memKids = memKids.concat(list2.map(memberRow));
-    var invEl = coachInvEl(); if (invEl) memKids.push(invEl);
+    var cbx = cuentaBox(), invEl = cbx ? null : coachInvEl(); if (invEl) memKids.push(invEl);
     memKids.push(h('div', { class: 'bar', style: 'margin-top:10px' }, [
-      boxCoach() ? h('button', { class: 'btn sm pri', type: 'button', text: '+ Añadir coach', onclick: coachAnadir }) : null,
+      boxCoach() && !cbx ? h('button', { class: 'btn sm pri', type: 'button', text: '+ Añadir coach', onclick: coachAnadir }) : null,
       h('button', { class: 'btn sm', type: 'button', text: 'Mi perfil', onclick: openPerfil }),
       boxCoach() ? h('button', { class: 'btn sm', type: 'button', text: 'Editar box', onclick: function () { editBox(BX.cur, function () { return boxLoad(); }); } }) : null,
       boxCoach() ? h('button', { class: 'btn sm', type: 'button', text: 'Colores del box', onclick: function () { boxColores(BX.cur, function () { return boxLoad(); }); } }) : null,
@@ -8233,7 +8275,9 @@
       } })
     ]));
     // abierta o cerrada se mantiene aunque la pantalla se vuelva a pintar
-    wrap.appendChild(h('details', { class: 'card bx-mems', open: BX.memOpen ? '' : null, ontoggle: function (ev) { BX.memOpen = ev.currentTarget.open; } }, memKids));
+    if (cbx) wrap.appendChild(h('div', { class: 'card bx-opc' }, [h('h3', { class: 'bx-h3', text: 'Tu box' }),
+      h('p', { class: 'muted small', style: 'margin:0', text: 'Los coachs y los alumnos están en «Miembros», abajo.' }), memKids[memKids.length - 1]]));
+    else wrap.appendChild(h('details', { class: 'card bx-mems', open: BX.memOpen ? '' : null, ontoggle: function (ev) { BX.memOpen = ev.currentTarget.open; } }, memKids));
     wrap.appendChild(accountEl());
     return wrap;
   }
