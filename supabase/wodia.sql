@@ -4947,6 +4947,168 @@ begin
   end loop;
 end $$;
 
+-- ---------- 51. La cuenta del box y los coachs: los logros son para los alumnos ----------
+-- La cuenta del box (la marca un coach en «Mis datos») no tiene diario, ni marcas, ni logros, y nadie la puede seguir.
+-- Los coachs tienen su perfil para que les sigan (con sus marcas), pero no consiguen logros.
+alter table public.perfiles add column if not exists cuenta_box boolean not null default false;
+
+create or replace function public.am_es_coach(u uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.miembros m where m.user_id = u and m.rol = 'coach');
+$$;
+-- Cuentas que no salen en «Amigos»: las de administrador y las de un box
+create or replace function public.am_oculto(u uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.am_es_admin(u) or (coalesce((select p.cuenta_box from public.perfiles p where p.user_id = u), false) and public.am_es_coach(u));
+$$;
+create or replace function public.amigos_lista() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare yo uuid := auth.uid();
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  return json_build_object(
+    'siguiendo', (select coalesce(json_agg(public.am_persona(yo, s.a) order by public.am_norm(public.am_nombre(s.a))), '[]'::json) from (select a from public.seguimientos where de = yo and estado = 'aceptado' and not public.am_oculto(a) limit 1000) s),
+    'seguidores', (select coalesce(json_agg(public.am_persona(yo, s.de) order by public.am_norm(public.am_nombre(s.de))), '[]'::json) from (select de from public.seguimientos where a = yo and estado = 'aceptado' and not public.am_oculto(de) limit 1000) s),
+    'solicitudes', (select coalesce(json_agg(public.am_persona(yo, s.de) order by s.creado desc), '[]'::json) from public.seguimientos s where s.a = yo and s.estado = 'pendiente' and not public.am_oculto(s.de)),
+    'enviadas', (select coalesce(json_agg(public.am_persona(yo, s.a) order by s.creado desc), '[]'::json) from public.seguimientos s where s.de = yo and s.estado = 'pendiente' and not public.am_oculto(s.a)));
+end $$;
+create or replace function public.amigos_buscar(p_q text) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare yo uuid := auth.uid(); q text := trim(public.am_norm(p_q));
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  q := replace(replace(replace(q, '\', ''), '%', ''), '_', '');
+  if char_length(q) < 3 then return '[]'::json; end if;
+  return (select coalesce(json_agg((public.am_persona(yo, r.user_id)::jsonb || jsonb_build_object('box', r.box))::json order by r.box desc, r.k), '[]'::json) from (
+    select p.user_id, public.am_norm(p.nombre) as k, public.am_mismo_box(yo, p.user_id) as box
+      from public.perfiles p
+     where p.user_id <> yo and trim(p.nombre) <> ''
+       and public.am_norm(trim(p.nombre) || ' ' || trim(p.apellidos)) like '%' || q || '%'
+       and (public.am_buscable(p.user_id) or public.seg_estado(yo, p.user_id) is not null or public.sigo_a(p.user_id, yo))
+       and not public.am_oculto(p.user_id)
+     limit 20) r);
+end $$;
+create or replace function public.amigos_box() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare yo uuid := auth.uid();
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  return (select coalesce(json_agg(public.am_persona(yo, r.user_id) order by public.am_norm(public.am_nombre(r.user_id))), '[]'::json) from (
+    select distinct b.user_id
+      from public.miembros a join public.miembros b on b.box_id = a.box_id
+     where a.user_id = yo and a.rol in ('alumno', 'coach') and b.rol in ('alumno', 'coach') and b.user_id <> yo
+       and (public.am_buscable(b.user_id) or public.seg_estado(yo, b.user_id) is not null or public.sigo_a(b.user_id, yo))
+       and not public.am_oculto(b.user_id)
+     limit 500) r);
+end $$;
+create or replace function public.seguir_pedir(p_user uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare yo uuid := auth.uid(); est text;
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  if p_user is null or p_user = yo or not exists (select 1 from auth.users w where w.id = p_user) then raise exception 'persona_no_valida'; end if;
+  est := public.seg_estado(yo, p_user);
+  if est is not null then return est; end if;
+  if (not public.am_buscable(p_user) and not public.sigo_a(p_user, yo)) or public.am_oculto(p_user) then raise exception 'persona_no_valida'; end if;
+  if (select count(*) from public.seguimientos s where s.de = yo and s.estado = 'pendiente') >= 50 then raise exception 'demasiadas_solicitudes'; end if;
+  insert into public.seguimientos (de, a) values (yo, p_user) on conflict do nothing;
+  perform public.am_avisar(p_user, 'seguir', 'Quiere seguirte', public.am_nombre(yo) || ' quiere seguirte en Wodia. Si aceptas, verá ' || case when public.am_es_coach(p_user) then 'tus marcas.' else 'tus logros y tus marcas.' end, yo, null, './#amigos');
+  return 'pendiente';
+end $$;
+create or replace function public.seguir_aceptar(p_user uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare yo uuid := auth.uid();
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  update public.seguimientos set estado = 'aceptado' where de = p_user and a = yo and estado = 'pendiente';
+  if not found then
+    if public.sigo_a(p_user, yo) then return 'aceptado'; end if;
+    raise exception 'solicitud_no_existe';
+  end if;
+  delete from public.notificaciones where user_id = yo and de_user = p_user and tipo = 'seguir';
+  perform public.am_avisar(p_user, 'seguir_ok', 'Ya le sigues', public.am_nombre(yo) || ' ha aceptado que le sigas. Ya ves ' || case when public.am_es_coach(yo) then 'sus marcas.' else 'sus logros.' end, yo, null, './#amigos');
+  return 'aceptado';
+end $$;
+create or replace function public.perfil_ver(p_user uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare yo uuid := auth.uid(); veo boolean; bx record; co boolean;
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  if p_user is null or not exists (select 1 from auth.users w where w.id = p_user) or (public.am_oculto(p_user) and p_user <> yo) then raise exception 'persona_no_valida'; end if;
+  if p_user <> yo and not (public.am_buscable(p_user) or public.seg_estado(yo, p_user) is not null or public.sigo_a(p_user, yo) or public.am_mismo_box(yo, p_user)) then raise exception 'persona_no_valida'; end if;
+  veo := p_user = yo or public.sigo_a(yo, p_user);
+  co := public.am_es_coach(p_user);
+  select b.nombre, b.logo, b.color1, b.color2 into bx
+    from public.miembros m join public.boxes b on b.id = m.box_id
+   where m.user_id = p_user and m.rol in ('alumno', 'coach') order by m.creado limit 1;
+  return (public.am_persona(yo, p_user)::jsonb || jsonb_build_object(
+    'yo', p_user = yo, 'veo', veo, 'coach', co,
+    'box', case when bx.nombre is null then null else jsonb_build_object('nombre', bx.nombre, 'logo', bx.logo, 'color1', bx.color1, 'color2', bx.color2) end,
+    'seguidores', (select count(*) from public.seguimientos s where s.a = p_user and s.estado = 'aceptado'),
+    'seguidos', (select count(*) from public.seguimientos s where s.de = p_user and s.estado = 'aceptado'),
+    'n_logros', case when co then 0 else (select count(*) from public.entrenos e where e.user_id = p_user and e.col = 'logros' and e.id <> 'ini') end,
+    'logros', case when veo and not co then (select coalesce(jsonb_object_agg(e.id, e.data), '{}'::jsonb) from public.entrenos e where e.user_id = p_user and e.col = 'logros' and e.id <> 'ini') end,
+    'marcas', case when veo and (p_user = yo or coalesce((select a.marcas_seguidores from public.ajustes a where a.user_id = p_user), true))
+              then (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'data', e.data)), '[]'::jsonb) from public.entrenos e where e.user_id = p_user and e.col = 'marcas') end,
+    'marcas_ocultas', veo and p_user <> yo and not coalesce((select a.marcas_seguidores from public.ajustes a where a.user_id = p_user), true),
+    'felicitados', (select coalesce(jsonb_agg(f.logro), '[]'::jsonb) from public.felicitaciones f where f.de = yo and f.a = p_user)))::json;
+end $$;
+create or replace function public.amigo_felicitar(p_user uuid, p_logro text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare yo uuid := auth.uid(); d jsonb; frase text;
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  if not public.sigo_a(yo, p_user) then raise exception 'no_le_sigues'; end if;
+  if public.am_es_coach(p_user) then raise exception 'logro_no_valido'; end if;
+  select e.data into d from public.entrenos e where e.user_id = p_user and e.col = 'logros' and e.id = p_logro;
+  frase := public.logro_frase(p_logro, case when (d->>'n') ~ '^[0-9]+$' then (d->>'n')::int end, true);
+  if d is null or frase is null then raise exception 'logro_no_valido'; end if;
+  insert into public.felicitaciones (de, a, logro) values (yo, p_user, p_logro) on conflict do nothing;
+  if not found then return false; end if;
+  perform public.am_avisar(p_user, 'felicitacion', '¡Enhorabuena!', public.am_nombre(yo) || ' te felicita por ' || frase || '.', yo, p_logro, './#logros');
+  return true;
+end $$;
+create or replace function public.logros_amigos_avisar() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n integer := 0; viejo integer := 0; clave text; frase text; nom text; r record;
+begin
+  if new.col <> 'logros' or coalesce(new.data->>'av', '') <> '1' then return null; end if;
+  if public.am_es_coach(new.user_id) then return null; end if;  -- los logros son para los alumnos
+  if new.id like 'n-%' then
+    n := case when (new.data->>'n') ~ '^[0-9]+$' then (new.data->>'n')::int else 0 end;
+    if tg_op = 'UPDATE' then viejo := case when (old.data->>'n') ~ '^[0-9]+$' then (old.data->>'n')::int else 0 end; end if;
+    if n <= viejo or n < 1 or n > 3 then return null; end if;
+    clave := new.id || ':' || n;
+  elsif new.id like 'h-%' then
+    clave := new.id;
+  else return null; end if;
+  frase := public.logro_frase(new.id, n, false);
+  if frase is null then return null; end if;
+  insert into public.logros_avisados (user_id, logro) values (new.user_id, clave) on conflict do nothing;
+  if not found then return null; end if;
+  nom := public.am_nombre(new.user_id);
+  for r in select s.de as u from public.seguimientos s where s.a = new.user_id and s.estado = 'aceptado' limit 1000 loop
+    if coalesce((select a.aviso_amigos from public.ajustes a where a.user_id = r.u), true) then
+      perform public.am_avisar(r.u, 'logro_amigo', nom || ' ha conseguido un logro', upper(left(frase, 1)) || substr(frase, 2) || '. Toca para felicitarle.', new.user_id, new.id, './#amigos');
+    end if;
+  end loop;
+  return null;
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['public.am_es_coach(uuid)', 'public.am_oculto(uuid)'] loop
+    execute 'revoke execute on function ' || f || ' from public, anon, authenticated';
+  end loop;
+  foreach f in array array['public.amigos_lista()', 'public.amigos_buscar(text)', 'public.amigos_box()', 'public.seguir_pedir(uuid)', 'public.seguir_aceptar(uuid)',
+                           'public.perfil_ver(uuid)', 'public.amigo_felicitar(uuid, text)'] loop
+    execute 'revoke execute on function ' || f || ' from public, anon';
+    execute 'grant execute on function ' || f || ' to authenticated';
+  end loop;
+  execute 'revoke execute on function public.logros_amigos_avisar() from public, anon, authenticated';
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
