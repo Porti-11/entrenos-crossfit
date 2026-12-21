@@ -1816,6 +1816,57 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 .pf-nac-n{margin:6px 0 0}
 @media (prefers-reduced-motion:reduce){.cu-conf{display:none}.cu-ic{animation:none}}
 
+/* ---------- Cómo me he sentido: esfuerzo del 1 al 10 y carga ---------- */
+.esf-b{--esf:var(--d-funcional)}.esf-m{--esf:#d99a00}.esf-a{--esf:var(--acc)}.esf-x{--esf:var(--danger)}
+:root.dark .esf-m{--esf:#e6b422}
+@media (prefers-color-scheme:dark){:root:not(.light) .esf-m{--esf:#e6b422}}
+.sheet.esf-sheet{max-width:440px;text-align:center}
+.esf-ic{width:72px;height:72px;border-radius:22px;margin:4px auto 10px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--acc) 14%,var(--card));color:var(--acct,var(--acc))}
+.esf-ic svg{width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sheet.esf-sheet h3{margin:0 0 6px;font-size:30px}
+.esf-cls{margin:0 0 4px;font-size:16px}
+.esf-q{margin:0 0 12px}
+.esf-w{display:flex;flex-direction:column;gap:6px}
+.esf-esc{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.esf-n{min-height:46px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--esf) 45%,var(--line));background:color-mix(in srgb,var(--esf) 12%,var(--card));color:var(--ink);font:700 20px/1 var(--disp);cursor:pointer;padding:0;transition:transform .12s}
+.esf-n[aria-checked=true]{background:var(--esf);border-color:var(--esf);color:#fff;transform:scale(1.08)}
+.esf-n:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.esf-ends{display:flex;justify-content:space-between}
+.esf-lab{min-height:44px;display:flex;align-items:center;justify-content:center}
+.esf-big{display:inline-flex;align-items:baseline;gap:8px;color:var(--esf)}
+.esf-big b{font:800 36px/1 var(--disp)}
+.esf-big span{font:700 20px/1 var(--disp);text-transform:uppercase;letter-spacing:.03em}
+.esf-pv{margin:6px 0 0}
+.esf-k{margin:6px 0 0}
+.esf-bar{margin-top:14px;flex-wrap:nowrap}
+.esf-bar .btn{flex:1}
+.esf-chip{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;margin-left:7px;border-radius:7px;background:var(--esf);color:#fff;font:700 14px/1 var(--disp);vertical-align:1px;flex:none}
+.esf-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:color-mix(in srgb,var(--esf) 14%,var(--card));border:1px solid color-mix(in srgb,var(--esf) 40%,var(--line));font-size:13px;font-weight:600;color:var(--ink)}
+.esf-pill b{color:var(--esf);font:800 16px/1 var(--disp)}
+.esf-res{margin-top:12px}
+.esf-row{display:flex;align-items:center;gap:12px;margin-top:6px}
+.esf-media{flex:none;min-width:58px;height:58px;padding:0 8px;border-radius:16px;background:var(--esf);color:#fff;display:inline-flex;align-items:center;justify-content:center;font:800 28px/1 var(--disp)}
+.esf-rt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.esf-rt b{font:700 19px/1.1 var(--disp);text-transform:uppercase;letter-spacing:.02em}
+.esf-dist{margin-left:auto;display:grid;grid-template-columns:repeat(10,12px);gap:3px;align-items:end;height:46px;flex:none}
+.esf-dc{display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:2px}
+.esf-dc i{display:block;width:100%;border-radius:3px 3px 1px 1px;background:var(--esf);min-height:0}
+.esf-dc em{font-style:normal;font-size:9px;color:var(--mute);line-height:1}
+.esf-ed .esf-w{margin-top:6px}
+.esf-tiles{margin-bottom:4px}
+.esf-tiles span{display:block;line-height:1.3;margin-top:4px}
+.esf-wk .pg-col.now .pg-bar span{opacity:1}
+.esf-warn{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--danger) 40%,var(--line));background:color-mix(in srgb,var(--danger) 7%,var(--card))}
+.esf-warn>span:last-child{display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.4}
+.esf-warn b{color:var(--danger)}
+.esf-ult{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.esf-u{display:flex;align-items:center;gap:10px}
+.esf-u .esf-chip{margin-left:0}
+.esf-lib{margin-top:12px}
+.esf-lib h3{margin:0 0 10px}
+@media (max-width:380px){.esf-n{min-height:40px;font-size:18px;border-radius:10px}.esf-esc{gap:3px}.esf-dist{display:none}}
+@media (prefers-reduced-motion:reduce){.esf-n{transition:none}}
+
 /* ---------- Preguntas frecuentes y dudas ---------- */
 .faq-q{margin-top:12px}
 .faq-none{margin:12px 2px}
@@ -6963,7 +7014,7 @@ window.WODIA_LEGAL = {
     var bl = Array.isArray(d.bloques) ? d.bloques.slice(0, 20) : [];
     return {
       id: id, fecha: /^\d{4}-\d{2}-\d{2}$/.test(d.fecha || '') ? d.fecha : todayStr(), titulo: str(d.titulo, 80), disc: discOk(d.disc), dx: dxOk(d.disc, d.dx), notas: str(d.notas, 2000), horas: cleanHoras(d.horas != null ? d.horas : d.hora),
-      creado: toNum(d.creado, 0), mod: toNum(d.mod, 0),
+      creado: toNum(d.creado, 0), mod: toNum(d.mod, 0), esf: esfOk(d.esf),
       bloques: bl.map(function (b) {
         b = b && typeof b === 'object' ? b : {};
         var ex = Array.isArray(b.ejercicios) ? b.ejercicios.slice(0, 60) : [];
@@ -6998,7 +7049,7 @@ window.WODIA_LEGAL = {
     };
   }
   function serialize(s) {
-    return { fecha: s.fecha, disc: discOk(s.disc), dx: dxOk(s.disc, s.dx), horas: cleanHoras(s.horas), titulo: s.titulo, notas: s.notas, creado: s.creado, mod: s.mod, bloques: s.bloques };
+    return { fecha: s.fecha, disc: discOk(s.disc), dx: dxOk(s.disc, s.dx), horas: cleanHoras(s.horas), titulo: s.titulo, notas: s.notas, creado: s.creado, mod: s.mod, esf: esfOk(s.esf) || undefined, bloques: s.bloques };
   }
   function totalMin(s) { return s.bloques.reduce(function (a, b) { return a + (toNum(b.min, 0) || 0); }, 0); }
   function nEx(s) { return s.bloques.reduce(function (a, b) { return a + b.ejercicios.length; }, 0); }
@@ -7614,6 +7665,8 @@ window.WODIA_LEGAL = {
   function saveSession() {
     var s = S.editing; if (!s) return;
     if (S.bxEd) { bxPublish(); return; }
+    // por libre: antes de guardar, cómo se ha sentido (una vez; si dice «Ahora no», se guarda sin más)
+    if (esfLibre() && !esfOk(s.esf) && !s._esfP && s.fecha <= todayStr()) { s._esfP = true; esfAskLibre(s, saveSession); return; }
     if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
     S.touched = true; s.mod = Date.now(); setStatus('Guardando…');
     var btn = $('#savebtn'); if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
@@ -7635,6 +7688,7 @@ window.WODIA_LEGAL = {
     doc: '<svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M9.5 12h6M9.5 15.5h6"/></svg>',
     user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 20c.8-3.8 3.6-6 7.2-6s6.4 2.2 7.2 6"/></svg>',
     star: '<svg viewBox="0 0 24 24"><path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.8l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>',
+    esf: '<svg viewBox="0 0 24 24"><path d="M3.8 17a8.2 8.2 0 1 1 16.4 0"/><path d="M12 17l4.2-5.2"/><circle cx="12" cy="17" r="1.5"/><path d="M6.2 11.2l1.2 1M12 7.4v1.6M17.8 11.2l-1.2 1"/></svg>',
     tarta: '<svg viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="M5 20.5v-6.3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6.3"/><path d="M5 16.3c1.2 1 2.3 1 3.5 0s2.3-1 3.5 0 2.3 1 3.5 0 2.3-1 3.5 0"/><path d="M12 12.2V8.6"/><path d="M12 3.6c1 1.1 1.5 2 1.5 2.7a1.5 1.5 0 0 1-3 0c0-.7.5-1.6 1.5-2.7z"/></svg>',
     guia: '<svg viewBox="0 0 24 24"><path d="M12 6.5C10.3 5.2 7.8 4.6 4 4.8v13.4c3.8-.2 6.3.4 8 1.7 1.7-1.3 4.2-1.9 8-1.7V4.8c-3.8-.2-6.3.4-8 1.7z"/><path d="M12 6.5v13.4"/></svg>',
     card: '<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg>',
@@ -8204,6 +8258,7 @@ window.WODIA_LEGAL = {
     var today = todayStr(), wrap = h('div');
     diarioHead(wrap, 'semana');
     var plb = plBanner(); if (plb) wrap.appendChild(plb);
+    if (esfLibre() && S.loaded) wrap.appendChild(cargaLibreCard());
     wrap.appendChild(h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Pulsa un día para ver su entreno o apuntar uno nuevo.' }));
     var box = h('div', { class: 'wks' });
     if (!S.loaded) box.appendChild(h('div', { class: 'empty', text: 'Cargando tus entrenos…' }));
@@ -8935,6 +8990,7 @@ window.WODIA_LEGAL = {
       noDate ? h('div', { class: 'meta' }, [h('div', { class: 'total' }, [h('b', { id: 'tot', text: String(totalMin(s)) }), 'minutos de entreno'])]) : h('div', { class: 'meta' }, [h('label', { class: 'f', style: 'flex:1' }, ['Fecha', date]), h('div', { class: 'total' }, [h('b', { id: 'tot', text: String(totalMin(s)) }), 'minutos de entreno'])]),
       noDate ? null : h('div', { class: 'f hrsg', role: 'group', 'aria-label': 'Clases' }, [h('span', { text: 'Clases (inicio y fin)' }), hrsBox, h('span', { class: 'hint', text: 'Si varias clases hacen este mismo entreno, añade aquí todas.' })]),
       blocks, chips,
+      !e && esfLibre() ? esfEdRow(s) : null,
       h('label', { class: 'f', style: 'margin-top:18px' }, ['Notas', notes]),
       e ? h('div', { class: 'edfoot' }, [h('button', { class: 'btn danger', type: 'button', text: e.pub || e.kind === 'aj' ? 'Descartar cambios' : 'Descartar borrador', onclick: bxDiscard })]) : h('div', { class: 'edfoot' }, [
         h('button', { class: 'btn', type: 'button', text: 'Duplicar sesión', onclick: function () {
@@ -10591,6 +10647,12 @@ window.WODIA_LEGAL = {
      Al añadir novedades nuevas, se pone otra entrada en NOVS (con su clave y, si es solo para algunos, sus tipos de cuenta).
      Quien hace el tutorial completo las da todas por vistas (ya van dentro). */
   var NOVS = [
+    { k: 'esfuerzo', roles: ['coach', 'alumno', 'libre'], cards: function () {
+      var r = tutRole();
+      if (r === 'coach') return CLOUD ? [{ ico: 'esf', t: 'Nuevo: el esfuerzo de cada clase', p: 'Al acabar cada clase, tus alumnos puntúan su esfuerzo del 1 al 10. En Hoy y en Box › Día ves la media y la nota de cada uno. En su progreso tienes su carga por semanas, y en Box te avisamos si alguien está cargando demasiado.' }] : [];
+      if (r === 'alumno') return CLOUD ? [{ ico: 'esf', t: 'Nuevo: ¿cómo te has sentido?', p: 'Al acabar cada clase te llegará un aviso para puntuar del 1 al 10 tu esfuerzo. Lo ve tu coach, y le ayuda a ajustar los entrenos.' }] : [];
+      return [{ ico: 'esf', t: 'Nuevo: tu carga de entrenamiento', p: 'Al guardar un entreno, puntúa del 1 al 10 cómo te has sentido. En Mi diario verás tu carga por semanas y te avisaremos si subes demasiado de golpe.' }];
+    } },
     { k: 'cumple', roles: ['coach', 'alumno', 'libre'], cards: function () {
       if (!CLOUD) return [];
       return [tutRole() === 'coach'
@@ -10787,6 +10849,241 @@ window.WODIA_LEGAL = {
     openModal(sheet, function () { document.removeEventListener('keydown', onKey); });
     next.focus();
   }
+  /* ---------- Cómo me he sentido: el esfuerzo del 1 al 10 al acabar la clase, y la carga ---------- */
+  var ESF_TXT = ['', 'Muy fácil', 'Fácil', 'Moderado', 'Algo duro', 'Duro', 'Bastante duro', 'Muy duro', 'Durísimo', 'Casi al máximo', 'Al máximo'];
+  function esfOk(v) { v = Math.round(+v); return v >= 1 && v <= 10 ? v : 0; }
+  function esfNivel(v) { return v <= 3 ? 'b' : v <= 6 ? 'm' : v <= 8 ? 'a' : 'x'; }  // suave, medio, alto, máximo
+  function esfNum(x) { return String(x).replace('.', ','); }
+  function esfChip(v) { var t = v + ' de 10 · ' + ESF_TXT[v]; return h('span', { class: 'esf-chip esf-' + esfNivel(v), title: 'Esfuerzo: ' + t, 'aria-label': 'Esfuerzo: ' + t, text: String(v) }); }
+  function esfLibre() { return tutRole() === 'libre'; }
+  var EF = { pend: null, at: 0, force: false, ld: false };
+  function esfKey(x) { return x.clase_id + '|' + x.fecha; }
+  function esfVistoKey() { var u = CLOUD && nbOn() ? nbUser() : null; return 'cf_esf_visto_' + (u ? u.id : 'local'); }
+  function esfVistos() { try { return JSON.parse(localStorage.getItem(esfVistoKey()) || '{}') || {}; } catch (e) { return {}; } }
+  function esfMarcar(L) {
+    var v = esfVistos(), lim = addDays(todayStr(), -3);
+    Object.keys(v).forEach(function (k) { if (v[k] < lim) delete v[k]; });
+    L.forEach(function (x) { v[esfKey(x)] = x.fecha; });
+    try { localStorage.setItem(esfVistoKey(), JSON.stringify(v)); } catch (e) {}
+  }
+  // Alumno: las clases que puede puntuar ahora (vino, ya han terminado y aún está a tiempo)
+  function esfLoad() {
+    if (!CLOUD || !nbOn() || !boxIn() || boxCoach() || EF.ld) return Promise.resolve();
+    EF.ld = true;
+    return nbRpc('esfuerzo_pendientes', {}).then(function (r) {
+      EF.ld = false; EF.pend = r || []; EF.at = Date.now();
+      if (EF.pend.length) rerender(false);
+    }, function () { EF.ld = false; EF.pend = []; });
+  }
+  function esfPend(c, d) { return (EF.pend || []).filter(function (x) { return x.clase_id === c.id && x.fecha === d; })[0] || null; }
+  // Sale sola una vez por clase al abrir la app; con el aviso (o la campanita) sale aunque ya la hubiera visto
+  function esfMaybe() {
+    if (!EF.pend || !EF.pend.length || PJ.solo || modalEl || S.view === 'edit') return false;
+    var vis = esfVistos(), L = EF.force ? EF.pend.slice() : EF.pend.filter(function (x) { return !vis[esfKey(x)]; });
+    if (!L.length) return false;
+    EF.force = false;
+    esfAsk(L, 0);
+    return true;
+  }
+  function esfOpen() {
+    EF.force = true;
+    if (!CLOUD || !nbOn() || !BX.loaded) return;
+    esfLoad().then(function () { if (modalEl) return; if (!esfMaybe()) { EF.force = false; toast('No te queda ninguna clase por puntuar'); } });
+  }
+  function esfCuando(f) { var t = todayStr(); return f === t ? 'hoy' : f === addDays(t, -1) ? 'ayer' : DL[wd(f)] + ' ' + dayNum(f); }
+  // La escala del 1 al 10 (la usan el alumno con su clase y quien entrena por libre con su entreno)
+  function esfEscala(val, onPick) {
+    var lab = h('div', { class: 'esf-lab', 'aria-live': 'polite' });
+    var esc = h('div', { class: 'esf-esc', role: 'radiogroup', 'aria-label': 'Esfuerzo del 1 al 10' });
+    function paint() {
+      Array.prototype.forEach.call(esc.children, function (b, i) { b.setAttribute('aria-checked', val === i + 1 ? 'true' : 'false'); b.tabIndex = val ? (val === i + 1 ? 0 : -1) : (i ? -1 : 0); });
+      lab.textContent = '';
+      if (val) lab.appendChild(h('span', { class: 'esf-big esf-' + esfNivel(val) }, [h('b', { text: String(val) }), h('span', { text: ESF_TXT[val] })]));
+      else lab.appendChild(h('span', { class: 'muted', text: 'Toca un número' }));
+    }
+    for (var i = 1; i <= 10; i++) (function (n) {
+      esc.appendChild(h('button', { class: 'esf-n esf-' + esfNivel(n), type: 'button', role: 'radio', 'aria-label': n + ': ' + ESF_TXT[n], text: String(n), onclick: function () { val = n; paint(); onPick(n); },
+        onkeydown: function (ev) { var k = ev.key, to = k === 'ArrowRight' || k === 'ArrowUp' ? Math.min(10, (val || 0) + 1) : k === 'ArrowLeft' || k === 'ArrowDown' ? Math.max(1, (val || 2) - 1) : 0; if (to) { ev.preventDefault(); val = to; paint(); onPick(to); esc.children[to - 1].focus(); } } }));
+    })(i);
+    paint();
+    return h('div', { class: 'esf-w' }, [esc, h('div', { class: 'esf-ends muted small' }, [h('span', { text: '1 · muy fácil' }), h('span', { text: '10 · al máximo' })]), lab]);
+  }
+  function esfAsk(L, i) {
+    var x = L[i], val = 0, multi = new Set(L.map(function (y) { return y.box_id; })).size > 1;
+    var ok = h('button', { class: 'btn pri wide', type: 'button', text: 'Guardar', disabled: true });
+    var sheet = h('div', { class: 'sheet esf-sheet', 'aria-labelledby': 'esf-t' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { esfMarcar(L); closeModal(); } }),
+      h('div', { class: 'esf-ic', 'aria-hidden': 'true', html: ICON.esf }),
+      h('h3', { id: 'esf-t', text: '¿Cómo te has sentido?' }),
+      h('p', { class: 'esf-cls' }, [h('b', { text: x.nombre }), h('span', { class: 'muted', text: ' · ' + esfCuando(x.fecha) + ', ' + x.inicio + '–' + x.fin + (multi ? ' · ' + x.box : '') })]),
+      h('p', { class: 'muted small esf-q', text: '¿Cómo de dura ha sido la clase para ti? Del 1 al 10.' }),
+      esfEscala(0, function (n) { val = n; ok.disabled = false; }),
+      h('p', { class: 'muted small esf-pv', text: 'Lo ve tu coach. Puedes cambiarlo hasta ' + (x.fecha === todayStr() ? 'mañana' : 'hoy') + ' por la noche.' }),
+      L.length > 1 ? h('p', { class: 'muted small esf-k', text: (i + 1) + ' de ' + L.length }) : null,
+      h('div', { class: 'bar esf-bar' }, [h('button', { class: 'btn', type: 'button', text: 'Ahora no', onclick: function () { esfMarcar(L); closeModal(); } }), ok])
+    ]);
+    ok.onclick = function () {
+      if (!val) return;
+      busy(ok, 'Guardando…');
+      nbRpc('esfuerzo_poner', { p_clase: x.clase_id, p_fecha: x.fecha, p_valor: val }).then(function () {
+        EF.pend = (EF.pend || []).filter(function (y) { return esfKey(y) !== esfKey(x); });
+        esfMarcar([x]);
+        if (i + 1 < L.length) { modalEnd = null; esfAsk(L, i + 1); }
+        else { closeModal(); toast('¡Gracias! Tu coach ya lo ve ✓'); }
+        rerender(false);
+      }, function (e) { unbusy(ok); toast(/fuera_de_plazo/.test((e && e.message) || '') ? 'Ya ha pasado el plazo para puntuar esta clase' : /no_viniste/.test((e && e.message) || '') ? 'Tu coach te ha marcado que no viniste a esta clase' : nbMsg(e)); });
+    };
+    openModal(sheet, function () { setTimeout(tutMaybe, 400); });
+  }
+  // Por libre: al guardar su entreno, si aún no lo ha puntuado
+  function esfAskLibre(ses, then) {
+    var val = 0, ok = h('button', { class: 'btn pri wide', type: 'button', text: 'Guardar', disabled: true });
+    var sheet = h('div', { class: 'sheet esf-sheet', 'aria-labelledby': 'esf-t' }, [
+      h('div', { class: 'esf-ic', 'aria-hidden': 'true', html: ICON.esf }),
+      h('h3', { id: 'esf-t', text: '¿Cómo te has sentido?' }),
+      h('p', { class: 'muted small esf-q', text: '¿Cómo de duro ha sido este entreno para ti? Del 1 al 10. Con esto ves tu carga en Mi diario.' }),
+      esfEscala(0, function (n) { val = n; ok.disabled = false; }),
+      h('div', { class: 'bar esf-bar' }, [h('button', { class: 'btn', type: 'button', text: 'Ahora no', onclick: function () { closeModal(); then(); } }), ok])
+    ]);
+    ok.onclick = function () { ses.esf = val; S.touched = true; closeModal(); then(); };
+    openModal(sheet);
+  }
+  // Por libre: la escala dentro del entreno, para ponerla o cambiarla
+  function esfEdRow(ses) {
+    var box = h('div', { class: 'f esf-ed' }, [h('span', { text: '¿Cómo te has sentido? (del 1 al 10)' }),
+      esfEscala(esfOk(ses.esf), function (n) { ses.esf = n; touch(); })]);
+    return box;
+  }
+  // Coach: el esfuerzo de las clases de un día (se carga cuando hace falta y se refresca cada minuto)
+  function esfDia(d) {
+    if (!CLOUD || !boxCoach() || !BX.cur) return null;
+    BX.esf = BX.esf || {};
+    var k = BX.cur.id + '|' + d, e = BX.esf[k];
+    if (!e || (!e.ld && Date.now() - e.at > 60e3)) esfDiaLoad(d);
+    e = BX.esf[k];
+    return e && e.m ? e : null;
+  }
+  function esfDiaLoad(d) {
+    var id = BX.cur.id, k = id + '|' + d, e = BX.esf[k] = BX.esf[k] || { at: 0, m: null };
+    if (e.ld) return; e.ld = true;
+    nbRpc('esfuerzo_dia', { p_box: id, p_fecha: d }).then(function (r) {
+      var m = {}; (r || []).forEach(function (c) { var l = {}; (c.lista || []).forEach(function (x) { l[x.user_id] = x.valor; }); m[c.clase_id] = { media: +c.media, n: c.n, l: l }; });
+      var cambia = JSON.stringify(m) !== JSON.stringify(e.m);
+      e.m = m; e.at = Date.now(); e.ld = false;
+      if (cambia) { rerender(false); ltPaint(); }
+    }, function () { e.ld = false; e.at = Date.now(); e.m = e.m || {}; });
+  }
+  function esfClase(c, d) {
+    if (Date.now() < rsTime(d, c.fin)) return null;
+    var e = esfDia(d); if (!e) return null;
+    return e.m[c.id] || { media: 0, n: 0, l: {} };
+  }
+  function esfDe(c, d, uid) { var ec = c && d ? esfClase(c, d) : null; return ec && ec.l[uid] ? esfChip(ec.l[uid]) : null; }
+  function esfRes(ec, total, d) {
+    if (!ec.n) return h('div', { class: 'esf-res' }, [h('div', { class: 'rk-h', text: 'Esfuerzo de la clase' }),
+      h('p', { class: 'muted small', style: 'margin:4px 0 0', text: 'Todavía no ha puntuado nadie. Pueden hacerlo hasta ' + (d === todayStr() ? 'mañana' : d === addDays(todayStr(), -1) ? 'hoy' : 'el día siguiente') + ' por la noche.' })]);
+    var cnt = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], mx = 1, r = Math.max(1, Math.min(10, Math.round(ec.media)));
+    Object.keys(ec.l).forEach(function (u) { cnt[ec.l[u]]++; });
+    cnt.forEach(function (n) { if (n > mx) mx = n; });
+    var dist = h('div', { class: 'esf-dist', 'aria-hidden': 'true' }, cnt.slice(1).map(function (n, i) {
+      return h('span', { class: 'esf-dc' }, [h('i', { class: 'esf-' + esfNivel(i + 1), style: 'height:' + (n ? Math.max(12, Math.round(n / mx * 100)) : 0) + '%' }), h('em', { text: String(i + 1) })]);
+    }));
+    return h('div', { class: 'esf-res' }, [h('div', { class: 'rk-h', text: 'Esfuerzo de la clase' }),
+      h('div', { class: 'esf-row' }, [h('b', { class: 'esf-media esf-' + esfNivel(r), text: esfNum(ec.media) }),
+        h('span', { class: 'esf-rt' }, [h('b', { text: ESF_TXT[r] }), h('span', { class: 'muted small', text: ec.n + ' de ' + Math.max(total, ec.n) + (ec.n === 1 ? ' ha puntuado' : ' han puntuado') })]), dist])]);
+  }
+  // La carga: esfuerzo × minutos, por semanas (12 últimas) y el aviso si sube mucho
+  function cargaGraf(sem, quien) {
+    var mx = Math.max.apply(null, sem.map(function (x) { return x.v; }).concat([1]));
+    var tip = h('div', { class: 'ch-tip pg-tip', role: 'status', hidden: true });
+    var bars = h('div', { class: 'pg-wk esf-wk', role: 'list', 'aria-label': 'Carga por semana, últimas 12 semanas' }, sem.map(function (x, i) {
+      var last = i === sem.length - 1;
+      var lab = (last ? 'Esta semana' : 'Semana del ' + dayNum(x.m) + ' ' + MN[monIdx(x.m)].slice(0, 3)) + ': ' + x.v.toLocaleString('es-ES') + (x.n ? ' (' + plural(x.n, 'entreno', 'entrenos') + ')' : '');
+      var col = h('div', { class: 'pg-col' + (last ? ' now' : ''), role: 'listitem', tabindex: '0', 'aria-label': lab }, [
+        h('i', { text: x.v && (last || x.v === mx) ? (x.v >= 1000 ? esfNum((x.v / 1000).toFixed(1)) + 'k' : String(x.v)) : '' }),
+        h('span', { class: 'pg-bar' }, h('span', { style: 'height:' + Math.round(x.v / mx * 100) + '%' })), h('em', { text: i % 3 === 2 || last ? dayNum(x.m) + '/' + (monIdx(x.m) + 1) : '' })]);
+      var on = function () { tip.textContent = lab; tip.hidden = false; tip.style.left = Math.max(0, Math.min(bars.clientWidth - 170, col.offsetLeft - 60)) + 'px'; };
+      col.addEventListener('pointerenter', on); col.addEventListener('focus', on);
+      col.addEventListener('pointerleave', function (ev) { if (ev.pointerType !== 'touch') tip.hidden = true; }); col.addEventListener('blur', function () { tip.hidden = true; });
+      return col;
+    }));
+    return h('div', { class: 'pg-wkw' }, [h('div', { class: 'rk-h', text: 'Carga por semana' }), tip, bars]);
+  }
+  function cargaAviso(ag, cr, nsem, tu) {
+    var kids = [h('div', { class: 'pg-tiles esf-tiles' }, [
+      h('div', null, [h('b', { text: ag.toLocaleString('es-ES') }), h('span', { text: 'últimos 7 días' })]),
+      h('div', null, [h('b', { text: cr ? cr.toLocaleString('es-ES') : '—' }), h('span', { text: 'media semanal' })]),
+      h('div', null, [h('b', { class: 'sm', text: cr && nsem >= 2 ? (ag >= cr ? '+' : '−') + Math.abs(Math.round((ag / cr - 1) * 100)) + ' %' : '—' }), h('span', { text: 'cambio' })])])];
+    if (!cr || nsem < 2) kids.push(h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Aún no hay bastantes semanas para comparar: hace falta haber puntuado en al menos 2 de las 4 semanas anteriores.' }));
+    else if (ag > 1.5 * cr) kids.push(h('div', { class: 'esf-warn', role: 'status' }, [h('span', { class: 'in-ic', 'aria-hidden': 'true', text: '!' }),
+      h('span', null, [h('b', { text: 'Carga alta' }), h('span', { text: (tu ? 'Estos 7 días has entrenado un ' : 'Estos 7 días ha entrenado un ') + Math.round((ag / cr - 1) * 100) + (tu ? ' % más que tu media.' : ' % más que su media.') + ' Conviene no subir tan de golpe para evitar sobrecargas y lesiones.' })])]));
+    else if (ag < 0.8 * cr) kids.push(h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Semana más suave de lo normal.' }));
+    else kids.push(h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Dentro de lo normal.' }));
+    return kids;
+  }
+  function cargaNota(tu) { return h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Carga = esfuerzo (del 1 al 10) × minutos ' + (tu ? 'de cada entreno' : 'de cada clase') + '. Avisa cuando los últimos 7 días superan en más de un 50 % la media de las 4 semanas anteriores.' }); }
+  // Coach, en el progreso de un alumno
+  function cargaCardProg(C, nom) {
+    var card = h('div', { class: 'card pg-c esf-card' }, [h('h3', { class: 'bx-h3', text: 'Carga de entrenamiento' })]);
+    if (!C) { card.appendChild(h('p', { class: 'muted', text: 'Cargando…' })); return card; }
+    if (C.err) { card.appendChild(h('p', { class: 'muted', text: C.err })); return card; }
+    var sem = (C.semanas || []).map(function (x) { return { m: x.lunes, v: x.carga || 0, n: x.n || 0 }; });
+    if (!sem.some(function (x) { return x.v; }) && !C.aguda) { card.appendChild(h('p', { class: 'muted', style: 'margin:0', text: nom + ' todavía no ha puntuado el esfuerzo de ninguna clase. Al acabar cada clase le llega un aviso para hacerlo.' })); return card; }
+    cargaAviso(C.aguda || 0, C.cronica || 0, C.sem || 0, false).forEach(function (k) { card.appendChild(k); });
+    card.appendChild(cargaGraf(sem));
+    if ((C.ultimas || []).length) card.appendChild(h('details', { class: 'pg-num' }, [h('summary', { text: 'Últimas clases puntuadas' }),
+      h('div', { class: 'esf-ult' }, C.ultimas.map(function (u) { return h('div', { class: 'esf-u' }, [esfChip(u.valor), h('span', null, [h('b', { text: u.nombre }), h('span', { class: 'muted small', text: ' · ' + DL[wd(u.fecha)] + ' ' + dayNum(u.fecha) + ' ' + MN[monIdx(u.fecha)].slice(0, 3) + ', ' + u.inicio + ' · ' + u.minutos + ' min' })])]); }))]));
+    card.appendChild(cargaNota(false));
+    return card;
+  }
+  // Coach: aviso en Box con los alumnos que están cargando demasiado
+  function cargaLoad() {
+    if (!CLOUD || !boxCoach() || !BX.cur) return Promise.resolve();
+    var id = BX.cur.id;
+    return nbRpc('carga_alta', { p_box: id }).then(function (r) { if (BX.cur && BX.cur.id === id) { BX.carga = r || []; if (BX.carga.length && S.view === 'box') rerender(false); } }, function () { BX.carga = []; });
+  }
+  function cargaCard(wrap) {
+    var L = BX.carga; if (!L || !L.length || !BX.cur) return;
+    wrap.appendChild(h('button', { class: 'card in-card esf-alta', type: 'button', onclick: cargaSheet }, [
+      h('span', { class: 'in-ic', 'aria-hidden': 'true', text: '!' }),
+      h('span', { class: 'in-t' }, [h('b', { text: L.length === 1 ? '1 alumno está cargando mucho esta semana' : L.length + ' alumnos están cargando mucho esta semana' }),
+        h('span', { class: 'muted small', text: L.slice(0, 3).map(function (x) { return rsName(x.user_id); }).join(', ') + (L.length > 3 ? ' y ' + (L.length - 3) + ' más' : '') + ' · Toca para ver su carga' })]),
+      h('span', { class: 'cp-go', 'aria-hidden': 'true', text: '›' })]));
+  }
+  function cargaSheet() {
+    var L = BX.carga || [];
+    openModal(h('div', { class: 'sheet in-sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Carga alta esta semana' }),
+      h('p', { class: 'muted', style: 'margin:-4px 0 12px', text: 'En los últimos 7 días han entrenado más de un 50 % por encima de su media de las 4 semanas anteriores (esfuerzo × minutos). Conviene vigilar el cansancio.' }),
+      h('div', { class: 'in-list' }, L.map(function (x) {
+        return h('div', { class: 'in-r' }, [memAvatar(x.user_id, 'sm'),
+          h('div', { class: 'in-m' }, [h('b', { text: rsName(x.user_id) }), h('span', { class: 'muted small', text: '+' + Math.round((x.aguda / x.cronica - 1) * 100) + ' % · ' + x.aguda.toLocaleString('es-ES') + ' frente a ' + x.cronica.toLocaleString('es-ES') + ' de media' })]),
+          h('div', { class: 'in-a' }, [h('button', { class: 'btn sm', type: 'button', text: 'Ver su carga', onclick: function () { closeModal(); progOpen(x.user_id); } })])]);
+      }))
+    ]));
+  }
+  // Por libre: la carga con sus entrenos puntuados (en Mi diario)
+  function cargaLibre() {
+    var today = todayStr(), lun = monday(today), wk = {}, ag = 0, cr = 0, ss = {}, any = false;
+    (S.sessions || []).forEach(function (s) {
+      var v = esfOk(s.esf); if (!v || s.fecha > today) return;
+      var c = v * (totalMin(s) || 60), m = monday(s.fecha), dd = Math.round((dParse(today) - dParse(s.fecha)) / 864e5);
+      any = true; wk[m] = wk[m] || { v: 0, n: 0 }; wk[m].v += c; wk[m].n++;
+      if (dd < 7) ag += c; else if (dd < 35) { cr += c; ss[Math.floor((dd - 7) / 7)] = 1; }
+    });
+    if (!any) return null;
+    var sem = []; for (var i = 11; i >= 0; i--) { var m0 = addDays(lun, -7 * i); sem.push({ m: m0, v: (wk[m0] || {}).v || 0, n: (wk[m0] || {}).n || 0 }); }
+    return { sem: sem, aguda: ag, cronica: Math.round(cr / 4), nsem: Object.keys(ss).length };
+  }
+  function cargaLibreCard() {
+    var C = cargaLibre(), card = h('div', { class: 'card esf-card esf-lib' }, [h('h3', { class: 'bx-h3', text: 'Tu carga' })]);
+    if (!C) { card.appendChild(h('p', { class: 'muted small', style: 'margin:0', text: 'Al guardar cada entreno, puntúa del 1 al 10 cómo te has sentido. Aquí verás tu carga por semanas y te avisaremos si subes demasiado de golpe.' })); return card; }
+    cargaAviso(C.aguda, C.cronica, C.nsem, true).forEach(function (k) { card.appendChild(k); });
+    card.appendChild(cargaGraf(C.sem));
+    card.appendChild(cargaNota(true));
+    return card;
+  }
   /* ---------- Cumpleaños: felicitación grande al abrir la app y tarta para el coach ---------- */
   var CU = { force: false };
   // Igual que cumple_hoy del servidor: quien nació un 29 de febrero lo celebra el 28 si el año no es bisiesto
@@ -10847,6 +11144,7 @@ window.WODIA_LEGAL = {
   function tutMaybe() {
     if (PJ.solo || modalEl || S.view === 'edit' || ltDirty()) return;
     if (cuShow()) return;
+    if (esfMaybe()) return;
     try { if (navigator.webdriver && localStorage.getItem('cf_tut_test') !== '1') return; } catch (e) { return; }
     var r = tutRole();
     if (!r) return;
@@ -11006,7 +11304,8 @@ window.WODIA_LEGAL = {
         'Marca «✓ Vino» o «✗ No vino». Si vino alguien sin reservar, pulsa «+ Añadir a alguien que vino sin reservar».',
         'Pulsa «Guardar lista». Hasta que no la guardes, no cuenta.'],
       trucos: ['También puedes pasar lista desde Box › «Día», en la propia clase.', 'Dos coaches pueden pasar lista a la vez, cada uno desde su móvil: cada clase tiene su propia lista.',
-        'Si un alumno cumple años, sale una tarta junto a su nombre: así puedes felicitarle en clase. Solo la veis los coaches.'],
+        'Si un alumno cumple años, sale una tarta junto a su nombre: así puedes felicitarle en clase. Solo la veis los coaches.',
+        'Al acabar la clase, los alumnos puntúan del 1 al 10 su esfuerzo. Aquí verás la media de la clase y la nota de cada uno.'],
       ir: [['Hoy', guTab('hoy')]] },
     { id: 'anuncios', g: 3, ico: 'mega', t: 'Anuncios', sub: 'Avisar a todo el box',
       para: 'Un horario de verano, una quedada, un cierre por festivo… Les sale a todos al abrir la app.',
@@ -11600,6 +11899,7 @@ window.WODIA_LEGAL = {
     { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Por qué no veo mis entrenos antiguos?', a: 'Porque son de hace más de una semana y están bloqueados. Con Wodia Plus los vuelves a ver todos. Si entrenas en un box que usa Wodia, únete a él en Box y lo tienes incluido.' },
     { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Puedo guardar mis entrenos antes de que se borren?', a: 'Sí: en Mi perfil, en «Copia de seguridad», pulsa «Descargar copia» y te llevas todos tus entrenos, también los bloqueados.' },
     { g: 'Wodia Plus', r: ['alumno', 'coach'], on: plOn, q: '¿Se borran mis entrenos?', a: 'No. Tu box usa Wodia, así que tienes Wodia Plus incluido y se guarda todo tu historial.' },
+    { g: 'Clases y reservas', r: ['alumno'], q: '¿Para qué sirve «¿Cómo te has sentido?»?', a: 'Al acabar cada clase te llega un aviso para puntuar del 1 (muy fácil) al 10 (al máximo) tu esfuerzo en la clase. Si se te pasa, en Mi box, en esa clase, pulsa «¿Cómo te has sentido?». Tienes hasta el día siguiente por la noche. Solo lo ven tus coaches: así saben cómo ha ido la clase y si estás cargando demasiado.' },
     { g: 'Clases y reservas', r: ['alumno'], q: '¿Cómo me apunto a una clase?', a: 'En Hoy o en Calendario, busca la clase y pulsa «Reservar plaza». Te saldrá arriba como «Tu próxima clase».' },
     { g: 'Clases y reservas', r: ['alumno'], q: 'La clase está llena, ¿qué hago?', a: 'Pulsa «Apuntarme a la lista de espera». Si alguien se borra, la plaza pasa a ti automáticamente y te avisamos.' },
     { g: 'Clases y reservas', r: ['alumno'], q: '¿Cómo me borro de una clase?', a: 'Toca la clase y pulsa «Borrarme». Tu box decide hasta cuántas horas antes se puede; si ya no te deja, habla con tu coach.' },
@@ -11633,6 +11933,8 @@ window.WODIA_LEGAL = {
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo poner el ranking del box en la tele?', a: 'Sí, el de puntos. En Box › Ranking, en «Puntos», elige el periodo (semana, mes o temporada) y pulsa «En la tele», abajo. Salen a la vez RX y Escalado (y chicas y chicos por separado, si todos tienen puesto su sexo), con los primeros de cada uno, y se pone al día solo cada minuto. Lo quitas con «Dejar de proyectar» en la barra de arriba. El de constancia no se pone en la tele, porque dice cuántas veces viene cada uno.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo poner el reloj del WOD en la tele?', a: 'Sí. Pulsa «Proyectar», en «Reloj» elige el bloque (por ejemplo el WOD) y luego la tele o las teles. En tu móvil se abre el cronómetro: al pulsar «Empezar», la tele hace la cuenta atrás de 10 segundos y arranca a la vez. «Pausa», «Seguir», «Reiniciar» y «Terminar» también llegan a la tele. Al lado del reloj salen los ejercicios con su dibujo, sus repeticiones, series y peso. Al proyectar, el cronómetro no pide rondas ni resultado: es para que lo vean los alumnos. Si cierras el cronómetro, el reloj sigue en la tele: vuelve a abrirlo con «Mando» en la barra de arriba, o quítalo con «Parar». La tele cuenta con su propia hora: tenla con la hora automática.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo mandar algo distinto a cada tele?', a: 'Sí. En cada tele, en «Modo pantalla», ponle un nombre (por ejemplo «Tele del rack»). Luego, al pulsar «Proyectar», arriba eliges qué mandar: todo el entreno, solo una parte (como el calentamiento) o el reloj de un bloque. Y debajo de cada sede salen sus teles: pulsa una para mandárselo solo a ella. Si lo mandas a toda la sede, les llega a todas sus teles. Las teles con nombre las ves en Box › Horario, donde puedes cambiarles el nombre o quitarlas.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé lo dura que ha sido una clase?', a: 'Al acabar cada clase, a los alumnos que vinieron les llega un aviso para puntuar su esfuerzo del 1 al 10. En Hoy (en «Asistencia») y en Box › Día ves la media de la clase, cuántos han puntuado y la nota de cada uno junto a su nombre. Pueden puntuar hasta el día siguiente por la noche. A quien marcas «no vino» no se le pregunta.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué es la carga de un alumno?', a: 'Es su esfuerzo (del 1 al 10) por los minutos de cada clase, sumado por semanas. La ves en su progreso (Box › Miembros › «Progreso»), con las últimas 12 semanas. Si en los últimos 7 días supera en más de un 50 % su media de las 4 semanas anteriores, te sale un aviso en Box › Día. Solo la veis los coaches.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé quién cumple años?', a: 'El día de su cumpleaños sale una tarta junto a su nombre al pasar lista, en las reservas de las clases y en quién viene. Solo la veis los coaches, y solo sale si el alumno ha puesto su fecha de nacimiento en su perfil. Ese día él recibe una felicitación de Wodia y del box al abrir la app.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Dónde pongo las redes sociales del box?', a: 'En Box, abajo del todo, en «Miembros», pulsa «Editar box». Ahí tienes Instagram, TikTok, Facebook, YouTube y la web: vale el nombre (@tubox) o el enlace entero. Tus alumnos las ven como botones en «Mi box», en «Información». Lo que dejes vacío no sale.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo pongo el entreno en la tele del box?', a: 'Pulsa «Proyectar» en el entreno y elige dónde. «En la tele del box»: abre Wodia en la tele (Smart TV, Fire TV, tablet u ordenador), entra con tu cuenta de coach y, en «Mi diario», pulsa «Usar este dispositivo como pantalla (TV)». Después mandas el entreno desde tu móvil y sigues usando la app. Si el box tiene varias sedes, en cada tele eliges de qué sede es, y con «En todas las teles» lo mandas a todas a la vez. Si hay varias teles, ponle nombre a cada una y podrás mandar algo distinto a cada tele. «En una ventana aparte»: si tienes un ordenador con cable a la tele, pasa esa ventana a la tele y pulsa «Pantalla completa»; en el ordenador sigues trabajando. Para eso la tele tiene que ser una segunda pantalla y no una copia: en Windows, pulsa la tecla de Windows + P y elige «Extender»; en Mac, en Ajustes › Pantallas, que la tele no esté en «Duplicar». «En esta pantalla»: el entreno ocupa todo el aparato hasta que pulsas «Salir». Para quitarlo de la tele, pulsa «Dejar de proyectar» en la barra de arriba; si está en varias teles, «Parar todas» o «Parar» en cada una. Ojo: si la tele solo copia la pantalla del móvil (Chromecast o AirPlay), enseña lo mismo que ves en el móvil.' },
@@ -11665,6 +11967,7 @@ window.WODIA_LEGAL = {
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo contesto a mis alumnos?', a: 'Con el bocadillo de arriba ves todas las conversaciones; las que esperan respuesta salen primero.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Mis alumnos ven mi diario?', a: 'No. Mi diario es solo tuyo; ellos solo ven lo que publicas en Box.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Puedo poner Wodia con los colores de mi box?', a: 'Sí. En Box, arriba, pulsa «Colores del box». Sube tu logo (se ve entero, con su forma) y elige el color principal: de la lista, con «Otro color» (el que quieras) o uno sacado de tu logo. El principal va en los botones, el día elegido, los iconos y los números; el secundario, que es opcional, en los títulos, los bordes de las tarjetas y el fondo de arriba. Toca la «i» para ver cómo queda con uno o con dos colores. Si un color es muy oscuro, de noche la app lo aclara sola para que se vea. Lo verán todos los de tu box. El verde de «hecho», el rojo de los avisos y los colores de cada tipo de clase no cambian nunca.' },
+    { g: 'Tu diario', r: ['libre'], q: '¿Qué es «Tu carga»?', a: 'Al guardar un entreno, puntúa del 1 al 10 cómo te has sentido (también puedes ponerlo o cambiarlo dentro del entreno). En Mi diario ves tu carga por semanas: tu esfuerzo por los minutos de cada entreno. Si en los últimos 7 días subes más de un 50 % sobre tu media de las 4 semanas anteriores, te avisamos.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo apunto un entreno?', a: 'En Mi diario pulsa el día y añade el entreno por bloques. Elige el tipo de cada bloque (AMRAP, EMOM, For Time…) y la app calcula los minutos y guarda tu resultado.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Puedo guardar una copia de mis entrenos?', a: 'Sí: en Mi perfil, en «Copia de seguridad», pulsa «Descargar copia». Si no has entrado con tu correo, está en la pestaña «Copia», abajo. La puedes recuperar cuando quieras.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo me uno a mi box?', a: 'Pide el código a tu coach y ponlo en Box. Cuando te acepte, verás sus entrenos y sus clases.' },
@@ -12143,7 +12446,7 @@ window.WODIA_LEGAL = {
       if (BX.cur.pausado) { BX.mem = []; BX.me = { rol: 'pausa' }; return; }
       if (BX.mine[BX.cur.id] === 'pendiente') { BX.mem = []; BX.me = { rol: 'pendiente' }; return; }
       return boxLoadCur();
-    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); chSum(); cpCheck(); inactLoad(); cuBoxLoad(); anAfterBox(); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); anAfterBox(); });
+    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); chSum(); cpCheck(); inactLoad(); cuBoxLoad(); esfLoad(); cargaLoad(); anAfterBox(); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); anAfterBox(); });
   }
   function anAfterBox() { if (NB.anWait) { NB.anWait = false; setTimeout(anCheck, 300); } }
   function tiposLoad(id) { return nbSelect('tipos_clase', 'select=id,clave,nombre,color,hasta,creado&box_id=eq.' + id + '&order=creado'); }
@@ -13000,6 +13303,7 @@ window.WODIA_LEGAL = {
         else if (x.tipo === 'individual') goInd(x.individual_id);
         else if (x.tipo === 'inactivos') goInact();
         else if (x.tipo === 'cumple') cuShow(true);
+        else if (x.tipo === 'esfuerzo') esfOpen();
         else if (x.tipo === 'duda') { BX.admDu = null; BX.duF = 'sin'; S.view = 'adudas'; render(); scrTo(0); }
         else if (x.tipo === 'duda_resp') goFaq();
         else if (x.tipo === 'ej_nuevo') { BX.admEj = null; BX.ejF = 'nuevo'; S.view = 'anuevos'; render(); scrTo(0); }
@@ -13023,6 +13327,7 @@ window.WODIA_LEGAL = {
     if (BX.cur) boxLoadDay(d).then(function () { rerender(true); }, function () {});
   }
   function hashDay() {
+    if (location.hash === '#esfuerzo') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} esfOpen(); return true; }
     if (location.hash === '#cumple') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} cuShow(true); return true; }
     if (location.hash === '#plus') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} if (CLOUD) openPlus(); return true; }
     var mc = /^#chat=([0-9a-f-]{36})$/i.exec(location.hash || '');
@@ -13373,7 +13678,7 @@ window.WODIA_LEGAL = {
   function boxDayEl(wrap) {
     var d = BX.date || todayStr(), today = todayStr();
     if (lgBoxPending()) wrap.appendChild(lgBoxCard());
-    if (boxCoach()) { inactCard(wrap); drCard(wrap); }
+    if (boxCoach()) { inactCard(wrap); cargaCard(wrap); drCard(wrap); }
     wrap.appendChild(h('div', { class: 'bx-day' }, [
       h('button', { class: 'thm', type: 'button', 'aria-label': 'Día anterior', text: '‹', onclick: function () { boxGo(addDays(d, -1)); } }),
       h('div', { class: 'bx-dt' }, [h('b', { text: d === today ? 'Hoy' : d === addDays(today, 1) ? 'Mañana' : d === addDays(today, -1) ? 'Ayer' : DLF[wd(d)] }), h('span', { text: dayNum(d) + ' de ' + MN[monIdx(d)] })]),
@@ -13521,6 +13826,7 @@ window.WODIA_LEGAL = {
         if (now < lv.abre) { var ab = fmtCierre(lv.abre); kids.push(h('p', { class: 'muted small', style: 'margin:10px 0 0', text: 'Podrás pasar lista ' + (ab.indexOf('hoy a las ') === 0 ? 'desde las ' + ab.slice(10) : ab.replace(' a las ', ' desde las ')) + ' (1 hora antes de la clase).' })); }
       }
     }
+    if (ready && now >= fin) { var ec = esfClase(c, d); if (ec) kids.push(esfRes(ec, pl.length, d)); }
     kids.push(h('button', { class: 'btn ghost sm as-go', type: 'button', text: 'Ver en el box ›', onclick: function () { var go = function () { goDay(d); }; if (!ltGuard(go)) go(); } }));
     return h('div', { class: 'card as-card' }, kids);
   }
@@ -13962,11 +14268,13 @@ window.WODIA_LEGAL = {
     if (es.length) occ += ' · ' + es.length + ' en espera';
     var kids = [h('span', { class: 'rs-occ' + (full ? ' full' : ''), text: occ })], extra = null;
     if (boxCoach()) {
+      var ecd = past ? esfClase(c, d) : null;
+      if (ecd && ecd.n) kids.push(h('span', { class: 'esf-pill esf-' + esfNivel(Math.max(1, Math.round(ecd.media))), title: ecd.n + (ecd.n === 1 ? ' ha puntuado' : ' han puntuado') }, ['Esfuerzo ', h('b', { text: esfNum(ecd.media) })]));
       var lb = listaBtn(c, d); if (lb) kids.push(lb);
       if (all.length) kids.push(h('button', { class: 'btn sm', type: 'button', text: BX.rsOpen[key] ? 'Ocultar' : 'Ver apuntados', onclick: function () { BX.rsOpen[key] = !BX.rsOpen[key]; render(); } }));
       if (BX.rsOpen[key] && all.length) {
         var row = function (r, i) {
-          return h('div', { class: 'rs-p' }, [h('span', { class: 'rs-n', text: (i + 1) + '.' }), memAvatar(r.user_id, 'xs'), h('span', { class: 'rs-nm' }, [rsName(r.user_id), cumpleTag(r.user_id)]),
+          return h('div', { class: 'rs-p' }, [h('span', { class: 'rs-n', text: (i + 1) + '.' }), memAvatar(r.user_id, 'xs'), h('span', { class: 'rs-nm' }, [rsName(r.user_id), cumpleTag(r.user_id), esfDe(c, d, r.user_id)]),
             past ? null : h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () { rsKick(c, d, r); } })]);
         };
         extra = h('div', { class: 'rs-list' }, [h('div', { class: 'rk-h', text: 'Con plaza (' + pl.length + ')' })].concat(pl.map(row),
@@ -13974,7 +14282,11 @@ window.WODIA_LEGAL = {
       }
     } else {
       var me = rsMine(c, d);
-      if (past) kids.push(h('span', { class: 'rs-st' + (me && me.estado === 'plaza' ? ' ok' : ''), text: me && me.estado === 'plaza' ? '✓ Ibas apuntado' : 'Cerrada' }));
+      if (past) {
+        kids.push(h('span', { class: 'rs-st' + (me && me.estado === 'plaza' ? ' ok' : ''), text: me && me.estado === 'plaza' ? '✓ Ibas apuntado' : 'Cerrada' }));
+        var ep = esfPend(c, d);
+        if (ep) kids.push(h('button', { class: 'btn sm pri', type: 'button', text: '¿Cómo te has sentido?', onclick: function () { esfAsk([ep], 0); } }));
+      }
       else if (now < rsOpenAt(d)) kids.push(h('span', { class: 'rs-st', text: 'Reservas: ' + rsWhenOpen(d) }));
       else if (me && me.estado === 'plaza') {
         kids.push(h('span', { class: 'rs-st ok', text: '✓ Tienes plaza' }));
@@ -16180,7 +16492,7 @@ window.WODIA_LEGAL = {
       gente.forEach(function (g) {
         var e = ltEff(g), chg = g.user_id in LT.pend;
         var tag = [g.estado === 'espera' ? 'En espera' : g.extra || g.local ? 'Sin reserva' : null, chg ? 'sin guardar' : null].filter(Boolean).join(' · ');
-        var row = [memAvatar(g.user_id, 'xs'), h('span', { class: 'ls-n' }, [h('b', {}, [rsName(g.user_id) || g.nombre, cumpleTag(g.user_id)]), tag ? h('i', { text: tag }) : null])];
+        var row = [memAvatar(g.user_id, 'xs'), h('span', { class: 'ls-n' }, [h('b', {}, [rsName(g.user_id) || g.nombre, cumpleTag(g.user_id), esfDe(LT.c, LT.d, g.user_id)]), tag ? h('i', { text: tag }) : null])];
         if (open) {
           var nm = rsName(g.user_id) || g.nombre || '';
           var bS = h('button', { class: 'ls-bt si', type: 'button', disabled: LT.saving ? true : null, 'aria-pressed': e === true ? 'true' : 'false', 'aria-label': nm + ': vino', text: '✓ Vino', onclick: function () { ltMark(g, true); } });
@@ -16284,6 +16596,9 @@ window.WODIA_LEGAL = {
     PG.user = uid; PG.data = null; PG.more = false; S.view = 'prog'; render(); scrTo(0);
     var k = BX.cur.id + '|' + uid;
     nbRpc('progreso', { p_box: BX.cur.id, p_user: uid }).then(function (r) { if (PG.user === uid) { PG.data = r; PG.k = k; rerender(false); } }, function (e) { if (PG.user === uid) { PG.data = { err: nbMsg(e) }; rerender(false); } });
+    // la carga (esfuerzo × minutos) solo la ve el coach
+    PG.carga = null;
+    if (boxCoach() && uid !== nbUser().id) nbRpc('carga_alumno', { p_box: BX.cur.id, p_user: uid }).then(function (r) { if (PG.user === uid) { PG.carga = r || {}; rerender(false); } }, function (e) { if (PG.user === uid) { PG.carga = { err: nbMsg(e) }; rerender(false); } });
   }
   function progSem(fechas) {
     var today = todayStr(), wk = {};
@@ -16337,6 +16652,7 @@ window.WODIA_LEGAL = {
       h('tbody', null, sem.slice().reverse().map(function (x) { return h('tr', null, [h('td', { text: dayNum(x.m) + ' ' + MN[monIdx(x.m)].slice(0, 3) }), h('td', { text: String(x.n) })]); }))])]));
     as.appendChild(h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Cuenta las clases a las que ' + (me ? 'has venido' : 'ha venido') + '. Si el coach no pasa lista, cuenta la reserva.' }));
     wrap.appendChild(as);
+    if (coach && !me) wrap.appendChild(cargaCardProg(PG.carga, (rsName(uid) || '').split(' ')[0] || 'Este alumno'));
     // marcas
     var mk = (D.marcas || []).map(function (m) { var d = m.data || {}; var hist = (d.hist || []).filter(function (x) { return x && +x.kg > 0; }).sort(function (a, b) { return String(a.fecha).localeCompare(String(b.fecha)); }); return { nombre: d.nombre || m.id, kg: +d.kg || 0, fecha: d.fecha, hist: hist }; })
       .filter(function (m) { return m.kg > 0; }).sort(function (a, b) { return String(b.fecha || '').localeCompare(String(a.fecha || '')); });
@@ -19357,13 +19673,13 @@ window.WODIA_LEGAL = {
       if (CLOUD) {
         setTimeout(hashDay, 600);
         if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
-          var d = ev.data || {}; if (d.wodia === 'abrir' && d.url) { var m = /#dia=(\d{4}-\d{2}-\d{2})/.exec(d.url), mi = /#ind=([0-9a-f-]{36})/i.exec(d.url), mc = /#chat=([0-9a-f-]{36})/i.exec(d.url); nfLoad(); if (mc) goChat(mc[1]); else if (mi) goInd(mi[1]); else if (m) goDay(m[1]); else if (/#plus\b/.test(d.url) && CLOUD) openPlus(); else if (/#cumple\b/.test(d.url)) cuShow(true); }
+          var d = ev.data || {}; if (d.wodia === 'abrir' && d.url) { var m = /#dia=(\d{4}-\d{2}-\d{2})/.exec(d.url), mi = /#ind=([0-9a-f-]{36})/i.exec(d.url), mc = /#chat=([0-9a-f-]{36})/i.exec(d.url); nfLoad(); if (mc) goChat(mc[1]); else if (mi) goInd(mi[1]); else if (m) goDay(m[1]); else if (/#plus\b/.test(d.url) && CLOUD) openPlus(); else if (/#cumple\b/.test(d.url)) cuShow(true); else if (/#esfuerzo\b/.test(d.url)) esfOpen(); }
           else if (d.wodia === 'push') { nfLoad(); if (S.view === 'chat') chTick(true); else chSum(); }
         });
         setInterval(function () { if (document.visibilityState === 'visible' && nbOn()) { nfLoad(); if (S.view !== 'chat') chSum(); } }, 60000);
         setInterval(function () { try { pjoCloud(false); } catch (e) {} }, 2500);
         document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { try { pjoCloud(true); } catch (e) {} } });
-        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { plLoad(); nfLoad(); actHoy(); cpCheck(); if (S.view === 'chat') chTick(true); else chSum(); } });
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { plLoad(); nfLoad(); actHoy(); cpCheck(); if (Date.now() - EF.at > 120e3) esfLoad(); if (S.view === 'chat') chTick(true); else chSum(); } });
       }
       window.addEventListener('hashchange', function () { try { if (hashDay()) return; if (location.hash === '#resumen-ejemplo') { rsExample(); return; } if (location.hash === '#pantalla' && !PJ.el) openProj(null, true); else if (CLOUD && /access_token=/.test(location.hash)) nbFromHash(); } catch (e) {} });
       var timer = setTimeout(function () { if (!S.fresh) { S.slow = true; if (S.view !== 'edit') render(); } }, 10000);
