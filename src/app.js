@@ -3998,7 +3998,7 @@
      Quien hace el tutorial completo las da todas por vistas (ya van dentro). */
   var NOVS = [
     { k: 'amigos', roles: ['coach', 'alumno', 'libre'], cards: function () {
-      return CLOUD && nbOn() ? [{ ico: 'user', t: 'Nuevo: amigos', p: 'En Tribu › «Amigos» busca a tus compañeros o a quien quieras por su nombre y pídele amistad. Cuando un amigo consiga un logro, te avisamos para que le felicites.', btn: ['Ver amigos', function () { closeModal(); amAbrir(); }] }] : [];
+      return CLOUD && nbOn() ? [{ ico: 'user', t: 'Nuevo: sigue a tus compañeros', p: 'En Tribu › «Amigos» busca a tus compañeros o a quien quieras y pide seguirles. Si aceptan, ves su perfil con sus logros y sus marcas, y te avisamos cuando consigan un logro para que les felicites.', btn: ['Ver amigos', function () { closeModal(); amAbrir(); }] }] : [];
     } },
     { k: 'logros', roles: ['coach', 'alumno', 'libre'], cards: function () {
       return [{ ico: 'medalla', t: 'Nuevo: tus logros', p: 'Consigue parches por tus entrenos, tus semanas seguidas, tus récords y cada habilidad nueva: tu primer muscle-up, tu primer pino… Están en Marcas' + (CLOUD && nbOn() ? ' y en tu perfil' : '') + ', y los puedes compartir en tus stories.', btn: ['Ver mis logros', function () { closeModal(); loAbrir('hoy'); }] }];
@@ -4118,7 +4118,7 @@
         { ico: 'cal', t: 'Calendario', p: 'Los entrenos y las clases de cualquier día. Reserva con antelación y bórrate si al final no puedes ir.' },
         { ico: 'rm', t: 'Resultados y ranking', p: 'Después de entrenar apunta tu resultado: cada entreno te da hasta 100 puntos para el ranking del box, y venir a clase suma en el de constancia. Lo ves en Mi box. En Marcas guardas tus pesos máximos (1RM) y la app te calcula los kilos de cada porcentaje.' },
         { ico: 'esf', t: '¿Cómo te has sentido?', p: 'Al acabar cada clase te llega un aviso para puntuar tu esfuerzo del 1 al 10. Tienes hasta el final del día siguiente. Lo ve tu coach y le ayuda a ajustar los entrenos.' },
-        { ico: 'medalla', t: 'Tus logros', p: 'Parches por tus entrenos, tus semanas seguidas, tus récords y cada habilidad nueva. Los ves en Marcas' + (on ? ' y en tu perfil' : '') + ', y los puedes compartir.' + (on ? ' Y en Tribu › «Amigos» os avisamos de los logros del otro.' : '') },
+        { ico: 'medalla', t: 'Tus logros', p: 'Parches por tus entrenos, tus semanas seguidas, tus récords y cada habilidad nueva. Los ves en Marcas' + (on ? ' y en tu perfil' : '') + ', y los puedes compartir.' + (on ? ' En Tribu › «Amigos» puedes seguir a otros y ver los suyos.' : '') },
         EJ,
         sedesOn() ? { ico: 'pin', t: 'Tu sede', p: 'Tu box tiene ' + BX.sedes.length + ' sedes. Arriba de las clases toca la tuya y la app la recuerda. Las direcciones están en Mi box.' } : null,
         tfMine() ? { ico: 'card', t: 'Tu tarifa', p: 'En tu perfil (tu foto, arriba a la derecha), en «Mi tarifa», ves lo que incluye y cuándo te toca pagar. Si una clase no entra en tu tarifa, en vez de «Reservar» te sale por qué.' } : null,
@@ -4135,7 +4135,7 @@
         { ico: 'card', t: 'Tarifas y pagos', p: 'En Box, «Tarifas»: crea tus cuotas al mes y tus bonos de clases (también días sueltos), asígnalos a tus alumnos y marca quién ha pagado.' },
         sedesOn() ? { ico: 'pin', t: 'Tus sedes', p: 'En Box, «Horario», cada clase es de una sede y arriba eliges cuál ver. El entreno del día es el mismo en todas. Si en Hoy coinciden dos clases, arriba de «Asistencia» eliges la sede.' } : null,
         { ico: 'diario', t: 'Mi diario', p: 'Tus propios entrenos, aparte de los del box. Al escribir cualquier entreno, tus ejercicios favoritos te salen los primeros.' },
-        { ico: 'medalla', t: 'Tus logros', p: 'Parches por tus entrenos, tus semanas seguidas, tus récords y cada habilidad nueva. Los ves en Marcas' + (on ? ' y en tu perfil' : '') + ', y los puedes compartir.' + (on ? ' Y en Tribu › «Amigos» os avisamos de los logros del otro.' : '') },
+        { ico: 'medalla', t: 'Tus logros', p: 'Parches por tus entrenos, tus semanas seguidas, tus récords y cada habilidad nueva. Los ves en Marcas' + (on ? ' y en tu perfil' : '') + ', y los puedes compartir.' + (on ? ' En Tribu › «Amigos» puedes seguir a otros y ver los suyos.' : '') },
         EJ,
         FIN,
         GUIA_FIN
@@ -4147,7 +4147,7 @@
         { ico: 'esf', t: 'Tu carga', p: 'Al guardar un entreno, puntúa del 1 al 10 cómo te has sentido. En Mi diario ves tu carga por semanas y te avisamos si subes demasiado de golpe.' },
         EJ,
         { ico: 'rm', t: 'Marcas', p: 'Guarda tus pesos máximos (1RM) y mira cómo suben. La app te calcula los kilos de cada porcentaje para tus entrenos.' },
-        { ico: 'medalla', t: 'Tus logros', p: 'Parches por tus entrenos, tus semanas seguidas, tus récords y cada habilidad nueva. Los ves en Marcas' + (on ? ' y en tu perfil' : '') + ', y los puedes compartir.' + (on ? ' Y en Tribu › «Amigos» os avisamos de los logros del otro.' : '') },
+        { ico: 'medalla', t: 'Tus logros', p: 'Parches por tus entrenos, tus semanas seguidas, tus récords y cada habilidad nueva. Los ves en Marcas' + (on ? ' y en tu perfil' : '') + ', y los puedes compartir.' + (on ? ' En Tribu › «Amigos» puedes seguir a otros y ver los suyos.' : '') },
         on ? { ico: 'box', t: '¿Tu box usa Wodia?', p: 'En Box pon el código que te den en tu gimnasio y verás sus entrenos, sus clases y podrás reservar. Si todavía no lo usa, pulsa «Quiero Wodia en mi box» y nos lo cuentas.' } : null,
         plOn() ? { ico: 'lock', t: 'Wodia Plus', p: 'Gratis ves tus entrenos de los últimos 7 días; los de hace más de una semana quedan bloqueados y a los 30 días se borran. Con Wodia Plus se guarda todo tu historial.' } : null,
         FIN
@@ -4636,7 +4636,7 @@
       h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: function () { S.view = LO.ret && LO.ret !== 'logros' ? LO.ret : 'rm'; render(); scrTo(0); } }),
       h('span', { class: 'muted small', text: n + ' de ' + it.length + ' conseguidos' })]));
     wrap.appendChild(h('h2', { class: 'h', style: 'margin:10px 0 0', text: 'Mis logros' }));
-    wrap.appendChild(h('p', { class: 'muted', style: 'margin:6px 0 14px', text: 'Por tu constancia, tu fuerza y cada habilidad nueva. Toca uno para ver cómo se consigue y compartirlo. ' + (amOn() ? 'Los ves tú y tus amigos.' : 'Solo los ves tú.') }));
+    wrap.appendChild(h('p', { class: 'muted', style: 'margin:6px 0 14px', text: 'Por tu constancia, tu fuerza y cada habilidad nueva. Toca uno para ver cómo se consigue y compartirlo. ' + (amOn() ? 'Los ves tú y quien te sigue.' : 'Solo los ves tú.') }));
     if (!S.loaded) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
     LO_G.forEach(function (g, gi) {
       var L = it.filter(function (x) { return x.g === gi; }); if (!L.length) return;
@@ -4797,8 +4797,8 @@
     }, function () { if (btn) unbusy(btn); toast('No se pudo preparar la imagen'); });
   }
 
-  /* ---------- Amigos: uno pide y el otro acepta; se ven los logros y se avisan cuando consiguen uno ---------- */
-  var AM = { d: null, at: 0, ld: false, uid: '', res: null, q: '', qT: 0, resEl: null, box: null, boxLd: false, cur: null, curD: null, curLd: false };
+  /* ---------- Seguir a otros (como Instagram): pides seguir y, si acepta, ves sus logros y sus marcas y te llegan sus avisos ---------- */
+  var AM = { d: null, at: 0, ld: false, uid: '', res: null, q: '', qT: 0, resEl: null, box: null, boxLd: false, tab: 'siguiendo', cur: null, curD: null, curLogro: null, todosL: false, todasM: false };
   function amOn() { return !!(CLOUD && nbOn() && !admMode() && !BX.admin); }
   function amUid() { var u = nbOn() ? nbUser().id : ''; if (AM.uid !== u) { AM.uid = u; AM.d = null; AM.res = null; AM.box = null; AM.cur = null; AM.curD = null; } return u; }
   function amLoad(force) {
@@ -4815,37 +4815,48 @@
     nbRpc('amigos_box').then(function (r) { AM.boxLd = false; if (amUid() !== u) return; AM.box = Array.isArray(r) ? r : []; amPaint(); }, function () { AM.boxLd = false; AM.box = AM.box || []; amPaint(); });
   }
   function amPaint() { if ((S.view === 'compes' && cpSec() === 'amigos') || S.view === 'amigo') rerender(false); }
-  function amPend() { return amOn() && AM.d && AM.uid === nbUser().id ? (AM.d.recibidas || []).length : 0; }
-  function amNom(p) { return (p.nombre || 'Sin nombre') + (p.inicial ? ' ' + p.inicial + '.' : ''); }
+  function amPend() { return amOn() && AM.d && AM.uid === nbUser().id ? (AM.d.solicitudes || []).length : 0; }
+  function amNom(p) { return (p.nombre || '') + (p.inicial ? ' ' + p.inicial + '.' : ''); }
   function amAbrir() { cpSecSet('amigos'); S.view = 'compes'; render(); scrTo(0); amLoad(true); }
-  // Cambia el estado de una persona en las listas que ya se ven (sin esperar a volver a cargarlas)
-  function amMarca(uid, est) { (AM.res || []).concat(AM.box || []).forEach(function (p) { if (p.user_id === uid) p.estado = est; }); }
-  function amAccion(fn, uid, ok, btn) {
-    if (btn) busy(btn, '…');
-    return nbRpc(fn, { p_user: uid }).then(function (r) {
-      if (fn === 'amigo_quitar') amMarca(uid, null); else amMarca(uid, r === 'amigo' ? 'amigo' : r === 'enviada' ? 'enviada' : r);
-      if (ok) toast(typeof ok === 'function' ? ok(r) : ok);
-      return amLoad(true);
-    }, function (e) { if (btn) unbusy(btn); toast(nbMsg(e)); });
+  // Cambia cómo está alguien en las listas y en su perfil abierto, sin esperar a recargar
+  function amMarca(uid, est) {
+    (AM.res || []).concat(AM.box || []).forEach(function (p) { if (p.user_id === uid) p.estado = est; });
+    if (AM.cur && AM.cur.user_id === uid && AM.curD) { AM.curD.estado = est; if (est !== 'siguiendo') { AM.curD.veo = !!AM.curD.yo; } }
   }
-  function amPedir(p, btn) { return amAccion('amigo_pedir', p.user_id, function (r) { return r === 'amigo' ? 'Ahora sois amigos ✓' : 'Solicitud enviada ✓'; }, btn); }
-  function amQuitar(p, txt) {
-    ask({ title: txt.t, text: txt.p, ok: txt.ok, danger: true }).then(function (ok) {
+  function amRpc(fn, uid, btn) {
+    if (btn) busy(btn, '…');
+    return nbRpc(fn, { p_user: uid }).then(function (r) { amLoad(true); return r; }, function (e) { if (btn) unbusy(btn); toast(nbMsg(e)); throw e; });
+  }
+  function amSeguir(p, btn) {
+    return amRpc('seguir_pedir', p.user_id, btn).then(function (r) { amMarca(p.user_id, r === 'siguiendo' ? 'siguiendo' : 'pendiente'); toast(r === 'siguiendo' ? 'Ya le sigues' : 'Solicitud enviada ✓'); amPaint(); }, function () {});
+  }
+  function amAceptar(p, btn) { return amRpc('seguir_aceptar', p.user_id, btn).then(function () { toast('Ahora ' + (p.nombre || 'te') + ' te sigue ✓'); if (AM.curD && AM.cur && AM.cur.user_id === p.user_id) AM.curD.te_sigue = true; amPaint(); }, function () {}); }
+  function amRechazar(p, btn) { return amRpc('seguidor_quitar', p.user_id, btn).then(function () { toast('Solicitud rechazada'); }, function () {}); }
+  function amDejar(p) {
+    var pend = p.estado === 'pendiente';
+    ask({ title: pend ? 'Cancelar la solicitud' : 'Dejar de seguir a ' + (p.nombre || 'esta persona'), text: pend ? 'Ya no le llegará tu solicitud para seguirle.' : 'Dejarás de ver sus logros y sus marcas, y de recibir sus avisos. No le llega ningún aviso.', ok: pend ? 'Cancelar solicitud' : 'Dejar de seguir', danger: true }).then(function (ok) {
       if (!ok) return;
-      amAccion('amigo_quitar', p.user_id, txt.toast).then(function () { if (S.view === 'amigo' && AM.cur && AM.cur.user_id === p.user_id) { S.view = 'compes'; render(); } });
+      amRpc('seguir_dejar', p.user_id).then(function () { amMarca(p.user_id, null); toast(pend ? 'Solicitud cancelada' : 'Has dejado de seguirle'); amPaint(); }, function () {});
     });
   }
-  // El botón de cada persona según cómo esté la amistad
-  function amBtn(p) {
-    if (p.estado === 'amigo') return h('span', { class: 'am-st', text: 'Amigos ✓' });
-    if (p.estado === 'enviada') return h('span', { class: 'am-st', text: 'Pendiente' });
-    if (p.estado === 'recibida') return h('button', { class: 'btn sm pri', type: 'button', text: 'Aceptar', onclick: function (ev) { amAccion('amigo_aceptar', p.user_id, 'Ahora sois amigos ✓', ev.currentTarget); } });
-    return h('button', { class: 'btn sm', type: 'button', text: 'Pedir amistad', onclick: function (ev) { amPedir(p, ev.currentTarget); } });
+  function amQuitarSeguidor(p) {
+    ask({ title: 'Quitar de tus seguidores', text: (p.nombre || 'Esta persona') + ' dejará de ver tus logros y tus marcas. No le llega ningún aviso.', ok: 'Quitar', danger: true }).then(function (ok) {
+      if (!ok) return;
+      amRpc('seguidor_quitar', p.user_id).then(function () { if (AM.curD && AM.cur && AM.cur.user_id === p.user_id) AM.curD.te_sigue = false; toast('Ya no te sigue'); amPaint(); }, function () {});
+    });
   }
-  function amFila(p, extra, onclick) {
-    var kids = [avatarEl(p.foto, p.nombre + ' ' + (p.inicial || ''), 'sm'), h('span', { class: 'am-n' }, [h('b', { text: amNom(p) }), extra ? h('span', { class: 'muted small', text: extra }) : null])];
-    if (onclick) return h('button', { class: 'am-f am-go', type: 'button', onclick: onclick }, kids.concat([h('span', { class: 'cp-go', 'aria-hidden': 'true', text: '›' })]));
-    return h('div', { class: 'am-f' }, kids);
+  // El botón de cada persona: Seguir, Pendiente o Siguiendo
+  function amBtn(p, cls) {
+    if (p.estado === 'siguiendo') return h('button', { class: 'btn sm ghost am-sig ' + (cls || ''), type: 'button', text: 'Siguiendo ✓', onclick: function () { amDejar(p); } });
+    if (p.estado === 'pendiente') return h('button', { class: 'btn sm ghost ' + (cls || ''), type: 'button', text: 'Pendiente', onclick: function () { amDejar(p); } });
+    return h('button', { class: 'btn sm pri ' + (cls || ''), type: 'button', text: p.te_sigue ? 'Seguir también' : 'Seguir', onclick: function (ev) { amSeguir(p, ev.currentTarget); } });
+  }
+  function amFila(p, extra, btn) {
+    var row = h('div', { class: 'am-f' }, [
+      h('button', { class: 'am-go', type: 'button', onclick: function () { amVer(p); } }, [avatarEl(p.foto, p.nombre + ' ' + (p.inicial || ''), 'sm'),
+        h('span', { class: 'am-n' }, [h('b', { text: amNom(p) || 'Sin nombre' }), extra ? h('span', { class: 'muted small', text: extra }) : null])])]);
+    if (btn) row.appendChild(btn);
+    return row;
   }
   function amResPaint() {
     var el = AM.resEl; if (!el) return;
@@ -4853,7 +4864,7 @@
     if (AM.q.length < 3) { el.appendChild(h('p', { class: 'muted small am-hint', text: 'Escribe al menos 3 letras de su nombre.' })); return; }
     if (!AM.res) { el.appendChild(h('p', { class: 'muted small am-hint', text: 'Buscando…' })); return; }
     if (!AM.res.length) { el.appendChild(h('p', { class: 'muted small am-hint', text: 'No hemos encontrado a nadie con ese nombre. Puede que no haya puesto su nombre en su perfil o que haya elegido no salir en el buscador.' })); return; }
-    AM.res.forEach(function (p) { var f = amFila(p, p.box ? 'De tu box' : ''); f.appendChild(amBtn(p)); el.appendChild(f); });
+    AM.res.forEach(function (p) { el.appendChild(amFila(p, [p.box ? 'De tu box' : '', p.te_sigue ? 'Te sigue' : ''].filter(Boolean).join(' · '), amBtn(p))); });
   }
   function amBuscar(q) {
     AM.q = String(q || '').trim(); AM.res = null; clearTimeout(AM.qT); amResPaint();
@@ -4867,49 +4878,52 @@
   function amView(wrap) {
     amUid();
     if (!AM.d) amLoad();
-    wrap.appendChild(h('p', { class: 'muted small cp-intro', text: 'Hazte amigo de tus compañeros y de quien quieras. Cuando un amigo consiga un logro, te avisamos para que le felicites. Tus amigos solo ven tus logros.' }));
+    wrap.appendChild(h('p', { class: 'muted small cp-intro', text: 'Sigue a tus compañeros y a quien quieras. Cuando alguien a quien sigues consiga un logro, te avisamos para que le felicites.' }));
     var D = AM.d;
     if (!D) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return; }
-    if (D.err) wrap.appendChild(h('div', { class: 'empty', text: 'No se han podido cargar tus amigos. Prueba otra vez en un momento.' }));
-    var rec = D.recibidas || [], ami = D.amigos || [], env = D.enviadas || [];
-    if (rec.length) wrap.appendChild(h('div', { class: 'card am-c am-rec' }, [h('h3', { class: 'bx-h3', text: rec.length === 1 ? 'Te quiere añadir' : 'Te quieren añadir (' + rec.length + ')' })].concat(rec.map(function (p) {
-      var f = amFila(p, 'Quiere ser tu amigo');
-      f.appendChild(h('span', { class: 'am-bs' }, [h('button', { class: 'btn sm pri', type: 'button', text: 'Aceptar', onclick: function (ev) { amAccion('amigo_aceptar', p.user_id, 'Ahora sois amigos ✓', ev.currentTarget); } }),
-        h('button', { class: 'btn sm ghost', type: 'button', text: 'Rechazar', onclick: function (ev) { amAccion('amigo_quitar', p.user_id, 'Solicitud rechazada', ev.currentTarget); } })]));
-      return f;
+    if (D.err) wrap.appendChild(h('div', { class: 'empty', text: 'No se ha podido cargar. Prueba otra vez en un momento.' }));
+    var sol = D.solicitudes || [], sig = D.siguiendo || [], seg = D.seguidores || [], env = D.enviadas || [], me = myPerfil(), u = nbUser();
+    // tu perfil, como lo ven los demás
+    wrap.appendChild(h('div', { class: 'card am-yo' }, [avatarEl(me.foto, (me.nombre || '') + ' ' + (me.apellidos || ''), 'sm'),
+      h('span', { class: 'am-n' }, [h('b', { text: (me.nombre || 'Tu perfil') }), h('span', { class: 'muted small', text: plural(seg.length, 'seguidor', 'seguidores') + ' · ' + plural(sig.length, 'seguido', 'seguidos') })]),
+      h('button', { class: 'btn sm', type: 'button', text: 'Ver mi perfil', onclick: function () { amVer({ user_id: u.id, nombre: me.nombre || '', foto: me.foto }); } })]));
+    if (sol.length) wrap.appendChild(h('div', { class: 'card am-c am-rec' }, [h('h3', { class: 'bx-h3', text: sol.length === 1 ? 'Quiere seguirte' : 'Quieren seguirte (' + sol.length + ')' })].concat(sol.map(function (p) {
+      return amFila(p, p.estado === 'siguiendo' ? 'Tú le sigues' : 'Verá tus logros y tus marcas', h('span', { class: 'am-bs' }, [
+        h('button', { class: 'btn sm pri', type: 'button', text: 'Aceptar', onclick: function (ev) { amAceptar(p, ev.currentTarget); } }),
+        h('button', { class: 'btn sm ghost', type: 'button', text: 'Rechazar', onclick: function (ev) { amRechazar(p, ev.currentTarget); } })]));
     }))));
-    wrap.appendChild(h('div', { class: 'card am-c' }, [h('h3', { class: 'bx-h3', text: ami.length ? 'Mis amigos (' + ami.length + ')' : 'Mis amigos' })].concat(ami.length ? ami.map(function (p) {
-      return amFila(p, p.logros ? plural(+p.logros, 'logro', 'logros') : 'Aún sin logros', function () { amVer(p); });
-    }) : [h('p', { class: 'muted small am-hint', text: 'Todavía no tienes amigos en Wodia. Búscalos aquí debajo.' })])));
-    var inp = h('input', { class: 'i am-q', type: 'search', placeholder: 'Busca por su nombre', 'aria-label': 'Buscar amigos por su nombre', value: AM.q, autocomplete: 'off', oninput: function () { amBuscar(inp.value); } });
+    var tab = AM.tab === 'seguidores' ? 'seguidores' : 'siguiendo', L = tab === 'seguidores' ? seg : sig;
+    wrap.appendChild(h('div', { class: 'card am-c' }, [
+      h('div', { class: 'cp-secs am-tabs', role: 'tablist', 'aria-label': 'Siguiendo y seguidores' }, [['siguiendo', 'Siguiendo', sig.length], ['seguidores', 'Te siguen', seg.length]].map(function (o) {
+        return h('button', { class: 'cp-sb', type: 'button', role: 'tab', 'aria-selected': tab === o[0] ? 'true' : 'false', onclick: function () { AM.tab = o[0]; render(); } }, o[1] + ' (' + o[2] + ')');
+      }))].concat(L.length ? L.map(function (p) { return amFila(p, tab === 'siguiendo' ? (p.te_sigue ? 'Te sigue' : '') : (p.estado === 'siguiendo' ? 'Le sigues' : ''), tab === 'seguidores' && p.estado !== 'siguiendo' ? amBtn(p) : null); })
+        : [h('p', { class: 'muted small am-hint', text: tab === 'siguiendo' ? 'Todavía no sigues a nadie. Búscalos aquí debajo.' : 'Todavía no te sigue nadie.' })])));
+    var inp = h('input', { class: 'i am-q', type: 'search', placeholder: 'Busca por su nombre', 'aria-label': 'Buscar personas por su nombre', value: AM.q, autocomplete: 'off', oninput: function () { amBuscar(inp.value); } });
     AM.resEl = h('div', { class: 'am-res' });
-    wrap.appendChild(h('div', { class: 'card am-c' }, [h('h3', { class: 'bx-h3', text: 'Buscar amigos' }), inp, AM.resEl]));
+    wrap.appendChild(h('div', { class: 'card am-c' }, [h('h3', { class: 'bx-h3', text: 'Buscar' }), inp, AM.resEl]));
     amResPaint();
     if (BX.boxes && BX.boxes.length || (LO.box || []).length) {
       if (!AM.box) amBoxLoad();
-      var bx = (AM.box || []).filter(function (p) { return p.estado !== 'amigo'; });
+      var bx = (AM.box || []).filter(function (p) { return p.estado !== 'siguiendo'; });
       wrap.appendChild(h('div', { class: 'card am-c' }, [h('h3', { class: 'bx-h3', text: 'Compañeros de tu box' })].concat(!AM.box ? [h('p', { class: 'muted small am-hint', text: 'Cargando…' })]
-        : bx.length ? bx.map(function (p) { var f = amFila(p, ''); f.appendChild(amBtn(p)); return f; }) : [h('p', { class: 'muted small am-hint', text: 'Ya eres amigo de todos los de tu box que se pueden añadir.' })])));
+        : bx.length ? bx.map(function (p) { return amFila(p, p.te_sigue ? 'Te sigue' : '', amBtn(p)); }) : [h('p', { class: 'muted small am-hint', text: 'Ya sigues a todos los de tu box que se pueden seguir.' })])));
     }
     if (env.length) wrap.appendChild(h('div', { class: 'card am-c' }, [h('h3', { class: 'bx-h3', text: 'Solicitudes enviadas' })].concat(env.map(function (p) {
-      var f = amFila(p, 'Esperando a que acepte');
-      f.appendChild(h('button', { class: 'btn sm ghost', type: 'button', text: 'Cancelar', onclick: function (ev) { amAccion('amigo_quitar', p.user_id, 'Solicitud cancelada', ev.currentTarget); } }));
-      return f;
+      return amFila(p, 'Esperando a que acepte', h('button', { class: 'btn sm ghost', type: 'button', text: 'Cancelar', onclick: function () { amDejar(Object.assign({}, p, { estado: 'pendiente' })); } }));
     }))));
   }
-  // La vitrina de un amigo
+  // El perfil de alguien (o el mío): con los colores, el nombre y el logo de su box
   function amVer(p, logro) {
-    amUid(); AM.cur = p; AM.curD = null; AM.curLogro = logro || null; S.view = 'amigo'; render(); scrTo(0); amCurLoad();
+    amUid(); AM.cur = p; AM.curD = null; AM.curLogro = logro || null; AM.todosL = false; AM.todasM = false; S.view = 'amigo'; render(); scrTo(0); amCurLoad();
   }
   function amCurLoad() {
     var p = AM.cur, u = amUid(); if (!p) return;
-    AM.curLd = true;
-    nbRpc('amigo_logros', { p_user: p.user_id }).then(function (r) {
-      AM.curLd = false; if (amUid() !== u || AM.cur !== p) return;
-      AM.curD = r || {}; if (r) { p.nombre = r.nombre || p.nombre; p.inicial = r.inicial || ''; p.foto = r.foto || p.foto; }
+    nbRpc('perfil_ver', { p_user: p.user_id }).then(function (r) {
+      if (amUid() !== u || AM.cur !== p) return;
+      AM.curD = r || {}; if (r) { p.nombre = r.nombre || p.nombre; p.inicial = r.inicial || ''; p.foto = r.foto || p.foto; p.estado = r.estado; p.te_sigue = r.te_sigue; }
       if (S.view === 'amigo') render();
-      if (AM.curLogro) { var k = AM.curLogro; AM.curLogro = null; setTimeout(function () { amLogro(k); }, 150); }
-    }, function (e) { AM.curLd = false; if (AM.cur !== p) return; AM.curD = { err: nbMsg(e) }; if (S.view === 'amigo') render(); });
+      if (AM.curLogro && r && r.veo) { var k = AM.curLogro; AM.curLogro = null; setTimeout(function () { amLogro(k); }, 150); }
+    }, function (e) { if (AM.cur !== p) return; AM.curD = { err: nbMsg(e) }; if (S.view === 'amigo') render(); });
   }
   function loItemsDe(D) {
     var out = [];
@@ -4924,41 +4938,73 @@
     });
     return out;
   }
+  // Los colores del box de esa persona (o los de Wodia si no tiene box), para el día y para la noche
+  function amPal(b) {
+    var c1 = b && /^#[0-9a-f]{6}$/i.test(b.color1 || '') ? b.color1 : '', c2 = c1 && /^#[0-9a-f]{6}$/i.test(b.color2 || '') ? b.color2 : '';
+    if (!c1) return '--pa-l:#e8540f;--pai-l:#ffffff;--pat-l:#e8540f;--pa-d:#ff6a2b;--pai-d:#1a0e07;--pat-d:#ff6a2b';
+    var q = boxPal(c1, c2);
+    return '--pa-l:' + q.p + ';--pai-l:' + q.pi + ';--pat-l:' + q.pt + ';--pa-d:' + q.pn + ';--pai-d:' + q.pni + ';--pat-d:' + q.pnt + (c2 ? ';--pa2:' + c2 : '');
+  }
+  function amMarcas(D) {
+    return (D.marcas || []).map(function (x) { return x && okId(x.id) ? normMarca(x.id, x.data) : null; })
+      .filter(function (m) { return m && m.kg > 0; }).sort(function (a, b) { return b.kg - a.kg; });
+  }
   function viewAmigo() {
-    var wrap = h('div', { class: 'lo-v am-v' }), p = AM.cur;
-    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [
-      h('button', { class: 'btn sm', type: 'button', text: '‹ Amigos', onclick: function () { amAbrir(); } })]));
-    if (!p) { wrap.appendChild(h('div', { class: 'empty', text: 'Elige un amigo en Tribu › «Amigos».' })); return wrap; }
-    var D = AM.curD, it = D && D.logros ? loItemsDe(D.logros) : [];
-    wrap.appendChild(h('div', { class: 'am-hd' }, [avatarEl(p.foto, p.nombre + ' ' + (p.inicial || ''), 'xl'),
-      h('div', null, [h('h2', { class: 'h', style: 'margin:0', text: amNom(p) }), h('p', { class: 'muted', style: 'margin:4px 0 0', text: D && !D.err ? (it.length ? plural(it.length, 'logro conseguido', 'logros conseguidos') : 'Todavía no tiene logros') : '' })])]));
+    var p = AM.cur, D = AM.curD;
+    var wrap = h('div', { class: 'am-v pp-v', style: amPal(D && D.box) });
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('button', { class: 'btn sm', type: 'button', text: '‹ Amigos', onclick: function () { amAbrir(); } })]));
+    if (!p) { wrap.appendChild(h('div', { class: 'empty', text: 'Elige a alguien en Tribu › «Amigos».' })); return wrap; }
+    if (D && D.err) { wrap.appendChild(h('div', { class: 'empty', text: D.err })); return wrap; }
+    var it = D && D.logros ? loItemsDe(D.logros) : [], yo = !!(D && D.yo);
+    var cnt = function (n, a, b) { return h('div', null, [h('b', { text: D ? String(n) : '–' }), h('span', { text: +n === 1 ? a : b })]); };
+    var act = !D ? null : yo ? h('button', { class: 'btn pp-act', type: 'button', text: 'Editar mi perfil', onclick: function () { openPerfil('datos'); } })
+      : amBtn(Object.assign(p, { estado: D.estado, te_sigue: D.te_sigue }), 'pp-act');
+    wrap.appendChild(h('div', { class: 'pp-ban' }, [
+      D && D.box ? h('span', { class: 'pp-box' }, [boxLogoEl(D.box, 'pp-bl', D.box.color1), h('b', { text: D.box.nombre })]) : null,
+      h('span', { class: 'pp-av' }, avatarEl(p.foto, (p.nombre || '') + ' ' + (p.inicial || ''), 'xl')),
+      h('h2', { class: 'pp-n', text: amNom(p) || (yo ? 'Tu nombre' : '') }),
+      D && D.te_sigue && !yo ? h('span', { class: 'pp-ts', text: 'Te sigue' }) : null,
+      h('div', { class: 'pp-cnt' }, [cnt(D ? D.seguidores : 0, 'seguidor', 'seguidores'), cnt(D ? D.seguidos : 0, 'seguido', 'seguidos'), cnt(D ? D.n_logros : 0, 'logro', 'logros')]),
+      act]));
     if (!D) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
-    if (D.err) { wrap.appendChild(h('div', { class: 'empty', text: D.err })); return wrap; }
-    if (!it.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Cuando consiga su primer logro, te avisaremos para que le felicites.' })]));
-    LO_G.forEach(function (g, gi) {
-      var L = it.filter(function (x) { return x.g === gi; }); if (!L.length) return;
-      wrap.appendChild(h('div', { class: 'card lo-g' }, [h('h3', { class: 'bx-h3', text: g }), h('div', { class: 'lo-grid' }, L.map(function (x) {
-        return h('button', { class: 'lo-t on', type: 'button', onclick: function () { amLogro(x.k); } }, [h('span', { class: 'lo-tp', html: loPatch(x) }), h('b', { class: 'lo-tn', text: x.t }), h('span', { class: 'lo-tc', text: x.corta })]);
-      }))]));
-    });
-    wrap.appendChild(h('button', { class: 'btn ghost wide am-del', type: 'button', text: 'Dejar de ser amigos', onclick: function () {
-      amQuitar(p, { t: 'Dejar de ser amigos', p: 'Dejaréis de ver los logros del otro. ' + (p.nombre || 'Tu amigo') + ' no recibe ningún aviso.', ok: 'Dejar de ser amigos', toast: 'Ya no sois amigos' });
-    } }));
+    if (!D.veo) {
+      wrap.appendChild(h('div', { class: 'card pp-lock' }, [h('span', { class: 'pp-li', 'aria-hidden': 'true', html: ICON.lock || '' }),
+        h('p', { text: D.estado === 'pendiente' ? 'Tu solicitud está pendiente. Cuando acepte, verás sus logros y sus marcas.' : 'Síguele para ver sus logros y sus marcas. Tiene que aceptarte.' })]));
+    } else {
+      var vis = AM.todosL ? it : it.slice(0, 6);
+      wrap.appendChild(h('div', { class: 'card lo-g' }, [h('h3', { class: 'bx-h3', text: 'Vitrina' }),
+        it.length ? h('div', { class: 'lo-grid pp-grid' }, vis.map(function (x) {
+          return h('button', { class: 'lo-t on', type: 'button', onclick: function () { if (yo) { loAbrir('amigo'); setTimeout(function () { loDetalle(x.k); }, 120); } else amLogro(x.k); } },
+            [h('span', { class: 'lo-tp', html: loPatch(x) }), h('b', { class: 'lo-tn', text: x.t }), h('span', { class: 'lo-tc', text: x.corta })]);
+        })) : h('p', { class: 'muted small', style: 'margin:0', text: yo ? 'Todavía no tienes logros. Mira cómo conseguirlos en Marcas › «Mis logros».' : 'Todavía no tiene logros.' }),
+        it.length > 6 ? h('button', { class: 'pp-more', type: 'button', text: AM.todosL ? 'Ver menos' : 'Ver los ' + it.length + ' logros ›', onclick: function () { AM.todosL = !AM.todosL; render(); } }) : null]));
+      var M = amMarcas(D), vm = AM.todasM ? M : M.slice(0, 4);
+      wrap.appendChild(h('div', { class: 'card' }, [h('h3', { class: 'bx-h3', text: 'Marcas personales' })].concat(
+        D.marcas_ocultas ? [h('p', { class: 'muted small', style: 'margin:0', text: 'Ha elegido no enseñar sus marcas.' })]
+        : !M.length ? [h('p', { class: 'muted small', style: 'margin:0', text: yo ? 'Todavía no tienes marcas. Apúntalas en «Marcas».' : 'Todavía no tiene marcas.' })]
+        : [h('div', { class: 'pp-mk' }, vm.map(function (m) {
+            var prev = m.hist.length ? m.hist[m.hist.length - 1] : null, sube = prev && m.kg > prev.kg ? m.kg - prev.kg : 0;
+            return h('div', { class: 'pp-mt' }, [h('span', { class: 'pp-kg' }, [fmtKg(m.kg), h('small', { text: ' kg' })]), h('b', { text: rmName(m) }),
+              h('span', { class: 'muted small', text: [m.fecha ? fmtDate(m.fecha) : '', prev ? 'antes ' + fmtKg(prev.kg) + ' kg' : ''].filter(Boolean).join(' · ') }),
+              h('i', { class: 'pp-up' + (sube ? '' : ' nuevo'), text: sube ? '+' + fmtKg(sube) + ' kg' : 'Primera' })]);
+          })), M.length > 4 ? h('button', { class: 'pp-more', type: 'button', text: AM.todasM ? 'Ver menos' : 'Ver las ' + M.length + ' marcas ›', onclick: function () { AM.todasM = !AM.todasM; render(); } }) : null])));
+    }
+    if (!yo && D.te_sigue) wrap.appendChild(h('button', { class: 'btn ghost wide pp-del', type: 'button', text: 'Quitar de mis seguidores', onclick: function () { amQuitarSeguidor(p); } }));
     return wrap;
   }
-  // Un logro del amigo, en grande, con «¡Enhorabuena!»
+  // Un logro de alguien a quien sigo, en grande, con «¡Enhorabuena!»
   function amLogro(k) {
-    var p = AM.cur, D = AM.curD; if (!p || !D || !D.logros) return;
+    var p = AM.cur, D = AM.curD; if (!p || !D || !D.logros || !D.veo) return;
     var x = loItemsDe(D.logros).filter(function (z) { return z.k === k; })[0]; if (!x) return;
     var ya = (D.felicitados || []).indexOf(k) >= 0;
-    var txt = (p.nombre || 'Tu amigo') + (x.L ? ' llegó al nivel ' + x.lvl + ': ' + loCuanto(x.L, x.L.niv[x.lvl - 1]) : ' lo consiguió') + (x.f ? ' el ' + fmtDate(x.f) : '') + '.';
+    var txt = (p.nombre || 'Lo') + (x.L ? ' llegó al nivel ' + x.lvl + ': ' + loCuanto(x.L, x.L.niv[x.lvl - 1]) : ' lo consiguió') + (x.f ? ' el ' + fmtDate(x.f) : '') + '.';
     var bt = h('button', { class: 'btn pri wide', type: 'button', text: ya ? 'Ya le has felicitado ✓' : '¡Enhorabuena!', disabled: ya ? 'disabled' : null, onclick: function () {
       busy(bt, 'Enviando…');
       nbRpc('amigo_felicitar', { p_user: p.user_id, p_logro: k }).then(function () {
         D.felicitados = (D.felicitados || []).concat([k]); bt.textContent = 'Ya le has felicitado ✓'; toast('Felicitación enviada ✓');
       }, function (e) { unbusy(bt); toast(nbMsg(e)); });
     } });
-    openModal(h('div', { class: 'sheet lo-sheet' }, [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+    openModal(h('div', { class: 'sheet lo-sheet pp-v', style: amPal(D.box) }, [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
       h('div', { class: 'lo-dp', html: loPatch(x, 'lo-big') }), h('h3', { class: 'lo-dt', text: x.t }), h('p', { class: 'muted lo-dd', text: txt }), bt]));
   }
 
@@ -5867,16 +5913,18 @@
     { g: 'Comunicación', r: ['coach'], q: '¿Mis alumnos ven mi diario?', a: 'No. Mi diario es solo tuyo; ellos solo ven lo que publicas en Box.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Puedo poner Wodia con los colores de mi box?', a: 'Sí. En Box, arriba, pulsa «Colores del box». Sube tu logo (se ve entero, con su forma) y elige el color principal: de la lista, con «Otro color» (el que quieras) o uno sacado de tu logo. El principal va en los botones, el día elegido, los iconos y los números; el secundario, que es opcional, en los títulos, los bordes de las tarjetas y el fondo de arriba. Toca la «i» para ver cómo queda con uno o con dos colores. Si un color es muy oscuro, de noche la app lo aclara sola para que se vea. Lo verán todos los de tu box. El verde de «hecho», el rojo de los avisos y los colores de cada tipo de clase no cambian nunca.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Qué es «Tu carga»?', a: 'Al guardar un entreno, puntúa del 1 al 10 cómo te has sentido (también puedes ponerlo o cambiarlo dentro del entreno). En Mi diario ves tu carga por semanas: tu esfuerzo por los minutos de cada entreno. Si en los últimos 7 días subes más de un 50 % sobre tu media de las 4 semanas anteriores, te avisamos.' },
-    { g: 'Logros', q: '¿Qué son los logros?', a: 'Parches que consigues por tu constancia (entrenos, semanas seguidas entrenando y años en el box), por tu fuerza (récords y tu marca más alta) y por cada habilidad nueva. Los de constancia y fuerza tienen 3 niveles. Los ves en Marcas y en tu perfil, en «Logros». Los ves tú y tus amigos de Wodia.' },
+    { g: 'Logros', q: '¿Qué son los logros?', a: 'Parches que consigues por tu constancia (entrenos, semanas seguidas entrenando y años en el box), por tu fuerza (récords y tu marca más alta) y por cada habilidad nueva. Los de constancia y fuerza tienen 3 niveles. Los ves en Marcas y en tu perfil, en «Logros». Los ves tú y quien te sigue en Wodia.' },
     { g: 'Logros', q: '¿Qué cuenta como un entreno?', a: 'Cada clase del box a la que vienes (si el coach te marca «No vino», no cuenta) y cada entreno de tu diario, hasta hoy. Si un día vas a clase y además apuntas otro entreno, cuentan los dos.' },
     { g: 'Logros', q: '¿Cómo marco una habilidad, como mi primer muscle-up?', a: 'Las habilidades las marcas tú. En «Mis logros», toca la que hayas conseguido, elige el día y pulsa «¡Lo he conseguido!». Si te equivocas, ábrela y pulsa «Quitar».' },
     { g: 'Logros', q: '¿Cómo comparto un logro?', a: 'Abre el logro y pulsa «Compartir». Se crea una imagen para tus stories con el parche, tu nombre y la fecha, y si estás en un box, su nombre y su logo.' },
-    { g: 'Amigos', q: '¿Cómo añado a un amigo?', a: 'En Tribu › «Amigos», búscalo por su nombre o elígelo entre los compañeros de tu box y pulsa «Pedir amistad». Cuando acepte, seréis amigos.' },
-    { g: 'Amigos', q: '¿Qué ven mis amigos?', a: 'Solo tus logros, con su fecha, y un aviso cada vez que consigues uno nuevo. No ven tus entrenos, ni tus marcas, ni tu box.' },
-    { g: 'Amigos', q: '¿Puedo felicitar a un amigo?', a: 'Sí. Toca el aviso de su logro o ábrelo en su vitrina y pulsa «¡Enhorabuena!». Le llega un aviso de tu parte.' },
-    { g: 'Amigos', q: '¿Cómo dejo de ser amigo de alguien?', a: 'En Tribu › «Amigos», abre a tu amigo y pulsa «Dejar de ser amigos» abajo del todo. No le llega ningún aviso.' },
-    { g: 'Amigos', q: '¿Puedo no salir en el buscador?', a: 'Sí: en Mi perfil › «Privacidad», en «Que me puedan encontrar para pedirme amistad», elige «No». Tus amigos de ahora siguen siéndolo.' },
-    { g: 'Amigos', q: '¿Puedo quitar los avisos de los logros de mis amigos?', a: 'Sí: en Mi perfil › «Avisos», en «Avisarme cuando un amigo consiga un logro», elige «No».' },
+    { g: 'Amigos', q: '¿Cómo sigo a alguien?', a: 'En Tribu › «Amigos», búscalo por su nombre o elígelo entre los compañeros de tu box y pulsa «Seguir». Cuando acepte, verás su perfil con sus logros y sus marcas.' },
+    { g: 'Amigos', q: '¿Qué ve quien me sigue?', a: 'Tu perfil con tus logros, tus marcas personales (si no las has ocultado) y los colores, el nombre y el logo de tu box. Le avisamos cuando consigues un logro nuevo. No ve tus entrenos.' },
+    { g: 'Amigos', q: '¿Puedo ocultar mis marcas?', a: 'Sí: en Mi perfil › «Privacidad», en «Que quien me sigue vea mis marcas personales», elige «No».' },
+    { g: 'Amigos', q: '¿Cómo veo mi perfil como lo ven los demás?', a: 'En Tribu › «Amigos», arriba, pulsa «Ver mi perfil».' },
+    { g: 'Amigos', q: '¿Puedo felicitar a alguien?', a: 'Sí. Toca el aviso de su logro o ábrelo en su perfil y pulsa «¡Enhorabuena!». Le llega un aviso de tu parte.' },
+    { g: 'Amigos', q: '¿Cómo dejo de seguir a alguien o quito a un seguidor?', a: 'En su perfil, pulsa «Siguiendo ✓» para dejar de seguirle. Si te sigue, abajo tienes «Quitar de mis seguidores». No le llega ningún aviso.' },
+    { g: 'Amigos', q: '¿Puedo no salir en el buscador?', a: 'Sí: en Mi perfil › «Privacidad», en «Que me puedan encontrar para seguirme», elige «No». Quien ya te sigue, sigue haciéndolo.' },
+    { g: 'Amigos', q: '¿Puedo quitar los avisos de los logros de quien sigo?', a: 'Sí: en Mi perfil › «Avisos», en «Avisarme cuando alguien a quien sigo consiga un logro», elige «No».' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo apunto un entreno?', a: 'En Mi diario pulsa el día y añade el entreno por bloques. Elige el tipo de cada bloque (AMRAP, EMOM, For Time…) y la app calcula los minutos y guarda tu resultado.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Puedo guardar una copia de mis entrenos?', a: 'Sí: en Mi perfil, en «Copia de seguridad», pulsa «Descargar copia». Si no has entrado con tu correo, está en la pestaña «Copia», abajo. La puedes recuperar cuando quieras.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo me uno a mi box?', a: 'Pide el código a tu coach y ponlo en Box. Cuando te acepte, verás sus entrenos y sus clases.' },
@@ -7098,14 +7146,14 @@
     if (!NB.ajLoading) {
       NB.ajLoading = true;
       // (si la base aún no tiene «oculto_clases», se pide sin ella y no se ofrece la opción de privacidad)
-      nbSelect('ajustes', 'select=aviso_plaza,recordatorio_h,por_correo' + (NB.privOld ? '' : ',oculto_clases') + (NB.amOld ? '' : ',buscable,aviso_amigos') + '&user_id=eq.' + u.id).catch(function (e) {
+      nbSelect('ajustes', 'select=aviso_plaza,recordatorio_h,por_correo' + (NB.privOld ? '' : ',oculto_clases') + (NB.amOld ? '' : ',buscable,aviso_amigos,marcas_seguidores') + '&user_id=eq.' + u.id).catch(function (e) {
         if (NB.amOld || !e || e.status !== 400) throw e;
         NB.amOld = true; return nbSelect('ajustes', 'select=aviso_plaza,recordatorio_h,por_correo' + (NB.privOld ? '' : ',oculto_clases') + '&user_id=eq.' + u.id);
       }).catch(function (e) {
         if (NB.privOld || !e || e.status !== 400) throw e;
         NB.privOld = true; return nbSelect('ajustes', 'select=aviso_plaza,recordatorio_h,por_correo&user_id=eq.' + u.id);
       }).then(function (r) {
-        NB.ajustes = { uid: u.id, aviso_plaza: !r[0] || r[0].aviso_plaza !== false, recordatorio_h: r[0] && r[0].recordatorio_h ? +r[0].recordatorio_h : null, por_correo: !r[0] || r[0].por_correo !== false, oculto_clases: !!(r[0] && r[0].oculto_clases) , buscable: !r[0] || r[0].buscable !== false, aviso_amigos: !r[0] || r[0].aviso_amigos !== false };
+        NB.ajustes = { uid: u.id, aviso_plaza: !r[0] || r[0].aviso_plaza !== false, recordatorio_h: r[0] && r[0].recordatorio_h ? +r[0].recordatorio_h : null, por_correo: !r[0] || r[0].por_correo !== false, oculto_clases: !!(r[0] && r[0].oculto_clases) , buscable: !r[0] || r[0].buscable !== false, aviso_amigos: !r[0] || r[0].aviso_amigos !== false, marcas_seguidores: !r[0] || r[0].marcas_seguidores !== false };
         NB.ajLoading = false; rerender(false);
       }, function () { NB.ajustes = { uid: u.id, err: true }; NB.ajLoading = false; rerender(false); });
     }
@@ -7216,8 +7264,8 @@
         else if (x.tipo === 'inactivos') goInact();
         else if (x.tipo === 'cumple') cuShow(true);
         else if (x.tipo === 'esfuerzo') esfOpen();
-        else if (x.tipo === 'amistad') amAbrir();
-        else if ((x.tipo === 'amistad_ok' || x.tipo === 'logro_amigo') && x.de_user) amVer({ user_id: x.de_user, nombre: '' }, x.tipo === 'logro_amigo' ? x.logro : null);
+        else if (x.tipo === 'seguir') amAbrir();
+        else if ((x.tipo === 'seguir_ok' || x.tipo === 'logro_amigo') && x.de_user) amVer({ user_id: x.de_user, nombre: '' }, x.tipo === 'logro_amigo' ? x.logro : null);
         else if (x.tipo === 'felicitacion') { loAbrir('avisos'); if (x.logro) setTimeout(function () { loDetalle(x.logro); }, 120); }
         else if (x.tipo === 'duda') { BX.admDu = null; BX.duF = 'sin'; S.view = 'adudas'; render(); scrTo(0); }
         else if (x.tipo === 'duda_resp') goFaq();
@@ -7227,7 +7275,7 @@
         else if (x.tipo === 'plus') { if (CLOUD) openPlus(); }
         else if (x.fecha) goDay(x.fecha);
       } }, [
-        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : x.tipo === 'duda' || x.tipo === 'duda_resp' ? ICON.adudas : x.tipo === 'ej_nuevo' ? ICON.anuevos : x.tipo === 'peticion' ? ICON.abox : x.tipo === 'ej_listo' ? ICON.ex : x.tipo === 'logro_amigo' || x.tipo === 'felicitacion' ? ICON.medalla : x.tipo === 'amistad' || x.tipo === 'amistad_ok' ? ICON.user : ICON.bell }),
+        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : x.tipo === 'duda' || x.tipo === 'duda_resp' ? ICON.adudas : x.tipo === 'ej_nuevo' ? ICON.anuevos : x.tipo === 'peticion' ? ICON.abox : x.tipo === 'ej_listo' ? ICON.ex : x.tipo === 'logro_amigo' || x.tipo === 'felicitacion' ? ICON.medalla : x.tipo === 'seguir' || x.tipo === 'seguir_ok' ? ICON.user : ICON.bell }),
         h('span', { class: 'nf-m' }, [h('b', { text: x.titulo }), h('span', { text: x.texto }), h('i', { text: agoText(x.creado) })])]);
     })));
     wrap.appendChild(h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: 'Elegir cómo me llegan los avisos', onclick: function () { openPerfil('avisos'); } }));
@@ -7529,7 +7577,7 @@
     Object.assign(NB.ajustes, patch); render();
     var row = { aviso_plaza: NB.ajustes.aviso_plaza, recordatorio_h: NB.ajustes.recordatorio_h, por_correo: NB.ajustes.por_correo !== false };
     if (!NB.privOld) row.oculto_clases = NB.ajustes.oculto_clases === true;
-    if (!NB.amOld) { row.buscable = NB.ajustes.buscable !== false; row.aviso_amigos = NB.ajustes.aviso_amigos !== false; }
+    if (!NB.amOld) { row.buscable = NB.ajustes.buscable !== false; row.aviso_amigos = NB.ajustes.aviso_amigos !== false; row.marcas_seguidores = NB.ajustes.marcas_seguidores !== false; }
     nbUpsert('ajustes', [row]).then(function () { toast('Guardado ✓'); }, function (e) { NB.ajustes = prev; render(); toast(nbMsg(e)); });
   }
   function ajYesNo(label, on, set) {
@@ -7544,8 +7592,10 @@
     var aj = ajLoad();
     if (!aj || aj.err) return null;
     var on = !aj.oculto_clases, kids = [h('h3', { class: 'bx-h3', text: 'Privacidad' })];
-    if (!NB.amOld) kids.push(ajYesNo('Que me puedan encontrar para pedirme amistad (en el buscador de amigos y entre los compañeros de mi box)', aj.buscable !== false, function (v) { ajSave({ buscable: v }); }),
-      h('p', { class: 'muted small', style: 'margin:8px 0 14px', text: aj.buscable !== false ? 'Tus amigos solo ven tus logros. Si eliges «No», nadie nuevo podrá pedirte amistad; tus amigos de ahora siguen siéndolo.' : 'Nadie nuevo puede pedirte amistad. Tus amigos de ahora siguen siéndolo; puedes quitarlos en Tribu › «Amigos».' }));
+    if (!NB.amOld) kids.push(ajYesNo('Que me puedan encontrar para seguirme (en el buscador y entre los compañeros de mi box)', aj.buscable !== false, function (v) { ajSave({ buscable: v }); }),
+      h('p', { class: 'muted small', style: 'margin:8px 0 14px', text: aj.buscable !== false ? 'Para seguirte te lo tienen que pedir y tú aceptar. Si eliges «No», nadie nuevo podrá encontrarte; quien ya te sigue, sigue haciéndolo.' : 'Nadie nuevo puede encontrarte para seguirte. Quien ya te sigue, sigue haciéndolo; puedes quitarlo en Tribu › «Amigos».' }),
+      ajYesNo('Que quien me sigue vea mis marcas personales', aj.marcas_seguidores !== false, function (v) { ajSave({ marcas_seguidores: v }); }),
+      h('p', { class: 'muted small', style: 'margin:8px 0 14px', text: 'Tus logros los ve siempre quien te sigue. Tus marcas, solo si eliges «Sí».' }));
     if (!stuMode() || NB.privOld) return NB.amOld ? null : h('div', { class: 'card pf-priv' }, kids);
     return h('div', { class: 'card pf-priv' }, kids.concat([
       ajYesNo('Que mis compañeros vean mi nombre en «quién va» de las clases y en el ranking de constancia', on, function (v) { ajSave({ oculto_clases: !v }); }),
@@ -7568,7 +7618,7 @@
       sel.onchange = function () { save({ recordatorio_h: +sel.value }); };
       kids.push(h('label', { class: 'f av-when' }, ['¿Cuánto antes?', sel]));
     }
-    if (!NB.amOld && amOn()) kids.push(yesNo('Avisarme cuando un amigo consiga un logro', aj.aviso_amigos !== false, function (v) { save({ aviso_amigos: v }); }));
+    if (!NB.amOld && amOn()) kids.push(yesNo('Avisarme cuando alguien a quien sigo consiga un logro', aj.aviso_amigos !== false, function (v) { save({ aviso_amigos: v }); }));
     kids.push(h('div', { class: 'rk-h av-sec', text: 'Cómo te llegan' }));
     kids.push(pushRow());
     kids.push(yesNo('Por correo, si no tienes las notificaciones activadas (' + (u.email || 'tu correo') + ')', aj.por_correo !== false, function (v) { save({ por_correo: v }); }));
