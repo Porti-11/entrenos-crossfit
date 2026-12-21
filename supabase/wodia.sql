@@ -4624,6 +4624,29 @@ begin
   end loop;
 end $$;
 
+-- ---------- 49. Logros e insignias: se guardan con los entrenos de cada uno, y sus clases del box para contarlas ----------
+-- Los logros conseguidos y las habilidades que cada uno marca van en la tabla entrenos (col «logros»), como sus marcas.
+-- Solo los ve la propia persona.
+alter table public.entrenos drop constraint if exists entrenos_col_check;
+alter table public.entrenos add constraint entrenos_col_check check (col in ('sesiones', 'ejercicios', 'marcas', 'favoritos', 'logros'));
+-- Sus boxes: desde cuándo está y, si es alumno, las clases a las que ha venido (por día) desde que entró
+create or replace function public.logros_box() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return '[]'::json; end if;
+  return (select coalesce(json_agg(json_build_object('box_id', m.box_id, 'box', b.nombre, 'rol', m.rol,
+            'desde', (m.creado at time zone 'Europe/Madrid')::date,
+            'clases', case when m.rol = 'alumno' then (
+              select coalesce(json_agg(json_build_object('f', x.fecha, 'n', x.n) order by x.fecha), '[]'::json)
+                from (select e.fecha, count(*)::int as n
+                        from public.asist_efectiva(m.box_id, (m.creado at time zone 'Europe/Madrid')::date, auth.uid()) e
+                       group by e.fecha) x) else '[]'::json end)), '[]'::json)
+    from public.miembros m join public.boxes b on b.id = m.box_id
+   where m.user_id = auth.uid() and m.rol in ('alumno', 'coach'));
+end $$;
+revoke execute on function public.logros_box() from public, anon;
+grant execute on function public.logros_box() to authenticated;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;

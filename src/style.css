@@ -1787,6 +1787,49 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 .pf-nac-n{margin:6px 0 0}
 @media (prefers-reduced-motion:reduce){.cu-conf{display:none}.cu-ic{animation:none}}
 
+/* ---------- Logros e insignias (parches) ---------- */
+.lo-p{display:block;width:100%;height:auto;overflow:visible}
+.lo-at,.lo-n{font-family:var(--disp);font-weight:700}
+.lo-at{font-size:10.5px;letter-spacing:1.8px}
+.lo-p svg .s,.lo-p svg .f{stroke-width:13px}.lo-p svg .e{stroke-width:8px}
+.lo-t:not(.on) .lo-p svg svg{opacity:.7}
+.lo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
+@media (min-width:700px){.lo-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.lo-t{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;background:none;border:0;padding:4px 2px;color:inherit;font:inherit;cursor:pointer;border-radius:14px}
+.lo-t:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.lo-tp{width:min(100%,104px);margin-bottom:6px;transition:transform .15s}
+.lo-t:active .lo-tp{transform:scale(.95)}
+.lo-t:not(.on) .lo-tp{opacity:.85}
+.lo-tn{font:700 15px/1.1 var(--disp);text-transform:uppercase;letter-spacing:.02em}
+.lo-tc{font-size:12.5px;color:var(--mute);line-height:1.25}
+.lo-t.on .lo-tc{color:var(--acct,var(--acc));font-weight:600}
+.lo-res{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+button.lo-res{background:none;border:0;padding:0}
+.card.lo-res.lo-rm{background:var(--card);border:1px solid var(--line);padding:12px 14px;margin:0 0 14px}
+.lo-row{display:flex;flex:none}
+.lo-row .lo-mini{width:44px;margin-left:-12px}.lo-row .lo-mini:first-child{margin-left:0}
+.lo-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lo-rt b{font:700 18px/1.1 var(--disp);text-transform:uppercase;letter-spacing:.02em}
+.lo-mini{display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.12))}
+.lo-sheet{text-align:center}
+.lo-dp{width:200px;margin:4px auto 8px;animation:cu-pop .5s cubic-bezier(.2,1.4,.4,1) both}
+.lo-dt{font:800 28px/1 var(--disp);text-transform:uppercase;letter-spacing:.02em;margin:0 0 8px}
+.lo-dd{margin:0 auto 12px;max-width:36ch}
+.lo-niv{display:flex;flex-direction:column;gap:8px;text-align:left;margin:4px 0 12px}
+.lo-nr{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px}
+.lo-nr.on{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 8%,var(--card))}
+.lo-nk{width:30px;height:30px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font:700 16px/1 var(--disp);border:2px solid var(--line);color:var(--mute)}
+.lo-nr.on .lo-nk{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.lo-nt{display:flex;flex-direction:column;gap:2px}
+.lo-fl{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 12px}
+.lo-fl .i{max-width:220px;text-align:center}
+.lo-bar{margin-top:6px}
+.lo-cp{width:210px;margin:0 0 6px;animation:cu-pop .7s cubic-bezier(.2,1.4,.4,1) both}
+.lo-cps{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 12px;animation:cu-pop .7s cubic-bezier(.2,1.4,.4,1) both}
+.lo-cps .lo-mini{width:84px}
+.lo-cb{width:100%}
+@media (prefers-reduced-motion:reduce){.lo-dp,.lo-cp,.lo-cps{animation:none}}
+
 /* ---------- Cómo me he sentido: esfuerzo del 1 al 10 y carga ---------- */
 .esf-b{--esf:var(--d-funcional)}.esf-m{--esf:#d99a00}.esf-a{--esf:var(--acc)}.esf-x{--esf:var(--danger)}
 :root.dark .esf-m{--esf:#e6b422}
