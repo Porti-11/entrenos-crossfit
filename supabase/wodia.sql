@@ -5159,6 +5159,74 @@ begin
   end loop;
 end $$;
 
+-- ---------- 53. El nombre, el código, la información, los colores y el logo del box: los cambia la cuenta del box ----------
+-- Si el box tiene marcada su cuenta del box, solo esa cuenta (y el administrador) los cambia. Mientras no la marque, sus coachs, como antes.
+create or replace function public.box_tiene_cuenta(p_box uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.miembros m join public.perfiles p on p.user_id = m.user_id where m.box_id = p_box and m.rol = 'coach' and p.cuenta_box);
+$$;
+-- ¿Puedo cambiar los datos del box? (la app lo pregunta para enseñar o no los botones)
+create or replace function public.puede_datos_box(p_box uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.es_admin() or (public.es_coach(p_box) and (not public.box_tiene_cuenta(p_box)
+    or coalesce((select p.cuenta_box from public.perfiles p where p.user_id = auth.uid()), false)));
+$$;
+create or replace function public.editar_box(p_box uuid, p_nombre text, p_codigo text)
+returns public.boxes language plpgsql security definer set search_path = public as $$
+declare b public.boxes; c text := public.wodia_codigo(p_codigo);
+begin
+  if not public.puede_datos_box(p_box) then
+    if public.es_coach(p_box) then raise exception 'solo_cuenta_box'; end if;
+    raise exception 'solo_coach';
+  end if;
+  if char_length(trim(coalesce(p_nombre, ''))) < 2 then raise exception 'nombre_box_corto'; end if;
+  if c !~ '^[A-Z0-9]{5,20}$' then raise exception 'codigo_no_valido'; end if;
+  if exists (select 1 from public.boxes where codigo = c and id <> p_box) then raise exception 'codigo_ocupado'; end if;
+  update public.boxes set nombre = left(trim(p_nombre), 60), codigo = c where id = p_box returning * into b;
+  return b;
+end $$;
+create or replace function public.box_info(p_box uuid, p_direccion text, p_telefono text, p_whatsapp text, p_instagram text, p_web text, p_normas text,
+  p_tiktok text default null, p_facebook text default null, p_youtube text default null)
+returns public.boxes language plpgsql security definer set search_path = public as $$
+declare b public.boxes;
+begin
+  if not public.puede_datos_box(p_box) then
+    if public.es_coach(p_box) then raise exception 'solo_cuenta_box'; end if;
+    raise exception 'solo_coach';
+  end if;
+  if char_length(coalesce(p_direccion, '')) > 200 or char_length(coalesce(p_telefono, '')) > 30 or char_length(coalesce(p_whatsapp, '')) > 30
+     or char_length(coalesce(p_instagram, '')) > 100 or char_length(coalesce(p_web, '')) > 200 or char_length(coalesce(p_normas, '')) > 1500
+     or char_length(coalesce(p_tiktok, '')) > 200 or char_length(coalesce(p_facebook, '')) > 200 or char_length(coalesce(p_youtube, '')) > 200 then raise exception 'info_larga'; end if;
+  if coalesce(p_telefono, '') !~ '^[0-9 +()./-]*$' or coalesce(p_whatsapp, '') !~ '^[0-9 +()./-]*$' then raise exception 'telefono_no_valido'; end if;
+  if concat_ws(' ', p_web, p_instagram, p_tiktok, p_facebook, p_youtube) ~* '(^|\s)(javascript|data|vbscript|file):' then raise exception 'web_no_valida'; end if;
+  update public.boxes set direccion = nullif(btrim(p_direccion), ''), telefono = nullif(btrim(p_telefono), ''), whatsapp = nullif(btrim(p_whatsapp), ''),
+         instagram = nullif(btrim(p_instagram), ''), web = nullif(btrim(p_web), ''), normas = nullif(btrim(p_normas), ''),
+         tiktok = case when p_tiktok is null then tiktok else nullif(btrim(p_tiktok), '') end,
+         facebook = case when p_facebook is null then facebook else nullif(btrim(p_facebook), '') end,
+         youtube = case when p_youtube is null then youtube else nullif(btrim(p_youtube), '') end
+  where id = p_box returning * into b;
+  return b;
+end $$;
+create or replace function public.box_colores(p_box uuid, p_color1 text, p_color2 text, p_logo text)
+returns public.boxes language plpgsql security definer set search_path = public as $$
+declare b public.boxes; c1 text := lower(nullif(btrim(coalesce(p_color1, '')), '')); c2 text := lower(nullif(btrim(coalesce(p_color2, '')), ''));
+  lg text := nullif(btrim(coalesce(p_logo, '')), '');
+begin
+  if not public.puede_datos_box(p_box) then
+    if public.es_coach(p_box) then raise exception 'solo_cuenta_box'; end if;
+    raise exception 'solo_coach';
+  end if;
+  if (c1 is not null and c1 !~ '^#[0-9a-f]{6}$') or (c2 is not null and c2 !~ '^#[0-9a-f]{6}$') then raise exception 'color_no_valido'; end if;
+  if c2 is not null and c1 is null then raise exception 'color_no_valido'; end if;
+  if lg is not null and (char_length(lg) >= 60000 or lg !~ '^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$') then raise exception 'logo_no_valido'; end if;
+  update public.boxes set color1 = c1, color2 = c2, logo = lg where id = p_box returning * into b;
+  if not found then raise exception 'box_no_existe'; end if;
+  return b;
+end $$;
+revoke execute on function public.box_tiene_cuenta(uuid) from public, anon, authenticated;
+revoke execute on function public.puede_datos_box(uuid) from public, anon;
+grant execute on function public.puede_datos_box(uuid) to authenticated;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
