@@ -11764,7 +11764,7 @@
     var coaches = (bx && Array.isArray(bx.coaches) ? bx.coaches : []).map(rsFirst).filter(Boolean).slice(0, 3);
     return {
       anio: anio, nombre: rsFirst(pf.nombre) || rsFirst(BX.me && BX.me.nombre) || 'Tú', sexo: pf.sexo, foto: pf.foto || '',
-      box: b ? { nombre: b.nombre, logo: b.logo || '', c1: b.color1 || '' } : null,
+      box: b ? { nombre: b.nombre, logo: b.logo || '', c1: b.color1 || '', c2: b.color2 || '' } : null,
       clases: clases, dias: dias, daysM: daysM, best: daysM[bm] ? { m: bm, n: daysM[bm] } : null,
       hora: hora && hc[hora] >= 3 ? { h: hora, d: +mode(dc) } : null, racha: racha,
       kgM: kgM, kg: kg, minM: minM, min: tot, iniM: iniM.map(mode), largo: largo,
@@ -11782,7 +11782,7 @@
     function ex(n) { return offEx(n); }
     return {
       anio: y, nombre: 'Lucía', sexo: 'f', foto: '', demo: true,
-      box: b ? { nombre: b.nombre, logo: b.logo || '', c1: b.color1 || '' } : { nombre: 'CrossFit Norte', logo: RS_DEMO_LOGO, c1: '#0d8a7c' },
+      box: b ? { nombre: b.nombre, logo: b.logo || '', c1: b.color1 || '', c2: b.color2 || '' } : { nombre: 'CrossFit Norte', logo: RS_DEMO_LOGO, c1: '#0d8a7c' },
       clases: 142, dias: dias.sort(), daysM: CL, best: { m: 9, n: 17 }, hora: { h: '07:00', d: 1 }, racha: 9,
       kgM: [6200, 5800, 7400, 6100, 7700, 7300, 4600, 2900, 7800, 9900, 9600, 9000], kg: 84300,
       minM: [790, 725, 870, 650, 800, 795, 520, 325, 850, 1115, 980, 600], min: 9080, iniM: ['07:00', '07:00', '07:00', '07:00', '07:00', '07:00', '09:30', '10:00', '07:00', '07:00', '07:00', '07:00'],
@@ -11852,7 +11852,9 @@
   // colores de tinta del box: sobre el papel, sobre el suelo oscuro y sobre el naranja
   function rsCol(R) {
     var base = R.box && /^#[0-9a-f]{6}$/i.test(R.box.c1) ? R.box.c1 : R.box ? '#0d8a7c' : '#e4541c';
-    return { base: base, paper: cText(base, RS_PAPER), floor: cText(base, '#141312'), naranja: cCon(base, '#e4541c') >= 2.2 ? base : RS_INK, onBase: cInk(base) };
+    var c2 = R.box && /^#[0-9a-f]{6}$/i.test(R.box.c2 || '') ? R.box.c2 : '';
+    // sobre el fondo del box, el sello va con el segundo color del box si se distingue bien; si no, en blanco o negro
+    return { base: base, c2: c2, own: !!(R.box && /^#[0-9a-f]{6}$/i.test(R.box.c1 || '')), paper: cText(base, RS_PAPER), floor: cText(base, '#141312'), naranja: cCon(base, '#e4541c') >= 2.2 ? base : RS_INK, onBase: cInk(base), stBox: c2 && cCon(c2, base) >= 3 ? c2 : cInk(base) };
   }
 
   /* --- la imagen para Instagram (1080 × 1920): el sello del box en grande, la tarjeta con sus números y Wodia en pequeño --- */
@@ -11876,7 +11878,7 @@
     function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     // fondo
     if (look === 'naranja') { g.fillStyle = '#e4541c'; g.fillRect(0, 0, W, H); }
-    else if (look === 'box') { var lg = g.createLinearGradient(0, 0, W * 0.35, H); lg.addColorStop(0, cMix(col.base, '#ffffff', 0.12)); lg.addColorStop(0.45, col.base); lg.addColorStop(1, cMix(col.base, '#000000', 0.45)); g.fillStyle = lg; g.fillRect(0, 0, W, H); }
+    else if (look === 'box') { var lg = g.createLinearGradient(0, 0, W * 0.35, H); lg.addColorStop(0, cMix(col.base, '#ffffff', 0.12)); lg.addColorStop(0.45, col.base); lg.addColorStop(1, col.c2 && !(cCon(col.c2, col.base) >= 3) ? col.c2 : cMix(col.base, '#000000', 0.45)); g.fillStyle = lg; g.fillRect(0, 0, W, H); }
     else {
       var rg = g.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, H * 0.75); rg.addColorStop(0, '#1d1b19'); rg.addColorStop(1, '#0f0e0d'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
       [['rgba(255,106,43,.5)', 700, 3.6], ['rgba(13,138,124,.45)', 450, 3.2], ['rgba(220,215,205,.2)', 2600, 2.6]].forEach(function (f) { g.fillStyle = f[0]; for (var i = 0; i < f[1]; i++) { g.beginPath(); g.arc(rnd() * W, rnd() * H, f[2] * (0.6 + rnd() * 0.5), 0, Math.PI * 2); g.fill(); } });
@@ -11915,7 +11917,7 @@
     if (icon) { g.save(); rsRR(g, ix, 286, 14, 14, 3.5); g.clip(); g.drawImage(icon, ix, 286, 14, 14); g.restore(); }
     g.restore();
     // el sello del box, grande, encima de todo
-    var stc = look === 'naranja' ? col.naranja : look === 'box' ? col.onBase : col.floor, sz = 212 * K, st = rsStamp(R, stc, Math.round(sz), logo);
+    var stc = look === 'naranja' ? col.naranja : look === 'box' ? col.stBox : col.floor, sz = 212 * K, st = rsStamp(R, stc, Math.round(sz), logo);
     g.save(); g.translate(W / 2, (10 + 106) * K); g.rotate(-9 * Math.PI / 180); g.globalAlpha = 0.94; g.drawImage(st, -sz / 2, -sz / 2, sz, sz); g.restore();
     return c;
   }
@@ -12027,10 +12029,11 @@
         '<div class="rs-sigs">' + C.coaches.map(function (c, i) { return '<div><span class="rs-pen rs-write" style="--dd:' + (dd + 0.8 + i * 0.4) + 's">' + rsE(c) + '</span><div class="rs-lbl">Coach</div></div>'; }).join('') + '</div></div></section>');
     }
     // 8 · para compartir
-    out.push('<section class="rs-sl rs-s8" data-t="0"><div class="rs-post"><img class="rs-pimg" alt="Tu imagen para compartir"></div>' +
-      '<div class="rs-looks" role="group" aria-label="Fondo de la imagen"><button type="button" data-l="suelo" aria-pressed="true"><i style="background:#141312"></i>Suelo</button><button type="button" data-l="naranja" aria-pressed="false"><i style="background:#e4541c"></i>Naranja</button>' +
-      (B ? '<button type="button" data-l="box" aria-pressed="false"><i style="background:' + P.base + '"></i>Tu box</button>' : '') + '</div>' +
-      '<div class="rs-acts"><button class="rs-btn rs-p" type="button" data-a="share">Compartir en Instagram</button><div class="rs-two"><button class="rs-btn rs-s" type="button" data-a="save">Guardar imagen</button><button class="rs-btn rs-s" type="button" data-a="again">Ver otra vez</button></div></div></section>');
+    var own = P.own, sw = P.c2 ? 'linear-gradient(135deg,' + P.base + ' 50%,' + P.c2 + ' 50%)' : P.base;
+    out.push('<section class="rs-sl rs-s8" data-t="0"' + (own ? ' style="background:' + cMix(P.base, '#000000', 0.82) + '"' : '') + '><div class="rs-post"><img class="rs-pimg" alt="Tu imagen para compartir"></div>' +
+      '<div class="rs-looks" role="group" aria-label="Fondo de la imagen">' + (B ? '<button type="button" data-l="box" aria-pressed="' + own + '"><i style="background:' + sw + '"></i>Tu box</button>' : '') +
+      '<button type="button" data-l="suelo" aria-pressed="' + !own + '"><i style="background:#141312"></i>Suelo</button><button type="button" data-l="naranja" aria-pressed="false"><i style="background:#e4541c"></i>Naranja</button></div>' +
+      '<div class="rs-acts"><button class="rs-btn rs-p" type="button" data-a="share"' + (own ? ' style="background:' + P.base + ';color:' + P.onBase + '"' : '') + '>Compartir en Instagram</button><div class="rs-two"><button class="rs-btn rs-s" type="button" data-a="save">Guardar imagen</button><button class="rs-btn rs-s" type="button" data-a="again">Ver otra vez</button></div></div></section>');
     return out.join('');
   }
   function rsClose() {
@@ -12050,7 +12053,8 @@
     Promise.all([rsFonts(), rsLogoImg(R), rsImg('icons/icon-192.png')]).then(function (r) {
       if (RS.ov !== o) return;
       var logo = r[1]; o.logo = logo; o.icon = r[2];
-      var P = { base: col.base, onBase: col.onBase, ink: col.paper, paper: rsStamp(R, col.paper, 360, logo).toDataURL(), band: rsStamp(R, col.onBase, 240, logo).toDataURL() };
+      o.look = col.own ? 'box' : 'suelo';
+      var P = { base: col.base, c2: col.c2, own: col.own, onBase: col.onBase, ink: col.paper, paper: rsStamp(R, col.paper, 360, logo).toDataURL(), band: rsStamp(R, col.onBase, 240, logo).toDataURL() };
       el.innerHTML = '';
       var st = h('div', { class: 'rs-st' });
       st.innerHTML = '<div class="rs-bars"></div><button class="rs-close" type="button" aria-label="Cerrar el resumen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button>' +
@@ -12176,7 +12180,7 @@
     var k = 'mini:' + (b ? b.id + (b.logo || '').length : '') + y;
     if (RS.st[k]) mini.appendChild(h('img', { class: 'rs-ms', alt: '', src: RS.st[k] }));
     else {
-      var R0 = { anio: w.anio, box: b ? { nombre: b.nombre, logo: b.logo || '', c1: b.color1 || '' } : null };
+      var R0 = { anio: w.anio, box: b ? { nombre: b.nombre, logo: b.logo || '', c1: b.color1 || '', c2: b.color2 || '' } : null };
       Promise.all([rsFonts(), rsLogoImg(R0)]).then(function (r) { RS.st[k] = rsStamp(R0, rsCol(R0).paper, 200, r[1]).toDataURL(); var im = h('img', { class: 'rs-ms', alt: '', src: RS.st[k] }); mini.appendChild(im); });
     }
     return h('button', { class: 'rs-hc rs-floor', type: 'button', onclick: function () { rsStart(w.anio); } }, [mini,
