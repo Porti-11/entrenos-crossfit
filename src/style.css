@@ -1830,6 +1830,22 @@ button.lo-res{background:none;border:0;padding:0}
 .lo-cb{width:100%}
 @media (prefers-reduced-motion:reduce){.lo-dp,.lo-cp,.lo-cps{animation:none}}
 
+/* ---------- Amigos ---------- */
+.cp-secs.tres{grid-template-columns:repeat(3,1fr)}
+.am-c{padding-bottom:8px}
+.am-f{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);width:100%;text-align:left;color:inherit;font:inherit}
+.am-c .bx-h3+.am-f,.am-c .bx-h3+.am-q+.am-res .am-f:first-child{border-top:0}
+button.am-f{background:none;border-left:0;border-right:0;border-bottom:0;cursor:pointer}
+.am-n{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.am-n b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.am-st{font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}
+.am-bs{display:flex;gap:6px;flex:none}
+.am-q{width:100%;margin:2px 0 6px}
+.am-hint{margin:6px 0 8px}
+.am-hd{display:flex;align-items:center;gap:16px;margin:12px 0 16px}
+.am-hd .av.xl{width:76px;height:76px;font-size:28px}
+.am-del{margin-top:6px}
+
 /* ---------- Cómo me he sentido: esfuerzo del 1 al 10 y carga ---------- */
 .esf-b{--esf:var(--d-funcional)}.esf-m{--esf:#d99a00}.esf-a{--esf:var(--acc)}.esf-x{--esf:var(--danger)}
 :root.dark .esf-m{--esf:#e6b422}
