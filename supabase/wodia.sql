@@ -4432,6 +4432,198 @@ begin
   execute 'grant execute on function public.cumples_box(uuid) to authenticated';
 end $$;
 
+-- ---------- 48. Cómo me he sentido: el esfuerzo de cada clase (del 1 al 10) y la carga de cada alumno ----------
+-- Quien vino a una clase la puntúa al acabar, hasta el final del día siguiente. Lo ven él y los coaches de su box.
+-- Carga = esfuerzo × minutos de la clase. Se compara la de los últimos 7 días con la media por semana de las 4 semanas anteriores.
+create table if not exists public.esfuerzos (
+  box_id   uuid not null references public.boxes(id) on delete cascade,
+  clase_id uuid not null references public.horario(id) on delete cascade,
+  fecha    date not null,
+  user_id  uuid not null references auth.users(id) on delete cascade,
+  valor    smallint not null check (valor between 1 and 10),
+  minutos  smallint not null check (minutos between 1 and 600),
+  creado   timestamptz not null default now(),
+  primary key (clase_id, fecha, user_id)
+);
+create index if not exists esfuerzos_box_user on public.esfuerzos (box_id, user_id, fecha);
+alter table public.esfuerzos enable row level security;
+revoke all on public.esfuerzos from anon, authenticated;
+-- Avisos ya mandados al acabar cada clase (para no repetirlos)
+create table if not exists public.esfuerzo_avisados (
+  clase_id uuid not null references public.horario(id) on delete cascade,
+  fecha    date not null,
+  user_id  uuid not null references auth.users(id) on delete cascade,
+  creado   timestamptz not null default now(),
+  primary key (clase_id, fecha, user_id)
+);
+alter table public.esfuerzo_avisados enable row level security;
+revoke all on public.esfuerzo_avisados from anon, authenticated;
+
+-- Hasta cuándo se puede puntuar una clase: hasta el final del día siguiente (hora de Madrid)
+create or replace function public.esfuerzo_plazo(p_fecha date) returns timestamptz
+language sql stable set search_path = public as $$
+  select (p_fecha + 2)::timestamp at time zone 'Europe/Madrid';
+$$;
+
+-- Alumno: las clases que puede puntuar ahora (vino, ya han terminado y aún está a tiempo)
+create or replace function public.esfuerzo_pendientes() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare hoy date := (now() at time zone 'Europe/Madrid')::date;
+begin
+  if auth.uid() is null then return '[]'::json; end if;
+  return (select coalesce(json_agg(json_build_object('box_id', x.box_id, 'box', b.nombre, 'clase_id', x.clase_id, 'fecha', x.fecha,
+            'inicio', to_char(h.inicio, 'HH24:MI'), 'fin', to_char(h.fin, 'HH24:MI'),
+            'nombre', coalesce(nullif(h.nombre, ''), public.tipo_nombre(x.box_id, public.clase_disc(h.id, x.fecha))))
+            order by x.fecha, h.inicio), '[]'::json)
+    from (select m.box_id, e.clase_id, e.fecha from public.miembros m
+            cross join lateral public.asist_efectiva(m.box_id, hoy - 1, auth.uid()) e
+           where m.user_id = auth.uid() and m.rol = 'alumno') x
+    join public.horario h on h.id = x.clase_id
+    join public.boxes b on b.id = x.box_id
+   where not b.pausado and x.fecha <= hoy
+     and public.clase_inicio(x.fecha, h.fin) <= now() and now() < public.esfuerzo_plazo(x.fecha)
+     and not exists (select 1 from public.esfuerzos f where f.clase_id = x.clase_id and f.fecha = x.fecha and f.user_id = auth.uid()));
+end $$;
+
+-- Alumno: puntuar (o cambiar) el esfuerzo de una clase a la que vino
+create or replace function public.esfuerzo_poner(p_clase uuid, p_fecha date, p_valor integer) returns void
+language plpgsql security definer set search_path = public as $$
+declare h public.horario;
+begin
+  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  if p_valor is null or p_valor < 1 or p_valor > 10 then raise exception 'esfuerzo_no_valido'; end if;
+  select * into h from public.horario where id = p_clase;
+  if not found then raise exception 'clase_no_existe'; end if;
+  if now() < public.clase_inicio(p_fecha, h.fin) then raise exception 'clase_no_terminada'; end if;
+  if now() >= public.esfuerzo_plazo(p_fecha) then raise exception 'fuera_de_plazo'; end if;
+  if not exists (select 1 from public.asist_efectiva(h.box_id, p_fecha, auth.uid()) e where e.clase_id = p_clase and e.fecha = p_fecha) then raise exception 'no_viniste'; end if;
+  insert into public.esfuerzos (box_id, clase_id, fecha, user_id, valor, minutos)
+  values (h.box_id, p_clase, p_fecha, auth.uid(), p_valor, greatest(1, least(600, round(extract(epoch from (h.fin - h.inicio)) / 60)))::smallint)
+  on conflict (clase_id, fecha, user_id) do update set valor = excluded.valor, creado = now();
+end $$;
+
+-- Coach: el esfuerzo de las clases de un día (media, cuántos y la nota de cada uno)
+create or replace function public.esfuerzo_dia(p_box uuid, p_fecha date) returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  return (select coalesce(json_agg(json_build_object('clase_id', c.clase_id, 'media', c.media, 'n', c.n, 'lista', c.lista)), '[]'::json)
+    from (select f.clase_id, round(avg(f.valor), 1) as media, count(*) as n,
+                 json_agg(json_build_object('user_id', f.user_id, 'valor', f.valor) order by f.valor desc) as lista
+            from public.esfuerzos f where f.box_id = p_box and f.fecha = p_fecha group by f.clase_id) c);
+end $$;
+
+-- Coach: la carga de un alumno por semanas (las 12 últimas, de lunes a domingo) y sus últimas clases puntuadas
+create or replace function public.carga_alumno(p_box uuid, p_user uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare hoy date := (now() at time zone 'Europe/Madrid')::date; lun date;
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  lun := hoy - (extract(isodow from hoy)::int - 1);
+  return json_build_object(
+    'semanas', (select json_agg(json_build_object('lunes', w.l, 'carga', coalesce(s.carga, 0), 'n', coalesce(s.n, 0), 'media', s.media) order by w.l)
+       from (select (lun - 7 * g)::date as l from generate_series(0, 11) g) w
+       left join (select (f.fecha - (extract(isodow from f.fecha)::int - 1))::date as l, sum(f.valor * f.minutos)::int as carga, count(*)::int as n, round(avg(f.valor), 1) as media
+                    from public.esfuerzos f where f.box_id = p_box and f.user_id = p_user and f.fecha >= lun - 77 group by 1) s on s.l = w.l),
+    'aguda', (select coalesce(sum(f.valor * f.minutos), 0)::int from public.esfuerzos f
+               where f.box_id = p_box and f.user_id = p_user and f.fecha > hoy - 7),
+    'cronica', (select round(coalesce(sum(f.valor * f.minutos), 0) / 4.0)::int from public.esfuerzos f
+                 where f.box_id = p_box and f.user_id = p_user and f.fecha <= hoy - 7 and f.fecha > hoy - 35),
+    'sem', (select count(distinct (hoy - f.fecha - 7) / 7) from public.esfuerzos f
+             where f.box_id = p_box and f.user_id = p_user and f.fecha <= hoy - 7 and f.fecha > hoy - 35),
+    'ultimas', (select coalesce(json_agg(x), '[]'::json) from (
+        select f.fecha, f.valor, f.minutos, to_char(h.inicio, 'HH24:MI') as inicio,
+               coalesce(nullif(h.nombre, ''), public.tipo_nombre(p_box, public.clase_disc(h.id, f.fecha))) as nombre
+          from public.esfuerzos f join public.horario h on h.id = f.clase_id
+         where f.box_id = p_box and f.user_id = p_user order by f.fecha desc, h.inicio desc limit 10) x));
+end $$;
+
+-- Coach: alumnos cuya carga de los últimos 7 días supera en más de un 50 % su media de las 4 semanas anteriores
+-- (solo si han puntuado en al menos 2 de esas 4 semanas, para que la comparación tenga sentido)
+create or replace function public.carga_alta(p_box uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare hoy date := (now() at time zone 'Europe/Madrid')::date;
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  return (select coalesce(json_agg(json_build_object('user_id', c.user_id, 'aguda', c.aguda, 'cronica', c.cronica) order by c.aguda::numeric / c.cronica desc), '[]'::json)
+    from (select f.user_id,
+                 coalesce(sum(f.valor * f.minutos) filter (where f.fecha > hoy - 7), 0)::int as aguda,
+                 round(coalesce(sum(f.valor * f.minutos) filter (where f.fecha <= hoy - 7), 0) / 4.0)::int as cronica,
+                 count(distinct (hoy - f.fecha - 7) / 7) filter (where f.fecha <= hoy - 7) as sem
+            from public.esfuerzos f join public.miembros m on m.box_id = f.box_id and m.user_id = f.user_id and m.rol = 'alumno'
+           where f.box_id = p_box and f.fecha > hoy - 35
+           group by f.user_id) c
+   where c.sem >= 2 and c.cronica > 0 and c.aguda > 1.5 * c.cronica);
+end $$;
+
+-- Cada 5 minutos: a quien acaba de terminar una clase (en la última hora) le llega «¿Qué tal la clase?»
+-- en la campanita y al móvil. Una sola vez por clase; no a quien el coach marcó «no vino» ni a quien ya la puntuó.
+create or replace function public.esfuerzo_avisar() returns integer
+language plpgsql security definer set search_path = public as $$
+declare
+  hoy date := (now() at time zone 'Europe/Madrid')::date;
+  purl text; ptok text; subs jsonb; v record; v_txt text; n integer := 0;
+begin
+  select decrypted_secret into purl from vault.decrypted_secrets where name = 'push_url' limit 1;
+  select decrypted_secret into ptok from vault.decrypted_secrets where name = 'push_token' limit 1;
+  for v in
+    select x.user_id, x.clase_id, x.fecha, to_char(h.inicio, 'HH24:MI') as hora,
+           coalesce(nullif(h.nombre, ''), public.tipo_nombre(h.box_id, public.clase_disc(h.id, x.fecha))) as clase
+      from (select r.user_id, r.clase_id, r.fecha from public.reservas r where r.estado = 'plaza' and r.fecha between hoy - 1 and hoy
+            union
+            select a.user_id, a.clase_id, a.fecha from public.asistencia a where a.vino and a.fecha between hoy - 1 and hoy) x
+      join public.horario h on h.id = x.clase_id
+      join public.boxes b on b.id = h.box_id
+      join public.miembros m on m.box_id = h.box_id and m.user_id = x.user_id and m.rol = 'alumno'
+     where not b.pausado
+       and public.clase_inicio(x.fecha, h.fin) <= now() and public.clase_inicio(x.fecha, h.fin) > now() - interval '60 minutes'
+       and not exists (select 1 from public.asistencia a where a.clase_id = x.clase_id and a.fecha = x.fecha and a.user_id = x.user_id and not a.vino)
+       and not exists (select 1 from public.esfuerzos f where f.clase_id = x.clase_id and f.fecha = x.fecha and f.user_id = x.user_id)
+       and not exists (select 1 from public.esfuerzo_avisados z where z.clase_id = x.clase_id and z.fecha = x.fecha and z.user_id = x.user_id)
+     limit 500
+  loop
+    insert into public.esfuerzo_avisados (clase_id, fecha, user_id) values (v.clase_id, v.fecha, v.user_id) on conflict do nothing;
+    v_txt := 'Puntúa del 1 al 10 tu esfuerzo en ' || v.clase || ' de las ' || v.hora || '. Tu coach lo verá.';
+    insert into public.notificaciones (user_id, tipo, titulo, texto, fecha) values (v.user_id, 'esfuerzo', '¿Qué tal la clase?', v_txt, v.fecha);
+    select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)) into subs
+      from public.push_subs s where s.user_id = v.user_id;
+    if purl is not null and ptok is not null and subs is not null then
+      begin
+        perform net.http_post(url := purl,
+          body := jsonb_build_object('subs', subs, 'title', '¿Qué tal la clase?', 'body', v_txt, 'url', './#esfuerzo', 'tag', 'esf-' || v.clase_id::text || '-' || v.fecha::text),
+          headers := jsonb_build_object('x-wodia', ptok, 'Content-Type', 'application/json'));
+      exception when others then null;
+      end;
+    end if;
+    n := n + 1;
+  end loop;
+  delete from public.esfuerzo_avisados where fecha < hoy - 7;
+  return n;
+end $$;
+
+-- Si un alumno se va del box, se borra su esfuerzo de ese box (igual que su asistencia)
+create or replace function public.esfuerzos_sale() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.esfuerzos where box_id = old.box_id and user_id = old.user_id;
+  return null;
+end $$;
+drop trigger if exists miembros_esfuerzos_sale on public.miembros;
+create trigger miembros_esfuerzos_sale after delete on public.miembros for each row execute function public.esfuerzos_sale();
+
+do $$
+declare f text;
+begin
+  foreach f in array array['public.esfuerzo_plazo(date)', 'public.esfuerzo_avisar()', 'public.esfuerzos_sale()'] loop
+    execute 'revoke execute on function ' || f || ' from public, anon, authenticated';
+  end loop;
+  foreach f in array array['public.esfuerzo_pendientes()', 'public.esfuerzo_poner(uuid, date, integer)', 'public.esfuerzo_dia(uuid, date)',
+                           'public.carga_alumno(uuid, uuid)', 'public.carga_alta(uuid)'] loop
+    execute 'revoke execute on function ' || f || ' from public, anon';
+    execute 'grant execute on function ' || f || ' to authenticated';
+  end loop;
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;

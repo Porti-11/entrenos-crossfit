@@ -1787,6 +1787,57 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 .pf-nac-n{margin:6px 0 0}
 @media (prefers-reduced-motion:reduce){.cu-conf{display:none}.cu-ic{animation:none}}
 
+/* ---------- Cómo me he sentido: esfuerzo del 1 al 10 y carga ---------- */
+.esf-b{--esf:var(--d-funcional)}.esf-m{--esf:#d99a00}.esf-a{--esf:var(--acc)}.esf-x{--esf:var(--danger)}
+:root.dark .esf-m{--esf:#e6b422}
+@media (prefers-color-scheme:dark){:root:not(.light) .esf-m{--esf:#e6b422}}
+.sheet.esf-sheet{max-width:440px;text-align:center}
+.esf-ic{width:72px;height:72px;border-radius:22px;margin:4px auto 10px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--acc) 14%,var(--card));color:var(--acct,var(--acc))}
+.esf-ic svg{width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sheet.esf-sheet h3{margin:0 0 6px;font-size:30px}
+.esf-cls{margin:0 0 4px;font-size:16px}
+.esf-q{margin:0 0 12px}
+.esf-w{display:flex;flex-direction:column;gap:6px}
+.esf-esc{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.esf-n{min-height:46px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--esf) 45%,var(--line));background:color-mix(in srgb,var(--esf) 12%,var(--card));color:var(--ink);font:700 20px/1 var(--disp);cursor:pointer;padding:0;transition:transform .12s}
+.esf-n[aria-checked=true]{background:var(--esf);border-color:var(--esf);color:#fff;transform:scale(1.08)}
+.esf-n:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.esf-ends{display:flex;justify-content:space-between}
+.esf-lab{min-height:44px;display:flex;align-items:center;justify-content:center}
+.esf-big{display:inline-flex;align-items:baseline;gap:8px;color:var(--esf)}
+.esf-big b{font:800 36px/1 var(--disp)}
+.esf-big span{font:700 20px/1 var(--disp);text-transform:uppercase;letter-spacing:.03em}
+.esf-pv{margin:6px 0 0}
+.esf-k{margin:6px 0 0}
+.esf-bar{margin-top:14px;flex-wrap:nowrap}
+.esf-bar .btn{flex:1}
+.esf-chip{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;margin-left:7px;border-radius:7px;background:var(--esf);color:#fff;font:700 14px/1 var(--disp);vertical-align:1px;flex:none}
+.esf-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:color-mix(in srgb,var(--esf) 14%,var(--card));border:1px solid color-mix(in srgb,var(--esf) 40%,var(--line));font-size:13px;font-weight:600;color:var(--ink)}
+.esf-pill b{color:var(--esf);font:800 16px/1 var(--disp)}
+.esf-res{margin-top:12px}
+.esf-row{display:flex;align-items:center;gap:12px;margin-top:6px}
+.esf-media{flex:none;min-width:58px;height:58px;padding:0 8px;border-radius:16px;background:var(--esf);color:#fff;display:inline-flex;align-items:center;justify-content:center;font:800 28px/1 var(--disp)}
+.esf-rt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.esf-rt b{font:700 19px/1.1 var(--disp);text-transform:uppercase;letter-spacing:.02em}
+.esf-dist{margin-left:auto;display:grid;grid-template-columns:repeat(10,12px);gap:3px;align-items:end;height:46px;flex:none}
+.esf-dc{display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:2px}
+.esf-dc i{display:block;width:100%;border-radius:3px 3px 1px 1px;background:var(--esf);min-height:0}
+.esf-dc em{font-style:normal;font-size:9px;color:var(--mute);line-height:1}
+.esf-ed .esf-w{margin-top:6px}
+.esf-tiles{margin-bottom:4px}
+.esf-tiles span{display:block;line-height:1.3;margin-top:4px}
+.esf-wk .pg-col.now .pg-bar span{opacity:1}
+.esf-warn{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--danger) 40%,var(--line));background:color-mix(in srgb,var(--danger) 7%,var(--card))}
+.esf-warn>span:last-child{display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.4}
+.esf-warn b{color:var(--danger)}
+.esf-ult{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.esf-u{display:flex;align-items:center;gap:10px}
+.esf-u .esf-chip{margin-left:0}
+.esf-lib{margin-top:12px}
+.esf-lib h3{margin:0 0 10px}
+@media (max-width:380px){.esf-n{min-height:40px;font-size:18px;border-radius:10px}.esf-esc{gap:3px}.esf-dist{display:none}}
+@media (prefers-reduced-motion:reduce){.esf-n{transition:none}}
+
 /* ---------- Preguntas frecuentes y dudas ---------- */
 .faq-q{margin-top:12px}
 .faq-none{margin:12px 2px}
