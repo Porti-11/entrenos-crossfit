@@ -652,6 +652,7 @@ nav.tabs button span{white-space:nowrap}
 .bx-wait p{margin:6px 0}
 .bx-sol{background:color-mix(in srgb,var(--acc) 8%,transparent);border-radius:12px;padding:6px 10px;margin-bottom:8px}
 .bx-sol .bx-m:first-of-type{border-top:0}
+.bx-inv{margin-top:10px}.bx-inv .bx-mn{word-break:break-all}
 .bx-admc{display:flex;align-items:center;justify-content:space-between;gap:12px;border-style:dashed}
 .bx-admt{display:flex;flex-direction:column;gap:2px}
 .adm-b .adm-bh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}

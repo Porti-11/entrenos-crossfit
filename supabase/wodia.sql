@@ -5109,6 +5109,56 @@ begin
   execute 'revoke execute on function public.logros_amigos_avisar() from public, anon, authenticated';
 end $$;
 
+-- ---------- 52. El box añade a sus coachs con su correo. Al administrador le llega un aviso cada vez ----------
+-- Cualquier coach del box puede añadir a otro. Si ya es alumno del box (o ha pedido entrar), pasa a coach al momento;
+-- si no, será coach cuando entre en Wodia con ese correo. Quitar a un coach sigue siendo cosa del administrador.
+create or replace function public.coach_invitar(p_box uuid, p_email text) returns text
+language plpgsql security definer set search_path = public as $$
+declare e text := lower(trim(coalesce(p_email, ''))); u uuid; r text; bx text; txt text; ad record;
+begin
+  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or char_length(e) > 120 then raise exception 'correo_no_valido'; end if;
+  select w.id into u from auth.users w where lower(w.email) = e limit 1;
+  if u is not null then select m.rol into r from public.miembros m where m.box_id = p_box and m.user_id = u; end if;
+  if r = 'coach' then raise exception 'ya_es_coach'; end if;
+  if r is null and exists (select 1 from public.invitaciones i where i.box_id = p_box and i.email = e) then return 'ya_invitado'; end if;
+  if r is null and (select count(*) from public.invitaciones i where i.box_id = p_box) >= 10 then raise exception 'demasiadas_invitaciones'; end if;
+  if r is not null then
+    update public.miembros set rol = 'coach' where box_id = p_box and user_id = u;
+  else
+    insert into public.invitaciones (box_id, email) values (p_box, e) on conflict do nothing;
+  end if;
+  select b.nombre into bx from public.boxes b where b.id = p_box;
+  txt := public.am_nombre(auth.uid()) || case when r is not null then ' ha hecho coach a ' || public.am_nombre(u) || ' (' || e || '), que ya estaba en el box.'
+         else ' ha añadido a ' || e || ' como coach. Lo será cuando entre en Wodia con ese correo.' end;
+  for ad in select w.id from auth.users w join public.admins a on a.email = lower(w.email) loop
+    perform public.am_avisar(ad.id, 'coach_nuevo', 'Nuevo coach en ' || coalesce(bx, 'un box'), left(txt, 300), auth.uid(), null, './');
+  end loop;
+  return case when r is not null then 'coach' else 'invitado' end;
+end $$;
+-- Los coachs que aún no han entrado (para verlos y cancelarlos)
+create or replace function public.coach_invitaciones(p_box uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  return (select coalesce(json_agg(json_build_object('email', i.email, 'creado', i.creado) order by i.creado), '[]'::json) from public.invitaciones i where i.box_id = p_box);
+end $$;
+create or replace function public.coach_invitacion_quitar(p_box uuid, p_email text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  delete from public.invitaciones where box_id = p_box and email = lower(trim(coalesce(p_email, '')));
+end $$;
+do $$
+declare f text;
+begin
+  foreach f in array array['public.coach_invitar(uuid, text)', 'public.coach_invitaciones(uuid)', 'public.coach_invitacion_quitar(uuid, text)'] loop
+    execute 'revoke execute on function ' || f || ' from public, anon';
+    execute 'grant execute on function ' || f || ' to authenticated';
+  end loop;
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;

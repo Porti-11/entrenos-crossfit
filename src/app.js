@@ -3414,7 +3414,7 @@
     confirmacion_no_valida: 'No coincide. Escríbelo exactamente igual.', unico_coach: 'Eres el único coach de tu box. Antes de borrar tu cuenta, haz coach a otra persona en la lista de miembros de tu box (o escríbenos para cerrar el box).',
     datos_box_no_validos: 'Rellena los datos del box: nombre o razón social, NIF o CIF, dirección y quién acepta.', version_no_valida: 'Vuelve a abrir la app y prueba otra vez.', sin_sesion: 'Vuelve a entrar con tu cuenta.', duda_no_valida: 'Escribe tu duda (entre 3 y 1000 letras).', demasiadas_dudas: 'Ya has mandado 5 dudas hoy. Te contestamos y mañana puedes mandar más.',
     respuesta_no_valida: 'Escribe la respuesta (hasta 2000 letras).', duda_no_existe: 'Esa duda ya no existe.', no_borrar_admin: 'Esa cuenta es de administrador: no se puede borrar desde aquí.',
-    correo_no_valido: 'Ese correo no es válido.',
+    correo_no_valido: 'Ese correo no es válido.', ya_es_coach: 'Esa persona ya es coach de este box.', demasiadas_invitaciones: 'Ya hay 10 coachs sin entrar todavía. Cancela alguno antes de añadir otro.',
     cuota_sin_pagar: 'No puedes reservar: tienes la cuota sin pagar. Paga en tu box y, cuando tu coach lo marque, podrás reservar.',
     matricula_sin_pagar: 'No puedes reservar: tienes la matrícula del box sin pagar. Págala en tu box y, cuando tu coach la marque, podrás reservar.',
     tarifa_sede: 'Tu tarifa no incluye clases en esa sede.', sede_nombre: 'Pon el nombre de la sede (hasta 30 letras).', sede_direccion: 'La dirección es demasiado larga.',
@@ -4034,6 +4034,12 @@
      Al añadir novedades nuevas, se pone otra entrada en NOVS (con su clave y, si es solo para algunos, sus tipos de cuenta).
      Quien hace el tutorial completo las da todas por vistas (ya van dentro). */
   var NOVS = [
+    { k: 'coach-anadir', roles: ['coach'], cards: function () {
+      return CLOUD && nbOn() ? [{ ico: 'user', t: 'Novedad: añade a tus coachs', p: 'En Box, abre «Miembros» (abajo del todo) y pulsa «+ Añadir coach». Escribe su correo: cuando entre en Wodia con ese correo, será coach de tu box. Si ya es alumno, pasa a coach al momento.' }] : [];
+    } },
+    { k: 'coach-anadir-adm', roles: ['admin'], cards: function () {
+      return CLOUD && nbOn() ? [{ ico: 'abox', t: 'Novedad: los boxes añaden a sus coachs', p: 'Los coachs de cada box ya pueden añadir a otros coachs con su correo. Cada vez que lo hagan te llega un aviso a la campana y al móvil. Quitar a un coach sigue siendo cosa tuya, en «Boxes».' }] : [];
+    } },
     { k: 'cuenta-box', roles: ['coach'], cards: function () {
       return CLOUD && nbOn() ? [
         { ico: 'user', t: 'Novedad: la cuenta del box', p: '¿Esta cuenta es la del box y no la de una persona? Márcalo en Mi perfil › «Mis datos», en «Esta cuenta es» › «Del box». Así no tiene diario, ni marcas, ni logros, nadie la puede seguir, y el botón de la tele sale al final de «Hoy».', btn: ['Ir a Mis datos', function () { closeModal(); openPerfil('datos'); }] },
@@ -4170,7 +4176,7 @@
       ],
       coach: [
         { brand: 1, t: cbx ? 'Bienvenido, ' + box : 'Bienvenido, coach', p: 'Desde aquí publicas los entrenos de ' + box + ', llevas las clases y hablas con tus alumnos. Te lo enseñamos en un minuto.' },
-        { ico: 'box', t: 'Box', p: 'Escribe el entreno de cada día: se queda en borrador hasta que lo publicas. Aquí también montas el horario de clases (puedes crear tus propios tipos de clase, cada uno con su color) y aceptas a los alumnos que piden entrar con el código del box. Con «Colores del box» pones tu logo y tus colores.' },
+        { ico: 'box', t: 'Box', p: 'Escribe el entreno de cada día: se queda en borrador hasta que lo publicas. Aquí también montas el horario de clases (puedes crear tus propios tipos de clase, cada uno con su color) aceptas a los alumnos que piden entrar con el código del box y, en «Miembros», añades a otros coachs con su correo. Con «Colores del box» pones tu logo y tus colores.' },
         { ico: 'hoy', t: 'Hoy y pasar lista', p: 'Las clases del día y quién va a cada una. Desde una hora antes de la clase puedes pasar lista y guardarla con un botón.' },
         { ico: 'mega', t: 'Anuncios y chat', p: 'Manda anuncios a todo el box, al momento o programados, y contesta a tus alumnos por el chat. La campana te avisa de lo que tienes pendiente.' },
         { ico: 'tv', t: 'Seguimiento y tele', p: 'Ves la asistencia y el progreso de cada alumno, y te avisamos de quién lleva tiempo sin venir. Con «Proyectar» pones el entreno (o solo una parte, o el reloj del WOD) en la tele del box, en una tele concreta o en todas a la vez, y sigues usando la app.', x: 'Si la tele va con cable al ordenador: pulsa la tecla de Windows + P y elige «Extender» (en Mac, que no esté en «Duplicar»). Si no, la tele copia lo que ves en el ordenador.' },
@@ -4200,7 +4206,7 @@
       admin: [
         { brand: 1, t: 'Tu panel de Wodia', p: 'Esta cuenta es para gestionar la app, no para entrenar. Así está organizada.' },
         { ico: 'admin', t: 'Resumen', p: 'Cuánta gente abre Wodia cada día y cada semana, las altas nuevas y cuántas cuentas y boxes hay.' },
-        { ico: 'abox', t: 'Boxes', p: 'Da de alta los gimnasios y sus coaches. Un semáforo te dice si cada box lo usa de verdad, y arriba te llegan las peticiones de «Quiero Wodia en mi box» y las del formulario de la web. Con «Colores» le pones su logo y sus colores. Si hace falta, pon un box en pausa o dalo de baja.' },
+        { ico: 'abox', t: 'Boxes', p: 'Da de alta los gimnasios y sus coaches (los coachs de cada box también pueden añadir a otros: te avisamos en la campana y en el móvil). Un semáforo te dice si cada box lo usa de verdad, y arriba te llegan las peticiones de «Quiero Wodia en mi box» y las del formulario de la web. Con «Colores» le pones su logo y sus colores. Si hace falta, pon un box en pausa o dalo de baja.' },
         { ico: 'acta', t: 'Cuentas', p: 'Busca a cualquier persona, mira cuándo entró por última vez y, si te lo piden, borra su cuenta.' },
         { ico: 'conta', t: 'Contabilidad', p: 'Las cuentas de Wodia como en un Excel: ingresos y gastos, gastos fijos, lo que paga cada box y el IVA de cada trimestre. Las hojas están enlazadas: al poner un box en «Pagado» o pulsar «Apuntar pago» en un gasto fijo (con la fecha que quieras, y lo puedes borrar), se apunta solo en «Movimientos» y sale en el Resumen. Se guarda solo y con «Excel» te lo bajas, con fórmulas, para la gestoría.' },
         { ico: 'adudas', t: 'Dudas', p: 'Las preguntas que la gente te manda desde «Preguntas frecuentes». Tu respuesta les llega a su campana.' },
@@ -5198,13 +5204,14 @@
         'En Mi perfil › «Avisos», activa los avisos al móvil para enterarte de las solicitudes y los mensajes.'],
       trucos: ['Lo que dejes vacío en «Editar box» no les sale a tus alumnos.', 'En las redes vale el nombre (@tubox) o el enlace entero. Tus alumnos las ven como botones en «Mi box».', 'Preparar los entrenos y llevar el box es más cómodo en el ordenador: abre Wodia en el navegador y entra con tu cuenta.'],
       ir: [['Editar box', guModal(function (b, cb) { editBox(b, cb); })], ['Colores del box', guModal(function (b, cb) { boxColores(b, cb); })]] },
-    { id: 'alumnos', g: 0, ico: 'user', t: 'Que entren tus alumnos', sub: 'El código del box, las solicitudes y los miembros',
+    { id: 'alumnos', g: 0, ico: 'user', t: 'Que entren tus alumnos', sub: 'El código del box, las solicitudes, los miembros y otros coachs',
       para: 'Tus alumnos entran con el código de tu box y tú decides a quién aceptas.',
       pasos: ['En Box, arriba, tienes el código para tus alumnos. Pulsa «Invitar» para mandárselo por WhatsApp o por donde quieras.',
         'Cada alumno se crea su cuenta, entra en Box y pone el código.',
         'Te llega un aviso y en Box sale «1 solicitud nueva». Púlsalo y, en «Quieren entrar», pulsa «Aceptar» o «Rechazar».',
-        'En «Miembros» ves a todos los de tu box. Al lado de cada alumno tienes «Progreso» y «Quitar».'],
-      trucos: ['Si cambias el código en «Editar box», el antiguo deja de valer para pedir entrar, pero los que ya están siguen dentro.', '¿Quieres otro coach en tu box? Escríbenos desde Preguntas frecuentes, en «¿No encuentras tu duda?», con su correo.'],
+        'En «Miembros» ves a todos los de tu box. Al lado de cada alumno tienes «Progreso» y «Quitar».',
+        'Para añadir a otro coach, en «Miembros» pulsa «+ Añadir coach» y escribe su correo. Cuando entre en Wodia con ese correo, será coach del box.'],
+      trucos: ['Si cambias el código en «Editar box», el antiguo deja de valer para pedir entrar, pero los que ya están siguen dentro.', 'Si el nuevo coach ya es alumno de tu box, pasa a coach al momento. Para quitar a un coach, escríbenos desde Preguntas frecuentes, en «¿No encuentras tu duda?».'],
       ir: [['Box › Miembros', guBox('dia', guMiembros)]] },
     { id: 'colores', g: 0, ico: 'star', t: 'Colores y logo', sub: 'Wodia con el estilo de tu box',
       para: 'Tus alumnos verán la app con tu logo y tus colores.',
@@ -5455,6 +5462,7 @@
       { el: gdQ('.bx-info button', 'Invitar'), tap: 1, next: 1, t: 'Este es el código para tus alumnos. Pulsa «Invitar» para mandárselo por WhatsApp o por donde quieras.' },
       gdMiem(),
       { el: gdQ('.bx-sol'), tap: 1, next: 1, t: 'Quien pide entrar sale en «Quieren entrar». Pulsa «Aceptar» o «Rechazar».', falta: 'Ahora no hay nadie esperando. Cuando alguien pida entrar, te saldrá aquí con «Aceptar» y «Rechazar».' },
+      { el: gdQ('.bx-mems button', '+ Añadir coach'), next: 1, t: 'Con «+ Añadir coach» das de alta a otro coach con su correo.' },
       { el: gdHay('.bx-mems .bx-ma', 'button.danger'), next: 1, t: 'Al lado de cada alumno tienes «Progreso», para ver cómo va, y «Quitar», para sacarlo del box.', falta: 'Cuando tengas alumnos, al lado de cada uno tendrás «Progreso» y «Quitar».' }],
       '¡Listo! Cada vez que alguien pida entrar te llegará un aviso.'],
     colores: [[
@@ -5980,7 +5988,8 @@
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo cambiar el tipo de una clase solo un día?', a: 'Sí: en Box › «Día», en esa clase, pulsa «Cambiar» en la línea de su tipo y elige otro. Solo cambia ese día; el horario sigue igual. Para volver, elige «Como en el horario».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa si borro un tipo de clase?', a: 'Si ninguna clase lo usa, se borra y ya. Si alguna lo usa, eliges desde qué día deja de usarse y qué tipo pasan a ser esas clases. Hasta ese día todo sigue igual y lo que ya pasó no cambia.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé quién lleva tiempo sin venir?', a: 'Si alguien lleva más de 2 semanas sin venir, en Box › «Día» te sale una tarjeta: tócala para ver quién es, escribirle o ver su progreso. Además, los lunes te mandamos un aviso.' },
-    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo añado a otro coach?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», con su correo y lo damos de alta en tu box.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo añado a otro coach?', a: 'En Box, abre «Miembros» (abajo del todo) y pulsa «+ Añadir coach». Escribe su correo: cuando entre en Wodia con ese correo, será coach de tu box. Si ya es alumno, pasa a coach al momento. Mientras no entre, lo ves en «Coachs que aún no han entrado» y lo puedes cancelar.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo quito a un coach?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», y lo quitamos nosotros.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo funcionan las tarifas?', a: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen: días, franjas horarias y número de clases por semana o por mes. También puedes hacer bonos de clases y días sueltos: al crear la tarifa elige «Bono de clases». Luego, en «Alumnos y pagos», asigna una a cada alumno con su fecha de pago (o, si es un bono, cárgaselo cuando pague). Quien no tenga tarifa puede reservar todo, como siempre. Para encontrar rápido a un alumno, escribe su nombre en el buscador de «Alumnos y pagos»: también busca en «Antiguos alumnos». Y para ver solo a los de una tarifa, elígela en «Tarifa», debajo de los filtros.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa con los pagos de un alumno que se va del box?', a: 'Se guardan. En Box, pestaña «Tarifas», lo verás en «Antiguos alumnos» con todos sus pagos, y si vuelve al box recupera su historial. Si ya no lo necesitas, ábrelo y pulsa «Borrar historial». Con «Historial» ves también todos los pagos de los alumnos que siguen en el box. Si un alumno borra su cuenta de Wodia, sus pagos se borran con ella.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Y si mi box tiene más de un local?', a: 'En Box, pestaña «Horario», en «Sedes», crea una para cada local con su dirección. La primera se queda con las clases que ya tenías; las de la otra las cambias con el botón «Sede» de cada clase. Tus alumnos eligen arriba qué sede ver. El entreno del día es el mismo en todas, y en «Tarifas» puedes hacer tarifas solo para una sede.' },
@@ -6434,7 +6443,7 @@
 
   /* ---------- el box ---------- */
   var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0, hor: [], weeks: {}, tab: 'dia', wk: '', mes: '', resv: {}, resvLd: {}, rsOpen: {} };
-  BX.reset = function () { BX.hf = null; BX.tipos = []; BX.ct = {}; discRegBox([]); BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; BX.tf = null; BX.tfs = null; BX.tfF = 'todos'; BX.tfQ = ''; BX.sedes = []; BX.sedeF = null; BX.teles = []; };
+  BX.reset = function () { BX.hf = null; BX.tipos = []; BX.ct = {}; discRegBox([]); BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; BX.tf = null; BX.tfs = null; BX.tfF = 'todos'; BX.tfQ = ''; BX.sedes = []; BX.sedeF = null; BX.teles = []; BX.inv = null; };
   /* ---------- Alumno de un box: solo ve lo que publica su box ---------- */
   function stuCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_alumno') === u.id; } catch (e) { return false; } }
   // Coach en algún box: los logros son para los alumnos. Antes de cargar los boxes, lo que se recordó en este móvil
@@ -7186,6 +7195,39 @@
     kids.push(h('div', { class: 'hs-act' }, act));
     return h('article', { class: 'hs', style: dvar(s.disc) }, kids);
   }
+  /* Añadir coachs: cualquier coach del box, con su correo. Al administrador le llega un aviso cada vez.
+     Quitar a un coach sigue siendo cosa del administrador */
+  function coachAnadir() {
+    var b = BX.cur; if (!b) return;
+    askText({ title: 'Añadir coach', text: 'Escribe su correo. Cuando entre en Wodia con ese correo, será coach de ' + b.nombre + '. Si ya es alumno del box, pasa a coach al momento.',
+      ok: 'Añadir', fields: [{ label: 'Correo del coach', ph: 'coach@correo.com', max: '120', email: true }] }).then(function (v) {
+      if (!v || !String(v[0] || '').trim()) return;
+      nbRpc('coach_invitar', { p_box: b.id, p_email: v[0] }).then(function (r) {
+        BX.inv = null;
+        toast(r === 'coach' ? 'Ya es coach del box ✓' : r === 'ya_invitado' ? 'Ya estaba añadido: será coach cuando entre en Wodia' : 'Coach añadido ✓ Lo será cuando entre en Wodia con ese correo');
+        return r === 'coach' ? boxLoadCur() : null;
+      }).then(function () { render(); }, function (e) { toast(nbMsg(e)); });
+    });
+  }
+  // Los coachs añadidos que aún no han entrado en Wodia (se pueden cancelar)
+  function coachInvEl() {
+    if (!boxCoach() || !BX.cur) return null;
+    var bid = BX.cur.id;
+    if (!BX.inv || BX.inv.box !== bid) {
+      BX.inv = { box: bid, list: null };
+      nbRpc('coach_invitaciones', { p_box: bid }).then(function (r) { if (BX.inv && BX.inv.box === bid) { BX.inv.list = Array.isArray(r) ? r : []; if (S.view === 'box') rerender(true); } },
+        function () { if (BX.inv && BX.inv.box === bid) BX.inv.list = []; });
+    }
+    var L = BX.inv.list || []; if (!L.length) return null;
+    return h('div', { class: 'bx-inv' }, [h('div', { class: 'rk-h', text: L.length === 1 ? 'Coach que aún no ha entrado' : 'Coachs que aún no han entrado' })].concat(L.map(function (x) {
+      return h('div', { class: 'bx-m' }, [h('span', { class: 'av xs', 'aria-hidden': 'true', text: '@' }), h('span', { class: 'bx-mn', text: x.email }), h('span', { class: 'chip', text: 'Coach' }),
+        h('span', { class: 'bx-ma' }, [h('button', { class: 'btn sm', type: 'button', text: 'Cancelar', onclick: function () {
+          ask({ title: 'Cancelar coach', text: x.email + ' ya no será coach de ' + BX.cur.nombre + ' cuando entre en Wodia.', ok: 'Cancelar coach', danger: true }).then(function (ok) {
+            if (ok) nbRpc('coach_invitacion_quitar', { p_box: bid, p_email: x.email }).then(function () { BX.inv = null; toast('Cancelado'); render(); }, function (e) { toast(nbMsg(e)); });
+          });
+        } })])]);
+    })));
+  }
   function memberRow(m) {
     var me = nbUser().id, isMe = m.user_id === me, acts = [];
     function quitar(title, text, done) {
@@ -7363,11 +7405,12 @@
         else if (x.tipo === 'duda_resp') goFaq();
         else if (x.tipo === 'ej_nuevo') { BX.admEj = null; BX.ejF = 'nuevo'; S.view = 'anuevos'; render(); scrTo(0); }
         else if (x.tipo === 'peticion') { BX.admPet = null; BX.admRes = null; S.view = 'abox'; render(); scrTo(0); }
+        else if (x.tipo === 'coach_nuevo') { BX.adm = null; BX.admRes = null; S.view = 'abox'; render(); scrTo(0); }
         else if (x.tipo === 'ej_listo') { var ex = (x.ex_id && exById(x.ex_id)) || null; S.view = 'ex'; render(); scrTo(0); if (ex) openDetail(ex); }
         else if (x.tipo === 'plus') { if (CLOUD) openPlus(); }
         else if (x.fecha) goDay(x.fecha);
       } }, [
-        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : x.tipo === 'duda' || x.tipo === 'duda_resp' ? ICON.adudas : x.tipo === 'ej_nuevo' ? ICON.anuevos : x.tipo === 'peticion' ? ICON.abox : x.tipo === 'ej_listo' ? ICON.ex : x.tipo === 'logro_amigo' || x.tipo === 'felicitacion' ? ICON.medalla : x.tipo === 'seguir' || x.tipo === 'seguir_ok' ? ICON.user : ICON.bell }),
+        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : x.tipo === 'duda' || x.tipo === 'duda_resp' ? ICON.adudas : x.tipo === 'ej_nuevo' ? ICON.anuevos : x.tipo === 'peticion' || x.tipo === 'coach_nuevo' ? ICON.abox : x.tipo === 'ej_listo' ? ICON.ex : x.tipo === 'logro_amigo' || x.tipo === 'felicitacion' ? ICON.medalla : x.tipo === 'seguir' || x.tipo === 'seguir_ok' ? ICON.user : ICON.bell }),
         h('span', { class: 'nf-m' }, [h('b', { text: x.titulo }), h('span', { text: x.texto }), h('i', { text: agoText(x.creado) })])]);
     })));
     wrap.appendChild(h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: 'Elegir cómo me llegan los avisos', onclick: function () { openPerfil('avisos'); } }));
@@ -8172,7 +8215,9 @@
     var memKids = [h('summary', { text: 'Miembros (' + list2.length + ')' + (boxCoach() && pend.length ? ' · ' + plural(pend.length, 'solicitud', 'solicitudes') : '') })];
     if (boxCoach() && pend.length) memKids.push(h('div', { class: 'bx-sol' }, [h('div', { class: 'rk-h', text: 'Quieren entrar' })].concat(pend.map(memberRow))));
     memKids = memKids.concat(list2.map(memberRow));
+    var invEl = coachInvEl(); if (invEl) memKids.push(invEl);
     memKids.push(h('div', { class: 'bar', style: 'margin-top:10px' }, [
+      boxCoach() ? h('button', { class: 'btn sm pri', type: 'button', text: '+ Añadir coach', onclick: coachAnadir }) : null,
       h('button', { class: 'btn sm', type: 'button', text: 'Mi perfil', onclick: openPerfil }),
       boxCoach() ? h('button', { class: 'btn sm', type: 'button', text: 'Editar box', onclick: function () { editBox(BX.cur, function () { return boxLoad(); }); } }) : null,
       boxCoach() ? h('button', { class: 'btn sm', type: 'button', text: 'Colores del box', onclick: function () { boxColores(BX.cur, function () { return boxLoad(); }); } }) : null,
