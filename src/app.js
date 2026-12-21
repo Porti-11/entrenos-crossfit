@@ -4883,6 +4883,11 @@
     if (!D) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return; }
     if (D.err) wrap.appendChild(h('div', { class: 'empty', text: 'No se ha podido cargar. Prueba otra vez en un momento.' }));
     var sol = D.solicitudes || [], sig = D.siguiendo || [], seg = D.seguidores || [], env = D.enviadas || [], me = myPerfil(), u = nbUser();
+    // sin nombre no te encuentran y te ven como «Alguien»: aviso arriba para ponerlo
+    if (!String(me.nombre || '').trim()) wrap.appendChild(h('div', { class: 'card am-falta', role: 'note' }, [
+      h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.user }),
+      h('span', { class: 'am-n' }, [h('b', { text: 'Pon tu nombre para que te encuentren' }), h('span', { class: 'muted small', text: 'Sin tu nombre no sales en el buscador, y a quien sigas le llegará que «Alguien» quiere seguirle.' })]),
+      h('button', { class: 'btn sm pri', type: 'button', text: 'Poner mi nombre', onclick: function () { openPerfil('datos'); } })]));
     // tu perfil, como lo ven los demás
     wrap.appendChild(h('div', { class: 'card am-yo' }, [avatarEl(me.foto, (me.nombre || '') + ' ' + (me.apellidos || ''), 'sm'),
       h('span', { class: 'am-n' }, [h('b', { text: (me.nombre || 'Tu perfil') }), h('span', { class: 'muted small', text: plural(seg.length, 'seguidor', 'seguidores') + ' · ' + plural(sig.length, 'seguido', 'seguidos') })]),
@@ -5923,6 +5928,7 @@
     { g: 'Amigos', q: '¿Cómo veo mi perfil como lo ven los demás?', a: 'En Tribu › «Amigos», arriba, pulsa «Ver mi perfil».' },
     { g: 'Amigos', q: '¿Puedo felicitar a alguien?', a: 'Sí. Toca el aviso de su logro o ábrelo en su perfil y pulsa «¡Enhorabuena!». Le llega un aviso de tu parte.' },
     { g: 'Amigos', q: '¿Cómo dejo de seguir a alguien o quito a un seguidor?', a: 'En su perfil, pulsa «Siguiendo ✓» para dejar de seguirle. Si te sigue, abajo tienes «Quitar de mis seguidores». No le llega ningún aviso.' },
+    { g: 'Amigos', q: '¿Por qué no me encuentran en el buscador?', a: 'Necesitas tener tu nombre puesto: en Mi perfil, en «Mis datos». Y en «Privacidad», «Que me puedan encontrar para seguirme» tiene que estar en «Sí».' },
     { g: 'Amigos', q: '¿Puedo no salir en el buscador?', a: 'Sí: en Mi perfil › «Privacidad», en «Que me puedan encontrar para seguirme», elige «No». Quien ya te sigue, sigue haciéndolo.' },
     { g: 'Amigos', q: '¿Puedo quitar los avisos de los logros de quien sigo?', a: 'Sí: en Mi perfil › «Avisos», en «Avisarme cuando alguien a quien sigo consiga un logro», elige «No».' },
     { g: 'Tu diario', r: ['libre'], q: '¿Cómo apunto un entreno?', a: 'En Mi diario pulsa el día y añade el entreno por bloques. Elige el tipo de cada bloque (AMRAP, EMOM, For Time…) y la app calcula los minutos y guarda tu resultado.' },

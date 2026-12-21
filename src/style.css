@@ -1845,6 +1845,11 @@ button.am-f{background:none;border-left:0;border-right:0;border-bottom:0;cursor:
 .am-f .am-go{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .am-yo{display:flex;align-items:center;gap:12px}
 .am-tabs{margin:0 0 4px}
+.am-falta{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;border-color:var(--acc)}
+.am-falta .ico{width:22px;height:22px;flex:none;color:var(--acct)}
+.am-falta .am-n{flex:1 1 200px}
+.am-falta .am-n b{white-space:normal}
+.am-falta .btn{margin-left:auto}
 /* perfil de alguien: con los colores de su box (o los de Wodia) */
 .pp-v{--acc:var(--pa-l);--accink:var(--pai-l);--acct:var(--pat-l)}
 :root.dark .pp-v{--acc:var(--pa-d);--accink:var(--pai-d);--acct:var(--pat-d)}
