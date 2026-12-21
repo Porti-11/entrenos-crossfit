@@ -4297,6 +4297,60 @@ begin
   end loop;
 end $$;
 
+-- ---------- 46. Resumen del año: el mensaje del box para sus alumnos y los datos del año de cada alumno ----------
+-- El mensaje lo escribe un coach del box (sale en la carta del box, al final del resumen de cada alumno).
+create table if not exists public.resumen_box (
+  box_id      uuid not null references public.boxes(id) on delete cascade,
+  anio        smallint not null check (anio between 2024 and 2100),
+  mensaje     text not null default '' check (char_length(mensaje) <= 300),
+  autor       uuid default auth.uid() references auth.users(id) on delete set null,
+  actualizado timestamptz not null default now(),
+  primary key (box_id, anio)
+);
+alter table public.resumen_box enable row level security;
+revoke all on public.resumen_box from anon;
+grant select, insert, update on public.resumen_box to authenticated;
+drop policy if exists resumen_box_ver on public.resumen_box;
+create policy resumen_box_ver on public.resumen_box for select to authenticated using (public.es_miembro(box_id));
+drop policy if exists resumen_box_crear on public.resumen_box;
+create policy resumen_box_crear on public.resumen_box for insert to authenticated with check (public.es_coach(box_id));
+drop policy if exists resumen_box_cambiar on public.resumen_box;
+create policy resumen_box_cambiar on public.resumen_box for update to authenticated using (public.es_coach(box_id)) with check (public.es_coach(box_id));
+drop trigger if exists resumen_box_act on public.resumen_box;
+create trigger resumen_box_act before update on public.resumen_box for each row execute function public.tocar_actualizado();
+
+-- Los datos del año de quien lo pide (solo los suyos): clases a las que fue, ejercicios de los WOD de esos días,
+-- sus resultados, y los números de todo el box (sin decir de quién son) con el mensaje y los coaches.
+create or replace function public.resumen_ano(p_box uuid, p_anio integer) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare yo uuid := auth.uid(); d0 date; d1 date;
+begin
+  if yo is null or not public.es_miembro(p_box) then raise exception 'solo_miembros'; end if;
+  if p_anio is null or p_anio < 2024 or p_anio > 2100 then raise exception 'anio_no_valido'; end if;
+  d0 := make_date(p_anio, 1, 1); d1 := make_date(p_anio, 12, 31);
+  return json_build_object(
+    'asist', (select coalesce(json_agg(json_build_object('f', e.fecha, 'i', to_char(h.inicio, 'HH24:MI'), 'h', to_char(h.fin, 'HH24:MI'), 'd', h.disc) order by e.fecha, h.inicio), '[]'::json)
+                from public.asist_efectiva(p_box, d0, yo) e join public.horario h on h.id = e.clase_id where e.fecha <= d1),
+    'ej', (select coalesce(json_agg(json_build_object('f', w.fecha, 'd', w.sesion->>'disc',
+              'n', (select coalesce(json_agg(x->>'nombre'), '[]'::json)
+                      from jsonb_array_elements(case when jsonb_typeof(w.sesion->'bloques') = 'array' then w.sesion->'bloques' else '[]'::jsonb end) b,
+                           jsonb_array_elements(case when jsonb_typeof(b->'ejercicios') = 'array' then b->'ejercicios' else '[]'::jsonb end) x
+                     where coalesce(x->>'nombre', '') <> ''))), '[]'::json)
+             from public.wods w
+            where w.box_id = p_box and w.fecha between d0 and d1 and coalesce(w.visible_desde, '-infinity'::timestamptz) <= now()
+              and w.fecha in (select e.fecha from public.asist_efectiva(p_box, d0, yo) e)),
+    'res', (select coalesce(json_agg(json_build_object('f', w.fecha, 't', w.sesion->>'titulo', 'b', w.sesion->'bloques'->r.bloque->>'nombre',
+              'k', coalesce(w.sesion->'bloques'->r.bloque->>'tipo', ''), 'v', r.valor)), '[]'::json)
+              from public.resultados r join public.wods w on w.box_id = r.box_id and w.id = r.wod_id
+             where r.box_id = p_box and r.user_id = yo and w.fecha between d0 and d1),
+    'box', json_build_object(
+      'plazas', (select count(*) from public.asist_efectiva(p_box, d0) e where e.fecha <= d1),
+      'wods', (select count(*) from public.wods w where w.box_id = p_box and w.fecha between d0 and d1 and coalesce(w.visible_desde, '-infinity'::timestamptz) <= now()),
+      'res', (select count(*) from public.resultados r join public.wods w on w.box_id = r.box_id and w.id = r.wod_id where r.box_id = p_box and w.fecha between d0 and d1),
+      'mensaje', (select m.mensaje from public.resumen_box m where m.box_id = p_box and m.anio = p_anio),
+      'coaches', (select coalesce(json_agg(m.nombre order by m.creado), '[]'::json) from public.miembros m where m.box_id = p_box and m.rol = 'coach')));
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -4327,7 +4381,8 @@ begin
     'public.pago_marcar(uuid, uuid, date, numeric)', 'public.tarifas_alumnos(uuid)', 'public.mi_tarifa(uuid)',
     'public.pagos_historial(uuid, uuid)', 'public.pagos_antiguos(uuid)', 'public.pagos_borrar_antiguo(uuid, uuid)', 'public.pago_estado(date)', 'public.tarifa_franjas_ok(jsonb)',
     'public.plus_estado()', 'public.plus_admin_activar(boolean)', 'public.plus_admin_precios(numeric, numeric)', 'public.plus_admin_lista()', 'public.plus_admin_dar(text, date, text)', 'public.plus_admin_quitar(text)',
-    'public.peticion_enviar(text, text, text, text, text)', 'public.mis_peticiones()', 'public.admin_peticiones()', 'public.admin_peticion_atendida(bigint, boolean)', 'public.admin_peticion_borrar(bigint)'
+    'public.peticion_enviar(text, text, text, text, text)', 'public.mis_peticiones()', 'public.admin_peticiones()', 'public.admin_peticion_atendida(bigint, boolean)', 'public.admin_peticion_borrar(bigint)',
+    'public.resumen_ano(uuid, integer)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';

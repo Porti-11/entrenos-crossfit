@@ -24,6 +24,7 @@ try { var t0 = localStorage.getItem('cf_theme') || 'dark'; document.documentElem
 @font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url("fonts/barlow-condensed-700.woff") format("woff")}
 @font-face{font-family:"Archivo";font-style:normal;font-weight:700;font-display:swap;src:url("fonts/archivo-700.woff") format("woff")}
 @font-face{font-family:"Archivo";font-style:normal;font-weight:800;font-display:swap;src:url("fonts/archivo-800.woff") format("woff")}
+@font-face{font-family:"Wodia Pen";font-style:normal;font-weight:400 700;font-display:swap;src:url("fonts/caveat-700.woff2") format("woff2")}
 </style>
 <style>
 :root{
@@ -2682,6 +2683,237 @@ body.gd-on .toast{z-index:320;top:calc(env(safe-area-inset-top) + 74px);bottom:a
 .pj-rkm{margin-top:auto;padding-top:.4em;color:var(--mute);font-weight:600}
 .rk-tv .ico{width:16px;height:16px;display:inline-flex;margin-right:6px;vertical-align:-3px}
 .rk-tv .ico svg{width:16px;height:16px}
+
+/* ---------- Resumen del año («Tarjeta del box»): papeles del box sobre el suelo de goma ---------- */
+.rs-floor{background:
+  radial-gradient(circle at 20% 30%,rgba(255,106,43,.5) 0 1.1px,transparent 1.5px) 0 0/37px 41px,
+  radial-gradient(circle at 70% 60%,rgba(13,138,124,.45) 0 1px,transparent 1.4px) 0 0/53px 47px,
+  radial-gradient(circle at 40% 80%,rgba(220,215,205,.22) 0 .9px,transparent 1.3px) 0 0/19px 23px,
+  radial-gradient(circle at 80% 15%,rgba(220,215,205,.14) 0 .8px,transparent 1.2px) 0 0/13px 17px,
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.4' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .8 0 0 0 0 .78 0 0 0 0 .74 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+  radial-gradient(120% 60% at 50% 45%,#1d1b19 0,#0f0e0d 75%)}
+.rs{position:fixed;inset:0;z-index:310;overflow:hidden;color:#f1ece4;font-family:Barlow,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-font-smoothing:antialiased;
+  --ink:#1e1c19;--ink2:#6b6152;--paper:#efe6d0;--orange:#e4541c;--pen:#22408f;--clock:#5a3a8f;--chalk:#f1ece4;
+  --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .26 0 0 0 0 .16 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.rs *{box-sizing:border-box;margin:0;padding:0}
+.rs-wait{position:absolute;inset:0;display:grid;place-items:center;font:600 16px Barlow;color:rgba(241,236,228,.7)}
+.rs-st{position:absolute;left:50%;top:50%;width:390px;height:844px;transform-origin:50% 50%}
+.rs-bars{position:absolute;z-index:30;top:14px;left:14px;right:14px;display:flex;gap:4px}
+.rs-bars i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}
+.rs-bars i b{display:block;height:100%;width:0;background:#fff}
+.rs-close{position:absolute;z-index:31;top:24px;right:8px;width:48px;height:48px;border:0;background:none;color:var(--chalk);cursor:pointer;display:grid;place-items:center}
+.rs-close svg{width:20px;height:20px}
+.rs-tap{position:absolute;inset:0;z-index:20;display:flex}
+.rs-tap div{flex:1}.rs-tap div:first-child{flex:0 0 32%}
+.rs-sl{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .3s}
+.rs-sl.cur{opacity:1;pointer-events:auto}
+.rs-cap{position:absolute;left:26px;right:26px;top:84px;color:var(--chalk)}
+.rs-cap .rs-t{font:700 30px/1.02 "Barlow Condensed";text-wrap:balance}
+.rs-cap .rs-t em{font-style:normal;color:#ff8a55}
+.rs-cap .rs-s{font-size:15px;line-height:1.4;color:rgba(241,236,228,.66);margin-top:6px;text-wrap:pretty}
+.rs svg .s{stroke:var(--fig)}
+.rs-paper{position:absolute;background-color:var(--paper);background-image:var(--noise);color:var(--ink);border-radius:14px;
+  --fig:#1e1c19;--far:#9a8f80;--eq:#e4541c;--eqf:rgba(228,84,28,.14);--gr:rgba(30,28,25,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.08),0 1px 1px rgba(0,0,0,.35),0 16px 34px -6px rgba(0,0,0,.6)}
+.rs-lbl{font:700 10.5px/1.2 "Barlow Condensed";letter-spacing:.2em;text-transform:uppercase;color:var(--ink2)}
+.rs-pen{font:700 34px/1 "Wodia Pen",cursive;color:var(--pen)}
+.rs-stamp{position:absolute;color:var(--orange);mix-blend-mode:multiply;filter:url(#rs-ink);opacity:0;transform:rotate(var(--r,0deg))}
+.cur .rs-stamp{animation:rs-slam .42s cubic-bezier(.3,1.6,.45,1) forwards;animation-delay:var(--d,1s)}
+@keyframes rs-slam{0%{opacity:0;transform:rotate(var(--r,0deg)) scale(1.7)}55%{opacity:.95;transform:rotate(var(--r,0deg)) scale(.96)}100%{opacity:.94;transform:rotate(var(--r,0deg)) scale(1)}}
+img.rs-stamp{filter:none}
+.rs-sbox{border:2.6px solid currentColor;border-radius:6px;padding:5px 10px 4px;font:700 17px/1 "Barlow Condensed";letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.rs-dbl{outline:1.4px solid currentColor;outline-offset:2.5px}
+.rs-round{border:2.8px solid currentColor;border-radius:50%;display:grid;place-items:center;text-align:center}
+.rs-drop{opacity:0;transform:translateY(-70px) rotate(calc(var(--r,0deg) - 7deg))}
+.cur .rs-drop{opacity:1;transform:rotate(var(--r,0deg));transition:transform .75s cubic-bezier(.2,1.25,.35,1),opacity .25s;transition-delay:var(--dd,.05s)}
+.rs-fade{opacity:0;transform:translateY(10px)}
+.cur .rs-fade{opacity:1;transform:none;transition:opacity .6s cubic-bezier(.2,.7,.2,1),transform .6s cubic-bezier(.2,.7,.2,1);transition-delay:var(--dd,.3s)}
+.rs-write{display:inline-block;clip-path:inset(0 100% 0 0)}
+.cur .rs-write{clip-path:inset(0 0 0 0);transition:clip-path .9s cubic-bezier(.5,0,.4,1);transition-delay:var(--dd,1.2s)}
+.rs-wd{display:inline-flex;align-items:center;gap:5px;font:600 11px/1 Barlow;letter-spacing:.02em;color:var(--ink2)}
+.rs-wd img{width:14px;height:14px;border-radius:4px;display:block}
+.rs-chad{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--paper);background-image:var(--noise);box-shadow:0 1px 1.5px rgba(0,0,0,.5);opacity:0}
+.cur .rs-chad{opacity:1;transition:opacity .2s;transition-delay:var(--dd,2s)}
+/* 0 · portada */
+.rs-c0{left:26px;right:26px;top:118px;height:392px;--r:-2.5deg;padding:22px 22px 18px;display:flex;flex-direction:column}
+.rs-c0 .rs-top .rs-lbl{line-height:1.5;max-width:180px}
+.rs-c0 h1{font:800 60px/.84 Archivo;letter-spacing:-.045em;margin-top:84px}
+.rs-c0 h1 span{display:block;font:700 15px/1 "Barlow Condensed";letter-spacing:.24em;color:var(--ink2);margin-bottom:10px}
+.rs-fld{display:flex;align-items:flex-end;gap:10px;margin-top:22px}
+.rs-fld .rs-lbl{padding-bottom:6px}
+.rs-ln{flex:1;border-bottom:1.2px dotted var(--ink2);height:42px;position:relative}
+.rs-ln .rs-pen{position:absolute;left:6px;bottom:2px;font-size:44px;white-space:nowrap}
+.rs-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(30,28,25,.25);padding-top:10px}
+.rs-foot .rs-lbl{letter-spacing:.14em}
+.rs-logo0{right:-8px;top:-34px;width:178px;height:178px;--r:-11deg;--d:.95s}
+.rs-s0 .rs-cap{top:560px}
+/* 1 · días */
+.rs-c1{left:18px;right:18px;top:96px;height:600px;--r:1.2deg;padding:18px 16px 16px}
+.rs-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding-bottom:10px;border-bottom:1.5px solid var(--ink)}
+.rs-hd b{font:700 19px/1 "Barlow Condensed";letter-spacing:.06em}
+.rs-counter{display:flex;align-items:flex-end;gap:10px;margin:14px 0 10px}
+.rs-wheels{display:flex;gap:4px}
+.rs-wheel{width:52px;height:70px;border:1.6px solid var(--ink);border-radius:5px;overflow:hidden;background:linear-gradient(#e2d6bb,#f3ebd9 30%,#f3ebd9 70%,#e2d6bb);box-shadow:inset 0 3px 5px rgba(0,0,0,.12),inset 0 -3px 5px rgba(0,0,0,.12)}
+.rs-wheel div{display:flex;flex-direction:column}
+.rs-wheel span{height:70px;display:grid;place-items:center;font:800 54px/1 Archivo;letter-spacing:-.04em;flex:none}
+.cur .rs-wheel div{transform:translateY(calc(var(--n) * -70px));transition:transform 1.6s cubic-bezier(.25,.9,.3,1);transition-delay:var(--wd,.3s)}
+.rs-counter .rs-lbl{line-height:1.45;padding-bottom:4px}
+.rs-grid{display:flex;flex-direction:column;gap:12.5px;margin-top:12px}
+.rs-grid .rs-r{display:grid;grid-template-columns:20px repeat(31,1fr);gap:2.2px;align-items:center}
+.rs-m{font:700 10px "Barlow Condensed";letter-spacing:.06em;color:var(--ink2)}
+.rs-grid i,.rs-holes i{aspect-ratio:1;border-radius:50%;border:.8px solid rgba(30,28,25,.2);position:relative}
+.rs-grid i.x{border:0}
+.rs-grid i.p::after,.rs-holes i.p::after{content:"";position:absolute;inset:-.8px;border-radius:50%;background:#121110;box-shadow:inset 0 1.4px 1.6px #000,0 .8px 0 rgba(255,255,255,.75);transform:scale(0)}
+.cur .rs-grid i.p::after,.cur .rs-holes i.p::after{animation:rs-punch .22s cubic-bezier(.3,1.7,.5,1) forwards;animation-delay:var(--pd)}
+@keyframes rs-punch{0%{transform:scale(0)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.rs-r.best .rs-m{color:var(--orange)}
+.rs-st-best{--r:-5deg;--d:2.6s;right:16px;top:430px}
+.rs-bottom{position:absolute;left:16px;right:16px;bottom:16px;display:flex;justify-content:space-between;align-items:flex-end}
+.rs-datest{position:relative;--r:4deg;--d:3.1s}
+.rs-datest .rs-in,.rs-st-tot .rs-in{border:2.6px solid currentColor;border-radius:8px;padding:6px 12px 5px;text-align:center;outline:1.4px solid currentColor;outline-offset:2.5px}
+.rs-datest small,.rs-st-tot small{display:block;font:700 10.5px/1 "Barlow Condensed";letter-spacing:.2em}
+.rs-datest b{display:block;font:800 30px/1 Archivo;letter-spacing:-.03em;margin:3px 0 1px}
+.rs-streak{text-align:right}
+.rs-streak b{display:block;font:800 30px/1 Archivo;letter-spacing:-.03em;margin-top:3px}
+.rs-s1 .rs-cap{top:712px}
+/* 2 · kilos */
+.rs-rcpt{position:absolute;left:44px;right:44px;top:166px;background:#f6f4ee;background-image:var(--noise);color:#2b2a28;padding:20px 20px 30px;transform:rotate(-1.5deg);
+  box-shadow:0 1px 1px rgba(0,0,0,.35),0 18px 36px -6px rgba(0,0,0,.6);
+  -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 10px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 10px repeat-x;
+  mask:linear-gradient(#000,#000) top/100% calc(100% - 10px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 10px repeat-x;
+  clip-path:inset(0 0 100% 0)}
+.cur .rs-rcpt{clip-path:inset(0 0 0 0);transition:clip-path 1.9s steps(26,end) .35s}
+.rs-c{text-align:center;font:700 12px/1.5 "Barlow Condensed";letter-spacing:.22em}
+.rs-c2{font-weight:600;letter-spacing:.14em;color:#6b6152}
+.rs-sep{border-top:1.5px dashed rgba(43,42,40,.5);margin:10px 0}
+.rs-kl{display:flex;font:600 14px/1.65 "Barlow Condensed";letter-spacing:.06em}
+.rs-kl span:first-child{flex:none}
+.rs-kl i{flex:1;border-bottom:1.5px dotted rgba(43,42,40,.4);margin:0 6px 6px}
+.rs-tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:4px}
+.rs-tot b{font:800 42px/1 Archivo;letter-spacing:-.045em;white-space:nowrap}
+.rs-tot small{font:700 18px "Barlow Condensed";letter-spacing:.08em}
+.rs-eles{display:flex;flex-wrap:wrap;gap:5px 4px;margin-top:10px;color:#2b2a28}
+.rs-eles svg{width:30px;height:22px}
+.rs-st-ele{--r:-8deg;--d:2.6s;right:14px;bottom:30px;color:#c2321f}
+/* 3 · horas */
+.rs-tc{left:30px;right:30px;top:166px;height:560px;background-color:#ecd9b0;--r:1.8deg;padding:16px 16px 14px;border-radius:6px}
+.rs-tc .rs-hd{align-items:center;padding-bottom:8px}
+.rs-tc .rs-hd b{font-size:18px}
+.rs-tc table{width:100%;border-collapse:collapse;margin-top:6px;font:600 13px "Barlow Condensed";letter-spacing:.04em}
+.rs-tc th{font:700 10px "Barlow Condensed";letter-spacing:.16em;color:var(--ink2);text-align:left;padding:4px 0;border-bottom:1px solid rgba(30,28,25,.3)}
+.rs-tc td{padding:5px 0;border-bottom:1px solid rgba(30,28,25,.16);height:31px}
+.rs-tc .h{text-align:right;font-weight:700}
+.rs-tc td.k{font:700 12.5px/1 ui-monospace,"Cascadia Mono",Consolas,monospace;color:var(--clock);opacity:0;filter:url(#rs-ink)}
+.cur .rs-tc td.k{opacity:.92;transition:opacity .08s;transition-delay:var(--pd)}
+.rs-sum{position:absolute;left:16px;right:16px;bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.rs-st-tot{position:relative;color:#c2321f;--r:-5deg;--d:2.4s;flex:none}
+.rs-st-tot b{display:block;font:800 40px/1 Archivo;letter-spacing:-.04em}
+.rs-note .rs-pen{font-size:24px;line-height:1.05;white-space:nowrap}
+/* 4 · los cinco ejercicios */
+.rs-idx{left:30px;right:30px;height:300px;background-color:#f4efe2;border-radius:8px;padding:12px 16px}
+.rs-idx::before{content:"";position:absolute;left:0;right:0;top:40px;border-top:1.5px solid #d4563a}
+.rs-idx::after{content:"";position:absolute;left:0;right:0;top:40px;bottom:0;background:repeating-linear-gradient(transparent 0 26px,rgba(34,64,143,.16) 26px 27px);pointer-events:none;border-radius:0 0 8px 8px}
+.rs-row{display:flex;justify-content:space-between;align-items:center;font:700 16px/1 "Barlow Condensed";letter-spacing:.06em;height:18px;gap:8px}
+.rs-row>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs-row span{font:800 18px Archivo;letter-spacing:-.02em}
+.rs-row em{font:700 11px "Barlow Condensed";letter-spacing:.18em;color:var(--ink2);font-style:normal;margin-right:8px}
+.rs-i5{top:170px;--r:-2.5deg;--dd:.15s}.rs-i4{top:206px;--r:2deg;--dd:.3s}.rs-i3{top:242px;--r:-1.5deg;--dd:.45s}.rs-i2{top:278px;--r:2.2deg;--dd:.6s}
+.rs-i1{top:318px;height:420px;--r:-1deg;--dd:.85s;z-index:2}
+.rs-big{position:relative;z-index:1;display:flex;flex-direction:column;height:100%}
+.rs-i1 .rs-fg{height:236px;margin-top:22px;display:grid;place-items:center}
+.rs-fg svg{height:100%;width:auto}
+.rs-i1 h3{font:700 40px/1 "Barlow Condensed";margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs-i1 .rs-pen{font-size:26px;line-height:1.1}
+.rs-st-48{right:16px;top:64px;--r:8deg;--d:1.5s;width:104px;height:104px}
+.rs-st-48 b{display:block;font:800 40px/1 Archivo;letter-spacing:-.04em}
+.rs-st-48 span{font:700 11px/1.15 "Barlow Condensed";letter-spacing:.16em}
+/* 5 · marcas */
+.rs-tk{left:34px;right:34px;border-radius:6px;padding:20px 18px 16px;
+  -webkit-mask:radial-gradient(circle 7px at 50% 0,#0000 97%,#000) 0 0/18px 100% repeat-x;mask:radial-gradient(circle 7px at 50% 0,#0000 97%,#000) 0 0/18px 100% repeat-x}
+.rs-b1{top:152px;height:120px;--r:-2deg;--dd:.1s;padding-top:21px}
+.rs-b2{top:200px;height:120px;--r:1.6deg;--dd:.25s;padding-top:21px}
+.rs-main{top:250px;height:470px;--r:-.8deg;--dd:.45s;z-index:2}
+.rs-ti{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.rs-ex{font:700 40px/1 "Barlow Condensed";margin-top:10px;max-width:290px}
+.rs-old{font:800 26px Archivo;color:#a1968a;text-decoration:line-through;text-decoration-thickness:2.4px;margin-top:6px}
+.rs-new{font:800 108px/.86 Archivo;letter-spacing:-.055em;margin-top:2px;white-space:nowrap}
+.rs-new small{font-size:36px;letter-spacing:-.02em}
+.rs-tk .rs-fg{position:absolute;right:16px;top:170px;width:120px;height:170px}
+.rs-tk .rs-fg svg{width:100%;height:100%}
+.rs-sig{position:absolute;left:18px;right:18px;bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;border-top:1.5px solid var(--ink);padding-top:8px}
+.rs-sig .rs-pen{font-size:34px;line-height:.9}
+.rs-bn{font:700 15px "Barlow Condensed";letter-spacing:.08em;margin-top:2px}
+.rs-st-pr{right:22px;top:58px;width:112px;height:112px;--r:-14deg;--d:1.3s}
+.rs-st-pr b{display:block;font:800 48px/1 Archivo;letter-spacing:-.04em}
+.rs-st-pr span{font:700 12px/1.1 "Barlow Condensed";letter-spacing:.12em}
+.rs-small b{font:800 22px Archivo;letter-spacing:-.02em;white-space:nowrap}
+/* 6 · carné */
+.rs-id{left:24px;right:24px;top:178px;height:560px;--r:-1.6deg;padding:18px 18px 16px;background-color:#f1e9d6}
+.rs-id .rs-hd{justify-content:flex-start;align-items:center;gap:10px}
+.rs-id .rs-hd img{width:40px;height:40px;mix-blend-mode:multiply}
+.rs-id .rs-hd b{font-size:18px;display:block;margin-bottom:3px}
+.rs-who{display:flex;gap:14px;margin-top:14px}
+.rs-photo{width:84px;height:104px;border:1.5px solid var(--ink);border-radius:4px;background:#e3d7bc;display:grid;place-items:end center;overflow:hidden;flex:none}
+.rs-photo svg{width:76px;height:92px}
+.rs-photo img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) sepia(.35) contrast(1.05);mix-blend-mode:multiply}
+.rs-who .rs-pen{font-size:36px}
+.rs-motor{left:16px;top:176px;--r:-7deg;--d:1s}
+.rs-motor .rs-in{border:3.4px solid currentColor;border-radius:8px;padding:8px 16px 6px;outline:1.6px solid currentColor;outline-offset:3px;font:800 54px/.9 Archivo;letter-spacing:-.04em;white-space:nowrap}
+.rs-desc{position:absolute;left:18px;right:18px;top:286px;font:500 15.5px/1.45 Barlow;color:#3a352e}
+.rs-bar{display:grid;grid-template-columns:96px 1fr 40px;align-items:center;gap:8px;margin-top:9px}
+.rs-bar .rs-lbl{letter-spacing:.14em}
+.rs-holes{display:grid;grid-template-columns:repeat(20,1fr);gap:2.4px}
+.rs-holes i{border-color:rgba(30,28,25,.22)}
+.rs-bar b{font:800 14px Archivo;text-align:right;white-space:nowrap}
+.rs-bars2{position:absolute;left:18px;right:18px;bottom:40px}
+.rs-note2{position:absolute;left:18px;right:18px;bottom:14px;font:600 11px Barlow;color:var(--ink2)}
+/* 7 · carta */
+.rs-s7 .rs-cap{top:80px}
+.rs-lt{left:22px;right:22px;top:152px;height:600px;--r:.8deg;background-color:#f5f0e4;padding:0 22px 20px;border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
+.rs-band{margin:0 -22px;height:118px;flex:none;display:flex;align-items:center;gap:14px;padding:0 22px;position:relative}
+.rs-band::after{content:"";position:absolute;inset:0;background:var(--noise);mix-blend-mode:multiply;opacity:.6}
+.rs-band img{width:84px;height:84px;flex:none}
+.rs-band b{font:700 28px/1 "Barlow Condensed";letter-spacing:.02em;display:block;text-transform:uppercase}
+.rs-band span{font:600 11px "Barlow Condensed";letter-spacing:.22em;opacity:.85}
+.rs-lt p{font:500 16px/1.5 Barlow;color:#2e2a25;margin-top:16px;text-wrap:pretty}
+.rs-lt p.rs-sm{font-size:14.5px;line-height:1.45}
+.rs-nums{display:flex;flex-direction:column;gap:2px;margin-top:10px}
+.rs-nums div{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid rgba(30,28,25,.15);padding:6px 0}
+.rs-nums b{font:800 30px/1 Archivo;letter-spacing:-.04em;color:var(--bx);min-width:118px}
+.rs-nums span{font:500 15px Barlow;color:#3a352e}
+.rs-sigs{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding-top:10px}
+.rs-sigs .rs-pen{font-size:30px;line-height:1}
+.rs-sigs .rs-lbl{margin-top:4px}
+/* 8 · para compartir */
+.rs-s8{background:#1a1816}
+.rs-post{position:absolute;left:50%;top:62px;width:300px;height:533px;margin-left:-150px;border-radius:18px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.55);background:#141312}
+.rs-post img{width:100%;height:100%;display:block}
+.rs-looks{position:absolute;top:614px;left:0;right:0;display:flex;justify-content:center;gap:10px}
+.rs-looks button{font:600 13px Barlow;color:var(--chalk);background:rgba(255,255,255,.08);border:1.5px solid transparent;border-radius:20px;padding:9px 12px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.rs-looks button i{width:14px;height:14px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.rs-looks button[aria-pressed=true]{border-color:var(--chalk)}
+.rs button:focus-visible{outline:2px solid #ff8a55;outline-offset:2px}
+.rs-acts{position:absolute;left:24px;right:24px;bottom:34px;display:flex;flex-direction:column;gap:8px}
+.rs-btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:600 16px Barlow;cursor:pointer}
+.rs-p{background:var(--orange);color:#fff}
+.rs-btn.rs-s{background:rgba(255,255,255,.1);color:#fff}
+.rs-two{display:flex;gap:8px}.rs-two .rs-btn{flex:1}
+@media (prefers-reduced-motion:reduce){.rs *{animation-duration:0s!important;transition-duration:0s!important;transition-delay:0s!important;animation-delay:0s!important}}
+/* tarjeta en «Hoy» */
+.rs-hc{display:block;width:100%;text-align:left;border:0;border-radius:20px;min-height:214px;position:relative;overflow:hidden;padding:18px;margin:0 0 14px;color:#f1ece6;cursor:pointer;font:inherit}
+.rs-hc .rs-tg{display:block;font:700 12px "Barlow Condensed";letter-spacing:.18em;color:#ff8a55;position:relative}
+.rs-hc .rs-h4,.rs-hc h4{display:block;font:800 28px/1 Archivo;letter-spacing:-.03em;margin:8px 0 8px;max-width:190px;position:relative}
+.rs-hc .rs-p,.rs-hc p{display:block;font-size:14.5px;line-height:1.35;color:rgba(241,236,228,.72);max-width:180px;position:relative}
+.rs-hc .rs-go{display:inline-block;margin-top:16px;background:#FF6A2B;color:#fff;border-radius:12px;padding:11px 16px;font:600 15px Barlow;position:relative}
+.rs-mini{position:absolute;right:-26px;top:18px;width:170px;height:118px;transform:rotate(-9deg);padding:12px;border-radius:9px;background:#efe6d0;color:#1e1c19;box-shadow:0 10px 24px -6px rgba(0,0,0,.6)}
+.rs-mini .rs-lbl{font:700 7.5px/1.3 "Barlow Condensed";letter-spacing:.18em;text-transform:uppercase;color:#6b6152;max-width:100px}
+.rs-mini .rs-mt{font:800 30px/.86 Archivo;letter-spacing:-.04em;margin-top:24px}
+.rs-ms{position:absolute;right:4px;top:-16px;width:80px;height:80px;transform:rotate(-12deg);mix-blend-mode:multiply;opacity:.92}
+.rs-hcc{background:var(--card);border:1px solid var(--line);color:var(--ink);cursor:default;min-height:0}
+.rs-hcc h4{max-width:none;font-size:24px}
+.rs-hcc p{max-width:none;color:var(--mute);margin-bottom:14px}
+.rs-cnt{text-align:right;font-size:12px;margin-top:4px}
+@media (max-width:360px){.rs-mini{right:-60px}}
 
 </style>
 </head>
@@ -9675,6 +9907,7 @@ window.WODIA_LEGAL = {
     var coach = boxCoach();  // el diario del coach es suyo: el entreno del box sale arriba
     var asis = asisCard(today); if (asis) main.appendChild(asis);
     var ban = boxHoyBanner(today); if (ban) main.appendChild(ban);
+    var rsc = rsHoyCard(); if (rsc) main.appendChild(rsc);
     // un solo aviso cada vez: primero el de las notificaciones; si no, el de completar el perfil
     var pu = pushBan() || perfBan(); if (pu) main.appendChild(pu);
     // 2) entreno de hoy
@@ -11278,6 +11511,9 @@ window.WODIA_LEGAL = {
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo publico el entreno del día?', a: 'En Box elige el día y escribe el entreno. Se guarda solo como borrador (lo ven los demás coaches, no los alumnos) hasta que pulses «Publicar».' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Y si cambio un entreno ya publicado?', a: 'Los alumnos siguen viendo el de antes hasta que pulses «Publicar cambios».' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Qué pasa si se me olvida publicar?', a: 'A las 21:00 te avisamos si el entreno de mañana sigue en borrador o tiene cambios sin publicar.' },
+    { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo pongo el mensaje del resumen del año?', a: 'Desde el 29 de noviembre te sale en Hoy la tarjeta «Resumen del año». Pulsa «Escribir el mensaje»: es el mismo para todos tus alumnos y sale en la carta del box, al final de su resumen, con la firma de los coaches del box. Con «Ver un ejemplo» ves cómo lo verán. Los alumnos lo ven del 1 de diciembre al 15 de enero.' },
+    { g: 'Entrenos y resultados', r: ['alumno', 'libre'], q: '¿Qué es «Tu tarjeta del año»?', a: 'Del 1 de diciembre al 15 de enero te sale en Hoy tu resumen del año: los días que has entrenado, las horas, los kilos, tus ejercicios más repetidos, las marcas que has mejorado y, si estás en un box, una carta de tu box. Al final puedes guardarlo como imagen o compartirlo en Instagram. Solo cuenta lo que has apuntado y, en un box, las clases a las que has ido.' },
+    { g: 'Entrenos y resultados', r: ['alumno', 'libre'], q: '¿Por qué en mi resumen del año no salen los kilos?', a: 'Los kilos se suman de los pesos que apuntas en tu diario (series × repeticiones × peso). Si casi no hay pesos apuntados, esa pantalla no sale. Lo mismo con las marcas: salen las que has mejorado en Marcas durante el año.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Una clase puede tener un entreno distinto?', a: 'Sí: en el entreno pulsa «Separar una clase» y ponle el suyo.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo mandar un entreno a un solo alumno?', a: 'Sí: desde el entreno, en «Enviar a alumnos», eliges a quién. Solo lo ven ellos, y tú ves si lo han hecho y su resultado.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo usar Wodia en el ordenador?', a: 'Sí. Abre Wodia en el navegador del ordenador y entra con tu cuenta. En una pantalla grande ocupa toda la pantalla y el menú flota abajo, en una barra redondeada, así es más cómodo preparar los entrenos y llevar el box.' },
@@ -17977,6 +18213,555 @@ window.WODIA_LEGAL = {
     ]);
   }
   /* En «Hoy»: aviso del WOD publicado en el box */
+  /* ---------- Resumen del año («Tarjeta del box») ----------
+     Del 1 de diciembre al 15 de enero, en «Hoy», cada uno ve su año como papeles del box sobre el suelo de goma:
+     tarjeta, asistencia, kilos, horas, ejercicios, marcas, carné y la carta del box. Se calcula en el móvil con lo apuntado
+     (diario, marcas y, en un box, las clases a las que fue). Los coaches, desde el 29 de noviembre, escriben el mensaje de la carta. */
+  var RS = { rem: {}, msg: {}, st: {}, ov: null };
+  var RS_MES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+  var RS_GR = [['Cardio', ['car', 'hyx']], ['Gimnásticos', ['gim', 'gym', 'cal', 'cor']], ['Fuerza', ['bar', 'kb', 'pes', 'fun', 'pmp']], ['Halterofilia', ['wl']]];
+  var RS_PERF = {
+    'Cardio': ['El Motor', 'Te pierden los WODs largos. Remo, bici y burpees no te asustan: cuando los demás paran, tú sigues.'],
+    'Gimnásticos': ['El Muelle', 'Barra, anillas y suelo son lo tuyo. Te mueves con tu propio peso como si no pesaras.'],
+    'Fuerza': ['El Tanque', 'Barra cargada y a por ello. Sentadillas, pesos muertos y presses: ahí es donde disfrutas.'],
+    'Halterofilia': ['El Reloj Suizo', 'Cargadas y arrancadas: lo tuyo es la técnica y la velocidad con la barra.'],
+    'Todo': ['El Todoterreno', 'Un poco de todo y todo bien. Da igual lo que ponga en la pizarra: tú lo sacas.']
+  };
+  var RS_INK = '#1e1c19', RS_PAPER = '#efe6d0';
+  function rsE(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function rsN(n) { return Math.round(n).toLocaleString('es-ES'); }
+  function rsWin() {
+    var t = todayStr(), y = +t.slice(0, 4), m = +t.slice(5, 7), d = +t.slice(8, 10);
+    if (m === 11 && d >= 29) return { anio: y, alumno: false, coach: true };
+    if (m === 12) return { anio: y, alumno: true, coach: true };
+    if (m === 1 && d <= 15) return { anio: y - 1, alumno: true, coach: true };
+    return null;
+  }
+  function rsBox() { var b = CLOUD ? boxThemeBox() : null; return b && BX.me ? b : null; }
+  function rsFirst(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
+  // lo que sabe el servidor: clases a las que fue, ejercicios de los WOD de esos días, sus resultados y los números del box
+  function rsRemote(anio) {
+    var b = rsBox(); if (!b) return Promise.resolve(null);
+    var k = b.id + ':' + anio;
+    if (!RS.rem[k]) RS.rem[k] = nbRpc('resumen_ano', { p_box: b.id, p_anio: anio }).then(function (r) { return r && typeof r === 'object' ? r : null; }, function () { delete RS.rem[k]; return null; });
+    return RS.rem[k];
+  }
+  function rsMinH(hs) { var t = 0; (hs || []).forEach(function (x) { if (x.length > 5) t += Math.max(0, tMin(x.slice(6)) - tMin(x.slice(0, 5))); }); return t; }
+  // kilos de un entreno del diario: series × repeticiones × peso de cada ejercicio (o el % de su marca)
+  function rsKgSes(s) {
+    var kg = 0;
+    s.bloques.forEach(function (b) {
+      b.ejercicios.forEach(function (e) {
+        if (e.ud === 'cal' || e.ud === 'm') return;
+        [e].concat(e.sets || []).forEach(function (x) {
+          var se = pnum(x.series), re = pnum(x.reps), pe = pnum(x.peso);
+          if (!(pe > 0) && x.pct) pe = pnum(pctKg({ nombre: e.nombre, pct: x.pct }));
+          if (!(se > 0)) se = 1;
+          if (!(re > 0)) re = b.tipo === 'rm' ? 1 : 0;
+          if (pe > 0 && pe <= 400 && re <= 300 && se <= 50) kg += se * re * pe;
+        });
+      });
+    });
+    return kg;
+  }
+  function rsSecs(v) { var m = /^\s*(\d{1,3}):([0-5]\d)\s*$/.exec(String(v || '')); return m ? +m[1] * 60 + +m[2] : 0; }
+  function rsCalc(anio, rem) {
+    var y = String(anio), D = {}, clases = 0, b = rsBox(), pf = myPerfil();
+    function day(f) { return D[f] || (D[f] = { min: 0, smin: 0, ini: '', disc: {} }); }
+    (rem && Array.isArray(rem.asist) ? rem.asist : []).forEach(function (a) {
+      if (!a || String(a.f).slice(0, 4) !== y) return;
+      var o = day(a.f); clases++; if (a.d) o.disc[a.d] = 1;
+      if (HRE.test(a.i || '') && HRE.test(a.h || '')) { o.min += Math.max(0, tMin(a.h) - tMin(a.i)); if (!o.ini || a.i < o.ini) o.ini = a.i; }
+    });
+    var EX = {}, seen = {}, kgM = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], largo = null;
+    function addEx(name, f) {
+      name = String(name || '').trim(); if (!name) return;
+      var ex = offEx(name) || findEx(name); if (ex && ex.cat === 'mov') return;
+      var k = ex ? 'i:' + ex.id : 'n:' + norm(name);
+      if (seen[f + k]) return; seen[f + k] = 1;
+      var o = EX[k] || (EX[k] = { n: ex ? ex.n : name, fig: offEx(name), cat: ex ? ex.cat : '', c: 0 });
+      o.c++;
+    }
+    function maxWod(n, v) { var s = rsSecs(v); if (s >= 300 && s < 4 * 3600 && (!largo || s > largo.s)) largo = { n: n, s: s, v: Math.floor(s / 60) + ':' + p2(s % 60) }; }
+    S.sessions.forEach(function (s) {
+      if (s.fecha.slice(0, 4) !== y || !s.bloques.length) return;
+      var o = day(s.fecha);
+      o.smin += rsMinH(s.horas) || s.bloques.reduce(function (a, bl) { return a + (+bl.min || 0); }, 0);
+      if (!o.ini && s.horas[0]) o.ini = s.horas[0].slice(0, 5);
+      kgM[monIdx(s.fecha)] += rsKgSes(s);
+      s.bloques.forEach(function (bl) {
+        bl.ejercicios.forEach(function (e) { addEx(e.nombre, s.fecha); });
+        if (/^(fortime|rft|chipper|escalera)$/.test(bl.tipo)) maxWod(bl.nombre || s.titulo, bl.res);
+      });
+    });
+    // los ejercicios del WOD del box de cada día que fue (el de su clase si hay varios)
+    var byF = {};
+    (rem && Array.isArray(rem.ej) ? rem.ej : []).forEach(function (w) { if (w && D[w.f]) (byF[w.f] = byF[w.f] || []).push(w); });
+    Object.keys(byF).forEach(function (f) {
+      var ws = byF[f], mine = ws.filter(function (w) { return D[f].disc[w.d]; });
+      (mine.length ? mine : ws.length === 1 ? ws : []).forEach(function (w) { (Array.isArray(w.n) ? w.n : []).forEach(function (n) { addEx(n, f); }); });
+    });
+    (rem && Array.isArray(rem.res) ? rem.res : []).forEach(function (r) { if (r && /^(fortime|rft|chipper|escalera|)$/.test(r.k || '')) maxWod(r.b || r.t, r.v); });
+    var dias = Object.keys(D).sort();
+    if (!b) clases = dias.length;
+    var daysM = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], minM = daysM.slice(), iniM = [], cnt = {}, tot = 0;
+    dias.forEach(function (f) {
+      var o = D[f], m = monIdx(f), mn = Math.max(o.min, o.smin);
+      daysM[m]++; minM[m] += mn; tot += mn;
+      if (o.ini) { (iniM[m] = iniM[m] || {})[o.ini] = (iniM[m][o.ini] || 0) + 1; var k = o.ini + '|' + wd(f); cnt[k] = (cnt[k] || 0) + 1; }
+    });
+    function mode(o) { var best = '', n = 0; Object.keys(o || {}).forEach(function (k) { if (o[k] > n) { n = o[k]; best = k; } }); return best; }
+    var bm = 0; daysM.forEach(function (v, i) { if (v > daysM[bm]) bm = i; });
+    // la hora de siempre: la hora a la que más ha ido y el día de la semana que más se repite a esa hora
+    var hc = {}; Object.keys(cnt).forEach(function (k) { var hh = k.slice(0, 5); hc[hh] = (hc[hh] || 0) + cnt[k]; });
+    var hora = mode(hc), dc = {}; Object.keys(cnt).forEach(function (k) { if (k.slice(0, 5) === hora) dc[k.slice(6)] = cnt[k]; });
+    // racha: semanas seguidas con algún entreno
+    var wk = {}, racha = 0, run = 0, prev = '';
+    dias.forEach(function (f) { wk[monday(f)] = 1; });
+    Object.keys(wk).sort().forEach(function (w) { run = prev && addDays(prev, 7) === w ? run + 1 : 1; prev = w; if (run > racha) racha = run; });
+    // marcas mejoradas este año
+    var pr = [];
+    Object.keys(S.marcas).forEach(function (id) {
+      var m = S.marcas[id]; if (!(m.kg > 0)) return;
+      var seq = m.hist.concat([{ kg: m.kg, fecha: m.fecha }]);
+      for (var i = 1; i < seq.length; i++) if (seq[i].fecha.slice(0, 4) === y && seq[i].kg > seq[i - 1].kg) pr.push({ n: rmName(m), fig: offEx(rmName(m)), de: seq[i - 1].kg, a: seq[i].kg, f: seq[i].fecha });
+    });
+    pr.sort(function (p, q) { return (q.a - q.de) - (p.a - p.de) || (q.f < p.f ? -1 : 1); });
+    var top = Object.keys(EX).map(function (k) { return EX[k]; }).sort(function (p, q) { return q.c - p.c || p.n.localeCompare(q.n, 'es'); }).slice(0, 5);
+    // perfil: qué tipo de ejercicios hace más (sobre todo lo apuntado del año)
+    var gr = RS_GR.map(function (g) { return [g[0], 0]; }), gt = 0;
+    Object.keys(EX).forEach(function (k) { RS_GR.forEach(function (g, i) { if (g[1].indexOf(EX[k].cat) >= 0) { gr[i][1] += EX[k].c; gt += EX[k].c; } }); });
+    var perf = null;
+    if (gt >= 15) {
+      var sh = gr.map(function (g) { return [g[0], Math.round(g[1] / gt * 100)]; }), srt = sh.slice().sort(function (p, q) { return q[1] - p[1]; });
+      var key = srt[0][1] < 40 && srt[0][1] - srt[1][1] < 10 ? 'Todo' : srt[0][0];
+      perf = { t: RS_PERF[key][0], d: RS_PERF[key][1], sh: sh };
+    }
+    var kg = kgM.reduce(function (a, v) { return a + v; }, 0), bx = rem && rem.box;
+    var coaches = (bx && Array.isArray(bx.coaches) ? bx.coaches : []).map(rsFirst).filter(Boolean).slice(0, 3);
+    return {
+      anio: anio, nombre: rsFirst(pf.nombre) || rsFirst(BX.me && BX.me.nombre) || 'Tú', sexo: pf.sexo, foto: pf.foto || '',
+      box: b ? { nombre: b.nombre, logo: b.logo || '', c1: b.color1 || '' } : null,
+      clases: clases, dias: dias, daysM: daysM, best: daysM[bm] ? { m: bm, n: daysM[bm] } : null,
+      hora: hora && hc[hora] >= 3 ? { h: hora, d: +mode(dc) } : null, racha: racha,
+      kgM: kgM, kg: kg, minM: minM, min: tot, iniM: iniM.map(mode), largo: largo,
+      top: top, pr: pr, perf: perf,
+      carta: b && bx ? { plazas: +bx.plazas || 0, wods: +bx.wods || 0, res: +bx.res || 0, msg: String(bx.mensaje || '').trim(), coaches: coaches } : null,
+      firma: coaches[0] || ''
+    };
+  }
+  // el ejemplo: números inventados, con el box de verdad si lo hay (para que el coach vea cómo lo verán sus alumnos)
+  var RS_DEMO_LOGO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 64"><path d="M4 56 L36 10 L52 33 L66 18 L96 56 Z" fill="#000"/><rect x="4" y="59" width="92" height="5" fill="#000"/></svg>');
+  function rsDemo(b, msg, coaches) {
+    var y = +todayStr().slice(0, 4) - (+todayStr().slice(5, 7) < 6 ? 1 : 0), CL = [12, 11, 13, 10, 12, 12, 8, 5, 13, 17, 15, 14], seed = 11, dias = [];
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    CL.forEach(function (n, m) { var dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), pick = {}, k = 0; while (k < n) { var d = 1 + Math.floor(rnd() * dim); if (!pick[d]) { pick[d] = 1; k++; dias.push(y + '-' + p2(m + 1) + '-' + p2(d)); } } });
+    function ex(n) { return offEx(n); }
+    return {
+      anio: y, nombre: 'Lucía', sexo: 'f', foto: '', demo: true,
+      box: b ? { nombre: b.nombre, logo: b.logo || '', c1: b.color1 || '' } : { nombre: 'CrossFit Norte', logo: RS_DEMO_LOGO, c1: '#0d8a7c' },
+      clases: 142, dias: dias.sort(), daysM: CL, best: { m: 9, n: 17 }, hora: { h: '07:00', d: 1 }, racha: 9,
+      kgM: [6200, 5800, 7400, 6100, 7700, 7300, 4600, 2900, 7800, 9900, 9600, 9000], kg: 84300,
+      minM: [790, 725, 870, 650, 800, 795, 520, 325, 850, 1115, 980, 600], min: 9080, iniM: ['07:00', '07:00', '07:00', '07:00', '07:00', '07:00', '09:30', '10:00', '07:00', '07:00', '07:00', '07:00'],
+      largo: { n: 'Murph', v: '52:10' },
+      top: [{ n: 'Thruster', fig: ex('Thruster'), c: 48 }, { n: 'Wall Ball', c: 41 }, { n: 'Pull-up', c: 37 }, { n: 'Burpee', c: 35 }, { n: 'Row', c: 29 }],
+      pr: [{ n: 'Back Squat', fig: ex('Back Squat'), de: 80, a: 95, f: y + '-10-14' }, { n: 'Deadlift', de: 110, a: 120, f: y + '-06-03' }, { n: 'Clean', de: 62.5, a: 70, f: y + '-03-21' }, 1, 2, 3, 4, 5, 6],
+      perf: { t: 'El Motor', d: RS_PERF.Cardio[1], sh: [['Cardio', 46], ['Gimnásticos', 28], ['Fuerza', 17], ['Halterofilia', 9]] },
+      carta: { plazas: 9840, wods: 362, res: 6210, msg: msg || '', coaches: coaches && coaches.length ? coaches : b ? [] : ['Dani', 'Marta', 'Iker'] },
+      firma: (coaches && coaches[0]) || (b ? '' : 'Dani')
+    };
+  }
+
+  /* --- el sello del box: aro con el nombre, el año abajo y el logo (o sus iniciales) en el centro, en un solo color de tinta --- */
+  function rsImg(src) { return new Promise(function (res) { if (!src) { res(null); return; } var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); }
+  function rsFonts() {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    return Promise.all(['700 40px "Wodia Pen"', '800 40px Archivo', '700 20px "Barlow Condensed"', '600 20px Barlow'].map(function (f) { return document.fonts.load(f).catch(function () {}); })).catch(function () {});
+  }
+  function rsLogoImg(R) {
+    var lg = R.box && R.box.logo || '';
+    if (!lg) return Promise.resolve(null);
+    if (/^data:image\/svg/.test(lg)) return rsImg(lg);
+    if (!/^data:image\/(png|jpeg|webp);base64,/.test(lg)) return Promise.resolve(null);
+    return logoCut(lg).then(function (cut) { return rsImg(cut || lg); });
+  }
+  function rsTint(im, w, hh, col) {
+    var c = document.createElement('canvas'); c.width = w; c.height = hh;
+    var g = c.getContext('2d'), k = Math.min(w / im.width, hh / im.height), dw = im.width * k, dh = im.height * k;
+    g.drawImage(im, (w - dw) / 2, (hh - dh) / 2, dw, dh);
+    // un logo sin fondo transparente (una foto) se quedaría como un cuadrado: entonces, mejor las iniciales
+    try { var d = g.getImageData(0, 0, w, hh).data, on = 0; for (var i = 3; i < d.length; i += 4) if (d[i] > 128) on++; if (on > w * hh * 0.82) return null; } catch (e) {}
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, w, hh);
+    return c;
+  }
+  function rsArcText(g, txt, r, top, size, sp) {
+    g.font = '700 ' + size + 'px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    var ch = txt.split(''), ws = ch.map(function (c) { return g.measureText(c).width + sp; }), tot = ws.reduce(function (a, v) { return a + v; }, 0) - sp;
+    var a = top ? -Math.PI / 2 - tot / r / 2 : Math.PI / 2 + tot / r / 2, acc = 0;
+    ch.forEach(function (c, i) {
+      var th = top ? a + (acc + ws[i] / 2 - sp / 2) / r : a - (acc + ws[i] / 2 - sp / 2) / r;
+      g.save(); g.rotate(top ? th + Math.PI / 2 : th - Math.PI / 2); g.fillText(c, 0, top ? -r : r); g.restore();
+      acc += ws[i];
+    });
+  }
+  function rsStamp(R, col, px, logo) {
+    var c = document.createElement('canvas'); c.width = c.height = px;
+    var g = c.getContext('2d'), k = px / 100;
+    g.scale(k, k); g.translate(50, 50); g.strokeStyle = g.fillStyle = col;
+    g.lineWidth = 4.4; g.beginPath(); g.arc(0, 0, 46.6, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 1.4; g.beginPath(); g.arc(0, 0, 33.6, 0, Math.PI * 2); g.stroke();
+    var name = (R.box ? R.box.nombre : 'Wodia').toUpperCase(), size = name.length > 22 ? 6.4 : name.length > 14 ? 7.6 : 9.2;
+    rsArcText(g, name, 36.4, true, size, size * 0.24);
+    rsArcText(g, '· ' + R.anio + ' ·', 43.4, false, 7.4, 1.6);
+    var t = logo ? rsTint(logo, 300, 220, col) : null;
+    if (t) g.drawImage(t, -24, -18, 48, 35.2);
+    else {
+      var ini = R.box ? boxIni(R.box.nombre) : 'W';
+      g.font = '800 ' + (ini.length > 1 ? 24 : 30) + 'px Archivo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ini, 0, 1.5);
+    }
+    // tinta gastada: unas motas sin tinta
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-out';
+    var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (var i = 0; i < px * 2.2; i++) { g.globalAlpha = 0.25 + rnd() * 0.6; g.beginPath(); g.arc(rnd() * px, rnd() * px, (0.3 + rnd() * 1.1) * px / 300, 0, Math.PI * 2); g.fill(); }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    return c;
+  }
+  // colores de tinta del box: sobre el papel, sobre el suelo oscuro y sobre el naranja
+  function rsCol(R) {
+    var base = R.box && /^#[0-9a-f]{6}$/i.test(R.box.c1) ? R.box.c1 : R.box ? '#0d8a7c' : '#e4541c';
+    return { base: base, paper: cText(base, RS_PAPER), floor: cText(base, '#141312'), naranja: cCon(base, '#e4541c') >= 2.2 ? base : RS_INK, onBase: cInk(base) };
+  }
+
+  /* --- la imagen para Instagram (1080 × 1920): el sello del box en grande, la tarjeta con sus números y Wodia en pequeño --- */
+  function rsStats(R) {
+    var o = [[rsN(R.clases), R.box ? 'Clases' : 'Días entrenando']];
+    if (R.min >= 60) o.push([Math.floor(R.min / 60) + ' h', 'Entrenando']);
+    if (R.kg >= 500) o.push([rsN(R.kg), 'Kilos']);
+    if (R.pr.length) o.push([String(R.pr.length), R.pr.length === 1 ? 'Marca mejorada' : 'Marcas mejoradas']);
+    if (R.racha > 1) o.push([String(R.racha), 'Semanas de racha']);
+    if (R.top.length) o.push([String(R.top[0].c), 'Veces ' + R.top[0].n]);
+    return o.slice(0, 4);
+  }
+  function rsRR(g, x, y, w, hh, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + hh, r); g.arcTo(x + w, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function rsSpaced(g, txt, x, y, sp, align) {
+    var w = txt.split('').reduce(function (a, c) { return a + g.measureText(c).width + sp; }, 0) - sp, cx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+    g.textAlign = 'left'; txt.split('').forEach(function (c) { g.fillText(c, cx, y); cx += g.measureText(c).width + sp; }); return w;
+  }
+  function rsPoster(R, look, logo, icon) {
+    var W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d'), col = rsCol(R), seed = 3;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    // fondo
+    if (look === 'naranja') { g.fillStyle = '#e4541c'; g.fillRect(0, 0, W, H); }
+    else if (look === 'box') { var lg = g.createLinearGradient(0, 0, W * 0.35, H); lg.addColorStop(0, cMix(col.base, '#ffffff', 0.12)); lg.addColorStop(0.45, col.base); lg.addColorStop(1, cMix(col.base, '#000000', 0.45)); g.fillStyle = lg; g.fillRect(0, 0, W, H); }
+    else {
+      var rg = g.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, H * 0.75); rg.addColorStop(0, '#1d1b19'); rg.addColorStop(1, '#0f0e0d'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
+      [['rgba(255,106,43,.5)', 700, 3.6], ['rgba(13,138,124,.45)', 450, 3.2], ['rgba(220,215,205,.2)', 2600, 2.6]].forEach(function (f) { g.fillStyle = f[0]; for (var i = 0; i < f[1]; i++) { g.beginPath(); g.arc(rnd() * W, rnd() * H, f[2] * (0.6 + rnd() * 0.5), 0, Math.PI * 2); g.fill(); } });
+    }
+    // grano
+    for (var i = 0; i < 9000; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.05)'; g.fillRect(rnd() * W, rnd() * H, 2, 2); }
+    var K = 3.6;
+    function chad(x, y, r) { g.fillStyle = RS_PAPER; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 5; g.shadowOffsetY = 3; g.beginPath(); g.arc(x * K, y * K, r * K, 0, Math.PI * 2); g.fill(); g.shadowColor = 'transparent'; }
+    chad(34, 124, 4.5); chad(272, 154, 4.5); chad(254, 504, 3.5);
+    // la tarjeta (en las medidas de la pantalla, por 3,6)
+    g.save(); g.translate(150 * K, 327 * K); g.rotate(-2.2 * Math.PI / 180); g.scale(K, K); g.translate(-128, -159);
+    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 30; g.shadowOffsetY = 14;
+    rsRR(g, 0, 0, 256, 318, 14); g.fillStyle = RS_PAPER; g.fill(); g.shadowColor = 'transparent';
+    g.save(); rsRR(g, 0, 0, 256, 318, 14); g.clip(); for (i = 0; i < 2600; i++) { g.fillStyle = 'rgba(82,66,41,' + (0.04 + rnd() * 0.08) + ')'; g.fillRect(rnd() * 256, rnd() * 318, 0.6, 0.6); } g.restore();
+    g.fillStyle = '#22408f'; g.font = '700 42px "Wodia Pen", cursive'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(R.nombre, 128, 98);
+    g.fillStyle = '#6b6152'; g.font = '700 10.5px "Barlow Condensed", sans-serif'; rsSpaced(g, ('Mi ' + R.anio + (R.box ? ' en el box' : ' entrenando')).toUpperCase(), 128, 116, 2.1, 'center');
+    rsStats(R).forEach(function (s, j) {
+      var x = 18 + (j % 2) * 114.5, y = 130 + Math.floor(j / 2) * 70, w = 105.5, hh = 62;
+      rsRR(g, x, y, w, hh, 5); g.fillStyle = 'rgba(255,255,255,.28)'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = RS_INK; g.stroke();
+      g.fillStyle = RS_INK; g.font = '800 ' + (s[0].length > 6 ? 20 : 24) + 'px Archivo, sans-serif'; g.textAlign = 'left'; g.fillText(s[0], x + 8, y + 28);
+      g.fillStyle = '#6b6152'; g.font = '700 9px "Barlow Condensed", sans-serif';
+      var lab = s[1].toUpperCase(), words = lab.split(' '), l1 = lab, l2 = '';
+      if (g.measureText(lab).width + lab.length * 1.6 > w - 14 && words.length > 1) { l1 = words[0]; l2 = words.slice(1).join(' '); }
+      rsSpaced(g, l1, x + 8, y + 43, 1.6); if (l2) rsSpaced(g, l2, x + 8, y + 54, 1.6);
+    });
+    if (R.perf) {
+      g.save(); g.translate(200, 64); g.rotate(8 * Math.PI / 180); g.globalAlpha = 0.9;
+      g.font = '700 15px "Barlow Condensed", sans-serif'; var pt = R.perf.t.toUpperCase(), pw = pt.split('').reduce(function (a, ch) { return a + g.measureText(ch).width + 1.5; }, 0) + 16;
+      g.strokeStyle = g.fillStyle = '#e4541c'; g.lineWidth = 2.2; rsRR(g, -pw / 2, -12, pw, 24, 4); g.stroke(); g.lineWidth = 1; rsRR(g, -pw / 2 - 3, -15, pw + 6, 30, 6); g.stroke();
+      rsSpaced(g, pt, 0, 6, 1.5, 'center'); g.restore();
+    }
+    g.strokeStyle = 'rgba(30,28,25,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(18, 280); g.lineTo(238, 280); g.stroke();
+    g.fillStyle = '#6b6152'; g.font = '700 9px "Barlow Condensed", sans-serif'; rsSpaced(g, (R.box ? R.box.nombre : 'Mi año').toUpperCase().slice(0, 26), 18, 297, 1.2);
+    g.font = '600 11px Barlow, sans-serif'; g.textAlign = 'right'; g.fillText('wodia', 238, 297);
+    var ix = 238 - g.measureText('wodia').width - 18; g.fillText('hecho con', ix - 4, 297);
+    if (icon) { g.save(); rsRR(g, ix, 286, 14, 14, 3.5); g.clip(); g.drawImage(icon, ix, 286, 14, 14); g.restore(); }
+    g.restore();
+    // el sello del box, grande, encima de todo
+    var stc = look === 'naranja' ? col.naranja : look === 'box' ? col.onBase : col.floor, sz = 212 * K, st = rsStamp(R, stc, Math.round(sz), logo);
+    g.save(); g.translate(W / 2, (10 + 106) * K); g.rotate(-9 * Math.PI / 180); g.globalAlpha = 0.94; g.drawImage(st, -sz / 2, -sz / 2, sz, sz); g.restore();
+    return c;
+  }
+  function rsBlob(c) { return new Promise(function (res) { c.toBlob(function (b) { res(b); }, 'image/png'); }); }
+  function rsSave(blob, name) { var u = URL.createObjectURL(blob), a = h('a', { href: u, download: name }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
+
+  /* --- las pantallas --- */
+  function rsDefs() {
+    if (document.getElementById('rs-defs')) return;
+    var d = document.createElement('div'); d.id = 'rs-defs';
+    d.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="rs-ink" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.35" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="c"/><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="1" seed="9" result="w"/><feDisplacementMap in="c" in2="w" scale="2.6"/></filter>' +
+      '<symbol id="rs-ele" viewBox="0 0 38 28"><g fill="currentColor"><ellipse cx="17" cy="13" rx="12" ry="9"/><circle cx="29" cy="10" r="6.5"/><path d="M33 12 q4 6 1 13 l-2.6-.6 q2-5-1.6-9z"/><rect x="8" y="17" width="4.5" height="9" rx="2"/><rect x="20" y="17" width="4.5" height="9" rx="2"/></g></symbol></defs></svg>';
+    document.body.appendChild(d);
+  }
+  function rsSlides(R, P) {
+    var B = R.box, bn = rsE(B ? B.nombre : 'Wodia'), yy = R.anio, nom = rsE(R.nombre), out = [];
+    var wd = '<span class="rs-wd"><img src="icons/icon-192.png" alt="">wodia</span>';
+    function cap(t, s, dd) { return '<div class="rs-cap rs-fade" style="--dd:' + (dd || '.1s') + '">' + (t ? '<div class="rs-t">' + t + '</div>' : '') + (s ? '<div class="rs-s">' + s + '</div>' : '') + '</div>'; }
+    // 0 · portada
+    var socia = !B ? 'Tarjeta de atleta' : R.sexo === 'f' ? 'Tarjeta de socia' : R.sexo === 'm' ? 'Tarjeta de socio' : 'Tarjeta del box';
+    out.push('<section class="rs-sl rs-s0" data-t="6500"><div class="rs-paper rs-c0 rs-drop"><div class="rs-top"><div class="rs-lbl">' + bn + '<br>' + socia + '</div></div>' +
+      '<h1><span>TEMPORADA</span>' + yy + '</h1><div class="rs-fld"><span class="rs-lbl">Nombre</span><div class="rs-ln"><span class="rs-pen rs-write" style="--dd:1.5s">' + nom + '</span></div></div>' +
+      '<div class="rs-foot"><span class="rs-lbl">Válida del 1 ene al 31 dic</span>' + wd + '</div><img class="rs-stamp rs-logo0" alt="" src="' + P.paper + '"></div>' +
+      '<span class="rs-chad" style="left:60px;top:534px;--dd:1.2s"></span><span class="rs-chad" style="left:300px;top:96px;--dd:1.2s"></span><span class="rs-chad" style="left:330px;top:540px;--dd:1.2s;width:7px;height:7px"></span>' +
+      cap(B ? 'Tu año en el box,<br><em>clase a clase.</em>' : 'Tu año entrenando,<br><em>día a día.</em>', B ? 'Te lo hemos ido apuntando todo. Toca para verlo.' : 'Lo has ido apuntando todo. Toca para verlo.', '2s') + '</section>');
+    // 1 · días
+    var digits = String(R.clases).split(''), wh = digits.map(function (d, i) { var col = ''; for (var k = 0; k <= 9; k++) col += '<span>' + k + '</span>'; return '<div class="rs-wheel" style="--n:' + d + ';--wd:' + (0.35 + i * 0.25) + 's"><div>' + col + '</div></div>'; }).join('');
+    var has = {}; R.dias.forEach(function (f) { has[f] = 1; });
+    var g = '', n = 0;
+    for (var m = 0; m < 12; m++) {
+      var dim = new Date(Date.UTC(yy, m + 1, 0)).getUTCDate();
+      g += '<div class="rs-r' + (R.best && R.best.m === m ? ' best' : '') + '"><span class="rs-m">' + RS_MES[m].charAt(0) + '</span>';
+      for (var d = 1; d <= 31; d++) { var p = d <= dim && has[yy + '-' + p2(m + 1) + '-' + p2(d)]; g += '<i class="' + (d > dim ? 'x' : p ? 'p' : '') + '"' + (p ? ' style="--pd:' + (0.9 + (n++) * Math.min(0.0115, 1.6 / Math.max(1, R.dias.length))).toFixed(3) + 's"' : '') + '></i>'; }
+      g += '</div>';
+    }
+    var lastM = +todayStr().slice(0, 4) > yy ? 11 : Math.max(0, monIdx(todayStr()) - 1), act = R.daysM.slice(0, lastM + 1), avg = act.reduce(function (a, v) { return a + v; }, 0) / Math.max(1, act.length), lo = -1;
+    act.forEach(function (v, i) { if (v < avg * 0.45 && (lo < 0 || v < act[lo])) lo = i; });
+    var c1 = (B ? 'Un agujero por cada clase. ' : 'Un agujero por cada día entrenado. ') + (lo >= 0 && avg >= 3 ? MN[lo].charAt(0).toUpperCase() + MN[lo].slice(1) + ' se nota, ¿eh?' : avg >= 3 ? 'Ni un mes flojo. Así se hace.' : '');
+    out.push('<section class="rs-sl rs-s1" data-t="8500"><div class="rs-paper rs-c1 rs-drop"><div class="rs-hd"><b>REGISTRO DE ASISTENCIA</b><span class="rs-lbl">' + yy + '</span></div>' +
+      '<div class="rs-counter"><div class="rs-wheels">' + wh + '</div><div class="rs-lbl">' + (B ? 'Clases<br>en el año' : 'Días<br>en el año') + '</div></div><div class="rs-grid">' + g + '</div>' +
+      (R.best ? '<div class="rs-stamp rs-sbox rs-st-best">Mejor mes · ' + MN[R.best.m] + ' · ' + R.best.n + '</div>' : '') +
+      '<div class="rs-bottom">' + (R.hora ? '<div class="rs-stamp rs-datest" style="color:' + P.ink + '"><div class="rs-in"><small>TU HORA</small><b>' + R.hora.h + '</b><small>LOS ' + DL[R.hora.d].toUpperCase() + '</small></div></div>' : '<span></span>') +
+      (R.racha > 1 ? '<div class="rs-streak rs-fade" style="--dd:3.3s"><div class="rs-lbl">Racha más larga</div><b>' + R.racha + ' semanas</b><div class="rs-lbl" style="letter-spacing:.12em">sin fallar ni una</div></div>' : '') + '</div></div>' +
+      '<div class="rs-cap rs-capb rs-fade" style="--dd:3.6s"><div class="rs-s">' + rsE(c1) + '</div></div></section>');
+    // 2 · kilos
+    if (R.kg >= 500) {
+      var ele = Math.round(R.kg / 6000), eh = '<svg><use href="#rs-ele"/></svg>';
+      out.push('<section class="rs-sl rs-s2" data-t="8000">' + cap('Lo que has movido<br><em>en todo el año.</em>') + '<div class="rs-rcpt"><div class="rs-c">BÁSCULA · ' + rsE((B ? B.nombre : 'Wodia').toUpperCase()) + '</div><div class="rs-c rs-c2">TICKET Nº ' + yy + ' · ' + rsE(R.nombre.toUpperCase()) + '</div><div class="rs-sep"></div>' +
+        R.kgM.map(function (v, i) { return '<div class="rs-kl"><span>' + RS_MES[i] + '</span><i></i><span>' + (v ? rsN(v) + ' KG' : '—') + '</span></div>'; }).join('') +
+        '<div class="rs-sep"></div><div class="rs-tot"><small>TOTAL</small><b>' + rsN(R.kg) + ' <small>KG</small></b></div><div class="rs-sep"></div>' +
+        (ele >= 1 ? '<div class="rs-c" style="text-align:left;letter-spacing:.16em">EQUIVALE A ' + ele + (ele === 1 ? ' ELEFANTE' : ' ELEFANTES') + '</div><div class="rs-eles">' + new Array(Math.min(ele, 24) + 1).join(eh) + '</div>' : '') +
+        '<div class="rs-c rs-c2" style="text-align:left;margin-top:8px;font-size:10px">SOLO LO QUE HAS APUNTADO</div>' +
+        '<div class="rs-stamp rs-sbox rs-dbl rs-st-ele">' + (R.kg >= 50000 ? '¡Bestia!' : R.kg >= 10000 ? '¡Bien movido!' : '¡Sigue así!') + '</div></div></section>');
+    }
+    // 3 · horas
+    if (R.min >= 120) {
+      var rows = '', q = 0;
+      R.minM.forEach(function (v, i) {
+        if (!v) return;
+        var ini = R.iniM[i], fin = ini ? addMin(ini, Math.round(v / Math.max(1, R.daysM[i]))) : '', hh = Math.floor(v / 60) + ' h ' + p2(v % 60);
+        rows += '<tr><td>' + RS_MES[i] + '</td><td class="k" style="--pd:' + (0.7 + q * 0.12).toFixed(2) + 's">' + (ini ? RS_MES[i].slice(0, 2) + ' ' + ini : '—') + '</td><td class="k" style="--pd:' + (0.76 + q * 0.12).toFixed(2) + 's">' + (fin ? RS_MES[i].slice(0, 2) + ' ' + fin : '—') + '</td><td class="h">' + hh + '</td></tr>'; q++;
+      });
+      out.push('<section class="rs-sl rs-s3" data-t="8000">' + cap(B ? 'Horas en el box:<br><em>fichadas una a una.</em>' : 'Horas entrenando:<br><em>fichadas una a una.</em>') +
+        '<div class="rs-paper rs-tc rs-drop" style="--dd:.2s"><div class="rs-hd"><b>FICHA DE CONTROL · ' + rsE(R.nombre.toUpperCase()) + '</b><span class="rs-lbl">' + yy + '</span></div>' +
+        '<table><thead><tr><th>MES</th><th>ENTRADA</th><th>SALIDA</th><th class="h">HORAS</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<div class="rs-sum"><div class="rs-note rs-fade" style="--dd:3s">' + (R.largo ? '<div class="rs-lbl">Tu WOD más largo</div><div class="rs-pen">' + rsE(R.largo.n || 'WOD') + ', ' + R.largo.v + '</div>' : R.best ? '<div class="rs-lbl">Tu mejor mes</div><div class="rs-pen">' + MN[R.best.m] + '</div>' : '') + '</div>' +
+        '<div class="rs-stamp rs-st-tot"><div class="rs-in"><small>TOTAL DEL AÑO</small><b>' + Math.floor(R.min / 60) + ' h ' + p2(R.min % 60) + '</b></div></div></div></div></section>');
+    }
+    // 4 · los cinco ejercicios
+    if (R.top.length >= 3) {
+      var t = R.top, cards = '';
+      for (var j = t.length - 1; j >= 1; j--) cards += '<div class="rs-paper rs-idx rs-i' + (j + 1) + ' rs-drop"><div class="rs-row"><span>' + (j + 1) + '</span><div><em>' + t[j].c + ' VECES</em>' + rsE(t[j].n.toUpperCase()) + '</div></div></div>';
+      var f1 = t[0].fig && hasPic(t[0].fig);
+      out.push('<section class="rs-sl rs-s4" data-t="9000">' + cap('Tus ' + (t.length === 5 ? 'cinco' : t.length === 4 ? 'cuatro' : 'tres') + ' ejercicios<br><em>de ' + yy + '.</em>') + cards +
+        '<div class="rs-paper rs-idx rs-i1 rs-drop"><div class="rs-big"><div class="rs-row"><span>1</span><div><em>FICHA DE EJERCICIO</em></div></div>' +
+        '<div class="rs-fg"' + (f1 ? ' data-fig="top"' : '') + '></div><h3>' + rsE(t[0].n) + '</h3><div class="rs-pen rs-write" style="--dd:1.8s">Lo amas o lo odias, pero ahí estabas.</div></div>' +
+        '<div class="rs-stamp rs-round rs-st-48"><div><b>' + t[0].c + '</b><span>VECES<br>EN ' + yy + '</span></div></div></div></section>');
+    }
+    // 5 · marcas mejoradas
+    if (R.pr.length) {
+      var pr = R.pr.filter(function (x) { return x && x.n; }), M = pr[0], nn = R.pr.length, back = '';
+      pr.slice(1, 3).forEach(function (x, i) { back += '<div class="rs-paper rs-tk rs-b' + (i + 1) + ' rs-drop"><div class="rs-ti"><span class="rs-lbl">' + rsE(x.n) + ' · ' + shortD(x.f) + '</span><span class="rs-small"><b>' + fmtKg(x.a) + ' kg</b></span></div></div>'; });
+      var nk = fmtKg(M.a), fs = nk.length <= 2 ? 108 : nk.length === 3 ? 92 : 72, f2 = M.fig && hasPic(M.fig);
+      out.push('<section class="rs-sl rs-s5" data-t="9000">' + cap(nn + (nn === 1 ? ' marca mejorada.' : ' marcas mejoradas.') + '<br><em>' + (nn === 1 ? 'Sellada.' : 'Todas selladas.') + '</em>') + back +
+        '<div class="rs-paper rs-tk rs-main rs-drop"><div class="rs-ti"><span class="rs-lbl">Comprobante de marca</span><span class="rs-lbl">' + shortD(M.f) + ' ' + yy + '</span></div>' +
+        '<div class="rs-ex">' + rsE(M.n) + '</div><div class="rs-old">' + fmtKg(M.de) + ' kg</div><div class="rs-new" style="font-size:' + fs + 'px">' + nk + '<small> kg</small></div>' +
+        '<div class="rs-fg"' + (f2 ? ' data-fig="pr"' : '') + '></div><div class="rs-stamp rs-round rs-st-pr"><div><b>PR</b><span>+' + fmtKg(M.a - M.de) + ' KG</span></div></div>' +
+        '<div class="rs-sig"><div><div class="rs-lbl">' + (B ? 'Box' : 'Apuntado en') + '</div><div class="rs-bn">' + rsE((B ? B.nombre : 'Wodia').toUpperCase()) + '</div></div>' +
+        (R.firma ? '<div style="text-align:right"><span class="rs-pen rs-write" style="--dd:1.9s">' + rsE(R.firma) + '</span><div class="rs-lbl">Firma del coach</div></div>' : '') + '</div></div></section>');
+    }
+    // 6 · el carné
+    if (R.perf) {
+      var pt = R.perf.t.toUpperCase(), pfs = pt.length <= 9 ? 54 : pt.length <= 12 ? 44 : 38, qq = 0;
+      var bars = R.perf.sh.map(function (s) { var on = Math.round(s[1] / 5), hh = ''; for (var i = 0; i < 20; i++) hh += '<i class="' + (i < on ? 'p' : '') + '"' + (i < on ? ' style="--pd:' + (1.9 + (qq++) * 0.03).toFixed(2) + 's"' : '') + '></i>'; return '<div class="rs-bar"><span class="rs-lbl">' + s[0] + '</span><div class="rs-holes">' + hh + '</div><b>' + s[1] + ' %</b></div>'; }).join('');
+      var foto = /^data:image\//.test(R.foto) ? '<img src="' + rsE(R.foto) + '" alt="">' : '<svg viewBox="0 0 76 92"><circle cx="38" cy="32" r="16" fill="#cbbd9e"/><path d="M8 92 C 10 62, 66 62, 68 92 Z" fill="#cbbd9e"/></svg>';
+      out.push('<section class="rs-sl rs-s6" data-t="8500">' + cap('Y en tu carné<br><em>pone esto:</em>') + '<div class="rs-paper rs-id rs-drop"><div class="rs-hd"><img alt="" src="' + P.paper + '"><div><b>CARNÉ DE ATLETA</b><span class="rs-lbl">' + bn + ' · ' + yy + '</span></div></div>' +
+        '<div class="rs-who"><div class="rs-photo">' + foto + '</div><div><div class="rs-lbl">Nombre</div><div class="rs-pen">' + nom + '</div><div class="rs-lbl" style="margin-top:12px">Categoría</div></div></div>' +
+        '<div class="rs-stamp rs-motor"><div class="rs-in" style="font-size:' + pfs + 'px">' + rsE(pt) + '</div></div><p class="rs-desc rs-fade" style="--dd:1.6s">' + rsE(R.perf.d) + '</p><div class="rs-bars2">' + bars + '</div>' +
+        '<div class="rs-note2">Según los ejercicios que has hecho este año</div></div></section>');
+    }
+    // 7 · la carta del box
+    if (R.carta) {
+      var C = R.carta, nums = '', dd = 1;
+      [[C.plazas, 'plazas en clase'], [C.wods, 'WODs en la pizarra'], [C.res, 'resultados apuntados']].forEach(function (x) { if (x[0] > 0) { nums += '<div class="rs-fade" style="--dd:' + dd + 's"><b>' + rsN(x[0]) + '</b><span>' + x[1] + '</span></div>'; dd += 0.4; } });
+      var msg = C.msg || 'Gracias por hacer box con nosotros. Nos vemos en ' + (yy + 1) + '.', long = msg.length > 150;
+      out.push('<section class="rs-sl rs-s7" data-t="9000">' + cap('Y una carta<br><em>de tu box.</em>') + '<div class="rs-paper rs-lt rs-drop" style="--dd:.25s"><div class="rs-band" style="background:' + P.base + ';color:' + P.onBase + '"><img alt="" src="' + P.band + '"><div><b>' + bn + '</b><span>RESUMEN DE ' + yy + '</span></div></div>' +
+        '<p>Hola, ' + nom + ': este año, entre todos, en el box hemos hecho…</p><div class="rs-nums" style="--bx:' + P.ink + '">' + nums + '</div>' +
+        '<p class="rs-fade' + (long ? ' rs-sm' : '') + '" style="--dd:' + (dd + 0.3) + 's">' + (C.plazas ? 'Tú estuviste en ' + rsN(R.clases) + ' de esas clases. ' : '') + rsE(msg) + '</p>' +
+        '<div class="rs-sigs">' + C.coaches.map(function (c, i) { return '<div><span class="rs-pen rs-write" style="--dd:' + (dd + 0.8 + i * 0.4) + 's">' + rsE(c) + '</span><div class="rs-lbl">Coach</div></div>'; }).join('') + '</div></div></section>');
+    }
+    // 8 · para compartir
+    out.push('<section class="rs-sl rs-s8" data-t="0"><div class="rs-post"><img class="rs-pimg" alt="Tu imagen para compartir"></div>' +
+      '<div class="rs-looks" role="group" aria-label="Fondo de la imagen"><button type="button" data-l="suelo" aria-pressed="true"><i style="background:#141312"></i>Suelo</button><button type="button" data-l="naranja" aria-pressed="false"><i style="background:#e4541c"></i>Naranja</button>' +
+      (B ? '<button type="button" data-l="box" aria-pressed="false"><i style="background:' + P.base + '"></i>Tu box</button>' : '') + '</div>' +
+      '<div class="rs-acts"><button class="rs-btn rs-p" type="button" data-a="share">Compartir en Instagram</button><div class="rs-two"><button class="rs-btn rs-s" type="button" data-a="save">Guardar imagen</button><button class="rs-btn rs-s" type="button" data-a="again">Ver otra vez</button></div></div></section>');
+    return out.join('');
+  }
+  function rsClose() {
+    var o = RS.ov; if (!o) return;
+    RS.ov = null; cancelAnimationFrame(o.raf); document.removeEventListener('keydown', o.key); window.removeEventListener('resize', o.fit);
+    o.el.remove();
+    if (location.hash === '#resumen-ejemplo') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+    if (!o.R.demo) { try { localStorage.setItem('cf_rs_visto', String(o.R.anio)); } catch (e) {} rerender(false); }
+  }
+  function rsOpen(R) {
+    rsClose(); rsDefs();
+    var el = h('div', { class: 'rs rs-floor', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Tu resumen de ' + R.anio }), o = { el: el, R: R, raf: 0, cur: -1, t0: 0, paused: false, look: 'suelo' };
+    RS.ov = o;
+    el.appendChild(h('div', { class: 'rs-wait', text: 'Preparando tu tarjeta…' }));
+    document.body.appendChild(el);
+    var col = rsCol(R);
+    Promise.all([rsFonts(), rsLogoImg(R), rsImg('icons/icon-192.png')]).then(function (r) {
+      if (RS.ov !== o) return;
+      var logo = r[1]; o.logo = logo; o.icon = r[2];
+      var P = { base: col.base, onBase: col.onBase, ink: col.paper, paper: rsStamp(R, col.paper, 360, logo).toDataURL(), band: rsStamp(R, col.onBase, 240, logo).toDataURL() };
+      el.innerHTML = '';
+      var st = h('div', { class: 'rs-st' });
+      st.innerHTML = '<div class="rs-bars"></div><button class="rs-close" type="button" aria-label="Cerrar el resumen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button>' +
+        '<div class="rs-tap"><div data-d="-1"></div><div data-d="1"></div></div>' + rsSlides(R, P);
+      el.appendChild(st);
+      var SL = [].slice.call(st.querySelectorAll('.rs-sl')), bars = st.querySelector('.rs-bars'), tap = st.querySelector('.rs-tap');
+      bars.innerHTML = SL.map(function () { return '<i><b></b></i>'; }).join('');
+      o.fit = function () { var k = Math.min(window.innerWidth / 390, window.innerHeight / 844); st.style.transform = 'translate(-50%,-50%) scale(' + k + ')'; };
+      o.fit(); window.addEventListener('resize', o.fit);
+      // dibujos de Wodia en movimiento
+      var figs = [];
+      [].forEach.call(st.querySelectorAll('[data-fig]'), function (n) { var ex = n.getAttribute('data-fig') === 'top' ? R.top[0].fig : R.pr[0].fig; if (ex) figs.push({ el: n, ex: ex, sl: n.closest('.rs-sl') }); });
+      function drawFigs(t, all) { figs.forEach(function (f) { if (!all && !f.sl.classList.contains('cur')) return; try { f.el.innerHTML = Fig.svgFrame(f.ex, Fig.pose(f.ex, t), { cls: 'fig', label: f.ex.n }); } catch (e) {} }); }
+      drawFigs(0, true);
+      function restart(s) { [].forEach.call(s.querySelectorAll('.rs-stamp,.rs-grid i,.rs-holes i'), function (e) { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }); }
+      function go(i) {
+        i = Math.max(0, Math.min(SL.length - 1, i));
+        if (i !== o.cur) { SL.forEach(function (s) { s.classList.remove('cur'); }); void SL[i].offsetWidth; restart(SL[i]); }
+        SL[i].classList.add('cur');
+        [].forEach.call(bars.children, function (b, j) { b.firstChild.style.width = j < i ? '100%' : '0'; });
+        o.cur = i; o.t0 = performance.now(); tap.style.display = i === SL.length - 1 ? 'none' : '';
+        if (i === SL.length - 1) paint();
+      }
+      function tick(now) {
+        if (RS.ov !== o) return;
+        var d = +SL[o.cur].getAttribute('data-t') || 0;
+        if (!o.paused && d) { var u = (now - o.t0) / d; bars.children[o.cur].firstChild.style.width = Math.min(100, u * 100) + '%'; if (u >= 1) go(o.cur + 1); }
+        drawFigs(now / 1000);
+        o.raf = requestAnimationFrame(tick);
+      }
+      var hold = 0, held = false;
+      tap.addEventListener('pointerdown', function () { held = false; hold = setTimeout(function () { o.paused = true; held = true; }, 260); });
+      tap.addEventListener('pointerup', function (e) {
+        clearTimeout(hold);
+        if (held) { o.paused = false; var w = (parseFloat(bars.children[o.cur].firstChild.style.width) || 0) / 100; o.t0 = performance.now() - w * (+SL[o.cur].getAttribute('data-t') || 1); return; }
+        go(o.cur + (+(e.target.getAttribute('data-d') || 1)));
+      });
+      o.key = function (e) { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(o.cur + 1); } else if (e.key === 'ArrowLeft') go(o.cur - 1); else if (e.key === 'Escape') rsClose(); };
+      document.addEventListener('keydown', o.key);
+      st.querySelector('.rs-close').addEventListener('click', rsClose);
+      // la imagen para compartir
+      var img = st.querySelector('.rs-pimg'), canv = null;
+      function paint() { canv = rsPoster(R, o.look, o.logo, o.icon); img.src = canv.toDataURL('image/jpeg', 0.86); }
+      [].forEach.call(st.querySelectorAll('.rs-looks button'), function (b) {
+        b.addEventListener('click', function () { o.look = b.getAttribute('data-l'); [].forEach.call(st.querySelectorAll('.rs-looks button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); }); paint(); });
+      });
+      var fname = 'wodia-' + R.anio + '.png';
+      st.querySelector('[data-a="again"]').addEventListener('click', function () { go(0); });
+      st.querySelector('[data-a="save"]').addEventListener('click', function () { if (!canv) paint(); rsBlob(canv).then(function (b) { if (b) rsSave(b, fname); }); });
+      st.querySelector('[data-a="share"]').addEventListener('click', function () {
+        if (!canv) paint();
+        rsBlob(canv).then(function (b) {
+          if (!b) return;
+          var f = null; try { f = new File([b], fname, { type: 'image/png' }); } catch (e) {}
+          if (f && navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: 'Mi ' + R.anio + (R.box ? ' en ' + R.box.nombre : '') }).catch(function () {});
+          else { rsSave(b, fname); toast('Imagen guardada: súbela a tu historia de Instagram'); }
+        });
+      });
+      go(0); o.raf = requestAnimationFrame(tick);
+    });
+  }
+  // abrir el de verdad: con lo del servidor (si es de un box) y lo apuntado en el móvil
+  function rsStart(anio) {
+    rsRemote(anio).then(function (rem) {
+      var R = rsCalc(anio, rem);
+      if (R.dias.length < 3) { toast('Este año hay muy poco apuntado para hacer tu tarjeta.'); return; }
+      rsOpen(R);
+    });
+  }
+  function rsExample() {
+    var b = rsBox(), w = rsWin(), k = b && w ? b.id + ':' + w.anio : '';
+    var coaches = b ? (BX.mem || []).filter(function (m) { return m.rol === 'coach'; }).map(function (m) { return rsFirst(m.nombre); }).filter(Boolean).slice(0, 3) : null;
+    rsOpen(rsDemo(b, k && RS.msg[k] ? RS.msg[k].mensaje : '', coaches));
+  }
+  // el mensaje de la carta (lo escribe un coach del box)
+  function rsMsgLoad(b, anio) {
+    var k = b.id + ':' + anio;
+    if (!RS.msg[k] && !RS.msg[k + ':ld']) {
+      RS.msg[k + ':ld'] = 1;
+      nbSelect('resumen_box', 'select=mensaje&box_id=eq.' + b.id + '&anio=eq.' + anio).then(function (r) { RS.msg[k] = { mensaje: r[0] ? r[0].mensaje : '' }; rerender(false); }, function () { RS.msg[k] = { mensaje: '', err: true }; rerender(false); });
+    }
+    return RS.msg[k] || null;
+  }
+  function rsMsgEdit(b, anio) {
+    var k = b.id + ':' + anio, cur = RS.msg[k] ? RS.msg[k].mensaje : '', MAX = 280;
+    var ta = h('textarea', { class: 'i', rows: '5', maxlength: String(MAX), placeholder: 'Por ejemplo: Gracias por este año. Ha sido una pasada entrenar con vosotros. Nos vemos en ' + (anio + 1) + '.' });
+    ta.value = cur;
+    var n = h('div', { class: 'muted rs-cnt', text: cur.length + ' / ' + MAX });
+    ta.addEventListener('input', function () { n.textContent = ta.value.length + ' / ' + MAX; });
+    var ok = h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar', onclick: function () {
+      var v = ta.value.trim().slice(0, MAX); ok.disabled = true;
+      nbUpsert('resumen_box', [{ box_id: b.id, anio: anio, mensaje: v }]).then(function () { RS.msg[k] = { mensaje: v }; delete RS.rem[k]; closeModal(); toast('Mensaje guardado ✓'); rerender(false); },
+        function () { ok.disabled = false; toast('No se pudo guardar. Inténtalo otra vez.'); });
+    } });
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: closeModal }),
+      h('h3', { text: 'Mensaje para tus alumnos' }),
+      h('p', { class: 'muted', text: 'Sale en la carta de ' + b.nombre + ', al final del resumen de ' + anio + ' de cada alumno, con la firma de los coaches del box. Es el mismo para todos.' }),
+      h('label', { class: 'f', style: 'margin-top:10px' }, ['Mensaje', ta]), n,
+      h('div', { class: 'bar', style: 'margin-top:14px' }, [ok, h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: closeModal })])
+    ]));
+  }
+  // la tarjeta de «Hoy»: al alumno, su resumen; al coach, el mensaje para sus alumnos
+  function rsHoyCard() {
+    var w = rsWin(); if (!w || admMode()) return null;
+    var b = rsBox(), coach = !!(b && BX.me.rol === 'coach');
+    if (coach) {
+      var m = rsMsgLoad(b, w.anio), txt = m && m.mensaje;
+      return h('div', { class: 'rs-hc rs-hcc' }, [
+        h('div', { class: 'rs-tg', text: 'RESUMEN DEL AÑO' }),
+        h('h4', { text: 'El año de tus alumnos en ' + b.nombre }),
+        h('p', { text: (w.alumno ? 'Ya lo están viendo' : 'Del 1 de diciembre al 15 de enero, cada alumno verá') + ' en «Hoy» su año en el box: clases, horas, kilos, marcas… y una carta del box. ' + (txt ? 'Tu mensaje: «' + txt + '»' : 'Escribe el mensaje que saldrá en esa carta.') }),
+        h('div', { class: 'bar' }, [
+          h('button', { class: 'btn pri', type: 'button', text: txt ? 'Cambiar el mensaje' : 'Escribir el mensaje', onclick: function () { rsMsgEdit(b, w.anio); } }),
+          h('button', { class: 'btn', type: 'button', text: 'Ver un ejemplo', onclick: rsExample })])
+      ]);
+    }
+    if (!w.alumno) return null;
+    var y = String(w.anio), n = S.sessions.filter(function (s) { return s.fecha.slice(0, 4) === y; }).length;
+    if (!(b && BX.me.rol === 'alumno') && n < 3) return null;
+    var visto = false; try { visto = localStorage.getItem('cf_rs_visto') === y; } catch (e) {}
+    var mini = h('div', { class: 'rs-mini' }, [h('div', { class: 'rs-lbl', text: (b ? b.nombre + ' · ' : '') + 'Temporada' }), h('div', { class: 'rs-mt', text: y })]);
+    var k = 'mini:' + (b ? b.id + (b.logo || '').length : '') + y;
+    if (RS.st[k]) mini.appendChild(h('img', { class: 'rs-ms', alt: '', src: RS.st[k] }));
+    else {
+      var R0 = { anio: w.anio, box: b ? { nombre: b.nombre, logo: b.logo || '', c1: b.color1 || '' } : null };
+      Promise.all([rsFonts(), rsLogoImg(R0)]).then(function (r) { RS.st[k] = rsStamp(R0, rsCol(R0).paper, 200, r[1]).toDataURL(); var im = h('img', { class: 'rs-ms', alt: '', src: RS.st[k] }); mini.appendChild(im); });
+    }
+    return h('button', { class: 'rs-hc rs-floor', type: 'button', onclick: function () { rsStart(w.anio); } }, [mini,
+      h('span', { class: 'rs-tg', text: visto ? 'TU RESUMEN DE ' + y : 'YA ESTÁ AQUÍ' }),
+      h('b', { class: 'rs-h4', text: 'Tu tarjeta de ' + y }),
+      h('span', { class: 'rs-p', text: b ? 'Tus clases, tus kilos y tus marcas del año.' : 'Tus entrenos, tus kilos y tus marcas del año.' }),
+      h('span', { class: 'rs-go', text: visto ? 'Verla otra vez' : 'Abrir mi tarjeta' })]);
+  }
   function boxHoyBanner(today) {
     var goBox = function () { BX.date = today; BX.tab = 'dia'; S.view = 'box'; render(); scrTo(0); };
     // una fila: icono del box, qué hay hoy y la flecha (en pantallas anchas, también el texto de la flecha)
@@ -18447,6 +19232,8 @@ window.WODIA_LEGAL = {
     Store.init().then(function () {
       render();
       try { if (location.hash === '#pantalla') openProj(null, true); else if (location.hash === '#proyectar') pjSoloStart(); } catch (e) {}
+      // el ejemplo del resumen del año (para enseñarlo a un box): wodia…/#resumen-ejemplo
+      if (location.hash === '#resumen-ejemplo') setTimeout(rsExample, 700);
       if (CLOUD) {
         setTimeout(hashDay, 600);
         if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
@@ -18458,7 +19245,7 @@ window.WODIA_LEGAL = {
         document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { try { pjoCloud(true); } catch (e) {} } });
         document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && nbOn()) { plLoad(); nfLoad(); actHoy(); cpCheck(); if (S.view === 'chat') chTick(true); else chSum(); } });
       }
-      window.addEventListener('hashchange', function () { try { if (hashDay()) return; if (location.hash === '#pantalla' && !PJ.el) openProj(null, true); else if (CLOUD && /access_token=/.test(location.hash)) nbFromHash(); } catch (e) {} });
+      window.addEventListener('hashchange', function () { try { if (hashDay()) return; if (location.hash === '#resumen-ejemplo') { rsExample(); return; } if (location.hash === '#pantalla' && !PJ.el) openProj(null, true); else if (CLOUD && /access_token=/.test(location.hash)) nbFromHash(); } catch (e) {} });
       var timer = setTimeout(function () { if (!S.fresh) { S.slow = true; if (S.view !== 'edit') render(); } }, 10000);
       Store.sub('sesiones', function (docs, meta) {
         if (docs === null) { S.slow = true; if (S.view !== 'edit') render(); return; }
