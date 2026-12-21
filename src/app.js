@@ -12011,51 +12011,51 @@
 
   /* --- las pantallas --- */
   function rsDefs() {
-    if (document.getElementById('rs-defs')) return;
-    var d = document.createElement('div'); d.id = 'rs-defs';
-    d.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="rs-ink" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.35" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="c"/><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="1" seed="9" result="w"/><feDisplacementMap in="c" in2="w" scale="2.6"/></filter>' +
-      '<symbol id="rs-ele" viewBox="0 0 38 28"><g fill="currentColor"><ellipse cx="17" cy="13" rx="12" ry="9"/><circle cx="29" cy="10" r="6.5"/><path d="M33 12 q4 6 1 13 l-2.6-.6 q2-5-1.6-9z"/><rect x="8" y="17" width="4.5" height="9" rx="2"/><rect x="20" y="17" width="4.5" height="9" rx="2"/></g></symbol></defs></svg>';
+    if (document.getElementById('ry-defs')) return;
+    var d = document.createElement('div'); d.id = 'ry-defs';
+    d.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="ry-ink" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.35" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="c"/><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="1" seed="9" result="w"/><feDisplacementMap in="c" in2="w" scale="2.6"/></filter>' +
+      '<symbol id="ry-ele" viewBox="0 0 38 28"><g fill="currentColor"><ellipse cx="17" cy="13" rx="12" ry="9"/><circle cx="29" cy="10" r="6.5"/><path d="M33 12 q4 6 1 13 l-2.6-.6 q2-5-1.6-9z"/><rect x="8" y="17" width="4.5" height="9" rx="2"/><rect x="20" y="17" width="4.5" height="9" rx="2"/></g></symbol></defs></svg>';
     document.body.appendChild(d);
   }
   function rsSlides(R, P) {
     var B = R.box, bn = rsE(B ? B.nombre : 'Wodia'), yy = R.anio, nom = rsE(R.nombre), out = [];
-    var wd = '<span class="rs-wd"><img src="icons/icon-192.png" alt="">wodia</span>';
-    function cap(t, s, dd) { return '<div class="rs-cap rs-fade" style="--dd:' + (dd || '.1s') + '">' + (t ? '<div class="rs-t">' + t + '</div>' : '') + (s ? '<div class="rs-s">' + s + '</div>' : '') + '</div>'; }
+    var wd = '<span class="ry-wd"><img src="icons/icon-192.png" alt="">wodia</span>';
+    function cap(t, s, dd) { return '<div class="ry-cap ry-fade" style="--dd:' + (dd || '.1s') + '">' + (t ? '<div class="ry-t">' + t + '</div>' : '') + (s ? '<div class="ry-s">' + s + '</div>' : '') + '</div>'; }
     // 0 · portada
     var socia = !B ? 'Tarjeta de atleta' : R.sexo === 'f' ? 'Tarjeta de socia' : R.sexo === 'm' ? 'Tarjeta de socio' : 'Tarjeta del box';
-    out.push('<section class="rs-sl rs-s0" data-t="6500"><div class="rs-paper rs-c0 rs-drop"><div class="rs-top"><div class="rs-lbl">' + bn + '<br>' + socia + '</div></div>' +
-      '<h1><span>TEMPORADA</span>' + yy + '</h1><div class="rs-fld"><span class="rs-lbl">Nombre</span><div class="rs-ln"><span class="rs-pen rs-write" style="--dd:1.5s">' + nom + '</span></div></div>' +
-      '<div class="rs-foot"><span class="rs-lbl">Válida del 1 ene al 31 dic</span>' + wd + '</div><img class="rs-stamp rs-logo0" alt="" src="' + P.paper + '"></div>' +
-      '<span class="rs-chad" style="left:60px;top:534px;--dd:1.2s"></span><span class="rs-chad" style="left:300px;top:96px;--dd:1.2s"></span><span class="rs-chad" style="left:330px;top:540px;--dd:1.2s;width:7px;height:7px"></span>' +
+    out.push('<section class="ry-sl ry-s0" data-t="6500"><div class="ry-paper ry-c0 ry-drop"><div class="ry-top"><div class="ry-lbl">' + bn + '<br>' + socia + '</div></div>' +
+      '<h1><span>TEMPORADA</span>' + yy + '</h1><div class="ry-fld"><span class="ry-lbl">Nombre</span><div class="ry-ln"><span class="ry-pen ry-write" style="--dd:1.5s">' + nom + '</span></div></div>' +
+      '<div class="ry-foot"><span class="ry-lbl">Válida del 1 ene al 31 dic</span>' + wd + '</div><img class="ry-stamp ry-logo0" alt="" src="' + P.paper + '"></div>' +
+      '<span class="ry-chad" style="left:60px;top:534px;--dd:1.2s"></span><span class="ry-chad" style="left:300px;top:96px;--dd:1.2s"></span><span class="ry-chad" style="left:330px;top:540px;--dd:1.2s;width:7px;height:7px"></span>' +
       cap(B ? 'Tu año en el box,<br><em>clase a clase.</em>' : 'Tu año entrenando,<br><em>día a día.</em>', B ? 'Te lo hemos ido apuntando todo. Toca para verlo.' : 'Lo has ido apuntando todo. Toca para verlo.', '2s') + '</section>');
     // 1 · días
-    var digits = String(R.clases).split(''), wh = digits.map(function (d, i) { var col = ''; for (var k = 0; k <= 9; k++) col += '<span>' + k + '</span>'; return '<div class="rs-wheel" style="--n:' + d + ';--wd:' + (0.35 + i * 0.25) + 's"><div>' + col + '</div></div>'; }).join('');
+    var digits = String(R.clases).split(''), wh = digits.map(function (d, i) { var col = ''; for (var k = 0; k <= 9; k++) col += '<span>' + k + '</span>'; return '<div class="ry-wheel" style="--n:' + d + ';--wd:' + (0.35 + i * 0.25) + 's"><div>' + col + '</div></div>'; }).join('');
     var has = {}; R.dias.forEach(function (f) { has[f] = 1; });
     var g = '', n = 0;
     for (var m = 0; m < 12; m++) {
       var dim = new Date(Date.UTC(yy, m + 1, 0)).getUTCDate();
-      g += '<div class="rs-r' + (R.best && R.best.m === m ? ' best' : '') + '"><span class="rs-m">' + RS_MES[m].charAt(0) + '</span>';
+      g += '<div class="ry-r' + (R.best && R.best.m === m ? ' best' : '') + '"><span class="ry-m">' + RS_MES[m].charAt(0) + '</span>';
       for (var d = 1; d <= 31; d++) { var p = d <= dim && has[yy + '-' + p2(m + 1) + '-' + p2(d)]; g += '<i class="' + (d > dim ? 'x' : p ? 'p' : '') + '"' + (p ? ' style="--pd:' + (0.9 + (n++) * Math.min(0.0115, 1.6 / Math.max(1, R.dias.length))).toFixed(3) + 's"' : '') + '></i>'; }
       g += '</div>';
     }
     var lastM = +todayStr().slice(0, 4) > yy ? 11 : Math.max(0, monIdx(todayStr()) - 1), act = R.daysM.slice(0, lastM + 1), avg = act.reduce(function (a, v) { return a + v; }, 0) / Math.max(1, act.length), lo = -1;
     act.forEach(function (v, i) { if (v < avg * 0.45 && (lo < 0 || v < act[lo])) lo = i; });
     var c1 = (B ? 'Un agujero por cada clase. ' : 'Un agujero por cada día entrenado. ') + (lo >= 0 && avg >= 3 ? MN[lo].charAt(0).toUpperCase() + MN[lo].slice(1) + ' se nota, ¿eh?' : avg >= 3 ? 'Ni un mes flojo. Así se hace.' : '');
-    out.push('<section class="rs-sl rs-s1" data-t="8500"><div class="rs-paper rs-c1 rs-drop"><div class="rs-hd"><b>REGISTRO DE ASISTENCIA</b><span class="rs-lbl">' + yy + '</span></div>' +
-      '<div class="rs-counter"><div class="rs-wheels">' + wh + '</div><div class="rs-lbl">' + (B ? 'Clases<br>en el año' : 'Días<br>en el año') + '</div></div><div class="rs-grid">' + g + '</div>' +
-      (R.best ? '<div class="rs-stamp rs-sbox rs-st-best">Mejor mes · ' + MN[R.best.m] + ' · ' + R.best.n + '</div>' : '') +
-      '<div class="rs-bottom">' + (R.hora ? '<div class="rs-stamp rs-datest" style="color:' + P.ink + '"><div class="rs-in"><small>TU HORA</small><b>' + R.hora.h + '</b><small>LOS ' + DL[R.hora.d].toUpperCase() + '</small></div></div>' : '<span></span>') +
-      (R.racha > 1 ? '<div class="rs-streak rs-fade" style="--dd:3.3s"><div class="rs-lbl">Racha más larga</div><b>' + R.racha + ' semanas</b><div class="rs-lbl" style="letter-spacing:.12em">sin fallar ni una</div></div>' : '') + '</div></div>' +
-      '<div class="rs-cap rs-capb rs-fade" style="--dd:3.6s"><div class="rs-s">' + rsE(c1) + '</div></div></section>');
+    out.push('<section class="ry-sl ry-s1" data-t="8500"><div class="ry-paper ry-c1 ry-drop"><div class="ry-hd"><b>REGISTRO DE ASISTENCIA</b><span class="ry-lbl">' + yy + '</span></div>' +
+      '<div class="ry-counter"><div class="ry-wheels">' + wh + '</div><div class="ry-lbl">' + (B ? 'Clases<br>en el año' : 'Días<br>en el año') + '</div></div><div class="ry-grid">' + g + '</div>' +
+      (R.best ? '<div class="ry-stamp ry-sbox ry-st-best">Mejor mes · ' + MN[R.best.m] + ' · ' + R.best.n + '</div>' : '') +
+      '<div class="ry-bottom">' + (R.hora ? '<div class="ry-stamp ry-datest" style="color:' + P.ink + '"><div class="ry-in"><small>TU HORA</small><b>' + R.hora.h + '</b><small>LOS ' + DL[R.hora.d].toUpperCase() + '</small></div></div>' : '<span></span>') +
+      (R.racha > 1 ? '<div class="ry-streak ry-fade" style="--dd:3.3s"><div class="ry-lbl">Racha más larga</div><b>' + R.racha + ' semanas</b><div class="ry-lbl" style="letter-spacing:.12em">sin fallar ni una</div></div>' : '') + '</div></div>' +
+      '<div class="ry-cap ry-capb ry-fade" style="--dd:3.6s"><div class="ry-s">' + rsE(c1) + '</div></div></section>');
     // 2 · kilos
     if (R.kg >= 500) {
-      var ele = Math.round(R.kg / 6000), eh = '<svg><use href="#rs-ele"/></svg>';
-      out.push('<section class="rs-sl rs-s2" data-t="8000">' + cap('Lo que has movido<br><em>en todo el año.</em>') + '<div class="rs-rcpt"><div class="rs-c">BÁSCULA · ' + rsE((B ? B.nombre : 'Wodia').toUpperCase()) + '</div><div class="rs-c rs-c2">TICKET Nº ' + yy + ' · ' + rsE(R.nombre.toUpperCase()) + '</div><div class="rs-sep"></div>' +
-        R.kgM.map(function (v, i) { return '<div class="rs-kl"><span>' + RS_MES[i] + '</span><i></i><span>' + (v ? rsN(v) + ' KG' : '—') + '</span></div>'; }).join('') +
-        '<div class="rs-sep"></div><div class="rs-tot"><small>TOTAL</small><b>' + rsN(R.kg) + ' <small>KG</small></b></div><div class="rs-sep"></div>' +
-        (ele >= 1 ? '<div class="rs-c" style="text-align:left;letter-spacing:.16em">EQUIVALE A ' + ele + (ele === 1 ? ' ELEFANTE' : ' ELEFANTES') + '</div><div class="rs-eles">' + new Array(Math.min(ele, 24) + 1).join(eh) + '</div>' : '') +
-        '<div class="rs-c rs-c2" style="text-align:left;margin-top:8px;font-size:10px">SOLO LO QUE HAS APUNTADO</div>' +
-        '<div class="rs-stamp rs-sbox rs-dbl rs-st-ele">' + (R.kg >= 50000 ? '¡Bestia!' : R.kg >= 10000 ? '¡Bien movido!' : '¡Sigue así!') + '</div></div></section>');
+      var ele = Math.round(R.kg / 6000), eh = '<svg><use href="#ry-ele"/></svg>';
+      out.push('<section class="ry-sl ry-s2" data-t="8000">' + cap('Lo que has movido<br><em>en todo el año.</em>') + '<div class="ry-rcpt"><div class="ry-c">BÁSCULA · ' + rsE((B ? B.nombre : 'Wodia').toUpperCase()) + '</div><div class="ry-c ry-c2">TICKET Nº ' + yy + ' · ' + rsE(R.nombre.toUpperCase()) + '</div><div class="ry-sep"></div>' +
+        R.kgM.map(function (v, i) { return '<div class="ry-kl"><span>' + RS_MES[i] + '</span><i></i><span>' + (v ? rsN(v) + ' KG' : '—') + '</span></div>'; }).join('') +
+        '<div class="ry-sep"></div><div class="ry-tot"><small>TOTAL</small><b>' + rsN(R.kg) + ' <small>KG</small></b></div><div class="ry-sep"></div>' +
+        (ele >= 1 ? '<div class="ry-c" style="text-align:left;letter-spacing:.16em">EQUIVALE A ' + ele + (ele === 1 ? ' ELEFANTE' : ' ELEFANTES') + '</div><div class="ry-eles">' + new Array(Math.min(ele, 24) + 1).join(eh) + '</div>' : '') +
+        '<div class="ry-c ry-c2" style="text-align:left;margin-top:8px;font-size:10px">SOLO LO QUE HAS APUNTADO</div>' +
+        '<div class="ry-stamp ry-sbox ry-dbl ry-st-ele">' + (R.kg >= 50000 ? '¡Bestia!' : R.kg >= 10000 ? '¡Bien movido!' : '¡Sigue así!') + '</div></div></section>');
     }
     // 3 · horas
     if (R.min >= 120) {
@@ -12065,60 +12065,60 @@
         var ini = R.iniM[i], fin = ini ? addMin(ini, Math.round(v / Math.max(1, R.daysM[i]))) : '', hh = Math.floor(v / 60) + ' h ' + p2(v % 60);
         rows += '<tr><td>' + RS_MES[i] + '</td><td class="k" style="--pd:' + (0.7 + q * 0.12).toFixed(2) + 's">' + (ini ? RS_MES[i].slice(0, 2) + ' ' + ini : '—') + '</td><td class="k" style="--pd:' + (0.76 + q * 0.12).toFixed(2) + 's">' + (fin ? RS_MES[i].slice(0, 2) + ' ' + fin : '—') + '</td><td class="h">' + hh + '</td></tr>'; q++;
       });
-      out.push('<section class="rs-sl rs-s3" data-t="8000">' + cap(B ? 'Horas en el box:<br><em>fichadas una a una.</em>' : 'Horas entrenando:<br><em>fichadas una a una.</em>') +
-        '<div class="rs-paper rs-tc rs-drop" style="--dd:.2s"><div class="rs-hd"><b>FICHA DE CONTROL · ' + rsE(R.nombre.toUpperCase()) + '</b><span class="rs-lbl">' + yy + '</span></div>' +
+      out.push('<section class="ry-sl ry-s3" data-t="8000">' + cap(B ? 'Horas en el box:<br><em>fichadas una a una.</em>' : 'Horas entrenando:<br><em>fichadas una a una.</em>') +
+        '<div class="ry-paper ry-tc ry-drop" style="--dd:.2s"><div class="ry-hd"><b>FICHA DE CONTROL · ' + rsE(R.nombre.toUpperCase()) + '</b><span class="ry-lbl">' + yy + '</span></div>' +
         '<table><thead><tr><th>MES</th><th>ENTRADA</th><th>SALIDA</th><th class="h">HORAS</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-        '<div class="rs-sum"><div class="rs-note rs-fade" style="--dd:3s">' + (R.largo ? '<div class="rs-lbl">Tu WOD más largo</div><div class="rs-pen">' + rsE(R.largo.n || 'WOD') + ', ' + R.largo.v + '</div>' : R.best ? '<div class="rs-lbl">Tu mejor mes</div><div class="rs-pen">' + MN[R.best.m] + '</div>' : '') + '</div>' +
-        '<div class="rs-stamp rs-st-tot"><div class="rs-in"><small>TOTAL DEL AÑO</small><b>' + Math.floor(R.min / 60) + ' h ' + p2(R.min % 60) + '</b></div></div></div></div></section>');
+        '<div class="ry-sum"><div class="ry-note ry-fade" style="--dd:3s">' + (R.largo ? '<div class="ry-lbl">Tu WOD más largo</div><div class="ry-pen">' + rsE(R.largo.n || 'WOD') + ', ' + R.largo.v + '</div>' : R.best ? '<div class="ry-lbl">Tu mejor mes</div><div class="ry-pen">' + MN[R.best.m] + '</div>' : '') + '</div>' +
+        '<div class="ry-stamp ry-st-tot"><div class="ry-in"><small>TOTAL DEL AÑO</small><b>' + Math.floor(R.min / 60) + ' h ' + p2(R.min % 60) + '</b></div></div></div></div></section>');
     }
     // 4 · los cinco ejercicios
     if (R.top.length >= 3) {
       var t = R.top, cards = '';
-      for (var j = t.length - 1; j >= 1; j--) cards += '<div class="rs-paper rs-idx rs-i' + (j + 1) + ' rs-drop"><div class="rs-row"><span>' + (j + 1) + '</span><div><em>' + t[j].c + ' VECES</em>' + rsE(t[j].n.toUpperCase()) + '</div></div></div>';
+      for (var j = t.length - 1; j >= 1; j--) cards += '<div class="ry-paper ry-idx ry-i' + (j + 1) + ' ry-drop"><div class="ry-row"><span>' + (j + 1) + '</span><div><em>' + t[j].c + ' VECES</em>' + rsE(t[j].n.toUpperCase()) + '</div></div></div>';
       var f1 = t[0].fig && hasPic(t[0].fig);
-      out.push('<section class="rs-sl rs-s4" data-t="9000">' + cap('Tus ' + (t.length === 5 ? 'cinco' : t.length === 4 ? 'cuatro' : 'tres') + ' ejercicios<br><em>de ' + yy + '.</em>') + cards +
-        '<div class="rs-paper rs-idx rs-i1 rs-drop"><div class="rs-big"><div class="rs-row"><span>1</span><div><em>FICHA DE EJERCICIO</em></div></div>' +
-        '<div class="rs-fg"' + (f1 ? ' data-fig="top"' : '') + '></div><h3>' + rsE(t[0].n) + '</h3><div class="rs-pen rs-write" style="--dd:1.8s">Lo amas o lo odias, pero ahí estabas.</div></div>' +
-        '<div class="rs-stamp rs-round rs-st-48"><div><b>' + t[0].c + '</b><span>VECES<br>EN ' + yy + '</span></div></div></div></section>');
+      out.push('<section class="ry-sl ry-s4" data-t="9000">' + cap('Tus ' + (t.length === 5 ? 'cinco' : t.length === 4 ? 'cuatro' : 'tres') + ' ejercicios<br><em>de ' + yy + '.</em>') + cards +
+        '<div class="ry-paper ry-idx ry-i1 ry-drop"><div class="ry-big"><div class="ry-row"><span>1</span><div><em>FICHA DE EJERCICIO</em></div></div>' +
+        '<div class="ry-fg"' + (f1 ? ' data-fig="top"' : '') + '></div><h3>' + rsE(t[0].n) + '</h3><div class="ry-pen ry-write" style="--dd:1.8s">Lo amas o lo odias, pero ahí estabas.</div></div>' +
+        '<div class="ry-stamp ry-round ry-st-48"><div><b>' + t[0].c + '</b><span>VECES<br>EN ' + yy + '</span></div></div></div></section>');
     }
     // 5 · marcas mejoradas
     if (R.pr.length) {
       var pr = R.pr.filter(function (x) { return x && x.n; }), M = pr[0], nn = R.pr.length, back = '';
-      pr.slice(1, 3).forEach(function (x, i) { back += '<div class="rs-paper rs-tk rs-b' + (i + 1) + ' rs-drop"><div class="rs-ti"><span class="rs-lbl">' + rsE(x.n) + ' · ' + shortD(x.f) + '</span><span class="rs-small"><b>' + fmtKg(x.a) + ' kg</b></span></div></div>'; });
+      pr.slice(1, 3).forEach(function (x, i) { back += '<div class="ry-paper ry-tk ry-b' + (i + 1) + ' ry-drop"><div class="ry-ti"><span class="ry-lbl">' + rsE(x.n) + ' · ' + shortD(x.f) + '</span><span class="ry-small"><b>' + fmtKg(x.a) + ' kg</b></span></div></div>'; });
       var nk = fmtKg(M.a), fs = nk.length <= 2 ? 108 : nk.length === 3 ? 92 : 72, f2 = M.fig && hasPic(M.fig);
-      out.push('<section class="rs-sl rs-s5" data-t="9000">' + cap(nn + (nn === 1 ? ' marca mejorada.' : ' marcas mejoradas.') + '<br><em>' + (nn === 1 ? 'Sellada.' : 'Todas selladas.') + '</em>') + back +
-        '<div class="rs-paper rs-tk rs-main rs-drop"><div class="rs-ti"><span class="rs-lbl">Comprobante de marca</span><span class="rs-lbl">' + shortD(M.f) + ' ' + yy + '</span></div>' +
-        '<div class="rs-ex">' + rsE(M.n) + '</div><div class="rs-old">' + fmtKg(M.de) + ' kg</div><div class="rs-new" style="font-size:' + fs + 'px">' + nk + '<small> kg</small></div>' +
-        '<div class="rs-fg"' + (f2 ? ' data-fig="pr"' : '') + '></div><div class="rs-stamp rs-round rs-st-pr"><div><b>PR</b><span>+' + fmtKg(M.a - M.de) + ' KG</span></div></div>' +
-        '<div class="rs-sig"><div><div class="rs-lbl">' + (B ? 'Box' : 'Apuntado en') + '</div><div class="rs-bn">' + rsE((B ? B.nombre : 'Wodia').toUpperCase()) + '</div></div>' +
-        (R.firma ? '<div style="text-align:right"><span class="rs-pen rs-write" style="--dd:1.9s">' + rsE(R.firma) + '</span><div class="rs-lbl">Firma del coach</div></div>' : '') + '</div></div></section>');
+      out.push('<section class="ry-sl ry-s5" data-t="9000">' + cap(nn + (nn === 1 ? ' marca mejorada.' : ' marcas mejoradas.') + '<br><em>' + (nn === 1 ? 'Sellada.' : 'Todas selladas.') + '</em>') + back +
+        '<div class="ry-paper ry-tk ry-main ry-drop"><div class="ry-ti"><span class="ry-lbl">Comprobante de marca</span><span class="ry-lbl">' + shortD(M.f) + ' ' + yy + '</span></div>' +
+        '<div class="ry-ex">' + rsE(M.n) + '</div><div class="ry-old">' + fmtKg(M.de) + ' kg</div><div class="ry-new" style="font-size:' + fs + 'px">' + nk + '<small> kg</small></div>' +
+        '<div class="ry-fg"' + (f2 ? ' data-fig="pr"' : '') + '></div><div class="ry-stamp ry-round ry-st-pr"><div><b>PR</b><span>+' + fmtKg(M.a - M.de) + ' KG</span></div></div>' +
+        '<div class="ry-sig"><div><div class="ry-lbl">' + (B ? 'Box' : 'Apuntado en') + '</div><div class="ry-bn">' + rsE((B ? B.nombre : 'Wodia').toUpperCase()) + '</div></div>' +
+        (R.firma ? '<div style="text-align:right"><span class="ry-pen ry-write" style="--dd:1.9s">' + rsE(R.firma) + '</span><div class="ry-lbl">Firma del coach</div></div>' : '') + '</div></div></section>');
     }
     // 6 · el carné
     if (R.perf) {
       var pt = R.perf.t.toUpperCase(), pfs = pt.length <= 9 ? 54 : pt.length <= 12 ? 44 : 38, qq = 0;
-      var bars = R.perf.sh.map(function (s) { var on = Math.round(s[1] / 5), hh = ''; for (var i = 0; i < 20; i++) hh += '<i class="' + (i < on ? 'p' : '') + '"' + (i < on ? ' style="--pd:' + (1.9 + (qq++) * 0.03).toFixed(2) + 's"' : '') + '></i>'; return '<div class="rs-bar"><span class="rs-lbl">' + s[0] + '</span><div class="rs-holes">' + hh + '</div><b>' + s[1] + ' %</b></div>'; }).join('');
+      var bars = R.perf.sh.map(function (s) { var on = Math.round(s[1] / 5), hh = ''; for (var i = 0; i < 20; i++) hh += '<i class="' + (i < on ? 'p' : '') + '"' + (i < on ? ' style="--pd:' + (1.9 + (qq++) * 0.03).toFixed(2) + 's"' : '') + '></i>'; return '<div class="ry-bar"><span class="ry-lbl">' + s[0] + '</span><div class="ry-holes">' + hh + '</div><b>' + s[1] + ' %</b></div>'; }).join('');
       var foto = /^data:image\//.test(R.foto) ? '<img src="' + rsE(R.foto) + '" alt="">' : '<svg viewBox="0 0 76 92"><circle cx="38" cy="32" r="16" fill="#cbbd9e"/><path d="M8 92 C 10 62, 66 62, 68 92 Z" fill="#cbbd9e"/></svg>';
-      out.push('<section class="rs-sl rs-s6" data-t="8500">' + cap('Y en tu carné<br><em>pone esto:</em>') + '<div class="rs-paper rs-id rs-drop"><div class="rs-hd"><img alt="" src="' + P.paper + '"><div><b>CARNÉ DE ATLETA</b><span class="rs-lbl">' + bn + ' · ' + yy + '</span></div></div>' +
-        '<div class="rs-who"><div class="rs-photo">' + foto + '</div><div><div class="rs-lbl">Nombre</div><div class="rs-pen">' + nom + '</div><div class="rs-lbl" style="margin-top:12px">Categoría</div></div></div>' +
-        '<div class="rs-stamp rs-motor"><div class="rs-in" style="font-size:' + pfs + 'px">' + rsE(pt) + '</div></div><p class="rs-desc rs-fade" style="--dd:1.6s">' + rsE(R.perf.d) + '</p><div class="rs-bars2">' + bars + '</div>' +
-        '<div class="rs-note2">Según los ejercicios que has hecho este año</div></div></section>');
+      out.push('<section class="ry-sl ry-s6" data-t="8500">' + cap('Y en tu carné<br><em>pone esto:</em>') + '<div class="ry-paper ry-id ry-drop"><div class="ry-hd"><img alt="" src="' + P.paper + '"><div><b>CARNÉ DE ATLETA</b><span class="ry-lbl">' + bn + ' · ' + yy + '</span></div></div>' +
+        '<div class="ry-who"><div class="ry-photo">' + foto + '</div><div><div class="ry-lbl">Nombre</div><div class="ry-pen">' + nom + '</div><div class="ry-lbl" style="margin-top:12px">Categoría</div></div></div>' +
+        '<div class="ry-stamp ry-motor"><div class="ry-in" style="font-size:' + pfs + 'px">' + rsE(pt) + '</div></div><p class="ry-desc ry-fade" style="--dd:1.6s">' + rsE(R.perf.d) + '</p><div class="ry-bars2">' + bars + '</div>' +
+        '<div class="ry-note2">Según los ejercicios que has hecho este año</div></div></section>');
     }
     // 7 · la carta del box
     if (R.carta) {
       var C = R.carta, nums = '', dd = 1;
-      [[C.plazas, 'plazas en clase'], [C.wods, 'WODs en la pizarra'], [C.res, 'resultados apuntados']].forEach(function (x) { if (x[0] > 0) { nums += '<div class="rs-fade" style="--dd:' + dd + 's"><b>' + rsN(x[0]) + '</b><span>' + x[1] + '</span></div>'; dd += 0.4; } });
+      [[C.plazas, 'plazas en clase'], [C.wods, 'WODs en la pizarra'], [C.res, 'resultados apuntados']].forEach(function (x) { if (x[0] > 0) { nums += '<div class="ry-fade" style="--dd:' + dd + 's"><b>' + rsN(x[0]) + '</b><span>' + x[1] + '</span></div>'; dd += 0.4; } });
       var msg = C.msg || 'Gracias por hacer box con nosotros. Nos vemos en ' + (yy + 1) + '.', long = msg.length > 150;
-      out.push('<section class="rs-sl rs-s7" data-t="9000">' + cap('Y una carta<br><em>de tu box.</em>') + '<div class="rs-paper rs-lt rs-drop" style="--dd:.25s"><div class="rs-band" style="background:' + P.base + ';color:' + P.onBase + '"><img alt="" src="' + P.band + '"><div><b>' + bn + '</b><span>RESUMEN DE ' + yy + '</span></div></div>' +
-        '<p>Hola, ' + nom + ': este año, entre todos, en el box hemos hecho…</p><div class="rs-nums" style="--bx:' + P.ink + '">' + nums + '</div>' +
-        '<p class="rs-fade' + (long ? ' rs-sm' : '') + '" style="--dd:' + (dd + 0.3) + 's">' + (C.plazas ? 'Tú estuviste en ' + rsN(R.clases) + ' de esas clases. ' : '') + rsE(msg) + '</p>' +
-        '<div class="rs-sigs">' + C.coaches.map(function (c, i) { return '<div><span class="rs-pen rs-write" style="--dd:' + (dd + 0.8 + i * 0.4) + 's">' + rsE(c) + '</span><div class="rs-lbl">Coach</div></div>'; }).join('') + '</div></div></section>');
+      out.push('<section class="ry-sl ry-s7" data-t="9000">' + cap('Y una carta<br><em>de tu box.</em>') + '<div class="ry-paper ry-lt ry-drop" style="--dd:.25s"><div class="ry-band" style="background:' + P.base + ';color:' + P.onBase + '"><img alt="" src="' + P.band + '"><div><b>' + bn + '</b><span>RESUMEN DE ' + yy + '</span></div></div>' +
+        '<p>Hola, ' + nom + ': este año, entre todos, en el box hemos hecho…</p><div class="ry-nums" style="--bx:' + P.ink + '">' + nums + '</div>' +
+        '<p class="ry-fade' + (long ? ' ry-sm' : '') + '" style="--dd:' + (dd + 0.3) + 's">' + (C.plazas ? 'Tú estuviste en ' + rsN(R.clases) + ' de esas clases. ' : '') + rsE(msg) + '</p>' +
+        '<div class="ry-sigs">' + C.coaches.map(function (c, i) { return '<div><span class="ry-pen ry-write" style="--dd:' + (dd + 0.8 + i * 0.4) + 's">' + rsE(c) + '</span><div class="ry-lbl">Coach</div></div>'; }).join('') + '</div></div></section>');
     }
     // 8 · para compartir
     var own = P.own, sw = P.c2 ? 'linear-gradient(135deg,' + P.base + ' 50%,' + P.c2 + ' 50%)' : P.base;
-    out.push('<section class="rs-sl rs-s8" data-t="0"' + (own ? ' style="background:' + cMix(P.base, '#000000', 0.82) + '"' : '') + '><div class="rs-post"><img class="rs-pimg" alt="Tu imagen para compartir"></div>' +
-      '<div class="rs-looks" role="group" aria-label="Fondo de la imagen">' + (B ? '<button type="button" data-l="box" aria-pressed="' + own + '"><i style="background:' + sw + '"></i>Tu box</button>' : '') +
+    out.push('<section class="ry-sl ry-s8" data-t="0"' + (own ? ' style="background:' + cMix(P.base, '#000000', 0.82) + '"' : '') + '><div class="ry-post"><img class="ry-pimg" alt="Tu imagen para compartir"></div>' +
+      '<div class="ry-looks" role="group" aria-label="Fondo de la imagen">' + (B ? '<button type="button" data-l="box" aria-pressed="' + own + '"><i style="background:' + sw + '"></i>Tu box</button>' : '') +
       '<button type="button" data-l="suelo" aria-pressed="' + !own + '"><i style="background:#141312"></i>Suelo</button><button type="button" data-l="naranja" aria-pressed="false"><i style="background:#e4541c"></i>Naranja</button></div>' +
-      '<div class="rs-acts"><button class="rs-btn rs-p" type="button" data-a="share"' + (own ? ' style="background:' + P.base + ';color:' + P.onBase + '"' : '') + '>Compartir en Instagram</button><div class="rs-two"><button class="rs-btn rs-s" type="button" data-a="save">Guardar imagen</button><button class="rs-btn rs-s" type="button" data-a="again">Ver otra vez</button></div></div></section>');
+      '<div class="ry-acts"><button class="ry-btn ry-p" type="button" data-a="share"' + (own ? ' style="background:' + P.base + ';color:' + P.onBase + '"' : '') + '>Compartir en Instagram</button><div class="ry-two"><button class="ry-btn ry-s" type="button" data-a="save">Guardar imagen</button><button class="ry-btn ry-s" type="button" data-a="again">Ver otra vez</button></div></div></section>');
     return out.join('');
   }
   function rsClose() {
@@ -12130,9 +12130,9 @@
   }
   function rsOpen(R) {
     rsClose(); rsDefs();
-    var el = h('div', { class: 'rs rs-floor', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Tu resumen de ' + R.anio }), o = { el: el, R: R, raf: 0, cur: -1, t0: 0, paused: false, look: 'suelo' };
+    var el = h('div', { class: 'ry ry-floor', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Tu resumen de ' + R.anio }), o = { el: el, R: R, raf: 0, cur: -1, t0: 0, paused: false, look: 'suelo' };
     RS.ov = o;
-    el.appendChild(h('div', { class: 'rs-wait', text: 'Preparando tu tarjeta…' }));
+    el.appendChild(h('div', { class: 'ry-wait', text: 'Preparando tu tarjeta…' }));
     document.body.appendChild(el);
     var col = rsCol(R);
     Promise.all([rsFonts(), rsLogoImg(R), rsImg('icons/icon-192.png')]).then(function (r) {
@@ -12141,20 +12141,20 @@
       o.look = col.own ? 'box' : 'suelo';
       var P = { base: col.base, c2: col.c2, own: col.own, onBase: col.onBase, ink: col.paper, paper: rsStamp(R, col.paper, 360, logo).toDataURL(), band: rsStamp(R, col.onBase, 240, logo).toDataURL() };
       el.innerHTML = '';
-      var st = h('div', { class: 'rs-st' });
-      st.innerHTML = '<div class="rs-bars"></div><button class="rs-close" type="button" aria-label="Cerrar el resumen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button>' +
-        '<div class="rs-tap"><div data-d="-1"></div><div data-d="1"></div></div>' + rsSlides(R, P);
+      var st = h('div', { class: 'ry-st' });
+      st.innerHTML = '<div class="ry-bars"></div><button class="ry-close" type="button" aria-label="Cerrar el resumen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button>' +
+        '<div class="ry-tap"><div data-d="-1"></div><div data-d="1"></div></div>' + rsSlides(R, P);
       el.appendChild(st);
-      var SL = [].slice.call(st.querySelectorAll('.rs-sl')), bars = st.querySelector('.rs-bars'), tap = st.querySelector('.rs-tap');
+      var SL = [].slice.call(st.querySelectorAll('.ry-sl')), bars = st.querySelector('.ry-bars'), tap = st.querySelector('.ry-tap');
       bars.innerHTML = SL.map(function () { return '<i><b></b></i>'; }).join('');
       o.fit = function () { var k = Math.min(window.innerWidth / 390, window.innerHeight / 844); st.style.transform = 'translate(-50%,-50%) scale(' + k + ')'; };
       o.fit(); window.addEventListener('resize', o.fit);
       // dibujos de Wodia en movimiento
       var figs = [];
-      [].forEach.call(st.querySelectorAll('[data-fig]'), function (n) { var ex = n.getAttribute('data-fig') === 'top' ? R.top[0].fig : R.pr[0].fig; if (ex) figs.push({ el: n, ex: ex, sl: n.closest('.rs-sl') }); });
+      [].forEach.call(st.querySelectorAll('[data-fig]'), function (n) { var ex = n.getAttribute('data-fig') === 'top' ? R.top[0].fig : R.pr[0].fig; if (ex) figs.push({ el: n, ex: ex, sl: n.closest('.ry-sl') }); });
       function drawFigs(t, all) { figs.forEach(function (f) { if (!all && !f.sl.classList.contains('cur')) return; try { f.el.innerHTML = Fig.svgFrame(f.ex, Fig.pose(f.ex, t), { cls: 'fig', label: f.ex.n }); } catch (e) {} }); }
       drawFigs(0, true);
-      function restart(s) { [].forEach.call(s.querySelectorAll('.rs-stamp,.rs-grid i,.rs-holes i'), function (e) { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }); }
+      function restart(s) { [].forEach.call(s.querySelectorAll('.ry-stamp,.ry-grid i,.ry-holes i'), function (e) { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }); }
       function go(i) {
         i = Math.max(0, Math.min(SL.length - 1, i));
         if (i !== o.cur) { SL.forEach(function (s) { s.classList.remove('cur'); }); void SL[i].offsetWidth; restart(SL[i]); }
@@ -12179,12 +12179,12 @@
       });
       o.key = function (e) { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(o.cur + 1); } else if (e.key === 'ArrowLeft') go(o.cur - 1); else if (e.key === 'Escape') rsClose(); };
       document.addEventListener('keydown', o.key);
-      st.querySelector('.rs-close').addEventListener('click', rsClose);
+      st.querySelector('.ry-close').addEventListener('click', rsClose);
       // la imagen para compartir
-      var img = st.querySelector('.rs-pimg'), canv = null;
+      var img = st.querySelector('.ry-pimg'), canv = null;
       function paint() { canv = rsPoster(R, o.look, o.logo, o.icon); img.src = canv.toDataURL('image/jpeg', 0.86); }
-      [].forEach.call(st.querySelectorAll('.rs-looks button'), function (b) {
-        b.addEventListener('click', function () { o.look = b.getAttribute('data-l'); [].forEach.call(st.querySelectorAll('.rs-looks button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); }); paint(); });
+      [].forEach.call(st.querySelectorAll('.ry-looks button'), function (b) {
+        b.addEventListener('click', function () { o.look = b.getAttribute('data-l'); [].forEach.call(st.querySelectorAll('.ry-looks button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); }); paint(); });
       });
       var fname = 'wodia-' + R.anio + '.png';
       st.querySelector('[data-a="again"]').addEventListener('click', function () { go(0); });
@@ -12227,7 +12227,7 @@
     var k = b.id + ':' + anio, cur = RS.msg[k] ? RS.msg[k].mensaje : '', MAX = 280;
     var ta = h('textarea', { class: 'i', rows: '5', maxlength: String(MAX), placeholder: 'Por ejemplo: Gracias por este año. Ha sido una pasada entrenar con vosotros. Nos vemos en ' + (anio + 1) + '.' });
     ta.value = cur;
-    var n = h('div', { class: 'muted rs-cnt', text: cur.length + ' / ' + MAX });
+    var n = h('div', { class: 'muted ry-cnt', text: cur.length + ' / ' + MAX });
     ta.addEventListener('input', function () { n.textContent = ta.value.length + ' / ' + MAX; });
     var ok = h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar', onclick: function () {
       var v = ta.value.trim().slice(0, MAX); ok.disabled = true;
@@ -12248,8 +12248,8 @@
     var b = rsBox(), coach = !!(b && BX.me.rol === 'coach');
     if (coach) {
       var m = rsMsgLoad(b, w.anio), txt = m && m.mensaje;
-      return h('div', { class: 'rs-hc rs-hcc' }, [
-        h('div', { class: 'rs-tg', text: 'RESUMEN DEL AÑO' }),
+      return h('div', { class: 'ry-hc ry-hcc' }, [
+        h('div', { class: 'ry-tg', text: 'RESUMEN DEL AÑO' }),
         h('h4', { text: 'El año de tus alumnos en ' + b.nombre }),
         h('p', { text: (w.alumno ? 'Ya lo están viendo' : 'Del 1 de diciembre al 15 de enero, cada alumno verá') + ' en «Hoy» su año en el box: clases, horas, kilos, marcas… y una carta del box. ' + (txt ? 'Tu mensaje: «' + txt + '»' : 'Escribe el mensaje que saldrá en esa carta.') }),
         h('div', { class: 'bar' }, [
@@ -12261,18 +12261,18 @@
     var y = String(w.anio), n = S.sessions.filter(function (s) { return s.fecha.slice(0, 4) === y; }).length;
     if (!(b && BX.me.rol === 'alumno') && n < 3) return null;
     var visto = false; try { visto = localStorage.getItem('cf_rs_visto') === y; } catch (e) {}
-    var mini = h('div', { class: 'rs-mini' }, [h('div', { class: 'rs-lbl', text: (b ? b.nombre + ' · ' : '') + 'Temporada' }), h('div', { class: 'rs-mt', text: y })]);
+    var mini = h('div', { class: 'ry-mini' }, [h('div', { class: 'ry-lbl', text: (b ? b.nombre + ' · ' : '') + 'Temporada' }), h('div', { class: 'ry-mt', text: y })]);
     var k = 'mini:' + (b ? b.id + (b.logo || '').length : '') + y;
-    if (RS.st[k]) mini.appendChild(h('img', { class: 'rs-ms', alt: '', src: RS.st[k] }));
+    if (RS.st[k]) mini.appendChild(h('img', { class: 'ry-ms', alt: '', src: RS.st[k] }));
     else {
       var R0 = { anio: w.anio, box: b ? { nombre: b.nombre, logo: b.logo || '', c1: b.color1 || '', c2: b.color2 || '' } : null };
-      Promise.all([rsFonts(), rsLogoImg(R0)]).then(function (r) { RS.st[k] = rsStamp(R0, rsCol(R0).paper, 200, r[1]).toDataURL(); var im = h('img', { class: 'rs-ms', alt: '', src: RS.st[k] }); mini.appendChild(im); });
+      Promise.all([rsFonts(), rsLogoImg(R0)]).then(function (r) { RS.st[k] = rsStamp(R0, rsCol(R0).paper, 200, r[1]).toDataURL(); var im = h('img', { class: 'ry-ms', alt: '', src: RS.st[k] }); mini.appendChild(im); });
     }
-    return h('button', { class: 'rs-hc rs-floor', type: 'button', onclick: function () { rsStart(w.anio); } }, [mini,
-      h('span', { class: 'rs-tg', text: visto ? 'TU RESUMEN DE ' + y : 'YA ESTÁ AQUÍ' }),
-      h('b', { class: 'rs-h4', text: 'Tu tarjeta de ' + y }),
-      h('span', { class: 'rs-p', text: b ? 'Tus clases, tus kilos y tus marcas del año.' : 'Tus entrenos, tus kilos y tus marcas del año.' }),
-      h('span', { class: 'rs-go', text: visto ? 'Verla otra vez' : 'Abrir mi tarjeta' })]);
+    return h('button', { class: 'ry-hc ry-floor', type: 'button', onclick: function () { rsStart(w.anio); } }, [mini,
+      h('span', { class: 'ry-tg', text: visto ? 'TU RESUMEN DE ' + y : 'YA ESTÁ AQUÍ' }),
+      h('b', { class: 'ry-h4', text: 'Tu tarjeta de ' + y }),
+      h('span', { class: 'ry-p', text: b ? 'Tus clases, tus kilos y tus marcas del año.' : 'Tus entrenos, tus kilos y tus marcas del año.' }),
+      h('span', { class: 'ry-go', text: visto ? 'Verla otra vez' : 'Abrir mi tarjeta' })]);
   }
   function boxHoyBanner(today) {
     var goBox = function () { BX.date = today; BX.tab = 'dia'; S.view = 'box'; render(); scrTo(0); };
