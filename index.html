@@ -10181,7 +10181,7 @@ window.WODIA_LEGAL = {
     confirmacion_no_valida: 'No coincide. Escríbelo exactamente igual.', unico_coach: 'Eres el único coach de tu box. Antes de borrar tu cuenta, haz coach a otra persona en la lista de miembros de tu box (o escríbenos para cerrar el box).',
     datos_box_no_validos: 'Rellena los datos del box: nombre o razón social, NIF o CIF, dirección y quién acepta.', version_no_valida: 'Vuelve a abrir la app y prueba otra vez.', sin_sesion: 'Vuelve a entrar con tu cuenta.', duda_no_valida: 'Escribe tu duda (entre 3 y 1000 letras).', demasiadas_dudas: 'Ya has mandado 5 dudas hoy. Te contestamos y mañana puedes mandar más.',
     respuesta_no_valida: 'Escribe la respuesta (hasta 2000 letras).', duda_no_existe: 'Esa duda ya no existe.', no_borrar_admin: 'Esa cuenta es de administrador: no se puede borrar desde aquí.',
-    correo_no_valido: 'Ese correo no es válido.', ya_es_coach: 'Esa persona ya es coach de este box.', demasiadas_invitaciones: 'Ya hay 10 coachs sin entrar todavía. Cancela alguno antes de añadir otro.',
+    correo_no_valido: 'Ese correo no es válido.', ya_es_coach: 'Esa persona ya es coach de este box.', solo_cuenta_box: 'Eso solo lo puede cambiar la cuenta del box.', demasiadas_invitaciones: 'Ya hay 10 coachs sin entrar todavía. Cancela alguno antes de añadir otro.',
     cuota_sin_pagar: 'No puedes reservar: tienes la cuota sin pagar. Paga en tu box y, cuando tu coach lo marque, podrás reservar.',
     matricula_sin_pagar: 'No puedes reservar: tienes la matrícula del box sin pagar. Págala en tu box y, cuando tu coach la marque, podrás reservar.',
     tarifa_sede: 'Tu tarifa no incluye clases en esa sede.', sede_nombre: 'Pon el nombre de la sede (hasta 30 letras).', sede_direccion: 'La dirección es demasiado larga.',
@@ -10515,7 +10515,7 @@ window.WODIA_LEGAL = {
       nmLab.textContent = cbSel ? 'Nombre del box' : 'Nombre';
       nm.placeholder = cbSel ? 'CrossFit Norte' : 'Ana';
       [apRow, sxRow, nacRow].forEach(function (el) { if (el) el.style.display = cbSel ? 'none' : ''; });
-      cbNota.textContent = cbSel ? 'Sin diario, ni marcas, ni logros, y nadie la puede seguir. Para la cuenta que solo lleva el box (la de la tele, por ejemplo). Pulsa «Guardar».'
+      cbNota.textContent = cbSel ? 'Sin diario, ni marcas, ni logros, y nadie la puede seguir. Solo esta cuenta podrá cambiar los datos, los colores y el logo del box. Para la cuenta que solo lleva el box (la de la tele, por ejemplo). Pulsa «Guardar».'
         : 'Es tu cuenta personal: tienes tu diario, tus marcas y tu perfil para que te sigan tus alumnos.';
       prev.textContent = previewText();
     }
@@ -10801,6 +10801,10 @@ window.WODIA_LEGAL = {
      Al añadir novedades nuevas, se pone otra entrada en NOVS (con su clave y, si es solo para algunos, sus tipos de cuenta).
      Quien hace el tutorial completo las da todas por vistas (ya van dentro). */
   var NOVS = [
+    { k: 'datos-box', roles: ['coach'], cards: function () {
+      return CLOUD && nbOn() ? [{ ico: 'star', t: 'Novedad: los datos y los colores del box', p: cuentaBox() ? 'Solo esta cuenta, la del box, cambia los datos del box (nombre, código, dirección, redes, normas), sus colores y su logo. Los demás coachs ya no pueden.'
+        : 'Cuando tu box marque su cuenta del box (en «Mis datos»), solo esa cuenta podrá cambiar los datos del box, los colores y el logo. Mientras no la marque, lo podéis hacer los coachs, como hasta ahora.' }] : [];
+    } },
     { k: 'miembros-box', roles: ['coach'], cards: function () {
       return CLOUD && nbOn() && cuentaBox() ? [{ ico: 'acta', t: 'Novedad: la pestaña «Miembros»', p: 'Abajo tienes «Miembros»: los coachs y los alumnos de tu box por separado. Ahí aceptas a quien pide entrar, buscas a un alumno por su nombre y añades coachs.', btn: ['Ver Miembros', function () { closeModal(); S.view = 'miem'; render(); scrTo(0); }] }] : [];
     } },
@@ -10955,8 +10959,8 @@ window.WODIA_LEGAL = {
         sedesOn() ? { ico: 'pin', t: 'Tus sedes', p: 'En Box, «Horario», cada clase es de una sede y arriba eliges cuál ver. El entreno del día es el mismo en todas. Si en Hoy coinciden dos clases, arriba de «Asistencia» eliges la sede.' } : null,
         cbx ? null : { ico: 'diario', t: 'Mi diario y Marcas', p: 'Tus propios entrenos, aparte de los del box, y tus pesos máximos. Al escribir cualquier entreno, tus ejercicios favoritos te salen los primeros.' },
         { ico: 'medalla', t: 'Los logros de tus alumnos', p: 'Tus alumnos consiguen parches por sus entrenos, sus semanas seguidas, sus récords y cada habilidad nueva. Tú los ves todos en tu perfil › «Logros».' + (on && !cbx ? ' En Tribu › «Amigos» puedes seguirles y felicitarles, y ellos ven tu perfil con tus marcas.' : '') },
-        on ? { ico: 'user', t: cbx ? 'La cuenta del box' : '¿Es la cuenta del box?', p: cbx ? 'Esta es la cuenta del box: no tiene diario, ni marcas, ni logros, y nadie la puede seguir. Abajo tienes «Miembros», con los coachs y los alumnos por separado: ahí aceptas a quien pide entrar, buscas a un alumno y añades coachs. El botón para usarla en la tele está al final de «Hoy». Si es la cuenta de una persona, cámbialo en tu perfil › «Mis datos».'
-          : 'Si esta cuenta no es de una persona sino del box (la de la tele, por ejemplo), márcalo en tu perfil › «Mis datos». Así no tendrá diario, ni marcas, ni logros, y nadie la podrá seguir.' } : null,
+        on ? { ico: 'user', t: cbx ? 'La cuenta del box' : '¿Es la cuenta del box?', p: cbx ? 'Esta es la cuenta del box: no tiene diario, ni marcas, ni logros, y nadie la puede seguir. Abajo tienes «Miembros», con los coachs y los alumnos por separado: ahí aceptas a quien pide entrar, buscas a un alumno y añades coachs. Solo esta cuenta cambia los datos, los colores y el logo del box. El botón para usarla en la tele está al final de «Hoy». Si es la cuenta de una persona, cámbialo en tu perfil › «Mis datos».'
+          : 'Si esta cuenta no es de una persona sino del box (la de la tele, por ejemplo), márcalo en tu perfil › «Mis datos». Así no tendrá diario, ni marcas, ni logros, y nadie la podrá seguir. Cuando tu box la marque, solo esa cuenta cambiará los datos, los colores y el logo del box.' } : null,
         EJ,
         FIN,
         GUIA_FIN
@@ -11966,14 +11970,14 @@ window.WODIA_LEGAL = {
   var GUIA = [
     { id: 'empezar', g: 0, ico: 'box', t: 'Prepara tu box', sub: 'Lo primero, antes de que entren tus alumnos',
       para: 'En unos minutos dejas tu box listo para que tus alumnos entren, reserven y vean los entrenos.',
-      pasos: ['Ve a Box. Abajo del todo, en «Miembros», pulsa «Editar box» y rellena lo que quieras que vean tus alumnos: dirección, teléfono, WhatsApp, tus redes (Instagram, TikTok, Facebook y YouTube), la web y las normas del box.',
+      pasos: ['Ve a Box. Abajo del todo, en «Miembros» (en la cuenta del box, en «Tu box»), pulsa «Editar box» y rellena lo que quieras que vean tus alumnos: dirección, teléfono, WhatsApp, tus redes (Instagram, TikTok, Facebook y YouTube), la web y las normas del box.',
         'Pulsa «Colores del box» y pon tu logo y tus colores.',
         'En la pestaña «Horario», crea tus clases. Si tienes varios locales, crea antes las sedes.',
         'Si vas a llevar los cobros en Wodia, crea tus tarifas en la pestaña «Tarifas».',
         'Pulsa «Invitar» para mandar a tus alumnos el código del box.',
         'En Mi perfil › «Avisos», activa los avisos al móvil para enterarte de las solicitudes y los mensajes.'],
-      trucos: ['Lo que dejes vacío en «Editar box» no les sale a tus alumnos.', 'En las redes vale el nombre (@tubox) o el enlace entero. Tus alumnos las ven como botones en «Mi box».', 'Preparar los entrenos y llevar el box es más cómodo en el ordenador: abre Wodia en el navegador y entra con tu cuenta.'],
-      ir: [['Editar box', guModal(function (b, cb) { editBox(b, cb); })], ['Colores del box', guModal(function (b, cb) { boxColores(b, cb); })]] },
+      trucos: ['Si tu box tiene marcada su cuenta del box, «Editar box» y «Colores del box» solo los tiene esa cuenta.', 'Lo que dejes vacío en «Editar box» no les sale a tus alumnos.', 'En las redes vale el nombre (@tubox) o el enlace entero. Tus alumnos las ven como botones en «Mi box».', 'Preparar los entrenos y llevar el box es más cómodo en el ordenador: abre Wodia en el navegador y entra con tu cuenta.'],
+      get ir() { return datosBox() ? [['Editar box', guModal(function (b, cb) { editBox(b, cb); })], ['Colores del box', guModal(function (b, cb) { boxColores(b, cb); })]] : [['Box', guTab('box')]]; } },
     { id: 'alumnos', g: 0, ico: 'user', t: 'Que entren tus alumnos', sub: 'El código del box, las solicitudes, los miembros y otros coachs',
       para: 'Tus alumnos entran con el código de tu box y tú decides a quién aceptas.',
       pasos: ['En Box, arriba, tienes el código para tus alumnos. Pulsa «Invitar» para mandárselo por WhatsApp o por donde quieras.',
@@ -11983,7 +11987,7 @@ window.WODIA_LEGAL = {
         'Para añadir a otro coach, en «Miembros» pulsa «+ Añadir coach» y escribe su correo. Cuando entre en Wodia con ese correo, será coach del box.'],
       trucos: ['Si cambias el código en «Editar box», el antiguo deja de valer para pedir entrar, pero los que ya están siguen dentro.', 'Si el nuevo coach ya es alumno de tu box, pasa a coach al momento. Para quitar a un coach, escríbenos desde Preguntas frecuentes, en «¿No encuentras tu duda?».'],
       get ir() { return cuentaBox() ? [['Miembros', guTab('miem')]] : [['Box › Miembros', guBox('dia', guMiembros)]]; } },
-    { id: 'colores', g: 0, ico: 'star', t: 'Colores y logo', sub: 'Wodia con el estilo de tu box',
+    { id: 'colores', g: 0, ico: 'star', t: 'Colores y logo', sub: 'Wodia con el estilo de tu box', on: function () { return datosBox(); },
       para: 'Tus alumnos verán la app con tu logo y tus colores.',
       pasos: ['En Box, arriba, pulsa «Colores del box».',
         'Sube tu logo. Se ve entero, con su forma, sin recortar.',
@@ -12214,19 +12218,19 @@ window.WODIA_LEGAL = {
   function gdCard(sel, titulo) { return function () { var L = document.querySelectorAll(sel); for (var i = 0; i < L.length; i++) { var t = L[i].querySelector('h3'); if (t && t.textContent.trim().toLowerCase() === titulo.toLowerCase() && L[i].getBoundingClientRect().height) return L[i]; } return null; }; }
   function gdHay(sel, dentro) { return function () { var L = document.querySelectorAll(sel); for (var i = 0; i < L.length; i++) if (L[i].querySelector(dentro) && L[i].getBoundingClientRect().height) return L[i]; return null; }; }
   var GUIA_VIVO = {
-    empezar: [[
+    get empezar() { var cb = cuentaBox(), dt = datosBox(); return [[
       gdBox(),
-      { el: gdQ('.bx-colb'), next: 1, t: 'Con «Colores del box» pones tu logo y tus colores. Lo tienes explicado en el tema «Colores y logo».' },
+      !dt ? null : { el: gdQ('.bx-colb'), next: 1, t: 'Con «Colores del box» pones tu logo y tus colores. Lo tienes explicado en el tema «Colores y logo».' },
       { el: gdQ('.bx-info button', 'Invitar'), next: 1, t: 'Este es el código de tu box. Con «Invitar» se lo mandas a tus alumnos.' },
       { el: gdQ('.bx-tabs button', 'Horario'), next: 1, t: 'En «Horario» creas tus clases.' },
       { el: gdQ('.bx-tabs button', 'Tarifas'), next: 1, t: 'Y en «Tarifas», lo que cobras, si llevas los cobros en Wodia.' },
-      gdMiem('Ahora abre «Miembros».'),
-      { el: gdQ('.bx-mems button', 'Editar box'), tap: 1, t: 'Pulsa «Editar box».' },
-      { el: gdQ('.sheet.eb label', 'Dirección'), next: 1, usa: 1, t: 'Escribe la dirección de tu box. Lo que dejes vacío no les sale a tus alumnos.' },
-      { el: gdQ('.sheet.eb .eb-2'), next: 1, usa: 1, t: 'Pon el teléfono, el WhatsApp, tus redes y la web, si quieres.' },
-      { el: gdQ('.sheet.eb label', 'Normas del box'), next: 1, usa: 1, t: 'Y las normas del box: por ejemplo, que traigan toalla o que lleguen 5 minutos antes.' },
-      { el: gdQ('.sheet.eb .bar .btn.pri'), tap: 1, next: 1, t: 'Cuando acabes, pulsa «Guardar».' }],
-      '¡Listo! Te queda activar los avisos en Mi perfil › «Avisos» para enterarte de las solicitudes y los mensajes.'],
+      !dt || cb ? null : gdMiem('Ahora abre «Miembros».'),
+      !dt ? null : { el: gdQ(cb ? '.bx-opc button' : '.bx-mems button', 'Editar box'), tap: 1, t: cb ? 'Abajo, en «Tu box», pulsa «Editar box».' : 'Pulsa «Editar box».' },
+      !dt ? null : { el: gdQ('.sheet.eb label', 'Dirección'), next: 1, usa: 1, t: 'Escribe la dirección de tu box. Lo que dejes vacío no les sale a tus alumnos.' },
+      !dt ? null : { el: gdQ('.sheet.eb .eb-2'), next: 1, usa: 1, t: 'Pon el teléfono, el WhatsApp, tus redes y la web, si quieres.' },
+      !dt ? null : { el: gdQ('.sheet.eb label', 'Normas del box'), next: 1, usa: 1, t: 'Y las normas del box: por ejemplo, que traigan toalla o que lleguen 5 minutos antes.' },
+      !dt ? null : { el: gdQ('.sheet.eb .bar .btn.pri'), tap: 1, next: 1, t: 'Cuando acabes, pulsa «Guardar».' }].filter(Boolean),
+      '¡Listo! Te queda activar los avisos en Mi perfil › «Avisos» para enterarte de las solicitudes y los mensajes.']; },
     get alumnos() { var cb = cuentaBox(); return [[
       gdBox(),
       { el: gdQ('.bx-info button', 'Invitar'), tap: 1, next: 1, t: 'Este es el código para tus alumnos. Pulsa «Invitar» para mandárselo por WhatsApp o por donde quieras.' },
@@ -12806,7 +12810,8 @@ window.WODIA_LEGAL = {
     { g: 'Ejercicios', q: '¿Puedo añadir un ejercicio que no está?', a: CLOUD ? 'Sí: en Ejercicios pulsa «+ Añadir». Se guarda en tu lista sin dibujo y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos en la campana y ya te sale dibujado.' : 'Sí: en Ejercicios pulsa «+ Añadir». Se guarda en tu lista, sin dibujo.' },
     { g: 'Ejercicios', r: ['coach', 'libre'], q: '¿Y si escribo en un entreno un ejercicio que no está?', a: CLOUD ? 'Se guarda tal cual lo escribes y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos y en tus entrenos ya sale dibujado.' : 'Se guarda tal cual lo escribes, sin dibujo.' },
     { g: 'Ejercicios', q: '¿Por qué un ejercicio pone «sin dibujo»?', a: CLOUD ? 'Porque lo ha creado alguien y todavía no está en Wodia. Si lo añadimos con su dibujo, te avisamos en la campana.' : 'Porque lo has creado tú y no está en la lista de Wodia.' },
-    { g: 'Tu cuenta', r: ['coach'], q: '¿Qué es la cuenta del box?', a: 'Una cuenta que no es de una persona, sino del box (por ejemplo, la que usáis en la tele). Márcala en Mi perfil › «Mis datos», en «Esta cuenta es» › «Del box», y pulsa «Guardar». No tiene diario, ni marcas, ni logros, nadie la puede seguir, y el botón de la tele sale al final de «Hoy». Lo del box (entrenos, horario, lista…) funciona igual.' },
+    { g: 'Tu cuenta', r: ['coach'], q: '¿Qué es la cuenta del box?', a: 'Una cuenta que no es de una persona, sino del box (por ejemplo, la que usáis en la tele). Márcala en Mi perfil › «Mis datos», en «Esta cuenta es» › «Del box», y pulsa «Guardar». No tiene diario, ni marcas, ni logros, nadie la puede seguir, y el botón de la tele sale al final de «Hoy». Lo del box (entrenos, horario, lista…) funciona igual. Además, solo esa cuenta cambia los datos, los colores y el logo del box.' },
+    { g: 'Tu cuenta', r: ['coach'], q: '¿Por qué no puedo cambiar los colores o los datos del box?', a: 'Porque tu box tiene marcada su cuenta del box: los datos (nombre, código, dirección, redes, normas), los colores y el logo solo los cambia esa cuenta. Mientras un box no la marque, los puede cambiar cualquiera de sus coachs.' },
     { g: 'Tu cuenta', q: '¿Cómo cambio mi nombre o mi foto?', a: 'En Mi perfil, toca «Mis datos». Cuando termines, pulsa «Guardar».' },
     { g: 'Tu cuenta', q: '¿Puedo poner un logo en vez de una foto?', a: 'Sí, por ejemplo el logo de tu box. En Mi perfil, en «Mis datos», pulsa «Poner foto» (o «Cambiar foto») y elige el logo: si tiene el fondo transparente, la app lo pone como «Logo» y se ve entero, con su forma, en vez de recortado en un círculo. Puedes cambiar entre «Foto» y «Logo» antes de guardar.' },
     { g: 'Tu cuenta', q: '¿Wodia me felicita por mi cumpleaños?', a: 'Sí, si pones tu fecha de nacimiento en Mi perfil › «Mis datos». Ese día, al abrir la app, te sale una felicitación de Wodia y de tu box, y te llega un aviso al móvil si tienes los avisos activados. La fecha solo la ves tú: tus coaches solo saben que ese día es tu cumpleaños.' },
@@ -13213,13 +13218,13 @@ window.WODIA_LEGAL = {
     var n = Object.keys(NB.pend).length;
     if (n && NB.err) return 'Hay ' + plural(n, 'cambio', 'cambios') + ' por subir. ' + NB.err;
     if (n) return 'Subiendo ' + plural(n, 'cambio', 'cambios') + '…';
-    return 'Tu diario está guardado en tu cuenta ✓';
+    return cuentaBox() ? 'Todo guardado en tu cuenta ✓' : 'Tu diario está guardado en tu cuenta ✓';
   }
   function refreshSync() { var el = $('#nb-sync'); if (el) { el.textContent = syncText(); el.classList.toggle('warn', !!(NB.err && Object.keys(NB.pend).length)); } }
 
   /* ---------- el box ---------- */
   var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0, hor: [], weeks: {}, tab: 'dia', wk: '', mes: '', resv: {}, resvLd: {}, rsOpen: {} };
-  BX.reset = function () { BX.hf = null; BX.tipos = []; BX.ct = {}; discRegBox([]); BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; BX.tf = null; BX.tfs = null; BX.tfF = 'todos'; BX.tfQ = ''; BX.sedes = []; BX.sedeF = null; BX.teles = []; BX.inv = null; };
+  BX.reset = function () { BX.hf = null; BX.tipos = []; BX.ct = {}; discRegBox([]); BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; BX.tf = null; BX.tfs = null; BX.tfF = 'todos'; BX.tfQ = ''; BX.sedes = []; BX.sedeF = null; BX.teles = []; BX.inv = null; BX.pdb = null; };
   /* ---------- Alumno de un box: solo ve lo que publica su box ---------- */
   function stuCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_alumno') === u.id; } catch (e) { return false; } }
   // Coach en algún box: los logros son para los alumnos. Antes de cargar los boxes, lo que se recordó en este móvil
@@ -13280,7 +13285,7 @@ window.WODIA_LEGAL = {
       if (BX.cur.pausado) { BX.mem = []; BX.me = { rol: 'pausa' }; return; }
       if (BX.mine[BX.cur.id] === 'pendiente') { BX.mem = []; BX.me = { rol: 'pendiente' }; return; }
       return boxLoadCur();
-    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); chSum(); cpCheck(); inactLoad(); cuBoxLoad(); esfLoad(); cargaLoad(); loBoxLoad(); anAfterBox(); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); anAfterBox(); });
+    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); chSum(); cpCheck(); inactLoad(); cuBoxLoad(); esfLoad(); cargaLoad(); loBoxLoad(); anAfterBox(); pdbLoad(); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); anAfterBox(); });
   }
   function anAfterBox() { if (NB.anWait) { NB.anWait = false; setTimeout(anCheck, 300); } }
   function tiposLoad(id) { return nbSelect('tipos_clase', 'select=id,clave,nombre,color,hasta,creado&box_id=eq.' + id + '&order=creado'); }
@@ -13970,6 +13975,19 @@ window.WODIA_LEGAL = {
     if (!own && !stuMode() && !cuentaBox()) act.push(h('button', { class: 'btn' + (copy ? '' : ' pri'), type: 'button', text: copy ? 'Actualizar en mi diario' : 'Guardar en mi diario', onclick: function () { boxToDiary(w); } }));
     kids.push(h('div', { class: 'hs-act' }, act));
     return h('article', { class: 'hs', style: dvar(s.disc) }, kids);
+  }
+  /* Los datos del box (nombre, código, información, colores y logo): si el box tiene marcada su cuenta del box, solo esa cuenta.
+     Mientras no la marque, sus coachs. La base de datos lo comprueba; aquí se pregunta para enseñar o no los botones */
+  function pdbLoad() {
+    if (!CLOUD || !nbOn() || !BX.cur || !boxCoach() || cuentaBox()) return;
+    var bid = BX.cur.id;
+    nbRpc('puede_datos_box', { p_box: bid }).then(function (v) { var antes = datosBox(); BX.pdb = { box: bid, v: v !== false }; if (antes !== datosBox()) rerender(false); },
+      function () { BX.pdb = { box: bid, v: true }; });  // (si la base de datos aún no lo sabe, como antes)
+  }
+  function datosBox() {
+    if (!boxCoach() || !BX.cur) return false;
+    if (cuentaBox()) return true;
+    return !(BX.pdb && BX.pdb.box === BX.cur.id && BX.pdb.v === false);
   }
   /* Añadir coachs: cualquier coach del box, con su correo. Al administrador le llega un aviso cada vez.
      Quitar a un coach sigue siendo cosa del administrador */
@@ -14995,7 +15013,7 @@ window.WODIA_LEGAL = {
     var pend = boxPending();
     var info = [h('span', { text: plural(boxMembers().length, 'miembro', 'miembros') })];
     if (boxCoach() && pend.length) info.push(h('button', { class: 'btn pri sm', type: 'button', text: plural(pend.length, 'solicitud nueva', 'solicitudes nuevas'), onclick: function () { if (cuentaBox()) { S.view = 'miem'; render(); scrTo(0); return; } var d = $('.bx-mems'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } } }));
-    if (boxCoach()) info.push(h('button', { class: 'btn sm bx-colb', type: 'button', onclick: function () { boxColores(BX.cur, function () { return boxLoad(); }); } }, [h('span', { class: 'bx-cold', 'aria-hidden': 'true', style: 'background:' + (BX.cur.color1 || 'var(--acc)') + (BX.cur.color2 ? ';box-shadow:6px 0 0 ' + BX.cur.color2 : '') }), 'Colores del box']));
+    if (datosBox()) info.push(h('button', { class: 'btn sm bx-colb', type: 'button', onclick: function () { boxColores(BX.cur, function () { return boxLoad(); }); } }, [h('span', { class: 'bx-cold', 'aria-hidden': 'true', style: 'background:' + (BX.cur.color1 || 'var(--acc)') + (BX.cur.color2 ? ';box-shadow:6px 0 0 ' + BX.cur.color2 : '') }), 'Colores del box']));
     if (boxCoach()) info.push(h('span', { class: 'bx-codew' }, ['Código para tus alumnos: ', h('b', { class: 'bx-code-v', text: BX.cur.codigo })]), h('button', { class: 'btn sm', type: 'button', text: 'Invitar', onclick: shareCode }));
     if (BX.boxes.length > 1) info.push(h('select', { class: 'i bx-sel', 'aria-label': 'Cambiar de box', onchange: function (ev) {
       try { localStorage.setItem('cf_box', ev.target.value); } catch (e) {}
@@ -15026,8 +15044,8 @@ window.WODIA_LEGAL = {
     memKids.push(h('div', { class: 'bar', style: 'margin-top:10px' }, [
       boxCoach() && !cbx ? h('button', { class: 'btn sm pri', type: 'button', text: '+ Añadir coach', onclick: coachAnadir }) : null,
       h('button', { class: 'btn sm', type: 'button', text: 'Mi perfil', onclick: openPerfil }),
-      boxCoach() ? h('button', { class: 'btn sm', type: 'button', text: 'Editar box', onclick: function () { editBox(BX.cur, function () { return boxLoad(); }); } }) : null,
-      boxCoach() ? h('button', { class: 'btn sm', type: 'button', text: 'Colores del box', onclick: function () { boxColores(BX.cur, function () { return boxLoad(); }); } }) : null,
+      datosBox() ? h('button', { class: 'btn sm', type: 'button', text: 'Editar box', onclick: function () { editBox(BX.cur, function () { return boxLoad(); }); } }) : null,
+      datosBox() ? h('button', { class: 'btn sm', type: 'button', text: 'Colores del box', onclick: function () { boxColores(BX.cur, function () { return boxLoad(); }); } }) : null,
       h('button', { class: 'btn sm', type: 'button', text: 'Unirme a otro box', onclick: function () {
         askText({ title: 'Unirme a otro box', text: 'Tu coach tendrá que aceptarte.', fields: [{ label: 'Código del box', ph: 'BOXNORTE26', max: '20', upper: true }] }).then(function (v) {
           if (v) nbRpc('unirse_box', { p_codigo: v[0], p_mi_nombre: myName() }).then(function (b) { try { localStorage.setItem('cf_box', b.id); } catch (e) {} BX.wods = {}; BX.res = {}; return boxLoad(); }).then(function () { toast('Solicitud enviada ✓'); }, function (e) { toast(nbMsg(e)); });
