@@ -4351,6 +4351,87 @@ begin
       'coaches', (select coalesce(json_agg(m.nombre order by m.creado), '[]'::json) from public.miembros m where m.box_id = p_box and m.rol = 'coach')));
 end $$;
 
+-- ---------- 47. Cumpleaños: fecha de nacimiento en el perfil, felicitación al alumno y tarta para el coach ----------
+-- La fecha la lee y la cambia solo cada uno (política perfil_mio). perfiles_box no la devuelve, así que los compañeros no la ven.
+-- Los coaches solo saben quién cumple hoy en su box (cumples_box), con los años que cumple.
+alter table public.perfiles add column if not exists nacimiento date;
+alter table public.perfiles drop constraint if exists perfiles_nacimiento_check;
+alter table public.perfiles add constraint perfiles_nacimiento_check check (nacimiento is null or nacimiento >= date '1900-01-01');
+
+-- ¿Es su cumpleaños ese día? Quien nació un 29 de febrero lo celebra el 28 cuando el año no es bisiesto.
+create or replace function public.cumple_hoy(p_nac date, p_hoy date) returns boolean
+language sql immutable set search_path = public as $$
+  select p_nac is not null and p_nac < p_hoy and (
+    to_char(p_nac, 'MM-DD') = to_char(p_hoy, 'MM-DD')
+    or (to_char(p_nac, 'MM-DD') = '02-29' and to_char(p_hoy, 'MM-DD') = '02-28'
+        and extract(day from (make_date(extract(year from p_hoy)::int, 3, 1) - 1))::int = 28));
+$$;
+
+-- Coach (o administrador): quién del box cumple años hoy y cuántos cumple. No devuelve la fecha.
+create or replace function public.cumples_box(p_box uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare hoy date := (now() at time zone 'Europe/Madrid')::date;
+begin
+  if not (public.es_coach(p_box) or public.es_admin()) then raise exception 'solo_coach'; end if;
+  return (select coalesce(json_agg(json_build_object('user_id', m.user_id,
+                 'edad', extract(year from hoy)::int - extract(year from p.nacimiento)::int)), '[]'::json)
+            from public.miembros m join public.perfiles p on p.user_id = m.user_id
+           where m.box_id = p_box and m.rol in ('coach', 'alumno') and public.cumple_hoy(p.nacimiento, hoy));
+end $$;
+
+-- Cada día, desde las 9:00 (hora de Madrid): felicitación en la campanita y al móvil a quien cumple años.
+-- Con box: «Wodia y [box] te desean…»; sin box: «Wodia te desea…». Una sola vez al día por persona.
+create or replace function public.cumples_avisar(p_ahora timestamptz default now()) returns integer
+language plpgsql security definer set search_path = public as $$
+declare
+  loc timestamp := p_ahora at time zone 'Europe/Madrid'; hoy date := loc::date;
+  desde timestamptz := hoy::timestamp at time zone 'Europe/Madrid';
+  purl text; ptok text; subs jsonb; v record; quien text; v_tit text; v_txt text; n integer := 0;
+begin
+  if loc::time < time '09:00' then return 0; end if;
+  select decrypted_secret into purl from vault.decrypted_secrets where name = 'push_url' limit 1;
+  select decrypted_secret into ptok from vault.decrypted_secrets where name = 'push_token' limit 1;
+  for v in
+    select p.user_id, trim(p.nombre) as nombre,
+           (select array_agg(b.nombre order by b.nombre) from public.miembros m join public.boxes b on b.id = m.box_id
+             where m.user_id = p.user_id and m.rol in ('coach', 'alumno') and not b.pausado) as boxes
+      from public.perfiles p
+     where public.cumple_hoy(p.nacimiento, hoy)
+       and not exists (select 1 from public.notificaciones nf where nf.user_id = p.user_id and nf.tipo = 'cumple' and nf.creado >= desde)
+     limit 500
+  loop
+    quien := case
+      when v.boxes is null or cardinality(v.boxes) = 0 then 'Wodia te desea'
+      when cardinality(v.boxes) = 1 then 'Wodia y ' || v.boxes[1] || ' te desean'
+      else 'Wodia, ' || array_to_string(v.boxes[1:cardinality(v.boxes) - 1], ', ') || ' y ' || v.boxes[cardinality(v.boxes)] || ' te desean' end;
+    v_tit := '¡Feliz cumpleaños' || case when coalesce(v.nombre, '') <> '' then ', ' || v.nombre else '' end || '!';
+    v_txt := quien || ' un día genial. ¡Que lo disfrutes!';
+    insert into public.notificaciones (user_id, tipo, titulo, texto, fecha) values (v.user_id, 'cumple', v_tit, v_txt, hoy);
+    select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)) into subs
+      from public.push_subs s where s.user_id = v.user_id;
+    if purl is not null and ptok is not null and subs is not null then
+      begin
+        perform net.http_post(url := purl,
+          body := jsonb_build_object('subs', subs, 'title', v_tit, 'body', v_txt, 'url', './#cumple', 'tag', 'cumple-' || hoy::text),
+          headers := jsonb_build_object('x-wodia', ptok, 'Content-Type', 'application/json'));
+      exception when others then null;
+      end;
+    end if;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['public.cumple_hoy(date, date)', 'public.cumples_avisar(timestamp with time zone)'] loop
+    execute 'revoke execute on function ' || f || ' from public, anon, authenticated';
+  end loop;
+  execute 'revoke execute on function public.cumples_box(uuid) from public, anon';
+  execute 'grant execute on function public.cumples_box(uuid) to authenticated';
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;

@@ -1756,6 +1756,37 @@ nav.tabs.t7 button svg{width:22px;height:22px}
 .pf-tut .btn{margin-top:2px}
 @media (prefers-reduced-motion:reduce){.tut-dot::before{transition:none}}
 
+/* ---------- Cumpleaños: felicitación grande y tarta para el coach ---------- */
+.modal:has(.cu-sheet){align-items:center;padding:16px}
+.sheet.cu-sheet{--cu0:var(--acc);--cu1:#ffb347;--cu2:var(--d-calistenia);--cu3:var(--d-pump);--cu4:var(--d-funcional);max-width:420px;border-radius:24px;padding:26px 20px 22px;text-align:center;overflow:hidden;
+  background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--acc) 22%,var(--card)) 0%,var(--card) 62%);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.cu-in{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center}
+.cu-mk{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 10px;margin:0 0 14px}
+.cu-brand{font-size:24px}
+.cu-brand .lg{width:34px;height:34px}
+.cu-y{font:600 15px/1 var(--body);color:var(--mute)}
+.cu-box{display:inline-flex;align-items:center;gap:8px;font:700 19px/1.1 var(--disp);text-transform:uppercase;letter-spacing:.03em;max-width:220px}
+.cu-box b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cu-box .cu-bxl{width:30px;height:30px;border-radius:9px;flex:none;font-size:13px}
+.cu-ic{width:104px;height:104px;border-radius:32px;display:flex;align-items:center;justify-content:center;margin:6px 0 14px;background:var(--acc);color:var(--accink);
+  box-shadow:0 10px 28px color-mix(in srgb,var(--acc) 40%,transparent);animation:cu-pop .7s cubic-bezier(.2,1.4,.4,1) both}
+.cu-ic svg{width:60px;height:60px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sheet .cu-t{font:800 40px/.98 var(--disp);text-transform:uppercase;letter-spacing:.02em;margin:0 0 10px;max-width:12ch;overflow-wrap:anywhere}
+.cu-ed{display:inline-block;padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--acc) 16%,var(--card));color:var(--acct,var(--acc));font:800 17px/1 var(--disp);letter-spacing:.05em;text-transform:uppercase;margin:0 0 12px}
+.cu-p{margin:0 0 20px;font-size:17px;line-height:1.45;max-width:30ch}
+.cu-ok{font-size:18px}
+.cu-conf{position:absolute;inset:0;pointer-events:none;z-index:0}
+.cu-conf i{position:absolute;top:-14px;left:var(--x);width:8px;height:14px;border-radius:2px;background:var(--c);opacity:0;transform:rotate(var(--r));animation:cu-cae var(--t) linear var(--d) infinite}
+.cu-conf i:nth-child(3n){width:9px;height:9px;border-radius:50%}
+.cu-conf i:nth-child(4n){width:5px;height:16px}
+@keyframes cu-cae{0%{opacity:0;transform:translateY(0) rotate(var(--r))}8%{opacity:.95}85%{opacity:.9}100%{opacity:0;transform:translateY(640px) rotate(calc(var(--r) + 540deg))}}
+@keyframes cu-pop{0%{transform:scale(.4) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
+.cu-tag{display:inline-flex;width:17px;height:17px;margin-left:6px;vertical-align:-3px;color:var(--acct,var(--acc));flex:none}
+.cu-tag svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pf-nac{max-width:220px}
+.pf-nac-n{margin:6px 0 0}
+@media (prefers-reduced-motion:reduce){.cu-conf{display:none}.cu-ic{animation:none}}
+
 /* ---------- Preguntas frecuentes y dudas ---------- */
 .faq-q{margin-top:12px}
 .faq-none{margin:12px 2px}
