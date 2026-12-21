@@ -10859,7 +10859,7 @@ window.WODIA_LEGAL = {
   function tutCards(r) {
     var on = CLOUD && nbOn(), box = BX.cur ? BX.cur.nombre : 'tu box';
     var EJ = { ico: 'ex', fig: ['kettlebell-swing', 'dominada', 'wall-ball'], t: 'Ejercicios', p: 'Más de 400 ejercicios con su dibujo en movimiento, cómo se hacen, cómo ir progresando y qué músculos trabajan, pintados en un cuerpo. Los que llevan «2 vistas» se ven también desde otro sitio (de frente, de lado o desde arriba). Los de aguantar una postura (planchas, palancas…) salen quietos: pulsa «Cómo se llega» para ver cómo llegar a ella. Toca la ☆ de los que más uses y te saldrán arriba.' };
-    var FIN = { ico: 'compes', t: on ? 'Tribu y tu perfil' : 'Copia de tus entrenos', p: on ? 'En Tribu tienes competiciones y tiendas recomendadas. Arriba a la derecha está tu perfil, por apartados: toca uno para abrirlo. Ahí tienes tus datos, tus avisos' + (r === 'alumno' ? ', tu privacidad' : '') + ', la copia de seguridad y este tutorial, por si lo quieres volver a ver.' : 'En Copia puedes descargar una copia de todos tus entrenos y recuperarla cuando quieras. Desde ahí también puedes volver a ver este tutorial.' };
+    var FIN = { ico: 'compes', t: on ? 'Tribu y tu perfil' : 'Copia de tus entrenos', p: on ? 'En Tribu sigues a tus compañeros y tienes competiciones y tiendas recomendadas. Arriba a la derecha está tu perfil, por apartados: toca uno para abrirlo. Ahí tienes tus datos, tus avisos, tu privacidad, la copia de seguridad y este tutorial, por si lo quieres volver a ver.' : 'En Copia puedes descargar una copia de todos tus entrenos y recuperarla cuando quieras. Desde ahí también puedes volver a ver este tutorial.' };
     var GUIA_FIN = { ico: 'guia', t: 'Y para verlo todo paso a paso…', p: 'Tienes la «Guía completa del box»: cada cosa explicada paso a paso (publicar entrenos, horario, reservas, tarifas, anuncios, la tele…) y, si quieres, la app te lo enseña en directo, señalando cada botón. Está en tu perfil (tu foto, arriba a la derecha) › «Cómo funciona Wodia».', btn: ['Abrir la guía ahora', function () { closeModal(); openGuia(); }] };
     var C = {
       alumno: [
@@ -11642,16 +11642,16 @@ window.WODIA_LEGAL = {
         h('button', { class: 'btn sm pri', type: 'button', text: 'Aceptar', onclick: function (ev) { amAceptar(p, ev.currentTarget); } }),
         h('button', { class: 'btn sm ghost', type: 'button', text: 'Rechazar', onclick: function (ev) { amRechazar(p, ev.currentTarget); } })]));
     }))));
+    var inp = h('input', { class: 'i am-q', type: 'search', placeholder: 'Busca por su nombre', 'aria-label': 'Buscar personas por su nombre', value: AM.q, autocomplete: 'off', oninput: function () { amBuscar(inp.value); } });
+    AM.resEl = h('div', { class: 'am-res' });
+    wrap.appendChild(h('div', { class: 'card am-c' }, [h('h3', { class: 'bx-h3', text: 'Buscar' }), inp, AM.resEl]));
+    amResPaint();
     var tab = AM.tab === 'seguidores' ? 'seguidores' : 'siguiendo', L = tab === 'seguidores' ? seg : sig;
     wrap.appendChild(h('div', { class: 'card am-c' }, [
       h('div', { class: 'cp-secs am-tabs', role: 'tablist', 'aria-label': 'Siguiendo y seguidores' }, [['siguiendo', 'Siguiendo', sig.length], ['seguidores', 'Te siguen', seg.length]].map(function (o) {
         return h('button', { class: 'cp-sb', type: 'button', role: 'tab', 'aria-selected': tab === o[0] ? 'true' : 'false', onclick: function () { AM.tab = o[0]; render(); } }, o[1] + ' (' + o[2] + ')');
       }))].concat(L.length ? L.map(function (p) { return amFila(p, tab === 'siguiendo' ? (p.te_sigue ? 'Te sigue' : '') : (p.estado === 'siguiendo' ? 'Le sigues' : ''), tab === 'seguidores' && p.estado !== 'siguiendo' ? amBtn(p) : null); })
-        : [h('p', { class: 'muted small am-hint', text: tab === 'siguiendo' ? 'Todavía no sigues a nadie. Búscalos aquí debajo.' : 'Todavía no te sigue nadie.' })])));
-    var inp = h('input', { class: 'i am-q', type: 'search', placeholder: 'Busca por su nombre', 'aria-label': 'Buscar personas por su nombre', value: AM.q, autocomplete: 'off', oninput: function () { amBuscar(inp.value); } });
-    AM.resEl = h('div', { class: 'am-res' });
-    wrap.appendChild(h('div', { class: 'card am-c' }, [h('h3', { class: 'bx-h3', text: 'Buscar' }), inp, AM.resEl]));
-    amResPaint();
+        : [h('p', { class: 'muted small am-hint', text: tab === 'siguiendo' ? 'Todavía no sigues a nadie. Búscalos por su nombre o entre los compañeros de tu box.' : 'Todavía no te sigue nadie.' })])));
     if (BX.boxes && BX.boxes.length || (LO.box || []).length) {
       if (!AM.box) amBoxLoad();
       var bx = (AM.box || []).filter(function (p) { return p.estado !== 'siguiendo'; });
@@ -16884,11 +16884,11 @@ window.WODIA_LEGAL = {
     var wrap = h('div', { class: 'bx cp' }), admin = !!BX.admin, sec = cpSec();
     wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Tribu' }),
       admin ? h('button', { class: 'btn sm pri', type: 'button', text: '+ Añadir', 'aria-label': sec === 'tiendas' ? 'Añadir tienda' : 'Añadir competición', onclick: function () { if (sec === 'tiendas') tdForm(null); else cpForm(null); } }) : null]));
-    // apartados: Competiciones y Tiendas (con un punto si hay novedades)
+    // apartados: Amigos (con cuenta), Competiciones y Tiendas (con un punto si hay novedades)
     var nc = (CP.list || []).filter(function (c) { return cpEsNueva(c, CP.vistoAntes); }).length, nt = (TD.list || []).filter(tdNueva).length, am = amOn();
     if (sec === 'amigos' && !am) sec = 'compes';
     if (am && !AM.d) amLoad();
-    wrap.appendChild(h('div', { class: 'cp-secs' + (am ? ' tres' : ''), role: 'tablist', 'aria-label': 'Apartados de Tribu' }, [['compes', 'Competiciones', nc], ['tiendas', 'Tiendas', nt], am ? ['amigos', 'Amigos', amPend()] : null].filter(Boolean).map(function (o) {
+    wrap.appendChild(h('div', { class: 'cp-secs' + (am ? ' tres' : ''), role: 'tablist', 'aria-label': 'Apartados de Tribu' }, [am ? ['amigos', 'Amigos', amPend()] : null, ['compes', 'Competiciones', nc], ['tiendas', 'Tiendas', nt]].filter(Boolean).map(function (o) {
       return h('button', { class: 'cp-sb', type: 'button', role: 'tab', 'aria-selected': sec === o[0] ? 'true' : 'false', onclick: function () { if (sec !== o[0]) { cpSecSet(o[0]); render(); scrTo(0); } } },
         [o[1], o[2] && sec !== o[0] ? h('b', { class: 'cp-sn', 'aria-label': plural(o[2], 'nueva', 'nuevas'), text: String(o[2]) }) : null]);
     })));
@@ -17433,7 +17433,7 @@ window.WODIA_LEGAL = {
   }
   /* ---------- Tribu › Tiendas: tiendas de material (las publica el administrador) ---------- */
   var TD = { list: null, stats: null, loading: false };
-  function cpSec() { try { var v = localStorage.getItem('cf_tribu_sec'); return v === 'tiendas' || v === 'amigos' ? v : 'compes'; } catch (e) { return 'compes'; } }
+  function cpSec() { var d = amOn() ? 'amigos' : 'compes'; try { var v = localStorage.getItem('cf_tribu_sec'); return v === 'tiendas' || v === 'amigos' || v === 'compes' ? v : d; } catch (e) { return d; } }
   function cpSecSet(v) { try { localStorage.setItem('cf_tribu_sec', v); } catch (e) {} }
   function tdLoad() {
     if (!cpOn() || TD.loading) return Promise.resolve();
