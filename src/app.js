@@ -1027,6 +1027,7 @@
     doc: '<svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M9.5 12h6M9.5 15.5h6"/></svg>',
     user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 20c.8-3.8 3.6-6 7.2-6s6.4 2.2 7.2 6"/></svg>',
     star: '<svg viewBox="0 0 24 24"><path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.8l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>',
+    tarta: '<svg viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="M5 20.5v-6.3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6.3"/><path d="M5 16.3c1.2 1 2.3 1 3.5 0s2.3-1 3.5 0 2.3 1 3.5 0 2.3-1 3.5 0"/><path d="M12 12.2V8.6"/><path d="M12 3.6c1 1.1 1.5 2 1.5 2.7a1.5 1.5 0 0 1-3 0c0-.7.5-1.6 1.5-2.7z"/></svg>',
     guia: '<svg viewBox="0 0 24 24"><path d="M12 6.5C10.3 5.2 7.8 4.6 4 4.8v13.4c3.8-.2 6.3.4 8 1.7 1.7-1.3 4.2-1.9 8-1.7V4.8c-3.8-.2-6.3.4-8 1.7z"/><path d="M12 6.5v13.4"/></svg>',
     card: '<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg>',
     lock: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/><path d="M12 14.6v2.2"/></svg>',
@@ -3560,22 +3561,34 @@
     return nbRaw('/auth/v1/verify', { method: 'POST', body: { type: 'email', email: email, token: code }, anon: true }).then(function (j) { nbSetSession(j); return nbAfterLoginSoft(); });
   }
   /* ---------- Perfil ---------- */
-  var PF0 = { nombre: '', apellidos: '', sexo: '', foto: null };
+  var PF0 = { nombre: '', apellidos: '', sexo: '', foto: null, nacimiento: '' };
   function myPerfil() { if (!NB.perfil) { try { NB.perfil = JSON.parse(localStorage.getItem('cf_perfil') || 'null'); } catch (e) {} } return NB.perfil || PF0; }
   function nbPerfilLoad() {
     if (!nbOn()) return Promise.resolve();
-    return nbSelect('perfiles', 'select=nombre,apellidos,sexo,foto&user_id=eq.' + nbUser().id).then(function (r) {
-      NB.perfil = r[0] ? { nombre: r[0].nombre || '', apellidos: r[0].apellidos || '', sexo: r[0].sexo || '', foto: r[0].foto || null } : Object.assign({}, PF0);
+    var id = nbUser().id, cols = 'select=nombre,apellidos,sexo,foto';
+    // si la base de datos aún no tiene la fecha de nacimiento, se carga lo demás
+    return nbSelect('perfiles', cols + ',nacimiento&user_id=eq.' + id).catch(function (e) {
+      if (/nacimiento/.test((e && e.message) || '')) return nbSelect('perfiles', cols + '&user_id=eq.' + id);
+      throw e;
+    }).then(function (r) {
+      NB.perfil = r[0] ? { nombre: r[0].nombre || '', apellidos: r[0].apellidos || '', sexo: r[0].sexo || '', foto: r[0].foto || null, nacimiento: r[0].nacimiento || '' } : Object.assign({}, PF0);
       try { localStorage.setItem('cf_perfil', JSON.stringify(NB.perfil)); } catch (e) {}
       if (nbOn()) acctPut(nbUser().id, { nombre: NB.perfil.nombre, apellidos: NB.perfil.apellidos, foto: NB.perfil.foto });
       rerender(false);
     }, function () {});
   }
   function nbPerfilSave(p) {
-    var row = { nombre: str(p.nombre, 40).trim(), apellidos: str(p.apellidos, 60).trim(), sexo: p.sexo === 'f' || p.sexo === 'm' ? p.sexo : '', foto: p.foto || null };
-    return nbUpsert('perfiles', [row]).then(function () {
-      NB.perfil = row; try { localStorage.setItem('cf_perfil', JSON.stringify(row)); } catch (e) {}
+    var nac = typeof p.nacimiento === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.nacimiento) ? p.nacimiento : null;
+    var row = { nombre: str(p.nombre, 40).trim(), apellidos: str(p.apellidos, 60).trim(), sexo: p.sexo === 'f' || p.sexo === 'm' ? p.sexo : '', foto: p.foto || null, nacimiento: nac };
+    function ok() {
+      NB.perfil = Object.assign({}, row, { nacimiento: nac || '' }); try { localStorage.setItem('cf_perfil', JSON.stringify(NB.perfil)); } catch (e) {}
       if (nbOn()) acctPut(nbUser().id, { nombre: row.nombre, apellidos: row.apellidos, foto: row.foto });
+    }
+    return nbUpsert('perfiles', [row]).then(ok, function (e) {
+      // si la base de datos aún no tiene la fecha de nacimiento, se guarda lo demás
+      if (!/nacimiento/.test((e && e.message) || '')) throw e;
+      var r2 = Object.assign({}, row); delete r2.nacimiento;
+      return nbUpsert('perfiles', [r2]).then(ok);
     });
   }
   function shortName(nombre, inicial) { return (nombre || '').trim() + (inicial ? ' ' + inicial + '.' : ''); }
@@ -3697,6 +3710,7 @@
     function drawAvSoon() { if (!p.foto) drawAv(); prev.textContent = previewText(); heroN.textContent = pfFull(nm.value, ap.value); }
     function previewText() { var n = nm.value.trim(); return n ? 'En el ranking sales como «' + shortName(n, ap.value.trim().charAt(0).toUpperCase()) + '». Tus apellidos completos solo los ve tu coach.' : 'Pon tu nombre: es el que verán tus compañeros en el ranking.'; }
     var prev = h('p', { class: 'muted small', style: 'margin:8px 0 0' });
+    var nac = h('input', { class: 'i pf-nac', type: 'date', value: p.nacimiento || '', min: '1900-01-01', max: todayStr(), 'aria-label': 'Fecha de nacimiento' });
     var sx = p.sexo;
     var segs = [['f', 'Mujer'], ['m', 'Hombre'], ['', 'Prefiero no decirlo']].map(function (o) {
       return h('button', { type: 'button', 'aria-pressed': sx === o[0] ? 'true' : 'false', text: o[1], onclick: function (ev) { sx = o[0]; Array.prototype.forEach.call(ev.currentTarget.parentNode.children, function (b) { b.setAttribute('aria-pressed', 'false'); }); ev.currentTarget.setAttribute('aria-pressed', 'true'); } });
@@ -3704,8 +3718,9 @@
     var save = h('button', { class: 'btn pri wide', type: 'button', text: 'Guardar' });
     save.onclick = function () {
       if (!nm.value.trim()) { nm.focus(); toast('Pon tu nombre'); return; }
+      if (nac.value && (nac.value < '1900-01-01' || nac.value > todayStr())) { nac.focus(); toast('Revisa tu fecha de nacimiento'); return; }
       busy(save, 'Guardando…');
-      nbPerfilSave({ nombre: nm.value, apellidos: ap.value, sexo: sx, foto: p.foto }).then(function () {
+      nbPerfilSave({ nombre: nm.value, apellidos: ap.value, sexo: sx, foto: p.foto, nacimiento: nac.value }).then(function () {
         unbusy(save); toast('Perfil guardado ✓');
         if (BX.cur) boxLoadCur().then(function () {}, function () {});
         render();
@@ -3723,6 +3738,8 @@
       h('label', { class: 'f', style: 'margin-top:14px' }, ['Nombre', nm]),
       h('label', { class: 'f', style: 'margin-top:10px' }, ['Apellidos', ap]), admMode() ? null : prev,
       admMode() ? null : h('div', { class: 'f', style: 'margin-top:12px' }, ['Sexo (para separar el ranking y para el cuerpo de «Músculos que participan»)', h('div', { class: 'seg seg-w', role: 'group', 'aria-label': 'Sexo' }, segs)]),
+      admMode() ? null : [h('label', { class: 'f', style: 'margin-top:12px' }, ['Fecha de nacimiento', nac]),
+        h('p', { class: 'muted small pf-nac-n', text: boxIn() ? 'Solo la ves tú. El día de tu cumpleaños te felicitaremos, y tus coaches lo sabrán.' : 'Solo la ves tú. El día de tu cumpleaños te felicitaremos.' })],
       h('div', { style: 'margin-top:14px' }, save)
     ]), p.nombre ? null : ['acc', 'Falta tu nombre']));
     function add(c) { if (c) wrap.appendChild(c); }
@@ -3965,6 +3982,12 @@
      Al añadir novedades nuevas, se pone otra entrada en NOVS (con su clave y, si es solo para algunos, sus tipos de cuenta).
      Quien hace el tutorial completo las da todas por vistas (ya van dentro). */
   var NOVS = [
+    { k: 'cumple', roles: ['coach', 'alumno', 'libre'], cards: function () {
+      if (!CLOUD) return [];
+      return [tutRole() === 'coach'
+        ? { ico: 'tarta', t: 'Nuevo: los cumpleaños', p: 'El día del cumpleaños de un alumno verás una tarta junto a su nombre al pasar lista y en las reservas. Él recibe una felicitación de Wodia y del box al abrir la app. Sale si ha puesto su fecha de nacimiento en su perfil.' }
+        : { ico: 'tarta', t: 'Nuevo: te felicitamos por tu cumpleaños', p: 'Pon tu fecha de nacimiento en Mi perfil › «Mis datos». El día de tu cumpleaños te felicitaremos al abrir la app. La fecha solo la ves tú.' }];
+    } },
     { k: 'musculos', cards: function () {
       return [{ ico: 'ex', t: 'Nuevo: los músculos que trabajas', p: 'Abre cualquier ejercicio y pulsa «Músculos que participan», debajo del dibujo. Te dice cuál trabaja más y cuáles ayudan, y los ves pintados en un cuerpo con su nombre. Con «Delante» y «Detrás» cambias de lado.' }];
     } },
@@ -4155,9 +4178,66 @@
     openModal(sheet, function () { document.removeEventListener('keydown', onKey); });
     next.focus();
   }
+  /* ---------- Cumpleaños: felicitación grande al abrir la app y tarta para el coach ---------- */
+  var CU = { force: false };
+  // Igual que cumple_hoy del servidor: quien nació un 29 de febrero lo celebra el 28 si el año no es bisiesto
+  function cuEs(nac, hoy) {
+    if (!nac || !/^\d{4}-\d{2}-\d{2}$/.test(nac) || nac >= hoy) return false;
+    var md = nac.slice(5), hd = hoy.slice(5), y = +hoy.slice(0, 4);
+    if (md === hd) return true;
+    return md === '02-29' && hd === '02-28' && !((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0);
+  }
+  function cuKey() { var u = CLOUD && nbOn() ? nbUser() : null; return 'cf_cumple_' + (u ? u.id : 'local'); }
+  function cuToca() { return !admMode() && cuEs(myPerfil().nacimiento, todayStr()); }
+  function cuVisto() { try { return localStorage.getItem(cuKey()) === todayStr(); } catch (e) { return true; } }
+  // Sale la primera vez que abre la app el día de su cumpleaños (o al tocar el aviso). Devuelve true si la ha abierto.
+  function cuShow(force) {
+    if (force) CU.force = true;
+    if (PJ.solo || modalEl || S.view === 'edit' || !cuToca()) return false;
+    if (CLOUD && (!nbOn() || !BX.loaded)) return false;  // espera a saber cuál es su box
+    if (!CU.force && cuVisto()) return false;
+    CU.force = false;
+    try { localStorage.setItem(cuKey(), todayStr()); } catch (e) {}
+    var p = myPerfil(), nom = (p.nombre || '').trim(), edad = +todayStr().slice(0, 4) - +String(p.nacimiento).slice(0, 4);
+    var b = boxIn() ? BX.cur : null;
+    var conf = h('div', { class: 'cu-conf', 'aria-hidden': 'true' });
+    for (var i = 0; i < 28; i++) conf.appendChild(h('i', { style: '--x:' + (2 + Math.random() * 96).toFixed(1) + '%;--d:' + (Math.random() * 1.8).toFixed(2) + 's;--t:' + (2.8 + Math.random() * 1.8).toFixed(2) + 's;--r:' + Math.round(Math.random() * 360) + 'deg;--c:var(--cu' + (i % 5) + ')' }));
+    var marca = h('div', { class: 'cu-mk' }, [h('span', { class: 'brand cu-brand', html: brandHTML() }), b ? h('span', { class: 'cu-y', text: 'y' }) : null,
+      b ? h('span', { class: 'cu-box' }, [boxLogoEl(b, 'cu-bxl'), h('b', { text: b.nombre })]) : null]);
+    var sheet = h('div', { class: 'sheet cu-sheet', 'aria-labelledby': 'cu-t' }, [conf, h('div', { class: 'cu-in' }, [
+      marca,
+      h('div', { class: 'cu-ic', 'aria-hidden': 'true', html: ICON.tarta }),
+      h('h2', { class: 'cu-t', id: 'cu-t', text: '¡Feliz cumpleaños' + (nom ? ', ' + nom : '') + '!' }),
+      edad > 0 && edad < 120 ? h('div', { class: 'cu-ed', text: edad + ' años' }) : null,
+      h('p', { class: 'cu-p', text: (b ? 'Wodia y ' + b.nombre + ' te desean' : 'Wodia te desea') + ' un día genial. ¡Que lo disfrutes!' }),
+      h('button', { class: 'btn pri wide cu-ok', type: 'button', text: '¡Gracias!', onclick: function () { closeModal(); } })
+    ])]);
+    openModal(sheet, function () { setTimeout(tutMaybe, 400); });
+    return true;
+  }
+  // Coach: quién del box cumple años hoy (y cuántos). Solo lo sabe el coach; la fecha no sale del servidor.
+  function cuBoxLoad() {
+    if (!CLOUD || !boxCoach() || !BX.cur) return Promise.resolve();
+    var id = BX.cur.id, d = todayStr();
+    return nbRpc('cumples_box', { p_box: id }).then(function (r) {
+      if (!BX.cur || BX.cur.id !== id) return;
+      var m = {}; (r || []).forEach(function (x) { m[x.user_id] = x.edad; });
+      BX.cumple = { box: id, dia: d, m: m };
+      if (Object.keys(m).length) { rerender(false); ltPaint(); }
+    }, function () { BX.cumple = { box: id, dia: d, m: {} }; });
+  }
+  function cumpleTag(uid) {
+    var c = BX.cumple;
+    if (!uid || !c || !BX.cur || c.box !== BX.cur.id || !boxCoach()) return null;
+    if (c.dia !== todayStr()) { if (!c.otra) { c.otra = true; cuBoxLoad(); } return null; }
+    if (!Object.prototype.hasOwnProperty.call(c.m, uid)) return null;
+    var ed = c.m[uid], t = 'Hoy es su cumpleaños' + (ed > 0 && ed < 120 ? ': cumple ' + ed + ' años' : '');
+    return h('span', { class: 'cu-tag', role: 'img', title: t, 'aria-label': t, html: ICON.tarta });
+  }
   // La primera vez que alguien entra (o cambia de tipo de cuenta) le sale solo. Las pruebas automáticas no lo ven salvo que lo pidan.
   function tutMaybe() {
     if (PJ.solo || modalEl || S.view === 'edit' || ltDirty()) return;
+    if (cuShow()) return;
     try { if (navigator.webdriver && localStorage.getItem('cf_tut_test') !== '1') return; } catch (e) { return; }
     var r = tutRole();
     if (!r) return;
@@ -4316,7 +4396,8 @@
         'Desde una hora antes de la clase pulsa «Pasar lista».',
         'Marca «✓ Vino» o «✗ No vino». Si vino alguien sin reservar, pulsa «+ Añadir a alguien que vino sin reservar».',
         'Pulsa «Guardar lista». Hasta que no la guardes, no cuenta.'],
-      trucos: ['También puedes pasar lista desde Box › «Día», en la propia clase.', 'Dos coaches pueden pasar lista a la vez, cada uno desde su móvil: cada clase tiene su propia lista.'],
+      trucos: ['También puedes pasar lista desde Box › «Día», en la propia clase.', 'Dos coaches pueden pasar lista a la vez, cada uno desde su móvil: cada clase tiene su propia lista.',
+        'Si un alumno cumple años, sale una tarta junto a su nombre: así puedes felicitarle en clase. Solo la veis los coaches.'],
       ir: [['Hoy', guTab('hoy')]] },
     { id: 'anuncios', g: 3, ico: 'mega', t: 'Anuncios', sub: 'Avisar a todo el box',
       para: 'Un horario de verano, una quedada, un cierre por festivo… Les sale a todos al abrir la app.',
@@ -4940,6 +5021,7 @@
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo poner el ranking del box en la tele?', a: 'Sí, el de puntos. En Box › Ranking, en «Puntos», elige el periodo (semana, mes o temporada) y pulsa «En la tele», abajo. Salen a la vez RX y Escalado (y chicas y chicos por separado, si todos tienen puesto su sexo), con los primeros de cada uno, y se pone al día solo cada minuto. Lo quitas con «Dejar de proyectar» en la barra de arriba. El de constancia no se pone en la tele, porque dice cuántas veces viene cada uno.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo poner el reloj del WOD en la tele?', a: 'Sí. Pulsa «Proyectar», en «Reloj» elige el bloque (por ejemplo el WOD) y luego la tele o las teles. En tu móvil se abre el cronómetro: al pulsar «Empezar», la tele hace la cuenta atrás de 10 segundos y arranca a la vez. «Pausa», «Seguir», «Reiniciar» y «Terminar» también llegan a la tele. Al lado del reloj salen los ejercicios con su dibujo, sus repeticiones, series y peso. Al proyectar, el cronómetro no pide rondas ni resultado: es para que lo vean los alumnos. Si cierras el cronómetro, el reloj sigue en la tele: vuelve a abrirlo con «Mando» en la barra de arriba, o quítalo con «Parar». La tele cuenta con su propia hora: tenla con la hora automática.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo mandar algo distinto a cada tele?', a: 'Sí. En cada tele, en «Modo pantalla», ponle un nombre (por ejemplo «Tele del rack»). Luego, al pulsar «Proyectar», arriba eliges qué mandar: todo el entreno, solo una parte (como el calentamiento) o el reloj de un bloque. Y debajo de cada sede salen sus teles: pulsa una para mandárselo solo a ella. Si lo mandas a toda la sede, les llega a todas sus teles. Las teles con nombre las ves en Box › Horario, donde puedes cambiarles el nombre o quitarlas.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé quién cumple años?', a: 'El día de su cumpleaños sale una tarta junto a su nombre al pasar lista, en las reservas de las clases y en quién viene. Solo la veis los coaches, y solo sale si el alumno ha puesto su fecha de nacimiento en su perfil. Ese día él recibe una felicitación de Wodia y del box al abrir la app.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Dónde pongo las redes sociales del box?', a: 'En Box, abajo del todo, en «Miembros», pulsa «Editar box». Ahí tienes Instagram, TikTok, Facebook, YouTube y la web: vale el nombre (@tubox) o el enlace entero. Tus alumnos las ven como botones en «Mi box», en «Información». Lo que dejes vacío no sale.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo pongo el entreno en la tele del box?', a: 'Pulsa «Proyectar» en el entreno y elige dónde. «En la tele del box»: abre Wodia en la tele (Smart TV, Fire TV, tablet u ordenador), entra con tu cuenta de coach y, en «Mi diario», pulsa «Usar este dispositivo como pantalla (TV)». Después mandas el entreno desde tu móvil y sigues usando la app. Si el box tiene varias sedes, en cada tele eliges de qué sede es, y con «En todas las teles» lo mandas a todas a la vez. Si hay varias teles, ponle nombre a cada una y podrás mandar algo distinto a cada tele. «En una ventana aparte»: si tienes un ordenador con cable a la tele, pasa esa ventana a la tele y pulsa «Pantalla completa»; en el ordenador sigues trabajando. Para eso la tele tiene que ser una segunda pantalla y no una copia: en Windows, pulsa la tecla de Windows + P y elige «Extender»; en Mac, en Ajustes › Pantallas, que la tele no esté en «Duplicar». «En esta pantalla»: el entreno ocupa todo el aparato hasta que pulsas «Salir». Para quitarlo de la tele, pulsa «Dejar de proyectar» en la barra de arriba; si está en varias teles, «Parar todas» o «Parar» en cada una. Ojo: si la tele solo copia la pantalla del móvil (Chromecast o AirPlay), enseña lo mismo que ves en el móvil.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo conectar la tele con un cable?', a: 'Sí. Desde un ordenador con cable HDMI: en el entreno pulsa «Proyectar» › «En una ventana aparte», pasa esa ventana a la tele y pulsa «Pantalla completa» (en Windows, tecla de Windows + P › «Extender»). Desde el móvil, con un adaptador de USB‑C a HDMI (iPhone 15 o posterior y muchos Android) o el de Lightning a HDMI de Apple en iPhone más antiguos; así la tele copia todo el móvil. Con cable, la tele no necesita internet. Y esa ventana hace de tele del box: si proyectas desde el ordenador, en tu móvil sale la barra naranja para pasar de parte, poner el reloj o quitarlo, y al revés.' },
@@ -4987,6 +5069,7 @@
     { g: 'Ejercicios', q: '¿Por qué un ejercicio pone «sin dibujo»?', a: CLOUD ? 'Porque lo ha creado alguien y todavía no está en Wodia. Si lo añadimos con su dibujo, te avisamos en la campana.' : 'Porque lo has creado tú y no está en la lista de Wodia.' },
     { g: 'Tu cuenta', q: '¿Cómo cambio mi nombre o mi foto?', a: 'En Mi perfil, toca «Mis datos». Cuando termines, pulsa «Guardar».' },
     { g: 'Tu cuenta', q: '¿Puedo poner un logo en vez de una foto?', a: 'Sí, por ejemplo el logo de tu box. En Mi perfil, en «Mis datos», pulsa «Poner foto» (o «Cambiar foto») y elige el logo: si tiene el fondo transparente, la app lo pone como «Logo» y se ve entero, con su forma, en vez de recortado en un círculo. Puedes cambiar entre «Foto» y «Logo» antes de guardar.' },
+    { g: 'Tu cuenta', q: '¿Wodia me felicita por mi cumpleaños?', a: 'Sí, si pones tu fecha de nacimiento en Mi perfil › «Mis datos». Ese día, al abrir la app, te sale una felicitación de Wodia y de tu box, y te llega un aviso al móvil si tienes los avisos activados. La fecha solo la ves tú: tus coaches solo saben que ese día es tu cumpleaños.' },
     { g: 'Tu cuenta', q: '¿Cómo cambio mi contraseña?', a: 'En Mi perfil, en «Cuenta», pulsa «Cambiar contraseña».' },
     { g: 'Tu cuenta', q: '¿Cómo borro mi cuenta?', a: 'En Mi perfil, en «Cuenta», pulsa «Borrar mi cuenta» y escribe BORRAR. Se borra todo lo tuyo y no se puede deshacer: si quieres guardar tus entrenos, descarga antes tu copia de seguridad. Si eres el único coach de tu box, antes haz coach a otra persona.' },
     { g: 'Tu cuenta', on: function () { return LG.on; }, q: '¿Dónde están las condiciones de uso y la privacidad?', a: 'En Mi perfil, en «Textos legales». Ahí también ves la versión que aceptaste.' },
@@ -5448,7 +5531,7 @@
       if (BX.cur.pausado) { BX.mem = []; BX.me = { rol: 'pausa' }; return; }
       if (BX.mine[BX.cur.id] === 'pendiente') { BX.mem = []; BX.me = { rol: 'pendiente' }; return; }
       return boxLoadCur();
-    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); chSum(); cpCheck(); inactLoad(); anAfterBox(); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); anAfterBox(); });
+    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); chSum(); cpCheck(); inactLoad(); cuBoxLoad(); anAfterBox(); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); anAfterBox(); });
   }
   function anAfterBox() { if (NB.anWait) { NB.anWait = false; setTimeout(anCheck, 300); } }
   function tiposLoad(id) { return nbSelect('tipos_clase', 'select=id,clave,nombre,color,hasta,creado&box_id=eq.' + id + '&order=creado'); }
@@ -6304,6 +6387,7 @@
         else if (x.tipo === 'borrador') goAnuncio(x.anuncio_id);
         else if (x.tipo === 'individual') goInd(x.individual_id);
         else if (x.tipo === 'inactivos') goInact();
+        else if (x.tipo === 'cumple') cuShow(true);
         else if (x.tipo === 'duda') { BX.admDu = null; BX.duF = 'sin'; S.view = 'adudas'; render(); scrTo(0); }
         else if (x.tipo === 'duda_resp') goFaq();
         else if (x.tipo === 'ej_nuevo') { BX.admEj = null; BX.ejF = 'nuevo'; S.view = 'anuevos'; render(); scrTo(0); }
@@ -6327,6 +6411,7 @@
     if (BX.cur) boxLoadDay(d).then(function () { rerender(true); }, function () {});
   }
   function hashDay() {
+    if (location.hash === '#cumple') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} cuShow(true); return true; }
     if (location.hash === '#plus') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} if (CLOUD) openPlus(); return true; }
     var mc = /^#chat=([0-9a-f-]{36})$/i.exec(location.hash || '');
     if (mc) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} if (CLOUD && nbOn()) goChat(mc[1]); return true; }
@@ -6819,8 +6904,8 @@
       if (now >= lv.abre && ltSet(c, d, 'hoy')) kids.push(h('div', { class: 'rk-h', style: 'margin-top:12px', text: now <= lv.cierra ? 'Pasar lista' : 'Quién vino' }), ltEditor(true));
       else {
         if (!pl.length) kids.push(h('p', { class: 'muted', style: 'margin:6px 0 0', text: 'Todavía no se ha apuntado nadie.' }));
-        else kids.push(h('div', { class: 'as-list' }, pl.map(function (r) { return h('div', { class: 'as-p' }, [memAvatar(r.user_id, 'sm'), h('span', { text: rsName(r.user_id) })]); })));
-        if (es.length) kids.push(h('div', { class: 'rk-h', style: 'margin-top:10px', text: 'Lista de espera' }), h('div', { class: 'as-list' }, es.map(function (r, i) { return h('div', { class: 'as-p wait' }, [h('i', { class: 'as-n', text: String(i + 1) }), memAvatar(r.user_id, 'sm'), h('span', { text: rsName(r.user_id) })]); })));
+        else kids.push(h('div', { class: 'as-list' }, pl.map(function (r) { return h('div', { class: 'as-p' }, [memAvatar(r.user_id, 'sm'), h('span', {}, [rsName(r.user_id), cumpleTag(r.user_id)])]); })));
+        if (es.length) kids.push(h('div', { class: 'rk-h', style: 'margin-top:10px', text: 'Lista de espera' }), h('div', { class: 'as-list' }, es.map(function (r, i) { return h('div', { class: 'as-p wait' }, [h('i', { class: 'as-n', text: String(i + 1) }), memAvatar(r.user_id, 'sm'), h('span', {}, [rsName(r.user_id), cumpleTag(r.user_id)])]); })));
         if (now < lv.abre) { var ab = fmtCierre(lv.abre); kids.push(h('p', { class: 'muted small', style: 'margin:10px 0 0', text: 'Podrás pasar lista ' + (ab.indexOf('hoy a las ') === 0 ? 'desde las ' + ab.slice(10) : ab.replace(' a las ', ' desde las ')) + ' (1 hora antes de la clase).' })); }
       }
     }
@@ -7269,7 +7354,7 @@
       if (all.length) kids.push(h('button', { class: 'btn sm', type: 'button', text: BX.rsOpen[key] ? 'Ocultar' : 'Ver apuntados', onclick: function () { BX.rsOpen[key] = !BX.rsOpen[key]; render(); } }));
       if (BX.rsOpen[key] && all.length) {
         var row = function (r, i) {
-          return h('div', { class: 'rs-p' }, [h('span', { class: 'rs-n', text: (i + 1) + '.' }), memAvatar(r.user_id, 'xs'), h('span', { class: 'rs-nm', text: rsName(r.user_id) }),
+          return h('div', { class: 'rs-p' }, [h('span', { class: 'rs-n', text: (i + 1) + '.' }), memAvatar(r.user_id, 'xs'), h('span', { class: 'rs-nm' }, [rsName(r.user_id), cumpleTag(r.user_id)]),
             past ? null : h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () { rsKick(c, d, r); } })]);
         };
         extra = h('div', { class: 'rs-list' }, [h('div', { class: 'rk-h', text: 'Con plaza (' + pl.length + ')' })].concat(pl.map(row),
@@ -9483,7 +9568,7 @@
       gente.forEach(function (g) {
         var e = ltEff(g), chg = g.user_id in LT.pend;
         var tag = [g.estado === 'espera' ? 'En espera' : g.extra || g.local ? 'Sin reserva' : null, chg ? 'sin guardar' : null].filter(Boolean).join(' · ');
-        var row = [memAvatar(g.user_id, 'xs'), h('span', { class: 'ls-n' }, [h('b', { text: rsName(g.user_id) || g.nombre }), tag ? h('i', { text: tag }) : null])];
+        var row = [memAvatar(g.user_id, 'xs'), h('span', { class: 'ls-n' }, [h('b', {}, [rsName(g.user_id) || g.nombre, cumpleTag(g.user_id)]), tag ? h('i', { text: tag }) : null])];
         if (open) {
           var nm = rsName(g.user_id) || g.nombre || '';
           var bS = h('button', { class: 'ls-bt si', type: 'button', disabled: LT.saving ? true : null, 'aria-pressed': e === true ? 'true' : 'false', 'aria-label': nm + ': vino', text: '✓ Vino', onclick: function () { ltMark(g, true); } });
@@ -12105,7 +12190,7 @@
       if (CLOUD) {
         setTimeout(hashDay, 600);
         if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
-          var d = ev.data || {}; if (d.wodia === 'abrir' && d.url) { var m = /#dia=(\d{4}-\d{2}-\d{2})/.exec(d.url), mi = /#ind=([0-9a-f-]{36})/i.exec(d.url), mc = /#chat=([0-9a-f-]{36})/i.exec(d.url); nfLoad(); if (mc) goChat(mc[1]); else if (mi) goInd(mi[1]); else if (m) goDay(m[1]); else if (/#plus\b/.test(d.url) && CLOUD) openPlus(); }
+          var d = ev.data || {}; if (d.wodia === 'abrir' && d.url) { var m = /#dia=(\d{4}-\d{2}-\d{2})/.exec(d.url), mi = /#ind=([0-9a-f-]{36})/i.exec(d.url), mc = /#chat=([0-9a-f-]{36})/i.exec(d.url); nfLoad(); if (mc) goChat(mc[1]); else if (mi) goInd(mi[1]); else if (m) goDay(m[1]); else if (/#plus\b/.test(d.url) && CLOUD) openPlus(); else if (/#cumple\b/.test(d.url)) cuShow(true); }
           else if (d.wodia === 'push') { nfLoad(); if (S.view === 'chat') chTick(true); else chSum(); }
         });
         setInterval(function () { if (document.visibilityState === 'visible' && nbOn()) { nfLoad(); if (S.view !== 'chat') chSum(); } }, 60000);
