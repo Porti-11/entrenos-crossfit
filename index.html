@@ -8724,7 +8724,8 @@ window.WODIA_LEGAL = {
       Object.keys(lg).slice(0, 100).forEach(function (id) {
         var d = lg[id]; if (!okId(id) || !d || typeof d !== 'object') return;
         if (/^h-/.test(id) && loDia(d.f) && !mine[id]) jobs.push(['logros', id, { f: d.f }]);
-        if (/^n-/.test(id) && toNum(d.n, 0) > toNum(mine[id] && mine[id].n, 0)) jobs.push(['logros', id, { n: Math.min(3, toNum(d.n, 0)), f: (Array.isArray(d.f) ? d.f : []).slice(0, 3).map(function (x) { return loDia(x) ? x : ''; }) }]);
+        if (/^n-/.test(id) && toNum(d.n, 0) > toNum(mine[id] && mine[id].n, 0)) jobs.push(['logros', id, Object.assign({ n: Math.min(3, toNum(d.n, 0)), f: (Array.isArray(d.f) ? d.f : []).slice(0, 3).map(function (x) { return loDia(x) ? x : ''; }) },
+          Array.isArray(d.t) ? { t: d.t.slice(0, 3).map(function (x) { return toNum(x, 0); }) } : {})]);
       });
       var done = 0;
       (function next() {
@@ -10565,7 +10566,7 @@ window.WODIA_LEGAL = {
       ]), modo,
       h('label', { class: 'f', style: 'margin-top:14px' }, [nmLab, nm]),
       apRow, admMode() ? null : prev,
-      admMode() ? null : (sxRow = h('div', { class: 'f', style: 'margin-top:12px' }, ['Sexo (para separar el ranking y para el cuerpo de «Músculos que participan»)', h('div', { class: 'seg seg-w', role: 'group', 'aria-label': 'Sexo' }, segs)])),
+      admMode() ? null : (sxRow = h('div', { class: 'f', style: 'margin-top:12px' }, ['Sexo (para separar el ranking, para los kilos de los logros y para el cuerpo de «Músculos que participan»)', h('div', { class: 'seg seg-w', role: 'group', 'aria-label': 'Sexo' }, segs)])),
       admMode() ? null : (nacRow = h('div', null, [h('label', { class: 'f', style: 'margin-top:12px' }, ['Fecha de nacimiento', nac]),
         h('p', { class: 'muted small pf-nac-n', text: boxIn() ? 'Solo la ves tú. El día de tu cumpleaños te felicitaremos, y tus coaches lo sabrán.' : 'Solo la ves tú. El día de tu cumpleaños te felicitaremos.' })])),
       h('div', { style: 'margin-top:14px' }, save)
@@ -10836,7 +10837,10 @@ window.WODIA_LEGAL = {
       return CLOUD && nbOn() && !cuentaBox() ? [{ ico: 'user', t: 'Nuevo: sigue a tus compañeros', p: 'En Tribu › «Amigos» busca a tus compañeros o a quien quieras y pide seguirles. Si aceptan, ves su perfil con sus logros y sus marcas, y te avisamos cuando consigan un logro para que les felicites.', btn: ['Ver amigos', function () { closeModal(); amAbrir(); }] }] : [];
     } },
     { k: 'logros', roles: ['alumno', 'libre'], cards: function () {
-      return [{ ico: 'medalla', t: 'Nuevo: tus logros', p: 'Consigue parches por tus entrenos, tus semanas seguidas, tus récords y cada habilidad nueva: tu primer muscle-up, tu primer pino… Están en Marcas' + (CLOUD && nbOn() ? ' y en tu perfil' : '') + ', y los puedes compartir en tus stories.', btn: ['Ver mis logros', function () { closeModal(); loAbrir('hoy'); }] }];
+      return [{ ico: 'medalla', t: 'Nuevo: tus logros', p: 'Consigue parches por tus entrenos, tus semanas seguidas, tus récords, tus kilos en cada levantamiento y cada habilidad nueva: tu primer muscle-up, tu primer pino… Están en Marcas' + (CLOUD && nbOn() ? ' y en tu perfil' : '') + ', y los puedes compartir en tus stories.', btn: ['Ver mis logros', function () { closeModal(); loAbrir('hoy'); }] }];
+    } },
+    { k: 'levantamientos', roles: ['alumno', 'libre'], cards: function () {
+      return [{ ico: 'medalla', t: 'Nuevos logros de levantamientos', p: 'Ya hay parches por tus kilos en sentadilla, peso muerto, press banca, clean, snatch y más, con 3 niveles cada uno. Salen solos con las marcas que apuntas en «Marcas».' + (CLOUD && nbOn() ? ' Los kilos son distintos para hombre y mujer: revisa que tengas tu sexo en «Mis datos».' : CLOUD ? ' Los kilos son distintos para hombre y mujer: entra con tu cuenta y elige el tuyo en «Mis datos».' : ''), btn: ['Ver mis logros', function () { closeModal(); loAbrir('hoy'); }] }];
     } },
     { k: 'esfuerzo', roles: ['coach', 'alumno', 'libre'], cards: function () {
       var r = tutRole();
@@ -10954,7 +10958,7 @@ window.WODIA_LEGAL = {
         { ico: 'cal', t: 'Calendario', p: 'Los entrenos y las clases de cualquier día. Reserva con antelación y bórrate si al final no puedes ir.' },
         { ico: 'rm', t: 'Resultados y ranking', p: 'Después de entrenar apunta tu resultado: cada entreno te da hasta 100 puntos para el ranking del box, y venir a clase suma en el de constancia. Lo ves en Mi box. En Marcas guardas tus pesos máximos (1RM) y la app te calcula los kilos de cada porcentaje.' },
         { ico: 'esf', t: '¿Cómo te has sentido?', p: 'Al acabar cada clase te llega un aviso para puntuar tu esfuerzo del 1 al 10. Tienes hasta el final del día siguiente. Lo ve tu coach y le ayuda a ajustar los entrenos.' },
-        { ico: 'medalla', t: 'Tus logros', p: 'Parches por tus entrenos, tus semanas seguidas, tus récords y cada habilidad nueva. Los ves en Marcas' + (on ? ' y en tu perfil' : '') + ', y los puedes compartir.' + (on ? ' En Tribu › «Amigos» puedes seguir a otros y ver los suyos.' : '') },
+        { ico: 'medalla', t: 'Tus logros', p: 'Parches por tus entrenos, tus semanas seguidas, tus récords, tus kilos en cada levantamiento y cada habilidad nueva. Los ves en Marcas' + (on ? ' y en tu perfil' : '') + ', y los puedes compartir.' + (on ? ' En Tribu › «Amigos» puedes seguir a otros y ver los suyos.' : '') },
         EJ,
         sedesOn() ? { ico: 'pin', t: 'Tu sede', p: 'Tu box tiene ' + BX.sedes.length + ' sedes. Arriba de las clases toca la tuya y la app la recuerda. Las direcciones están en Mi box.' } : null,
         tfMine() ? { ico: 'card', t: 'Tu tarifa', p: 'En tu perfil (tu foto, arriba a la derecha), en «Mi tarifa», ves lo que incluye y cuándo te toca pagar. Si una clase no entra en tu tarifa, en vez de «Reservar» te sale por qué.' } : null,
@@ -10971,7 +10975,7 @@ window.WODIA_LEGAL = {
         { ico: 'card', t: 'Tarifas y pagos', p: 'En Box, «Tarifas»: crea tus cuotas al mes y tus bonos de clases (también días sueltos), asígnalos a tus alumnos y marca quién ha pagado.' },
         sedesOn() ? { ico: 'pin', t: 'Tus sedes', p: 'En Box, «Horario», cada clase es de una sede y arriba eliges cuál ver. El entreno del día es el mismo en todas. Si en Hoy coinciden dos clases, arriba de «Asistencia» eliges la sede.' } : null,
         cbx ? null : { ico: 'diario', t: 'Mi diario y Marcas', p: 'Tus propios entrenos, aparte de los del box, y tus pesos máximos. Al escribir cualquier entreno, tus ejercicios favoritos te salen los primeros.' },
-        { ico: 'medalla', t: 'Los logros de tus alumnos', p: 'Tus alumnos consiguen parches por sus entrenos, sus semanas seguidas, sus récords y cada habilidad nueva. Tú los ves todos en tu perfil › «Logros».' + (on && !cbx ? ' En Tribu › «Amigos» puedes seguirles y felicitarles, y ellos ven tu perfil con tus marcas.' : '') },
+        { ico: 'medalla', t: 'Los logros de tus alumnos', p: 'Tus alumnos consiguen parches por sus entrenos, sus semanas seguidas, sus récords, sus kilos en cada levantamiento y cada habilidad nueva. Tú los ves todos en tu perfil › «Logros».' + (on && !cbx ? ' En Tribu › «Amigos» puedes seguirles y felicitarles, y ellos ven tu perfil con tus marcas.' : '') },
         on ? { ico: 'user', t: cbx ? 'La cuenta del box' : '¿Es la cuenta del box?', p: cbx ? 'Esta es la cuenta del box: no tiene diario, ni marcas, ni logros, y nadie la puede seguir. Abajo tienes «Miembros», con los coachs y los alumnos por separado: ahí aceptas a quien pide entrar, buscas a un alumno y añades coachs. Solo esta cuenta cambia los datos, los colores y el logo del box. El botón para usarla en la tele está al final de «Hoy». Si es la cuenta de una persona, cámbialo en tu perfil › «Mis datos».'
           : 'Si esta cuenta no es de una persona sino del box (la de la tele, por ejemplo), márcalo en tu perfil › «Mis datos». Así no tendrá diario, ni marcas, ni logros, y nadie la podrá seguir. Cada box tiene una sola, y solo esa cuenta cambia los datos, los colores y el logo del box.' } : null,
         EJ,
@@ -10985,7 +10989,7 @@ window.WODIA_LEGAL = {
         { ico: 'esf', t: 'Tu carga', p: 'Al guardar un entreno, puntúa del 1 al 10 cómo te has sentido. En Mi diario ves tu carga por semanas y te avisamos si subes demasiado de golpe.' },
         EJ,
         { ico: 'rm', t: 'Marcas', p: 'Guarda tus pesos máximos (1RM) y mira cómo suben. La app te calcula los kilos de cada porcentaje para tus entrenos.' },
-        { ico: 'medalla', t: 'Tus logros', p: 'Parches por tus entrenos, tus semanas seguidas, tus récords y cada habilidad nueva. Los ves en Marcas' + (on ? ' y en tu perfil' : '') + ', y los puedes compartir.' + (on ? ' En Tribu › «Amigos» puedes seguir a otros y ver los suyos.' : '') },
+        { ico: 'medalla', t: 'Tus logros', p: 'Parches por tus entrenos, tus semanas seguidas, tus récords, tus kilos en cada levantamiento y cada habilidad nueva. Los ves en Marcas' + (on ? ' y en tu perfil' : '') + ', y los puedes compartir.' + (on ? ' En Tribu › «Amigos» puedes seguir a otros y ver los suyos.' : '') },
         on ? { ico: 'box', t: '¿Tu box usa Wodia?', p: 'En Box pon el código que te den en tu gimnasio y verás sus entrenos, sus clases y podrás reservar. Si todavía no lo usa, pulsa «Quiero Wodia en mi box» y nos lo cuentas.' } : null,
         plOn() ? { ico: 'lock', t: 'Wodia Plus', p: 'Gratis ves tus entrenos de los últimos 7 días; los de hace más de una semana quedan bloqueados y a los 30 días se borran. Con Wodia Plus se guarda todo tu historial.' } : null,
         FIN
@@ -11287,7 +11291,7 @@ window.WODIA_LEGAL = {
   /* ---------- Logros e insignias: parches por constancia, fuerza y habilidades. De momento solo los ve cada uno ---------- */
   // Se guardan en la colección «logros» (como las marcas): «n-<logro>» = nivel conseguido y sus fechas, «h-<ejercicio>» = habilidad marcada, «ini» = ya se contó lo de antes
   var LO = { docs: null, box: null, boxFail: false, cola: [], k: 0, ret: 'rm', t: 0 };
-  var LO_G = ['Constancia', 'Fuerza', 'Habilidades'];
+  var LO_G = ['Constancia', 'Fuerza', 'Habilidades', 'Levantamientos'], LO_GO = [0, 1, 3, 2];  // (el orden en pantalla)
   var LO_NIV = [
     { id: 'entrenos', g: 0, t: 'Entrenos', niv: [100, 500, 1000], u: ['entreno', 'entrenos'],
       arc: function (n) { return n + ' ENTRENOS'; }, p: 'Cada clase del box a la que vienes y cada entreno de tu diario cuentan uno.', pc: 'Cada clase del box a la que viene y cada entreno de su diario cuentan uno.', uc: 'entrenos' },
@@ -11300,6 +11304,26 @@ window.WODIA_LEGAL = {
     { id: 'kilos', g: 1, t: 'Club de los kilos', niv: [100, 150, 200], u: ['kg', 'kg'],
       arc: function (n) { return 'CLUB DE LOS ' + n + ' KG'; }, p: 'Tu marca más alta en «Marcas», en cualquier ejercicio.', pc: 'Su marca más alta en «Marcas», en cualquier ejercicio.', uc: 'kg' }
   ];
+  // Levantamientos: su mejor marca en esos ejercicios, con kilos distintos para hombre y mujer (según «Mis datos»; sin decirlo, los de hombre)
+  function loSx() { return myPerfil().sexo === 'f' ? 'f' : 'm'; }
+  [['sentadilla', 'Sentadilla', 'SENTADILLA', ['sentadilla-trasera'], [100, 140, 180], [60, 90, 120], 'sentadilla'],
+   ['pmuerto', 'Peso muerto', 'PESO MUERTO', ['peso-muerto'], [120, 170, 220], [80, 115, 150], 'peso muerto', 0],
+   ['banca', 'Press banca', 'PRESS BANCA', ['press-de-banca'], [80, 110, 140], [40, 60, 80], 'press banca'],
+   ['militar', 'Press militar', 'PRESS MILITAR', ['press-estricto'], [50, 70, 90], [30, 42, 55], 'press militar'],
+   ['frontal', 'Sentadilla frontal', 'FRONTAL', ['sentadilla-frontal'], [80, 120, 150], [50, 75, 100], 'sentadilla frontal'],
+   ['clean', 'Clean', 'CLEAN', ['clean', 'power-clean'], [70, 100, 130], [45, 65, 85], 'clean'],
+   ['snatch', 'Snatch', 'SNATCH', ['snatch', 'power-snatch'], [50, 80, 105], [35, 50, 70], 'snatch'],
+   ['cyj', 'Clean & jerk', 'CLEAN & JERK', ['clean-and-jerk'], [70, 100, 130], [45, 65, 85], 'clean & jerk'],
+   ['thruster', 'Thruster', 'THRUSTER', ['thruster'], [60, 85, 110], [40, 55, 75], 'thruster'],
+   ['ohs', 'Sentadilla overhead', 'OVERHEAD', ['sentadilla-overhead'], [50, 80, 110], [35, 55, 75], 'sentadilla overhead'],
+   ['total', 'CrossFit Total', 'CROSSFIT TOTAL', null, [250, 350, 450], [150, 220, 290], 'CrossFit Total']].forEach(function (z) {
+    var tot = !z[3];
+    LO_NIV.push({ id: z[0], g: 3, t: z[1], kg: 1, ex: z[3], fig: tot ? null : z[3][0], fr: z[7], nm: z[4], nf: z[5], tn: z[6], u: ['kg', 'kg'], uc: 'kg',
+      get niv() { return loSx() === 'f' ? this.nf : this.nm; },
+      arc: function (n) { return z[2] + ' ' + n + ' KG'; },
+      get p() { return (tot ? 'La suma de tus mejores marcas de sentadilla, press militar y peso muerto en «Marcas».' : 'Tu mejor marca de ' + z[6] + ' en «Marcas».') + (CLOUD ? ' Los kilos de cada nivel son distintos para hombre y mujer (según «Mis datos»).' : ''); },
+      pc: tot ? 'La suma de sus mejores marcas de sentadilla, press militar y peso muerto en «Marcas».' : 'Su mejor marca de ' + z[6] + ' en «Marcas».' });
+  });
   // [ejercicio con dibujo, nombre, texto del parche, fotograma del dibujo (si no, el último)]
   var LO_HAB = [['dominada', 'Primera dominada', 'DOMINADA', 1], ['chest-to-bar', 'Primer chest to bar', 'CHEST TO BAR', 1], ['toes-to-bar', 'Primer toes to bar', 'TOES TO BAR', 1],
     ['bar-muscle-up', 'Primer muscle-up en barra', 'MUSCLE-UP EN BARRA', 2], ['ring-muscle-up', 'Primer muscle-up en anillas', 'MUSCLE-UP EN ANILLAS', 2],
@@ -11335,6 +11359,13 @@ window.WODIA_LEGAL = {
     });
     return n;
   }
+  // La mejor marca (con su historial) en unos ejercicios
+  function loMejor(ids) {
+    var t = 0;
+    ids.forEach(function (id) { var m = (S.marcas || {})[id]; if (m) [m.kg].concat((m.hist || []).map(function (x) { return x.kg; })).forEach(function (kg) { if (kg > t) t = kg; }); });
+    return t;
+  }
+  function loLev(L) { var v = L.ex ? loMejor(L.ex) : loMejor(['sentadilla-trasera']) + loMejor(['press-estricto']) + loMejor(['peso-muerto']); return Math.round(v * 10) / 10; }
   function loKilos() {
     var t = 0;
     Object.keys(S.marcas || {}).forEach(function (id) { var m = S.marcas[id]; if (m) [m.kg].concat((m.hist || []).map(function (x) { return x.kg; })).forEach(function (kg) { if (kg > t) t = kg; }); });
@@ -11349,20 +11380,22 @@ window.WODIA_LEGAL = {
     });
     return y;
   }
-  function loValor(L) { return L.id === 'entrenos' ? loEntrenos() : L.id === 'racha' ? loRachas().mejor : L.id === 'box' ? loAnios() : L.id === 'records' ? loRecords() : loKilos(); }
+  function loValor(L) { return L.kg ? loLev(L) : L.id === 'entrenos' ? loEntrenos() : L.id === 'racha' ? loRachas().mejor : L.id === 'box' ? loAnios() : L.id === 'records' ? loRecords() : loKilos(); }
   function loNivel(L) { var d = loDocs()['n-' + L.id]; return d ? Math.max(0, Math.min(3, toNum(d.n, 0))) : 0; }
-  function loCuanto(L, n) { return L.id === 'kilos' ? n + ' kg' : L.id === 'box' ? plural(n, 'año', 'años') + ' en el box' : plural(n, L.u[0], L.u[1]); }
-  function loNum(L, v) { return L.id === 'kilos' ? fmtKg(v) : String(Math.floor(v)); }
+  function loCuanto(L, n) { return L.kg ? L.t + ' de ' + n + ' kg' : L.id === 'kilos' ? n + ' kg' : L.id === 'box' ? plural(n, 'año', 'años') + ' en el box' : plural(n, L.u[0], L.u[1]); }
+  // los kilos de cada nivel con los que se consiguió (por si luego cambia «Sexo» en «Mis datos»)
+  function loTv(L, d) { return L.kg && d && Array.isArray(d.t) && d.t.length === 3 ? d.t : L.niv; }
+  function loNum(L, v) { return L.id === 'kilos' || L.kg ? fmtKg(v) : String(Math.floor(v)); }
   // Lo que se enseña de cada logro: su parche, cómo va y qué le falta
   function loItems() {
     var D = loDocs(), out = [];
     LO_NIV.forEach(function (L) {
       var n = loNivel(L);
       if (L.box && !loEnBox() && !n) return;
-      var v = loValor(L), next = L.niv[n], shown = n ? L.niv[n - 1] : L.niv[0];
-      out.push({ k: 'n-' + L.id, L: L, g: L.g, t: L.t, lvl: n, ok: n > 0, v: v, num: String(shown), arc: L.arc(shown),
+      var v = loValor(L), next = L.niv[n], shown = n ? loTv(L, D['n-' + L.id])[n - 1] : L.niv[0];
+      out.push({ k: 'n-' + L.id, L: L, g: L.g, t: L.t, lvl: n, ok: n > 0, v: v, sv: shown, num: String(shown), arc: L.arc(shown), fig: L.fig || null, fr: L.fr,
         prog: n ? 0 : Math.min(1, v / L.niv[0]),
-        corta: n === 3 ? 'Nivel 3 · completo' : (n ? 'Nivel ' + n + ' · ' : '') + loNum(L, v) + ' de ' + next + (L.id === 'kilos' ? ' kg' : '') });
+        corta: n === 3 ? 'Nivel 3 · completo' : (n ? 'Nivel ' + n + ' · ' : '') + loNum(L, v) + ' de ' + next + (L.id === 'kilos' || L.kg ? '\u00a0kg' : '') });
     });
     LO_HAB.forEach(function (H) {
       var d = D['h-' + H[0]];
@@ -11375,7 +11408,8 @@ window.WODIA_LEGAL = {
   function loCat() { return esCoach(); }
   function loCatalogo() {
     var out = [];
-    LO_NIV.forEach(function (L) { var a = L.niv[0]; out.push({ k: 'n-' + L.id, L: L, g: L.g, t: L.t, lvl: 1, ok: false, cat: 1, v: 0, num: String(a), arc: L.arc(a), prog: 0, corta: L.niv.join(' · ') + ' ' + L.uc }); });
+    LO_NIV.forEach(function (L) { var a = L.kg ? L.nm[0] : L.niv[0]; out.push({ k: 'n-' + L.id, L: L, g: L.g, t: L.t, lvl: 1, ok: false, cat: 1, v: 0, num: String(a), arc: L.arc(a), fig: L.fig || null, fr: L.fr, prog: 0,
+      corta: L.kg ? 'Desde ' + L.nm[0] + ' kg (hombre) y ' + L.nf[0] + ' kg (mujer)' : L.niv.join(' · ') + ' ' + L.uc }); });
     LO_HAB.forEach(function (H) { out.push({ k: 'h-' + H[0], H: H, g: 2, t: H[1], lvl: 2, ok: false, cat: 1, fig: H[0], fr: H[3], arc: H[2], corta: 'La marca el alumno' }); });
     return out;
   }
@@ -11397,21 +11431,24 @@ window.WODIA_LEGAL = {
     if (!loListo() || admMode() || esCoach()) return;  // los logros son para los alumnos
     var D = loDocs(), hoy = todayStr(), first = !D.ini, nuevos = [];
     if (first && LO.boxFail) return;  // la primera vez, solo con todas sus clases
+    var lev1 = !first && !D.ini.lev, nlev = [];  // los levantamientos llegaron después: lo que ya tenía, todo junto y sin avisar
     LO_NIV.forEach(function (L) {
       if (L.box && !loEnBox()) return;
       var v = loValor(L), n = 0; L.niv.forEach(function (x) { if (v >= x) n++; });
       var d = D['n-' + L.id], cur = d ? Math.max(0, toNum(d.n, 0)) : 0;
       if (n <= cur) return;
       var f = d && Array.isArray(d.f) ? d.f.slice(0, 3) : []; for (var i = cur; i < n; i++) f[i] = hoy;
-      var doc = first ? { n: n, f: f } : { n: n, f: f, av: 1 };
+      var doc = first || (L.kg && lev1) ? { n: n, f: f } : { n: n, f: f, av: 1 };
+      if (L.kg) { doc.t = L.niv.slice(0, 3); if (lev1) { D['n-' + L.id] = doc; Store.set('logros', 'n-' + L.id, doc); nlev.push(L); return; } }
       D['n-' + L.id] = doc;
       Store.set('logros', 'n-' + L.id, doc);
       nuevos.push(L);
     });
-    if (first) { D.ini = { f: hoy }; Store.set('logros', 'ini', { f: hoy }); }
-    if (!nuevos.length) return;
+    if (first) { D.ini = { f: hoy, lev: hoy }; Store.set('logros', 'ini', D.ini); }
+    else if (lev1) { D.ini = Object.assign({}, D.ini, { lev: hoy }); Store.set('logros', 'ini', D.ini); if (nlev.length) { LO.cola.push({ lev: 1, res: nlev.map(function (L) { return 'n-' + L.id; }) }); try { localStorage.setItem(novKey('levantamientos'), '1'); } catch (e) {} } }
+    if (!nuevos.length) { if (nlev.length) setTimeout(tutMaybe, 300); return; }
     // Lo que ya tenía de antes se le enseña todo junto, una vez; lo nuevo, de uno en uno
-    if (first) { LO.cola.push({ res: nuevos.map(function (L) { return 'n-' + L.id; }) }); try { localStorage.setItem(novKey('logros'), '1'); } catch (e) {} }
+    if (first) { LO.cola.push({ res: nuevos.map(function (L) { return 'n-' + L.id; }) }); try { localStorage.setItem(novKey('logros'), '1'); localStorage.setItem(novKey('levantamientos'), '1'); } catch (e) {} }
     else nuevos.forEach(function (L) { LO.cola.push({ k: 'n-' + L.id }); });
     setTimeout(tutMaybe, 300);
   }
@@ -11459,7 +11496,7 @@ window.WODIA_LEGAL = {
     var txt = l === 0 ? 'var(--mute)' : l === 1 ? 'var(--ink)' : l === 2 ? '#fff' : '#e9e5dd';
     var mid = l === 0 ? 'var(--mute)' : l === 2 ? A : '#fff';
     var s = '<svg viewBox="0 0 120 120" class="lo-p' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' +
-      '<defs><path id="lo-a' + k + '" d="M 18 60 A 42 42 0 0 1 102 60"/><path id="lo-b' + k + '" d="M 22 62 A 38 38 0 0 0 98 62"/></defs>' +
+      '<defs><path id="lo-a' + k + '" d="M 20.5 60 A 39.5 39.5 0 0 1 99.5 60"/><path id="lo-b' + k + '" d="M 20 62 A 40 40 0 0 0 100 62"/></defs>' +
       '<circle cx="60" cy="60" r="56" fill="' + fill + '" stroke="' + ring + '" stroke-width="3"/>' +
       '<circle cx="60" cy="60" r="51" fill="none" stroke="' + stitch + '" stroke-width="1.6" stroke-dasharray="3 3"/>' +
       '<circle cx="60" cy="60" r="31" fill="' + core + '"' + (l === 0 ? ' stroke="var(--line)" stroke-width="2"' : '') + '/>' +
@@ -11485,8 +11522,8 @@ window.WODIA_LEGAL = {
     wrap.appendChild(h('p', { class: 'muted', style: 'margin:6px 0 14px', text: cat ? 'Los parches que pueden conseguir tus alumnos por su constancia, su fuerza y cada habilidad nueva. Toca uno para ver cómo se consigue y sus niveles.'
       : 'Por tu constancia, tu fuerza y cada habilidad nueva. Toca uno para ver cómo se consigue y compartirlo. ' + (amOn() ? 'Los ves tú y quien te sigue.' : 'Solo los ves tú.') }));
     if (!S.loaded) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
-    LO_G.forEach(function (g, gi) {
-      var L = it.filter(function (x) { return x.g === gi; }); if (!L.length) return;
+    LO_GO.forEach(function (gi) {
+      var g = LO_G[gi], L = it.filter(function (x) { return x.g === gi; }); if (!L.length) return;
       wrap.appendChild(h('div', { class: 'card lo-g' }, [h('h3', { class: 'bx-h3', text: g }),
         gi === 2 ? h('p', { class: 'muted small', style: 'margin:-4px 0 10px', text: cat ? 'Cada alumno marca la suya la primera vez que la consigue.' : 'La primera vez que consigas una, márcala tú.' }) : null,
         h('div', { class: 'lo-grid' }, L.map(loTile))]));
@@ -11524,11 +11561,12 @@ window.WODIA_LEGAL = {
     if (x.L) {
       var L = x.L, d = loDocs()[x.k], f = d && Array.isArray(d.f) ? d.f : [];
       body.push(h('p', { class: 'muted lo-dd', text: L.p }));
+      var tv = loTv(L, d);
       body.push(h('div', { class: 'lo-niv' }, L.niv.map(function (t, i) {
-        var got = x.lvl > i;
+        var got = x.lvl > i; if (got) t = tv[i];
         return h('div', { class: 'lo-nr' + (got ? ' on' : '') }, [h('span', { class: 'lo-nk', text: got ? '✓' : String(i + 1) }),
           h('span', { class: 'lo-nt' }, [h('b', { text: 'Nivel ' + (i + 1) + ' · ' + loCuanto(L, t) }),
-            h('span', { class: 'muted small', text: got ? (loDia(f[i]) ? 'Conseguido el ' + fmtDate(f[i]) : 'Conseguido') : (i === x.lvl ? 'Llevas ' + loNum(L, x.v) + (L.id === 'kilos' ? ' kg' : '') + ' de ' + t : 'Después del nivel ' + i) })])]);
+            h('span', { class: 'muted small', text: got ? (loDia(f[i]) ? 'Conseguido el ' + fmtDate(f[i]) : 'Conseguido') : (i === x.lvl ? 'Llevas ' + loNum(L, x.v) + (L.id === 'kilos' ? ' kg' : '') + ' de ' + t + (L.kg ? ' kg' : '') : 'Después del nivel ' + i) })])]);
       })));
       if (L.id === 'racha') body.push(h('p', { class: 'muted small lo-dd', text: 'Racha de ahora: ' + plural(loRachas().actual, 'semana', 'semanas') + '. Tu mejor racha: ' + plural(x.v, 'semana', 'semanas') + '.' }));
     } else {
@@ -11552,10 +11590,12 @@ window.WODIA_LEGAL = {
     var body = [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } })];
     if (x.L) {
       var L = x.L;
-      body.push(h('div', { class: 'lo-dp lo-tres' }, [1, 2, 3].map(function (l) { var t = L.niv[l - 1]; return h('span', { html: loPatch(Object.assign({}, x, { lvl: l, num: String(t), arc: L.arc(t) })) }); })));
+      var NV = L.kg ? L.nm : L.niv;
+      body.push(h('div', { class: 'lo-dp lo-tres' }, [1, 2, 3].map(function (l) { var t = NV[l - 1]; return h('span', { html: loPatch(Object.assign({}, x, { lvl: l, num: String(t), arc: L.arc(t) })) }); })));
       body.push(h('h3', { class: 'lo-dt', text: x.t }), h('p', { class: 'muted lo-dd', text: L.pc }));
-      body.push(h('div', { class: 'lo-niv' }, L.niv.map(function (t, i) {
-        return h('div', { class: 'lo-nr' }, [h('span', { class: 'lo-nk', text: String(i + 1) }), h('span', { class: 'lo-nt' }, [h('b', { text: 'Nivel ' + (i + 1) + ' · ' + loCuanto(L, t) })])]);
+      // levantamientos: los kilos de hombre y de mujer
+      body.push(h('div', { class: 'lo-niv' }, NV.map(function (t, i) {
+        return h('div', { class: 'lo-nr' }, [h('span', { class: 'lo-nk', text: String(i + 1) }), h('span', { class: 'lo-nt' }, [h('b', { text: 'Nivel ' + (i + 1) + ' · ' + (L.kg ? t + ' kg (hombre) · ' + L.nf[i] + ' kg (mujer)' : loCuanto(L, t)) })])]);
       })));
     } else body.push(h('div', { class: 'lo-dp', html: loPatch(x, 'lo-big') }), h('h3', { class: 'lo-dt', text: x.t }), h('p', { class: 'muted lo-dd', text: 'La primera vez que lo consigue, el alumno lo marca en sus logros y se le guarda con su fecha. Si le sigues, te avisamos para que le felicites.' }));
     openModal(h('div', { class: 'sheet lo-sheet' }, body));
@@ -11574,7 +11614,7 @@ window.WODIA_LEGAL = {
   function loCelebra(c) {
     var it = (c.res || [c.k]).map(loItem).filter(Boolean); if (!it.length) return;
     var x = it[0], uno = !c.res;
-    var sub = uno ? (x.L ? 'Nivel ' + x.lvl + ' · ' + loCuanto(x.L, x.L.niv[x.lvl - 1]) : x.t) : 'Por todo lo que ya has entrenado. Mira cómo conseguir los siguientes en «Mis logros».';
+    var sub = uno ? (x.L ? 'Nivel ' + x.lvl + ' · ' + loCuanto(x.L, x.sv != null ? x.sv : x.L.niv[x.lvl - 1]) : x.t) : c.lev ? 'Nuevos logros de levantamientos, por las marcas que ya tienes en «Marcas». Mira cómo conseguir los siguientes en «Mis logros».' : 'Por todo lo que ya has entrenado. Mira cómo conseguir los siguientes en «Mis logros».';
     var kids = [
       uno ? h('div', { class: 'lo-cp', html: loPatch(x, 'lo-big') }) : h('div', { class: 'lo-cps' }, it.slice(0, 6).map(function (z) { return h('span', { class: 'lo-mini', html: loPatch(z) }); })),
       h('h2', { class: 'cu-t lo-ct', id: 'lo-t', text: uno ? '¡Nuevo logro!' : (it.length === 1 ? '¡Ya tienes un logro!' : '¡Ya tienes ' + it.length + ' logros!') }),
@@ -11609,7 +11649,7 @@ window.WODIA_LEGAL = {
     if (l) { g.fillStyle = l === 2 ? '#fff' : A; g.beginPath(); g.arc(0, 0, 31, 0, Math.PI * 2); g.fill(); }
     var af = loArcFont(x.arc);
     g.fillStyle = l === 1 ? '#1b1c1e' : l === 2 ? '#fff' : '#e9e5dd';
-    rsArcText(g, x.arc, 42, true, af[0], af[1]);
+    rsArcText(g, x.arc, 39.5, true, af[0], af[1]);
     rsArcText(g, '★ WODIA ★', 46.5, false, 10.5, 1.8);
     if (fig) g.drawImage(fig, -24, -24, 48, 48);
     else {
@@ -11638,7 +11678,7 @@ window.WODIA_LEGAL = {
     g.fillStyle = '#1b1c1e'; g.font = '700 120px "Barlow Condensed", sans-serif'; g.textAlign = 'center';
     g.fillText(x.L ? '¡NUEVO LOGRO!' : '¡LO HE CONSEGUIDO!', W / 2, 1330);
     g.fillStyle = A; g.font = '700 76px "Barlow Condensed", sans-serif';
-    var y = 1428; loLineas(g, (x.L ? loCuanto(x.L, x.L.niv[x.lvl - 1]) : x.t).toUpperCase(), 940).forEach(function (t) { g.fillText(t, W / 2, y); y += 80; });
+    var y = 1428; loLineas(g, (x.L ? loCuanto(x.L, x.sv != null ? x.sv : x.L.niv[x.lvl - 1]) : x.t).toUpperCase(), 940).forEach(function (t) { g.fillText(t, W / 2, y); y += 80; });
     g.fillStyle = '#6a6a70'; g.font = '600 44px Barlow, sans-serif';
     var meta = [nom, loDia(f) ? fmtDate(f) : ''].filter(Boolean).join(' · ');
     if (meta) { g.fillText(meta, W / 2, y + 16); y += 70; }
@@ -11802,8 +11842,8 @@ window.WODIA_LEGAL = {
     var out = [];
     LO_NIV.forEach(function (L) {
       var d = D['n-' + L.id], n = d ? Math.max(0, Math.min(3, toNum(d.n, 0))) : 0; if (!n) return;
-      var t = L.niv[n - 1], f = Array.isArray(d.f) ? d.f[n - 1] : '';
-      out.push({ k: 'n-' + L.id, L: L, g: L.g, t: L.t, lvl: n, ok: true, num: String(t), arc: L.arc(t), prog: 0, f: loDia(f) ? f : '', corta: 'Nivel ' + n });
+      var t = L.kg && Array.isArray(d.t) && d.t[n - 1] ? d.t[n - 1] : L.niv[n - 1], f = Array.isArray(d.f) ? d.f[n - 1] : '';
+      out.push({ k: 'n-' + L.id, L: L, g: L.g, t: L.t, lvl: n, ok: true, tv: t, num: String(t), arc: L.arc(t), fig: L.fig || null, fr: L.fr, prog: 0, f: loDia(f) ? f : '', corta: 'Nivel ' + n });
     });
     LO_HAB.forEach(function (H) {
       var d = D['h-' + H[0]]; if (!d) return;
@@ -11870,7 +11910,7 @@ window.WODIA_LEGAL = {
     var p = AM.cur, D = AM.curD; if (!p || !D || !D.logros || !D.veo) return;
     var x = loItemsDe(D.logros).filter(function (z) { return z.k === k; })[0]; if (!x) return;
     var ya = (D.felicitados || []).indexOf(k) >= 0;
-    var txt = (p.nombre || 'Lo') + (x.L ? ' llegó al nivel ' + x.lvl + ': ' + loCuanto(x.L, x.L.niv[x.lvl - 1]) : ' lo consiguió') + (x.f ? ' el ' + fmtDate(x.f) : '') + '.';
+    var txt = (p.nombre || 'Lo') + (x.L ? ' llegó al nivel ' + x.lvl + ': ' + loCuanto(x.L, x.tv || x.L.niv[x.lvl - 1]) : ' lo consiguió') + (x.f ? ' el ' + fmtDate(x.f) : '') + '.';
     var bt = h('button', { class: 'btn pri wide', type: 'button', text: ya ? 'Ya le has felicitado ✓' : '¡Enhorabuena!', disabled: ya ? 'disabled' : null, onclick: function () {
       busy(bt, 'Enviando…');
       nbRpc('amigo_felicitar', { p_user: p.user_id, p_logro: k }).then(function () {
@@ -12795,8 +12835,10 @@ window.WODIA_LEGAL = {
     { g: 'Comunicación', r: ['coach'], q: '¿Mis alumnos ven mi diario?', a: 'No. Mi diario es solo tuyo; ellos solo ven lo que publicas en Box.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Puedo poner Wodia con los colores de mi box?', a: 'Sí. En Box, arriba, pulsa «Colores del box». Sube tu logo (se ve entero, con su forma) y elige el color principal: de la lista, con «Otro color» (el que quieras) o uno sacado de tu logo. El principal va en los botones, el día elegido, los iconos y los números; el secundario, que es opcional, en los títulos, los bordes de las tarjetas y el fondo de arriba. Toca la «i» para ver cómo queda con uno o con dos colores. Si un color es muy oscuro, de noche la app lo aclara sola para que se vea. Lo verán todos los de tu box. El verde de «hecho», el rojo de los avisos y los colores de cada tipo de clase no cambian nunca.' },
     { g: 'Tu diario', r: ['libre'], q: '¿Qué es «Tu carga»?', a: 'Al guardar un entreno, puntúa del 1 al 10 cómo te has sentido (también puedes ponerlo o cambiarlo dentro del entreno). En Mi diario ves tu carga por semanas: tu esfuerzo por los minutos de cada entreno. Si en los últimos 7 días subes más de un 50 % sobre tu media de las 4 semanas anteriores, te avisamos.' },
-    { g: 'Logros', q: '¿Qué son los logros?', a: 'Parches que consigues por tu constancia (entrenos, semanas seguidas entrenando y años en el box), por tu fuerza (récords y tu marca más alta) y por cada habilidad nueva. Los de constancia y fuerza tienen 3 niveles. Los ves en Marcas y en tu perfil, en «Logros». Los ves tú y quien te sigue en Wodia.' },
+    { g: 'Logros', q: '¿Qué son los logros?', a: 'Parches que consigues por tu constancia (entrenos, semanas seguidas entrenando y años en el box), por tu fuerza (récords y tu marca más alta), por tus kilos en cada levantamiento y por cada habilidad nueva. Los de constancia, fuerza y levantamientos tienen 3 niveles. Los ves en Marcas y en tu perfil, en «Logros». Los ves tú y quien te sigue en Wodia.' },
     { g: 'Logros', q: '¿Qué cuenta como un entreno?', a: 'Cada clase del box a la que vienes (si el coach te marca «No vino», no cuenta) y cada entreno de tu diario, hasta hoy. Si un día vas a clase y además apuntas otro entreno, cuentan los dos.' },
+    { g: 'Logros', q: '¿Cómo consigo los logros de levantamientos?', a: 'Salen solos con tu mejor marca (1RM) en «Marcas» de sentadilla, peso muerto, press banca, press militar, sentadilla frontal, clean, snatch, clean & jerk, thruster y sentadilla overhead. En el clean y el snatch también cuentan el power clean y el power snatch. El CrossFit Total suma tus mejores marcas de sentadilla, press militar y peso muerto.' },
+    { g: 'Logros', q: '¿Por qué los kilos son distintos para hombre y mujer?', a: 'Para que los niveles de los levantamientos sean igual de difíciles para todos. Se usan los kilos de lo que pongas en Mi perfil › «Mis datos», en «Sexo». Si no lo pones, salen los de hombre. Los logros que ya tienes no se pierden si lo cambias.' },
     { g: 'Logros', q: '¿Cómo marco una habilidad, como mi primer muscle-up?', a: 'Las habilidades las marcas tú. En «Mis logros», toca la que hayas conseguido, elige el día y pulsa «¡Lo he conseguido!». Si te equivocas, ábrela y pulsa «Quitar».' },
     { g: 'Logros', q: '¿Cómo comparto un logro?', a: 'Abre el logro y pulsa «Compartir». Se crea una imagen para tus stories con el parche, tu nombre y la fecha, y si estás en un box, su nombre y su logo.' },
     { g: 'Amigos', q: '¿Cómo sigo a alguien?', a: 'En Tribu › «Amigos», búscalo por su nombre o elígelo entre los compañeros de tu box y pulsa «Seguir». Cuando acepte, verás su perfil con sus logros y sus marcas.' },
