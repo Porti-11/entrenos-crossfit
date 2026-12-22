@@ -4081,11 +4081,11 @@
       return [{ ico: 'medalla', t: 'Nuevo: tus logros', p: 'Consigue parches por tus entrenos, tus semanas seguidas, tus récords, tus kilos en cada levantamiento y cada habilidad nueva: tu primer muscle-up, tu primer pino… Están en Marcas' + (CLOUD && nbOn() ? ' y en tu perfil' : '') + ', y los puedes compartir en tus stories.', btn: ['Ver mis logros', function () { closeModal(); loAbrir('hoy'); }] }];
     } },
     { k: 'objetivos', roles: ['libre'], cards: function () {
-      return [{ ico: 'medalla', t: 'Nuevo: tus objetivos', p: 'En Marcas, «Mis objetivos»: «100 kg de sentadilla», «20 dominadas seguidas», «mi primer muscle-up» o «entrenar 12 días este mes». Mira cómo avanzas y, cuando lo consigas, lo celebramos y te llevas su parche. Solo los ves tú.' + (obLock() ? ' Es parte de Wodia Plus.' : ''),
+      return [{ ico: 'medalla', t: 'Nuevo: tus objetivos', p: 'En Marcas, «Mis objetivos»: «100 kg de Back Squat», «20 Pull-ups seguidos», «mi primer Bar Muscle-up» o «entrenar 12 días este mes». Mira cómo avanzas y, cuando lo consigas, lo celebramos y te llevas su parche. Solo los ves tú.' + (obLock() ? ' Es parte de Wodia Plus.' : ''),
         btn: [obLock() ? 'Ver Wodia Plus' : 'Ponerme un objetivo', function () { closeModal(); if (obLock()) openPlus(); else { S.view = 'rm'; render(); scrTo(0); setTimeout(function () { obNuevo(); }, 150); } }] }];
     } },
     { k: 'levantamientos', roles: ['alumno', 'libre'], cards: function () {
-      return [{ ico: 'medalla', t: 'Nuevos logros de levantamientos', p: 'Ya hay parches por tus kilos en sentadilla, peso muerto, press banca, clean, snatch y más, con 3 niveles cada uno. Salen solos con las marcas que apuntas en «Marcas».' + (CLOUD && nbOn() ? ' Los kilos son distintos para hombre y mujer: revisa que tengas tu sexo en «Mis datos».' : CLOUD ? ' Los kilos son distintos para hombre y mujer: entra con tu cuenta y elige el tuyo en «Mis datos».' : ''), btn: ['Ver mis logros', function () { closeModal(); loAbrir('hoy'); }] }];
+      return [{ ico: 'medalla', t: 'Nuevos logros de levantamientos', p: 'Ya hay parches por tus kilos en Back Squat, Deadlift, Bench Press, Clean, Snatch y más, con 3 niveles cada uno. Salen solos con las marcas que apuntas en «Marcas».' + (CLOUD && nbOn() ? ' Los kilos son distintos para hombre y mujer: revisa que tengas tu sexo en «Mis datos».' : CLOUD ? ' Los kilos son distintos para hombre y mujer: entra con tu cuenta y elige el tuyo en «Mis datos».' : ''), btn: ['Ver mis logros', function () { closeModal(); loAbrir('hoy'); }] }];
     } },
     { k: 'esfuerzo', roles: ['coach', 'alumno', 'libre'], cards: function () {
       var r = tutRole();
@@ -4553,23 +4553,23 @@
   ];
   // Levantamientos: su mejor marca en esos ejercicios, con kilos distintos para hombre y mujer (según «Mis datos»; sin decirlo, los de hombre)
   function loSx() { return myPerfil().sexo === 'f' ? 'f' : 'm'; }
-  [['sentadilla', 'Sentadilla', 'SENTADILLA', ['sentadilla-trasera'], [100, 140, 180], [60, 90, 120], 'sentadilla'],
-   ['pmuerto', 'Peso muerto', 'PESO MUERTO', ['peso-muerto'], [120, 170, 220], [80, 115, 150], 'peso muerto', 0],
-   ['banca', 'Press banca', 'PRESS BANCA', ['press-de-banca'], [80, 110, 140], [40, 60, 80], 'press banca'],
-   ['militar', 'Press militar', 'PRESS MILITAR', ['press-estricto'], [50, 70, 90], [30, 42, 55], 'press militar'],
-   ['frontal', 'Sentadilla frontal', 'FRONTAL', ['sentadilla-frontal'], [80, 120, 150], [50, 75, 100], 'sentadilla frontal'],
-   ['clean', 'Clean', 'CLEAN', ['clean', 'power-clean'], [70, 100, 130], [45, 65, 85], 'clean'],
-   ['snatch', 'Snatch', 'SNATCH', ['snatch', 'power-snatch'], [50, 80, 105], [35, 50, 70], 'snatch'],
-   ['cyj', 'Clean & jerk', 'CLEAN & JERK', ['clean-and-jerk'], [70, 100, 130], [45, 65, 85], 'clean & jerk'],
-   ['thruster', 'Thruster', 'THRUSTER', ['thruster'], [60, 85, 110], [40, 55, 75], 'thruster'],
-   ['ohs', 'Sentadilla overhead', 'OVERHEAD', ['sentadilla-overhead'], [50, 80, 110], [35, 55, 75], 'sentadilla overhead'],
+  [['sentadilla', 'Back Squat', 'BACK SQUAT', ['sentadilla-trasera'], [100, 140, 180], [60, 90, 120], 'Back Squat'],
+   ['pmuerto', 'Deadlift', 'DEADLIFT', ['peso-muerto'], [120, 170, 220], [80, 115, 150], 'Deadlift', 0],
+   ['banca', 'Bench Press', 'BENCH PRESS', ['press-de-banca'], [80, 110, 140], [40, 60, 80], 'Bench Press'],
+   ['militar', 'Strict Press', 'STRICT PRESS', ['press-estricto'], [50, 70, 90], [30, 42, 55], 'Strict Press'],
+   ['frontal', 'Front Squat', 'FRONT SQUAT', ['sentadilla-frontal'], [80, 120, 150], [50, 75, 100], 'Front Squat'],
+   ['clean', 'Clean', 'CLEAN', ['clean', 'power-clean'], [70, 100, 130], [45, 65, 85], 'Clean o Power Clean'],
+   ['snatch', 'Snatch', 'SNATCH', ['snatch', 'power-snatch'], [50, 80, 105], [35, 50, 70], 'Snatch o Power Snatch'],
+   ['cyj', 'Clean & Jerk', 'CLEAN & JERK', ['clean-and-jerk'], [70, 100, 130], [45, 65, 85], 'Clean & Jerk'],
+   ['thruster', 'Thruster', 'THRUSTER', ['thruster'], [60, 85, 110], [40, 55, 75], 'Thruster'],
+   ['ohs', 'Overhead Squat', 'OVERHEAD SQUAT', ['sentadilla-overhead'], [50, 80, 110], [35, 55, 75], 'Overhead Squat'],
    ['total', 'CrossFit Total', 'CROSSFIT TOTAL', null, [250, 350, 450], [150, 220, 290], 'CrossFit Total']].forEach(function (z) {
     var tot = !z[3];
     LO_NIV.push({ id: z[0], g: 3, t: z[1], kg: 1, ex: z[3], fig: tot ? null : z[3][0], fr: z[7], nm: z[4], nf: z[5], tn: z[6], u: ['kg', 'kg'], uc: 'kg',
       get niv() { return loSx() === 'f' ? this.nf : this.nm; },
       arc: function (n) { return z[2] + ' ' + n + ' KG'; },
-      get p() { return (tot ? 'La suma de tus mejores marcas de sentadilla, press militar y peso muerto en «Marcas».' : 'Tu mejor marca de ' + z[6] + ' en «Marcas».') + (CLOUD ? ' Los kilos de cada nivel son distintos para hombre y mujer (según «Mis datos»).' : ''); },
-      pc: tot ? 'La suma de sus mejores marcas de sentadilla, press militar y peso muerto en «Marcas».' : 'Su mejor marca de ' + z[6] + ' en «Marcas».' });
+      get p() { return (tot ? 'La suma de tus mejores marcas de Back Squat, Strict Press y Deadlift en «Marcas».' : 'Tu mejor marca de ' + z[6] + ' en «Marcas».') + (CLOUD ? ' Los kilos de cada nivel son distintos para hombre y mujer (según «Mis datos»).' : ''); },
+      pc: tot ? 'La suma de sus mejores marcas de Back Squat, Strict Press y Deadlift en «Marcas».' : 'Su mejor marca de ' + z[6] + ' en «Marcas».' });
   });
   // [ejercicio con dibujo, nombre, texto del parche, fotograma del dibujo (si no, el último)]
   var LO_HAB = [['dominada', 'Primera dominada', 'DOMINADA', 1], ['chest-to-bar', 'Primer chest to bar', 'CHEST TO BAR', 1], ['toes-to-bar', 'Primer toes to bar', 'TOES TO BAR', 1],
@@ -5265,7 +5265,7 @@
       } }));
     kids.push(h('div', { class: 'rto-f' }, cenKids));
     kids.push(h('label', { class: 'f rto-f' }, [h('span', { class: 'rto-l', text: 'Explicación (si quieres)' }),
-      h('textarea', { class: 'i', maxlength: '200', rows: '2', placeholder: F.tipo === 'marca' ? '100 dominadas, 200 flexiones y 300 sentadillas, con 1 milla al empezar y al acabar.' : 'Lo que quieras contarles del reto.', oninput: function () { F.texto = this.value; } }, F.texto)]));
+      h('textarea', { class: 'i', maxlength: '200', rows: '2', placeholder: F.tipo === 'marca' ? '1 milla, 100 Pull-ups, 200 Push-ups, 300 Air Squats y 1 milla.' : 'Lo que quieras contarles del reto.', oninput: function () { F.texto = this.value; } }, F.texto)]));
     var de = h('input', { class: 'i', type: 'date', value: F.desde, oninput: function () { F.desde = this.value; } });
     var ha = h('input', { class: 'i', type: 'date', value: F.hasta, disabled: F.sin ? 'disabled' : null, oninput: function () { F.hasta = this.value; } });
     kids.push(h('div', { class: 'rto-f rto-2' }, [h('label', { class: 'f' }, [h('span', { class: 'rto-l', text: 'Empieza' }), de]), h('label', { class: 'f' }, [h('span', { class: 'rto-l', text: 'Termina' }), ha])]));
@@ -5361,11 +5361,11 @@
     var card = h('div', { class: 'card obj-c' }, [h('div', { class: 'obj-h' }, [h('h3', { class: 'bx-h3', text: 'Mis objetivos' }),
       obLock() ? null : h('button', { class: 'btn sm pri', type: 'button', text: '+ Nuevo', onclick: function () { obNuevo(); } })])]);
     if (obLock()) {
-      card.appendChild(h('p', { class: 'muted', style: 'margin:0 0 10px', text: 'Ponte objetivos («100 kg de sentadilla», «20 dominadas seguidas», «mi primer muscle-up»…), mira cómo avanzas y celébralos al conseguirlos. Es parte de Wodia Plus.' + (L.length ? ' Tus objetivos siguen guardados.' : '') }));
+      card.appendChild(h('p', { class: 'muted', style: 'margin:0 0 10px', text: 'Ponte objetivos («100 kg de Back Squat», «20 Pull-ups seguidos», «mi primer Bar Muscle-up»…), mira cómo avanzas y celébralos al conseguirlos. Es parte de Wodia Plus.' + (L.length ? ' Tus objetivos siguen guardados.' : '') }));
       card.appendChild(h('button', { class: 'btn pri', type: 'button', text: 'Hazte Plus', onclick: function () { openPlus(); } }));
       return card;
     }
-    if (!act.length) card.appendChild(h('p', { class: 'muted', style: 'margin:0', text: 'Ponte un objetivo: «100 kg de sentadilla», «20 dominadas seguidas», «mi primer muscle-up» o «entrenar 12 días este mes». Verás cómo avanzas y, cuando lo consigas, lo celebramos y te llevas su parche. Solo los ves tú.' }));
+    if (!act.length) card.appendChild(h('p', { class: 'muted', style: 'margin:0', text: 'Ponte un objetivo: «100 kg de Back Squat», «20 Pull-ups seguidos», «mi primer Bar Muscle-up» o «entrenar 12 días este mes». Verás cómo avanzas y, cuando lo consigas, lo celebramos y te llevas su parche. Solo los ves tú.' }));
     act.forEach(function (o) {
       var x = obItem(o);
       card.appendChild(h('button', { class: 'obj-row', type: 'button', onclick: function () { obDetalle(o.id); } }, [h('span', { class: 'lo-mini', html: rePatch(x) }),
@@ -5432,7 +5432,7 @@
     var vuelve = function () { obNuevo(F); };
     function seg(opts, cur, on) { return h('div', { class: 'seg seg-w rto-seg', role: 'group' }, opts.map(function (o) { return h('button', { type: 'button', 'aria-pressed': cur === o[0] ? 'true' : 'false', text: o[1], onclick: function () { on(o[0]); } }); })); }
     var expl = { kg: 'La barra avanza sola con tu mejor marca de «Marcas».', reps: 'Apuntas tu mejor número cada vez que lo mejores y la barra avanza.', marca: 'Tu primer muscle-up, tu primer pino… Lo marcas tú cuando lo consigas.', dias: 'Cuenta sola los días que apuntas un entreno en tu diario entre dos fechas.' };
-    var ph = { kg: '100 kg sentadilla', reps: '20 dominadas', marca: 'Primer muscle-up', dias: '12 días en enero' };
+    var ph = { kg: '100 kg Back Squat', reps: '20 Pull-ups', marca: 'Primer Muscle-up', dias: '12 días en enero' };
     var cnt = h('span', { class: 'muted small', text: F.titulo.length + '/20' });
     var ti = h('input', { class: 'i', maxlength: '20', value: F.titulo, placeholder: ph[F.tipo], oninput: function () { F.titulo = this.value; cnt.textContent = this.value.length + '/20'; prev(); } });
     var kids = [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }), h('h3', { text: F.edit ? 'Cambiar objetivo' : 'Nuevo objetivo' }), pv,
@@ -6636,13 +6636,13 @@
     { g: 'Comunicación', r: ['coach'], q: '¿Cómo contesto a mis alumnos?', a: 'Con el bocadillo de arriba ves todas las conversaciones; las que esperan respuesta salen primero.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Mis alumnos ven mi diario?', a: 'No. Mi diario es solo tuyo; ellos solo ven lo que publicas en Box.' },
     { g: 'Comunicación', r: ['coach'], q: '¿Puedo poner Wodia con los colores de mi box?', a: 'Sí. En Box, arriba, pulsa «Colores del box». Sube tu logo (se ve entero, con su forma) y elige el color principal: de la lista, con «Otro color» (el que quieras) o uno sacado de tu logo. El principal va en los botones, el día elegido, los iconos y los números; el secundario, que es opcional, en los títulos, los bordes de las tarjetas y el fondo de arriba. Toca la «i» para ver cómo queda con uno o con dos colores. Si un color es muy oscuro, de noche la app lo aclara sola para que se vea. Lo verán todos los de tu box. El verde de «hecho», el rojo de los avisos y los colores de cada tipo de clase no cambian nunca.' },
-    { g: 'Logros', r: ['libre'], q: '¿Cómo me pongo un objetivo?', a: 'En Marcas › «Mis objetivos», pulsa «+ Nuevo». Elige el tipo: unos kilos en un ejercicio (avanza solo con tu mejor marca), unas repeticiones (apuntas tu mejor número cada vez que lo mejores), algo que marcas tú (tu primer muscle-up…) o entrenar unos días entre dos fechas (cuentan los días que apuntas un entreno). Puedes ponerle fecha, si quieres.' },
+    { g: 'Logros', r: ['libre'], q: '¿Cómo me pongo un objetivo?', a: 'En Marcas › «Mis objetivos», pulsa «+ Nuevo». Elige el tipo: unos kilos en un ejercicio (avanza solo con tu mejor marca), unas repeticiones (apuntas tu mejor número cada vez que lo mejores), algo que marcas tú (tu primer Bar Muscle-up…) o entrenar unos días entre dos fechas (cuentan los días que apuntas un entreno). Puedes ponerle fecha, si quieres.' },
     { g: 'Logros', r: ['libre'], q: '¿Quién ve mis objetivos?', a: 'Solo tú. Cuando cumples uno, te llevas su parche en «Mis logros», pero no sale en tu perfil para quien te sigue.' },
     { g: 'Logros', r: ['libre'], q: '¿Los objetivos son de Wodia Plus?', a: 'Sí, son para quien entrena por libre con Wodia Plus. Si te quedas sin Plus, tus objetivos siguen guardados y los recuperas al volver.' , on: function () { return plOn(); } },
     { g: 'Tu diario', r: ['libre'], q: '¿Qué es «Tu carga»?', a: 'Al guardar un entreno, puntúa del 1 al 10 cómo te has sentido (también puedes ponerlo o cambiarlo dentro del entreno). En Mi diario ves tu carga por semanas: tu esfuerzo por los minutos de cada entreno. Si en los últimos 7 días subes más de un 50 % sobre tu media de las 4 semanas anteriores, te avisamos.' },
     { g: 'Logros', q: '¿Qué son los logros?', a: 'Parches que consigues por tu constancia (entrenos, semanas seguidas entrenando y años en el box), por tu fuerza (récords y tu marca más alta), por tus kilos en cada levantamiento y por cada habilidad nueva. Los de constancia, fuerza y levantamientos tienen 3 niveles. Los ves en Marcas y en tu perfil, en «Logros». Los ves tú y quien te sigue en Wodia.' },
     { g: 'Logros', q: '¿Qué cuenta como un entreno?', a: 'Cada clase del box a la que vienes (si el coach te marca «No vino», no cuenta) y cada entreno de tu diario, hasta hoy. Si un día vas a clase y además apuntas otro entreno, cuentan los dos.' },
-    { g: 'Logros', q: '¿Cómo consigo los logros de levantamientos?', a: 'Salen solos con tu mejor marca (1RM) en «Marcas» de sentadilla, peso muerto, press banca, press militar, sentadilla frontal, clean, snatch, clean & jerk, thruster y sentadilla overhead. En el clean y el snatch también cuentan el power clean y el power snatch. El CrossFit Total suma tus mejores marcas de sentadilla, press militar y peso muerto.' },
+    { g: 'Logros', q: '¿Cómo consigo los logros de levantamientos?', a: 'Salen solos con tu mejor marca (1RM) en «Marcas» de Back Squat, Deadlift, Bench Press, Strict Press, Front Squat, Clean, Snatch, Clean & Jerk, Thruster y Overhead Squat. En el Clean y el Snatch también cuentan el Power Clean y el Power Snatch. El CrossFit Total suma tus mejores marcas de Back Squat, Strict Press y Deadlift.' },
     { g: 'Logros', q: '¿Por qué los kilos son distintos para hombre y mujer?', a: 'Para que los niveles de los levantamientos sean igual de difíciles para todos. Se usan los kilos de lo que pongas en Mi perfil › «Mis datos», en «Sexo». Si no lo pones, salen los de hombre. Los logros que ya tienes no se pierden si lo cambias.' },
     { g: 'Logros', r: ['alumno'], q: '¿Qué son los retos del box?', a: 'Retos que crea tu box: venir a unas clases entre dos fechas, llegar a unos kilos en un ejercicio, uno que marcas tú o uno que te da el box. Cada uno tiene su parche con los colores de tu box. Los ves arriba en «Mis logros» y en Mi box. Cuando tu box crea uno, te llega un aviso.' },
     { g: 'Logros', r: ['alumno'], q: '¿Cómo consigo un reto?', a: 'Los de clases y los de kilos salen solos: cuentan las clases a las que vienes y tu mejor marca de «Marcas». Los que marcas tú, ábrelos y pulsa «¡Lo he conseguido!». Los que da el box, te los da tu box. El que consigas es tuyo aunque el reto termine, y quien te sigue lo ve en tu perfil.' },
