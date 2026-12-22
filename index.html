@@ -2301,6 +2301,8 @@ button.tf-ban{width:100%;text-align:left;font:inherit;color:inherit;cursor:point
 .pf-hn{font:700 24px/1.08 var(--disp);letter-spacing:.03em;text-transform:uppercase;overflow-wrap:anywhere}
 .pf-fotos{margin-bottom:4px}
 .pf-cta{margin:0 0 14px}.pf-cta .seg{margin-top:6px}
+.pf-cta[hidden],.pf-cta-o[hidden]{display:none}.pf-cta-o{margin:0 0 12px}
+.bx-m .chip.on{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acct,var(--acc))}
 .perfil .pf-fold{padding:0;margin-top:10px}
 .pf-fh{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:12px 14px 12px 16px;background:none;border:0;border-radius:16px;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
 .pf-ft{flex:1;min-width:0;font:700 18px/1.15 var(--disp);letter-spacing:.04em;text-transform:uppercase}
@@ -10181,7 +10183,7 @@ window.WODIA_LEGAL = {
     confirmacion_no_valida: 'No coincide. Escríbelo exactamente igual.', unico_coach: 'Eres el único coach de tu box. Antes de borrar tu cuenta, haz coach a otra persona en la lista de miembros de tu box (o escríbenos para cerrar el box).',
     datos_box_no_validos: 'Rellena los datos del box: nombre o razón social, NIF o CIF, dirección y quién acepta.', version_no_valida: 'Vuelve a abrir la app y prueba otra vez.', sin_sesion: 'Vuelve a entrar con tu cuenta.', duda_no_valida: 'Escribe tu duda (entre 3 y 1000 letras).', demasiadas_dudas: 'Ya has mandado 5 dudas hoy. Te contestamos y mañana puedes mandar más.',
     respuesta_no_valida: 'Escribe la respuesta (hasta 2000 letras).', duda_no_existe: 'Esa duda ya no existe.', no_borrar_admin: 'Esa cuenta es de administrador: no se puede borrar desde aquí.',
-    correo_no_valido: 'Ese correo no es válido.', ya_es_coach: 'Esa persona ya es coach de este box.', solo_cuenta_box: 'Eso solo lo puede cambiar la cuenta del box.', demasiadas_invitaciones: 'Ya hay 10 coachs sin entrar todavía. Cancela alguno antes de añadir otro.',
+    correo_no_valido: 'Ese correo no es válido.', ya_es_coach: 'Esa persona ya es coach de este box.', solo_cuenta_box: 'Eso solo lo puede cambiar la cuenta del box.', cuenta_box_no: 'Esta cuenta no puede ser la del box: la añadió el propio box.', cuenta_box_ya: 'Tu box ya tiene su cuenta del box.', demasiadas_invitaciones: 'Ya hay 10 coachs sin entrar todavía. Cancela alguno antes de añadir otro.',
     cuota_sin_pagar: 'No puedes reservar: tienes la cuota sin pagar. Paga en tu box y, cuando tu coach lo marque, podrás reservar.',
     matricula_sin_pagar: 'No puedes reservar: tienes la matrícula del box sin pagar. Págala en tu box y, cuando tu coach la marque, podrás reservar.',
     tarifa_sede: 'Tu tarifa no incluye clases en esa sede.', sede_nombre: 'Pon el nombre de la sede (hasta 30 letras).', sede_direccion: 'La dirección es demasiado larga.',
@@ -10362,7 +10364,7 @@ window.WODIA_LEGAL = {
     // (y si aún no tiene «cuenta del box», sin ella)
     return nbSelect('perfiles', cols + ',nacimiento,cuenta_box&user_id=eq.' + id).catch(function (e) {
       var m = (e && e.message) || '';
-      if (/cuenta_box/.test(m)) return nbSelect('perfiles', cols + ',nacimiento&user_id=eq.' + id);
+      if (/cuenta_box/.test(m) && /column|schema/i.test(m)) return nbSelect('perfiles', cols + ',nacimiento&user_id=eq.' + id);
       if (/nacimiento/.test(m)) return nbSelect('perfiles', cols + '&user_id=eq.' + id);
       throw e;
     }).then(function (r) {
@@ -10382,7 +10384,7 @@ window.WODIA_LEGAL = {
     return nbUpsert('perfiles', [row]).then(ok, function (e) {
       // si la base de datos aún no tiene la fecha de nacimiento (o «cuenta del box»), se guarda lo demás
       var m = (e && e.message) || '', r2 = Object.assign({}, row);
-      if (/cuenta_box/.test(m)) delete r2.cuenta_box; else if (/nacimiento/.test(m)) delete r2.nacimiento; else throw e;
+      if (/cuenta_box/.test(m) && /column|schema/i.test(m)) delete r2.cuenta_box; else if (/nacimiento/.test(m) && /column|schema/i.test(m)) delete r2.nacimiento; else throw e;
       return nbUpsert('perfiles', [r2]).then(ok);
     });
   }
@@ -10519,11 +10521,19 @@ window.WODIA_LEGAL = {
         : 'Es tu cuenta personal: tienes tu diario, tus marcas y tu perfil para que te sigan tus alumnos.';
       prev.textContent = previewText();
     }
-    var cbSeg = !cbOn ? null : h('div', { class: 'f pf-cta' }, ['Esta cuenta es', h('div', { class: 'seg seg-w', role: 'group', 'aria-label': 'De quién es esta cuenta' }, [[false, 'De un coach'], [true, 'Del box']].map(function (o) {
+    // Solo puede serlo una cuenta por box, y nunca la de un coach que añadió el propio box: se pregunta a la base de datos
+    var cbSeg = !cbOn ? null : h('div', { class: 'f pf-cta', hidden: !cbSel }, ['Esta cuenta es', h('div', { class: 'seg seg-w', role: 'group', 'aria-label': 'De quién es esta cuenta' }, [[false, 'De un coach'], [true, 'Del box']].map(function (o) {
       return h('button', { type: 'button', 'aria-pressed': cbSel === o[0] ? 'true' : 'false', text: o[1], onclick: function (ev) {
         cbSel = o[0]; Array.prototype.forEach.call(ev.currentTarget.parentNode.children, function (b) { b.setAttribute('aria-pressed', 'false'); }); ev.currentTarget.setAttribute('aria-pressed', 'true'); cbPaint();
       } });
     })), cbNota]);
+    var cbOtra = h('p', { class: 'muted small pf-cta-o', hidden: true });
+    if (cbOn) nbRpc('cuenta_box_estado', {}).then(function (st) {
+      st = st || {};
+      cbSeg.hidden = !(st.puede || st.mia || cbSel);
+      cbOtra.hidden = !st.otra || !cbSeg.hidden;
+      cbOtra.textContent = st.otra ? 'La cuenta del box de tu box es «' + st.otra + '».' : '';
+    }, function () { cbSeg.hidden = false; });  // (si la base de datos aún no lo sabe, como antes)
     var segs = [['f', 'Mujer'], ['m', 'Hombre'], ['', 'Prefiero no decirlo']].map(function (o) {
       return h('button', { type: 'button', 'aria-pressed': sx === o[0] ? 'true' : 'false', text: o[1], onclick: function (ev) { sx = o[0]; Array.prototype.forEach.call(ev.currentTarget.parentNode.children, function (b) { b.setAttribute('aria-pressed', 'false'); }); ev.currentTarget.setAttribute('aria-pressed', 'true'); } });
     });
@@ -10548,7 +10558,7 @@ window.WODIA_LEGAL = {
     wrap.appendChild(h('div', { class: 'card pf-hero' }, [av, h('div', { class: 'pf-ht' }, [heroN, h('span', { class: 'muted small', text: pfRol() })])]));
     wrap.appendChild(pfFold('datos', 'user', h('div', { class: 'card pf-card' }, [
       h('h3', { class: 'bx-h3', text: 'Mis datos' }),
-      cbSeg,
+      cbSeg, cbOtra,
       h('div', { class: 'bar pf-fotos' }, [
         h('button', { class: 'btn sm', type: 'button', text: p.foto ? 'Cambiar foto' : 'Poner foto', onclick: function () { file.click(); } }),
         h('button', { class: 'btn sm ghost', type: 'button', text: 'Quitar foto', onclick: function () { p.foto = null; lastF = null; drawAv(); drawModo(); } }), file
@@ -10811,6 +10821,9 @@ window.WODIA_LEGAL = {
     { k: 'coach-anadir', roles: ['coach'], cards: function () {
       return CLOUD && nbOn() ? [{ ico: 'user', t: 'Novedad: añade a tus coachs', p: 'En Box, abre «Miembros» (abajo del todo) y pulsa «+ Añadir coach». Escribe su correo: cuando entre en Wodia con ese correo, será coach de tu box. Si ya es alumno, pasa a coach al momento.' }] : [];
     } },
+    { k: 'cuenta-box-adm', roles: ['admin'], cards: function () {
+      return CLOUD && nbOn() ? [{ ico: 'abox', t: 'Novedad: la cuenta del box', p: 'En «Boxes», al lado de cada coach, pulsa «Es la cuenta del box» para elegir cuál es la de ese box (una por box). Los coachs que añade un box no pueden marcarla ellos: solo los que das de alta tú.' }] : [];
+    } },
     { k: 'coach-anadir-adm', roles: ['admin'], cards: function () {
       return CLOUD && nbOn() ? [{ ico: 'abox', t: 'Novedad: los boxes añaden a sus coachs', p: 'Los coachs de cada box ya pueden añadir a otros coachs con su correo. Cada vez que lo hagan te llega un aviso a la campana y al móvil. Quitar a un coach sigue siendo cosa tuya, en «Boxes».' }] : [];
     } },
@@ -10960,7 +10973,7 @@ window.WODIA_LEGAL = {
         cbx ? null : { ico: 'diario', t: 'Mi diario y Marcas', p: 'Tus propios entrenos, aparte de los del box, y tus pesos máximos. Al escribir cualquier entreno, tus ejercicios favoritos te salen los primeros.' },
         { ico: 'medalla', t: 'Los logros de tus alumnos', p: 'Tus alumnos consiguen parches por sus entrenos, sus semanas seguidas, sus récords y cada habilidad nueva. Tú los ves todos en tu perfil › «Logros».' + (on && !cbx ? ' En Tribu › «Amigos» puedes seguirles y felicitarles, y ellos ven tu perfil con tus marcas.' : '') },
         on ? { ico: 'user', t: cbx ? 'La cuenta del box' : '¿Es la cuenta del box?', p: cbx ? 'Esta es la cuenta del box: no tiene diario, ni marcas, ni logros, y nadie la puede seguir. Abajo tienes «Miembros», con los coachs y los alumnos por separado: ahí aceptas a quien pide entrar, buscas a un alumno y añades coachs. Solo esta cuenta cambia los datos, los colores y el logo del box. El botón para usarla en la tele está al final de «Hoy». Si es la cuenta de una persona, cámbialo en tu perfil › «Mis datos».'
-          : 'Si esta cuenta no es de una persona sino del box (la de la tele, por ejemplo), márcalo en tu perfil › «Mis datos». Así no tendrá diario, ni marcas, ni logros, y nadie la podrá seguir. Cuando tu box la marque, solo esa cuenta cambiará los datos, los colores y el logo del box.' } : null,
+          : 'Si esta cuenta no es de una persona sino del box (la de la tele, por ejemplo), márcalo en tu perfil › «Mis datos». Así no tendrá diario, ni marcas, ni logros, y nadie la podrá seguir. Cada box tiene una sola, y solo esa cuenta cambia los datos, los colores y el logo del box.' } : null,
         EJ,
         FIN,
         GUIA_FIN
@@ -12810,7 +12823,7 @@ window.WODIA_LEGAL = {
     { g: 'Ejercicios', q: '¿Puedo añadir un ejercicio que no está?', a: CLOUD ? 'Sí: en Ejercicios pulsa «+ Añadir». Se guarda en tu lista sin dibujo y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos en la campana y ya te sale dibujado.' : 'Sí: en Ejercicios pulsa «+ Añadir». Se guarda en tu lista, sin dibujo.' },
     { g: 'Ejercicios', r: ['coach', 'libre'], q: '¿Y si escribo en un entreno un ejercicio que no está?', a: CLOUD ? 'Se guarda tal cual lo escribes y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos y en tus entrenos ya sale dibujado.' : 'Se guarda tal cual lo escribes, sin dibujo.' },
     { g: 'Ejercicios', q: '¿Por qué un ejercicio pone «sin dibujo»?', a: CLOUD ? 'Porque lo ha creado alguien y todavía no está en Wodia. Si lo añadimos con su dibujo, te avisamos en la campana.' : 'Porque lo has creado tú y no está en la lista de Wodia.' },
-    { g: 'Tu cuenta', r: ['coach'], q: '¿Qué es la cuenta del box?', a: 'Una cuenta que no es de una persona, sino del box (por ejemplo, la que usáis en la tele). Márcala en Mi perfil › «Mis datos», en «Esta cuenta es» › «Del box», y pulsa «Guardar». No tiene diario, ni marcas, ni logros, nadie la puede seguir, y el botón de la tele sale al final de «Hoy». Lo del box (entrenos, horario, lista…) funciona igual. Además, solo esa cuenta cambia los datos, los colores y el logo del box.' },
+    { g: 'Tu cuenta', r: ['coach'], q: '¿Qué es la cuenta del box?', a: 'Una cuenta que no es de una persona, sino del box (por ejemplo, la que usáis en la tele). Márcala en Mi perfil › «Mis datos», en «Esta cuenta es» › «Del box», y pulsa «Guardar». No tiene diario, ni marcas, ni logros, nadie la puede seguir, y el botón de la tele sale al final de «Hoy». Lo del box (entrenos, horario, lista…) funciona igual. Además, solo esa cuenta cambia los datos, los colores y el logo del box. Cada box tiene una sola, y no puede serlo un coach que añadió el propio box con «+ Añadir coach». Si no te sale la opción, escríbenos aquí abajo y la marcamos nosotros.' },
     { g: 'Tu cuenta', r: ['coach'], q: '¿Por qué no puedo cambiar los colores o los datos del box?', a: 'Porque tu box tiene marcada su cuenta del box: los datos (nombre, código, dirección, redes, normas), los colores y el logo solo los cambia esa cuenta. Mientras un box no la marque, los puede cambiar cualquiera de sus coachs.' },
     { g: 'Tu cuenta', q: '¿Cómo cambio mi nombre o mi foto?', a: 'En Mi perfil, toca «Mis datos». Cuando termines, pulsa «Guardar».' },
     { g: 'Tu cuenta', q: '¿Puedo poner un logo en vez de una foto?', a: 'Sí, por ejemplo el logo de tu box. En Mi perfil, en «Mis datos», pulsa «Poner foto» (o «Cambiar foto») y elige el logo: si tiene el fondo transparente, la app lo pone como «Logo» y se ve entero, con su forma, en vez de recortado en un círculo. Puedes cambiar entre «Foto» y «Logo» antes de guardar.' },
@@ -18481,12 +18494,17 @@ window.WODIA_LEGAL = {
     BX.adm.forEach(function (b) {
       var rows = [];
       b.coaches.forEach(function (c) {
-        rows.push(h('div', { class: 'bx-m' }, [h('span', { class: 'bx-mn' }, [c.nombre, h('span', { class: 'muted small', text: ' · ' + c.email })]), h('span', { class: 'chip', text: 'Coach' }),
-          h('span', { class: 'bx-ma' }, h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () {
+        rows.push(h('div', { class: 'bx-m' }, [h('span', { class: 'bx-mn' }, [c.nombre, h('span', { class: 'muted small', text: ' · ' + c.email + (c.alta_box ? ' · lo añadió el box' : '') })]), h('span', { class: 'chip' + (c.cuenta_box ? ' on' : ''), text: c.cuenta_box ? 'Cuenta del box' : 'Coach' }),
+          h('span', { class: 'bx-ma' }, [h('button', { class: 'btn sm', type: 'button', text: c.cuenta_box ? 'Ya no es la del box' : 'Es la cuenta del box', onclick: function () {
+            ask(c.cuenta_box ? { title: 'Quitar la cuenta del box', text: 'La cuenta de ' + c.nombre + ' volverá a ser la de un coach, con su diario, sus marcas y su perfil.', ok: 'Quitar' }
+              : { title: 'Cuenta del box', text: 'La cuenta de ' + c.nombre + ' será la de ' + b.nombre + ': sin diario, ni marcas, ni logros, y solo ella cambiará los datos, los colores y el logo del box.' + (b.coaches.some(function (o) { return o.cuenta_box; }) ? ' La que lo era hasta ahora vuelve a ser la de un coach.' : ''), ok: 'Hacerla la del box' }).then(function (ok) {
+              if (ok) nbRpc('admin_cuenta_box', { p_box: b.id, p_user: c.cuenta_box ? null : c.user_id }).then(reload).then(function () { toast(c.cuenta_box ? 'Ya no es la cuenta del box' : 'Cuenta del box ✓'); }, function (e) { toast(nbMsg(e)); });
+            });
+          } }), h('button', { class: 'btn sm danger', type: 'button', text: 'Quitar', onclick: function () {
             ask({ title: 'Quitar coach', text: c.nombre + ' dejará de ser coach de ' + b.nombre + ' y saldrá del box.', ok: 'Quitar', danger: true }).then(function (ok) {
               if (ok) nbRpc('quitar_miembro', { p_box: b.id, p_user: c.user_id }).then(reload).then(function () { toast('Coach quitado'); }, function (e) { toast(nbMsg(e)); });
             });
-          } }))]));
+          } })])]));
       });
       b.invitados.forEach(function (em) {
         rows.push(h('div', { class: 'bx-m' }, [h('span', { class: 'bx-mn' }, [em, h('span', { class: 'muted small', text: ' · aún no ha entrado' })]), h('span', { class: 'chip', text: 'Coach' }),
