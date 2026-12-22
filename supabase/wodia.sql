@@ -5410,6 +5410,67 @@ begin
   return j;
 end $$;
 
+-- ---------- 56. Logros de levantamientos (sentadilla, peso muerto, press banca… y el CrossFit Total) ----------
+-- Los kilos de cada nivel van en el propio logro («t»), porque son distintos para hombre y mujer.
+create or replace function public.logro_frase2(p_id text, p_n integer, p_tu boolean, p_d jsonb) returns text
+language plpgsql immutable set search_path = public as $$
+declare n integer := greatest(1, least(3, coalesce(p_n, 1))); s text := case when p_tu then 'tu' else 'su' end; kg text; nom text;
+begin
+  nom := case p_id when 'n-sentadilla' then 'sentadilla' when 'n-pmuerto' then 'peso muerto' when 'n-banca' then 'press banca' when 'n-militar' then 'press militar'
+    when 'n-frontal' then 'sentadilla frontal' when 'n-clean' then 'clean' when 'n-snatch' then 'snatch' when 'n-cyj' then 'clean & jerk' when 'n-thruster' then 'thruster'
+    when 'n-ohs' then 'sentadilla overhead' when 'n-total' then 'CrossFit Total' end;
+  if nom is null then return public.logro_frase(p_id, p_n, p_tu); end if;
+  if jsonb_typeof(p_d->'t') <> 'array' then return null; end if;
+  kg := p_d->'t'->>(n - 1);
+  if kg is null or kg !~ '^[0-9]{1,3}(\.[0-9]+)?$' then return null; end if;
+  return s || ' ' || nom || ' de ' || kg || ' kg';
+end $$;
+create or replace function public.logros_amigos_avisar() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n integer := 0; viejo integer := 0; clave text; frase text; nom text; r record;
+begin
+  if new.col <> 'logros' or coalesce(new.data->>'av', '') <> '1' then return null; end if;
+  if public.am_es_coach(new.user_id) then return null; end if;  -- los logros son para los alumnos
+  if new.id like 'n-%' then
+    n := case when (new.data->>'n') ~ '^[0-9]+$' then (new.data->>'n')::int else 0 end;
+    if tg_op = 'UPDATE' then viejo := case when (old.data->>'n') ~ '^[0-9]+$' then (old.data->>'n')::int else 0 end; end if;
+    if n <= viejo or n < 1 or n > 3 then return null; end if;
+    clave := new.id || ':' || n;
+  elsif new.id like 'h-%' then
+    clave := new.id;
+  else return null; end if;
+  frase := public.logro_frase2(new.id, n, false, new.data);
+  if frase is null then return null; end if;
+  insert into public.logros_avisados (user_id, logro) values (new.user_id, clave) on conflict do nothing;
+  if not found then return null; end if;
+  nom := public.am_nombre(new.user_id);
+  for r in select s.de as u from public.seguimientos s where s.a = new.user_id and s.estado = 'aceptado' limit 1000 loop
+    if coalesce((select a.aviso_amigos from public.ajustes a where a.user_id = r.u), true) then
+      perform public.am_avisar(r.u, 'logro_amigo', nom || ' ha conseguido un logro', upper(left(frase, 1)) || substr(frase, 2) || '. Toca para felicitarle.', new.user_id, new.id, './#amigos');
+    end if;
+  end loop;
+  return null;
+end $$;
+create or replace function public.amigo_felicitar(p_user uuid, p_logro text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare yo uuid := auth.uid(); d jsonb; frase text;
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  if not public.sigo_a(yo, p_user) then raise exception 'no_le_sigues'; end if;
+  if public.am_es_coach(p_user) then raise exception 'logro_no_valido'; end if;
+  select e.data into d from public.entrenos e where e.user_id = p_user and e.col = 'logros' and e.id = p_logro;
+  frase := public.logro_frase2(p_logro, case when (d->>'n') ~ '^[0-9]+$' then (d->>'n')::int end, true, d);
+  if d is null or frase is null then raise exception 'logro_no_valido'; end if;
+  insert into public.felicitaciones (de, a, logro) values (yo, p_user, p_logro) on conflict do nothing;
+  if not found then return false; end if;
+  perform public.am_avisar(p_user, 'felicitacion', '¡Enhorabuena!', public.am_nombre(yo) || ' te felicita por ' || frase || '.', yo, p_logro, './#logros');
+  return true;
+end $$;
+revoke execute on function public.logro_frase2(text, integer, boolean, jsonb) from public, anon, authenticated;
+revoke execute on function public.logros_amigos_avisar() from public, anon, authenticated;
+revoke execute on function public.amigo_felicitar(uuid, text) from public, anon;
+grant execute on function public.amigo_felicitar(uuid, text) to authenticated;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
