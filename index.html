@@ -10901,7 +10901,7 @@ window.WODIA_LEGAL = {
       return CLOUD && nbOn() && !cuentaBox() ? [{ ico: 'user', t: 'Nuevo: sigue a tus compañeros', p: 'En Tribu › «Amigos» busca a tus compañeros o a quien quieras y pide seguirles. Si aceptan, ves su perfil con sus logros y sus marcas, y te avisamos cuando consigan un logro para que les felicites.', btn: ['Ver amigos', function () { closeModal(); amAbrir(); }] }] : [];
     } },
     { k: 'logros', roles: ['alumno', 'libre'], cards: function () {
-      return [{ ico: 'medalla', t: 'Nuevo: tus logros', p: 'Consigue parches por tus entrenos, tus semanas seguidas, tus récords, tus kilos en cada levantamiento y cada habilidad nueva: tu primer muscle-up, tu primer pino… Están en Marcas' + (CLOUD && nbOn() ? ' y en tu perfil' : '') + ', y los puedes compartir en tus stories.', btn: ['Ver mis logros', function () { closeModal(); loAbrir('hoy'); }] }];
+      return [{ ico: 'medalla', t: 'Nuevo: tus logros', p: 'Consigue parches por tus entrenos, tus semanas seguidas, tus récords, tus kilos en cada levantamiento y cada habilidad nueva: tu primer Bar Muscle-up, tu primer Handstand Hold… Están en Marcas' + (CLOUD && nbOn() ? ' y en tu perfil' : '') + ', y los puedes compartir en tus stories.', btn: ['Ver mis logros', function () { closeModal(); loAbrir('hoy'); }] }];
     } },
     { k: 'objetivos', roles: ['libre'], cards: function () {
       return [{ ico: 'medalla', t: 'Nuevo: tus objetivos', p: 'En Marcas, «Mis objetivos»: «100 kg de Back Squat», «20 Pull-ups seguidos», «mi primer Bar Muscle-up» o «entrenar 12 días este mes». Mira cómo avanzas y, cuando lo consigas, lo celebramos y te llevas su parche. Solo los ves tú.' + (obLock() ? ' Es parte de Wodia Plus.' : ''),
@@ -11395,10 +11395,13 @@ window.WODIA_LEGAL = {
       pc: tot ? 'La suma de sus mejores marcas de Back Squat, Strict Press y Deadlift en «Marcas».' : 'Su mejor marca de ' + z[6] + ' en «Marcas».' });
   });
   // [ejercicio con dibujo, nombre, texto del parche, fotograma del dibujo (si no, el último)]
-  var LO_HAB = [['dominada', 'Primera dominada', 'DOMINADA', 1], ['chest-to-bar', 'Primer chest to bar', 'CHEST TO BAR', 1], ['toes-to-bar', 'Primer toes to bar', 'TOES TO BAR', 1],
-    ['bar-muscle-up', 'Primer muscle-up en barra', 'MUSCLE-UP EN BARRA', 2], ['ring-muscle-up', 'Primer muscle-up en anillas', 'MUSCLE-UP EN ANILLAS', 2],
-    ['handstand-hold', 'Primer pino', 'PINO', 1], ['handstand-walk', 'Primeros pasos en pino', 'PASOS EN PINO', 1], ['handstand-push-up', 'Primera flexión en pino', 'FLEXIÓN EN PINO', 1],
-    ['pistol-squat', 'Primer pistol', 'PISTOL', 1], ['rope-climb', 'Primera subida a la cuerda', 'SUBIDA A LA CUERDA', 1], ['comba', 'Primeros dobles de comba', 'DOBLES DE COMBA', 0], ['l-sit', 'Primer L-sit', 'L-SIT', 1]];
+  // (el id no cambia: es la clave de lo que ya tiene guardado cada uno; el 5.º valor es el dibujo, si es otro ejercicio)
+  var LO_HAB = [['dominada', 'Primer Pull-up', 'PULL-UP', 1], ['chest-to-bar', 'Primer Chest-to-Bar Pull-up', 'CHEST-TO-BAR PULL-UP', 1], ['toes-to-bar', 'Primer Toes to Bar', 'TOES TO BAR', 1],
+    ['bar-muscle-up', 'Primer Bar Muscle-up', 'BAR MUSCLE-UP', 2], ['ring-muscle-up', 'Primer Ring Muscle-up', 'RING MUSCLE-UP', 2],
+    ['handstand-hold', 'Primer Handstand Hold', 'HANDSTAND HOLD', 1], ['handstand-walk', 'Primer Handstand Walk', 'HANDSTAND WALK', 1], ['handstand-push-up', 'Primer Handstand Push-up', 'HANDSTAND PUSH-UP', 1],
+    ['pistol-squat', 'Primer Pistol Squat', 'PISTOL SQUAT', 1], ['rope-climb', 'Primer Rope Climb', 'ROPE CLIMB', 1], ['comba', 'Primer Double Under', 'DOUBLE UNDER', null, 'double-under'], ['l-sit', 'Primer L-sit', 'L-SIT', 1]];
+  function loHabFig(H) { return H[4] || H[0]; }
+  function loHabFr(H) { return H[4] ? reFr(H[4]) : H[3]; }
   function loDocs() { return LO.docs || {}; }
   function loEnBox() { return CLOUD && nbOn() && (LO.box || []).length > 0; }
   function loDia(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s || ''); }
@@ -11469,7 +11472,7 @@ window.WODIA_LEGAL = {
     });
     LO_HAB.forEach(function (H) {
       var d = D['h-' + H[0]];
-      out.push({ k: 'h-' + H[0], H: H, g: 2, t: H[1], lvl: d ? 2 : 0, ok: !!d, fig: H[0], fr: H[3], arc: H[2], corta: d && loDia(d.f) ? fmtDate(d.f) : 'Por conseguir' });
+      out.push({ k: 'h-' + H[0], H: H, g: 2, t: H[1], lvl: d ? 2 : 0, ok: !!d, fig: loHabFig(H), fr: loHabFr(H), arc: H[2], corta: d && loDia(d.f) ? fmtDate(d.f) : 'Por conseguir' });
     });
     return out.concat(reItems(), obItems());
   }
@@ -11480,7 +11483,7 @@ window.WODIA_LEGAL = {
     var out = [];
     LO_NIV.forEach(function (L) { var a = L.kg ? L.nm[0] : L.niv[0]; out.push({ k: 'n-' + L.id, L: L, g: L.g, t: L.t, lvl: 1, ok: false, cat: 1, v: 0, num: String(a), arc: L.arc(a), fig: L.fig || null, fr: L.fr, prog: 0,
       corta: L.kg ? 'Desde ' + L.nm[0] + ' kg (hombre) y ' + L.nf[0] + ' kg (mujer)' : L.niv.join(' · ') + ' ' + L.uc }); });
-    LO_HAB.forEach(function (H) { out.push({ k: 'h-' + H[0], H: H, g: 2, t: H[1], lvl: 2, ok: false, cat: 1, fig: H[0], fr: H[3], arc: H[2], corta: 'La marca el alumno' }); });
+    LO_HAB.forEach(function (H) { out.push({ k: 'h-' + H[0], H: H, g: 2, t: H[1], lvl: 2, ok: false, cat: 1, fig: loHabFig(H), fr: loHabFr(H), arc: H[2], corta: 'La marca el alumno' }); });
     return out;
   }
   // ¿Están ya todos los datos? (si no, contaría de menos y luego felicitaría por algo antiguo)
@@ -12254,7 +12257,7 @@ window.WODIA_LEGAL = {
     function prev() { pv.innerHTML = rePatch(item(), 'lo-big'); }
     var vuelve = function () { obNuevo(F); };
     function seg(opts, cur, on) { return h('div', { class: 'seg seg-w rto-seg', role: 'group' }, opts.map(function (o) { return h('button', { type: 'button', 'aria-pressed': cur === o[0] ? 'true' : 'false', text: o[1], onclick: function () { on(o[0]); } }); })); }
-    var expl = { kg: 'La barra avanza sola con tu mejor marca de «Marcas».', reps: 'Apuntas tu mejor número cada vez que lo mejores y la barra avanza.', marca: 'Tu primer muscle-up, tu primer pino… Lo marcas tú cuando lo consigas.', dias: 'Cuenta sola los días que apuntas un entreno en tu diario entre dos fechas.' };
+    var expl = { kg: 'La barra avanza sola con tu mejor marca de «Marcas».', reps: 'Apuntas tu mejor número cada vez que lo mejores y la barra avanza.', marca: 'Tu primer Bar Muscle-up, tu primer Handstand Hold… Lo marcas tú cuando lo consigas.', dias: 'Cuenta sola los días que apuntas un entreno en tu diario entre dos fechas.' };
     var ph = { kg: '100 kg Back Squat', reps: '20 Pull-ups', marca: 'Primer Muscle-up', dias: '12 días en enero' };
     var cnt = h('span', { class: 'muted small', text: F.titulo.length + '/20' });
     var ti = h('input', { class: 'i', maxlength: '20', value: F.titulo, placeholder: ph[F.tipo], oninput: function () { F.titulo = this.value; cnt.textContent = this.value.length + '/20'; prev(); } });
@@ -12460,7 +12463,7 @@ window.WODIA_LEGAL = {
     });
     LO_HAB.forEach(function (H) {
       var d = D['h-' + H[0]]; if (!d) return;
-      out.push({ k: 'h-' + H[0], H: H, g: 2, t: H[1], lvl: 2, ok: true, fig: H[0], fr: H[3], arc: H[2], f: loDia(d.f) ? d.f : '', corta: loDia(d.f) ? fmtDate(d.f) : '' });
+      out.push({ k: 'h-' + H[0], H: H, g: 2, t: H[1], lvl: 2, ok: true, fig: loHabFig(H), fr: loHabFr(H), arc: H[2], f: loDia(d.f) ? d.f : '', corta: loDia(d.f) ? fmtDate(d.f) : '' });
     });
     return out;
   }
@@ -13473,7 +13476,7 @@ window.WODIA_LEGAL = {
     { g: 'Logros', r: ['coach'], q: '¿Cómo se hace el parche de un reto?', a: 'Lo hace la app sola: arriba, el nombre del reto; en el centro, el número, las letras o el dibujo que elijas; abajo, el nombre de tu box; y todo con los colores de tu box. Lo ves mientras creas el reto.' },
     { g: 'Logros', r: ['coach'], q: '¿Cómo sé quién ha conseguido un reto?', a: 'En Box › «Retos», toca el reto: sale la lista con la fecha de cada uno. Además, cada vez que alguien lo consigue llega un aviso a la campana de la cuenta del box (o de los coachs, si el box no tiene cuenta). En los que da el box no llega aviso, porque los das tú.' },
     { g: 'Logros', r: ['coach'], q: '¿Puedo cambiar la fecha de un reto o quitarlo?', a: 'Sí: ábrelo en Box › «Retos» y pulsa «Cambiar la fecha de fin» o «Quitar reto». Quien ya lo consiguió conserva su parche.' },
-    { g: 'Logros', q: '¿Cómo marco una habilidad, como mi primer muscle-up?', a: 'Las habilidades las marcas tú. En «Mis logros», toca la que hayas conseguido, elige el día y pulsa «¡Lo he conseguido!». Si te equivocas, ábrela y pulsa «Quitar».' },
+    { g: 'Logros', q: '¿Cómo marco una habilidad, como mi primer Bar Muscle-up?', a: 'Las habilidades las marcas tú. En «Mis logros», toca la que hayas conseguido, elige el día y pulsa «¡Lo he conseguido!». Si te equivocas, ábrela y pulsa «Quitar».' },
     { g: 'Logros', q: '¿Cómo comparto un logro?', a: 'Abre el logro y pulsa «Compartir». Se crea una imagen para tus stories con el parche, tu nombre y la fecha, y si estás en un box, su nombre y su logo.' },
     { g: 'Amigos', q: '¿Cómo sigo a alguien?', a: 'En Tribu › «Amigos», búscalo por su nombre o elígelo entre los compañeros de tu box y pulsa «Seguir». Cuando acepte, verás su perfil con sus logros y sus marcas.' },
     { g: 'Amigos', q: '¿Qué ve quien me sigue?', a: 'Tu perfil con tus logros, tus marcas personales (si no las has ocultado) y los colores, el nombre y el logo de tu box. Le avisamos cuando consigues un logro nuevo. No ve tus entrenos.' },
