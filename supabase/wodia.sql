@@ -5818,6 +5818,47 @@ grant execute on function public.amigo_felicitar(uuid, text) to authenticated;
 alter table public.entrenos drop constraint if exists entrenos_col_check;
 alter table public.entrenos add constraint entrenos_col_check check (col in ('sesiones', 'ejercicios', 'marcas', 'favoritos', 'logros', 'objetivos'));
 
+-- ---------- 59. Los avisos de los logros, con los mismos nombres de ejercicio que la app (Back Squat, Pull-up, Bar Muscle-up…) ----------
+create or replace function public.logro_frase(p_id text, p_n integer, p_tu boolean) returns text
+language plpgsql immutable set search_path = public as $$
+declare n integer := greatest(1, least(3, coalesce(p_n, 1))); s text := case when p_tu then 'tu' else 'su' end; ss text := case when p_tu then 'tus' else 'sus' end;
+begin
+  return case p_id
+    when 'n-entrenos' then ss || ' ' || (array[100, 500, 1000])[n] || ' entrenos'
+    when 'n-racha' then ss || ' ' || (array[4, 12, 52])[n] || ' semanas seguidas entrenando'
+    when 'n-box' then case when n = 1 then s || ' primer año en el box' else ss || ' ' || (array[1, 3, 5])[n] || ' años en el box' end
+    when 'n-records' then case when n = 1 then s || ' primer récord' else ss || ' ' || (array[1, 10, 50])[n] || ' récords' end
+    when 'n-kilos' then 'entrar en el club de los ' || (array[100, 150, 200])[n] || ' kg'
+    when 'h-dominada' then s || ' primer Pull-up'
+    when 'h-chest-to-bar' then s || ' primer Chest-to-Bar Pull-up'
+    when 'h-toes-to-bar' then s || ' primer Toes to Bar'
+    when 'h-bar-muscle-up' then s || ' primer Bar Muscle-up'
+    when 'h-ring-muscle-up' then s || ' primer Ring Muscle-up'
+    when 'h-handstand-hold' then s || ' primer Handstand Hold'
+    when 'h-handstand-walk' then s || ' primer Handstand Walk'
+    when 'h-handstand-push-up' then s || ' primer Handstand Push-up'
+    when 'h-pistol-squat' then s || ' primer Pistol Squat'
+    when 'h-rope-climb' then s || ' primer Rope Climb'
+    when 'h-comba' then s || ' primer Double Under'
+    when 'h-l-sit' then s || ' primer L-sit'
+  end;
+end $$;
+create or replace function public.logro_frase2(p_id text, p_n integer, p_tu boolean, p_d jsonb) returns text
+language plpgsql immutable set search_path = public as $$
+declare n integer := greatest(1, least(3, coalesce(p_n, 1))); s text := case when p_tu then 'tu' else 'su' end; kg text; nom text;
+begin
+  nom := case p_id when 'n-sentadilla' then 'Back Squat' when 'n-pmuerto' then 'Deadlift' when 'n-banca' then 'Bench Press' when 'n-militar' then 'Strict Press'
+    when 'n-frontal' then 'Front Squat' when 'n-clean' then 'Clean' when 'n-snatch' then 'Snatch' when 'n-cyj' then 'Clean & Jerk' when 'n-thruster' then 'Thruster'
+    when 'n-ohs' then 'Overhead Squat' when 'n-total' then 'CrossFit Total' end;
+  if nom is null then return public.logro_frase(p_id, p_n, p_tu); end if;
+  if jsonb_typeof(p_d->'t') <> 'array' then return null; end if;
+  kg := p_d->'t'->>(n - 1);
+  if kg is null or kg !~ '^[0-9]{1,3}(\.[0-9]+)?$' then return null; end if;
+  return s || ' ' || nom || ' de ' || kg || ' kg';
+end $$;
+revoke execute on function public.logro_frase(text, integer, boolean) from public, anon, authenticated;
+revoke execute on function public.logro_frase2(text, integer, boolean, jsonb) from public, anon, authenticated;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
