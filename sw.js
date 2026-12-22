@@ -1,5 +1,5 @@
 /* Funciona sin internet: guarda la app en el dispositivo. Con internet siempre carga la última versión. */
-const CACHE = 'wodia-20261222-085254';
+const CACHE = 'wodia-20261222-090519';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './fonts/barlow-400.woff', './fonts/barlow-500.woff', './fonts/barlow-600.woff', './fonts/barlow-condensed-600.woff', './fonts/barlow-condensed-700.woff', './fonts/archivo-700.woff', './fonts/archivo-800.woff'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
