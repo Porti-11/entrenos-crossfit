@@ -5471,6 +5471,349 @@ revoke execute on function public.logros_amigos_avisar() from public, anon, auth
 revoke execute on function public.amigo_felicitar(uuid, text) from public, anon;
 grant execute on function public.amigo_felicitar(uuid, text) to authenticated;
 
+-- ---------- 57. Retos del box: los crea la cuenta del box (o sus coachs, si el box no tiene cuenta) y dan un parche con los colores del box ----------
+-- Cuatro tipos: venir a X clases entre dos fechas, levantar X kg en un ejercicio (con su marca), lo marca el alumno o lo da el box.
+create table if not exists public.retos (
+  id         uuid primary key default gen_random_uuid(),
+  box_id     uuid not null references public.boxes(id) on delete cascade,
+  tipo       text not null check (tipo in ('clases', 'kg', 'marca', 'dado')),
+  titulo     text not null check (char_length(titulo) between 2 and 20),
+  texto      text not null default '' check (char_length(texto) <= 200),
+  cen        text not null default 'num' check (cen in ('num', 'letras', 'dibujo')),
+  letras     text check (letras is null or char_length(letras) between 1 and 4),
+  ej         text check (ej is null or ej ~ '^[a-z0-9-]{1,80}$'),
+  ej_nom     text check (ej_nom is null or char_length(ej_nom) between 1 and 80),
+  n          integer check (n is null or n between 1 and 500),
+  kg_h       numeric check (kg_h is null or (kg_h > 0 and kg_h <= 999)),
+  kg_m       numeric check (kg_m is null or (kg_m > 0 and kg_m <= 999)),
+  desde      date not null,
+  hasta      date,
+  quitado    boolean not null default false,
+  creado_por uuid references auth.users(id) on delete set null,
+  creado     timestamptz not null default now(),
+  check (hasta is null or hasta >= desde),
+  check (tipo <> 'clases' or (n is not null and hasta is not null)),
+  check (tipo <> 'kg' or (ej is not null and ej_nom is not null and kg_h is not null and kg_m is not null)),
+  check (cen <> 'letras' or letras is not null),
+  check (cen <> 'dibujo' or ej is not null),
+  check (cen <> 'num' or tipo in ('clases', 'kg'))
+);
+create index if not exists retos_box on public.retos (box_id, quitado);
+alter table public.retos enable row level security;
+revoke all on public.retos from anon, authenticated;
+-- Quién ha conseguido cada reto (por: quien se lo dio, si lo da el box)
+create table if not exists public.retos_hechos (
+  reto_id uuid not null references public.retos(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  f       timestamptz not null default now(),
+  por     uuid references auth.users(id) on delete set null,
+  primary key (reto_id, user_id)
+);
+create index if not exists retos_hechos_user on public.retos_hechos (user_id);
+alter table public.retos_hechos enable row level security;
+revoke all on public.retos_hechos from anon, authenticated;
+
+create or replace function public.reto_hoy() returns date
+language sql stable set search_path = public as $$ select (now() at time zone 'Europe/Madrid')::date $$;
+-- «31 de enero»
+create or replace function public.reto_fecha(d date) returns text
+language sql immutable set search_path = public as $$
+  select extract(day from d)::int || ' de ' || (array['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'])[extract(month from d)::int];
+$$;
+create or replace function public.reto_num(x numeric) returns text
+language sql immutable set search_path = public as $$ select replace(trim_scale(x)::text, '.', ',') $$;
+-- Los kilos que le tocan a una persona (los de mujer si en su perfil pone mujer)
+create or replace function public.reto_kg_de(u uuid, p_kg_h numeric, p_kg_m numeric) returns numeric
+language sql stable security definer set search_path = public as $$
+  select case when (select p.sexo from public.perfiles p where p.user_id = u) = 'f' then p_kg_m else p_kg_h end;
+$$;
+-- Su mejor marca en un ejercicio (la de ahora o una de antes)
+create or replace function public.reto_mejor(u uuid, p_ej text) returns numeric
+language sql stable security definer set search_path = public as $$
+  select coalesce(max(z.v), 0) from (
+    select (e.data->>'kg')::numeric as v from public.entrenos e
+     where e.user_id = u and e.col = 'marcas' and e.id = p_ej and (e.data->>'kg') ~ '^[0-9]{1,4}(\.[0-9]+)?$'
+    union all
+    select (x->>'kg')::numeric from public.entrenos e,
+           jsonb_array_elements(case when jsonb_typeof(e.data->'hist') = 'array' then e.data->'hist' else '[]'::jsonb end) x
+     where e.user_id = u and e.col = 'marcas' and e.id = p_ej and (x->>'kg') ~ '^[0-9]{1,4}(\.[0-9]+)?$') z;
+$$;
+-- Las clases a las que ha venido entre las fechas del reto
+create or replace function public.reto_clases(p_box uuid, p_desde date, p_hasta date, u uuid) returns integer
+language sql stable security definer set search_path = public as $$
+  select count(*)::int from public.asist_efectiva(p_box, p_desde, u) e where e.fecha <= coalesce(p_hasta, public.reto_hoy());
+$$;
+-- Cómo se consigue, en pocas palabras (para los avisos)
+create or replace function public.reto_como(r public.retos, u uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select case r.tipo
+    when 'clases' then 'ven a ' || r.n || ' clases hasta el ' || public.reto_fecha(r.hasta)
+    when 'kg' then 'levanta ' || public.reto_num(public.reto_kg_de(u, r.kg_h, r.kg_m)) || ' kg en ' || r.ej_nom
+    when 'marca' then 'cuando lo consigas, márcalo tú'
+    else 'te lo da el box cuando lo consigas' end
+  || case when r.tipo <> 'clases' and r.hasta is not null then ' (hasta el ' || public.reto_fecha(r.hasta) || ')' else '' end;
+$$;
+
+-- Crear un reto: la cuenta del box (o sus coachs, si no tiene). A todos los alumnos les llega un aviso a la campana y al móvil.
+create or replace function public.reto_crear(p_box uuid, p_tipo text, p_titulo text, p_texto text, p_cen text, p_letras text, p_ej text, p_ej_nom text,
+  p_n integer, p_kg_h numeric, p_kg_m numeric, p_desde date, p_hasta date) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare hoy date := public.reto_hoy(); r public.retos; bn text; m record;
+begin
+  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  if not public.puede_datos_box(p_box) then
+    if public.es_coach(p_box) then raise exception 'solo_cuenta_box'; end if;
+    raise exception 'solo_coach';
+  end if;
+  select b.nombre into bn from public.boxes b where b.id = p_box and not b.pausado;
+  if bn is null then raise exception 'solo_coach'; end if;
+  p_titulo := btrim(coalesce(p_titulo, '')); p_texto := btrim(coalesce(p_texto, '')); p_letras := nullif(upper(btrim(coalesce(p_letras, ''))), '');
+  p_ej := nullif(btrim(coalesce(p_ej, '')), ''); p_ej_nom := nullif(btrim(coalesce(p_ej_nom, '')), '');
+  if p_tipo not in ('clases', 'kg', 'marca', 'dado') or char_length(p_titulo) not between 2 and 20 or char_length(p_texto) > 200
+     or p_cen not in ('num', 'letras', 'dibujo') or (p_cen = 'num' and p_tipo not in ('clases', 'kg'))
+     or (p_cen = 'letras' and (p_letras is null or char_length(p_letras) > 4)) or (p_cen = 'dibujo' and p_ej is null)
+     or (p_ej is not null and (p_ej !~ '^[a-z0-9-]{1,80}$' or p_ej_nom is null or char_length(p_ej_nom) > 80))
+     or (p_tipo = 'clases' and (p_n is null or p_n not between 1 and 500 or p_hasta is null))
+     or (p_tipo = 'kg' and (p_ej is null or p_kg_h is null or p_kg_m is null or p_kg_h <= 0 or p_kg_m <= 0 or p_kg_h > 999 or p_kg_m > 999))
+     or p_desde is null or p_desde < hoy - 60 or p_desde > hoy + 366
+     or (p_hasta is not null and (p_hasta < p_desde or p_hasta < hoy or p_hasta > p_desde + 366)) then
+    raise exception 'reto_datos';
+  end if;
+  if (select count(*) from public.retos t where t.box_id = p_box and not t.quitado and (t.hasta is null or t.hasta >= hoy)) >= 20 then raise exception 'demasiados_retos'; end if;
+  insert into public.retos (box_id, tipo, titulo, texto, cen, letras, ej, ej_nom, n, kg_h, kg_m, desde, hasta, creado_por)
+  values (p_box, p_tipo, p_titulo, p_texto, p_cen, case when p_cen = 'letras' then p_letras end, p_ej, case when p_ej is not null then p_ej_nom end,
+          case when p_tipo = 'clases' then p_n end, case when p_tipo = 'kg' then round(p_kg_h, 1) end, case when p_tipo = 'kg' then round(p_kg_m, 1) end, p_desde, p_hasta, auth.uid())
+  returning * into r;
+  for m in select x.user_id from public.miembros x where x.box_id = p_box and x.rol = 'alumno' limit 2000 loop
+    perform public.am_avisar(m.user_id, 'reto_nuevo', 'Nuevo reto en ' || bn,
+      '«' || r.titulo || '»: ' || public.reto_como(r, m.user_id) || '. Toca para verlo.', null, 'r-' || r.id, './#logros');
+  end loop;
+  return r.id;
+end $$;
+-- Quitar un reto: deja de salir a quien no lo tiene. Quien ya lo consiguió conserva su parche.
+create or replace function public.reto_quitar(p_reto uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare b uuid;
+begin
+  select t.box_id into b from public.retos t where t.id = p_reto and not t.quitado;
+  if b is null then raise exception 'reto_no_valido'; end if;
+  if not public.puede_datos_box(b) then
+    if public.es_coach(b) then raise exception 'solo_cuenta_box'; end if;
+    raise exception 'solo_coach';
+  end if;
+  update public.retos set quitado = true where id = p_reto;
+  return true;
+end $$;
+-- Cambiar la fecha de fin (sin fecha: solo si no es de clases)
+create or replace function public.reto_fin(p_reto uuid, p_hasta date) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare r public.retos;
+begin
+  select * into r from public.retos t where t.id = p_reto and not t.quitado;
+  if r.id is null then raise exception 'reto_no_valido'; end if;
+  if not public.puede_datos_box(r.box_id) then
+    if public.es_coach(r.box_id) then raise exception 'solo_cuenta_box'; end if;
+    raise exception 'solo_coach';
+  end if;
+  if (p_hasta is null and r.tipo = 'clases') or (p_hasta is not null and (p_hasta < r.desde or p_hasta < public.reto_hoy() or p_hasta > r.desde + 366)) then raise exception 'reto_datos'; end if;
+  update public.retos set hasta = p_hasta where id = p_reto;
+  return true;
+end $$;
+-- Dar (o quitar) un reto de los que da el box a un alumno
+create or replace function public.reto_dar(p_reto uuid, p_user uuid, p_si boolean) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare r public.retos;
+begin
+  select * into r from public.retos t where t.id = p_reto and not t.quitado;
+  if r.id is null or r.tipo <> 'dado' then raise exception 'reto_no_valido'; end if;
+  if not public.puede_datos_box(r.box_id) then
+    if public.es_coach(r.box_id) then raise exception 'solo_cuenta_box'; end if;
+    raise exception 'solo_coach';
+  end if;
+  if p_si then
+    if r.desde > public.reto_hoy() then raise exception 'reto_no_empezado'; end if;
+    if not exists (select 1 from public.miembros m where m.box_id = r.box_id and m.user_id = p_user and m.rol = 'alumno') then raise exception 'persona_no_valida'; end if;
+    insert into public.retos_hechos (reto_id, user_id, por) values (r.id, p_user, auth.uid()) on conflict do nothing;
+  else
+    delete from public.retos_hechos where reto_id = r.id and user_id = p_user;
+  end if;
+  return p_si;
+end $$;
+-- El alumno marca (o desmarca) un reto de los que marca él
+create or replace function public.reto_marcar(p_reto uuid, p_si boolean) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare yo uuid := auth.uid(); r public.retos; hoy date := public.reto_hoy();
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  select * into r from public.retos t where t.id = p_reto;
+  if r.id is null or r.tipo <> 'marca' then raise exception 'reto_no_valido'; end if;
+  if p_si then
+    if r.quitado or not exists (select 1 from public.miembros m join public.boxes b on b.id = m.box_id
+                                 where m.box_id = r.box_id and m.user_id = yo and m.rol = 'alumno' and not b.pausado) then raise exception 'reto_no_valido'; end if;
+    if r.desde > hoy then raise exception 'reto_no_empezado'; end if;
+    if r.hasta is not null and r.hasta < hoy then raise exception 'reto_cerrado'; end if;
+    insert into public.retos_hechos (reto_id, user_id) values (r.id, yo) on conflict do nothing;
+  else
+    delete from public.retos_hechos where reto_id = r.id and user_id = yo;
+  end if;
+  return p_si;
+end $$;
+-- Mis retos: los de mis boxes que siguen abiertos y los que ya he conseguido.
+-- Antes, apunta como conseguidos los de clases y kilos que ya cumplo («nuevo»: para la celebración).
+create or replace function public.retos_mios() returns json
+language plpgsql security definer set search_path = public as $$
+declare yo uuid := auth.uid(); hoy date := public.reto_hoy(); r record; nuevos uuid[] := '{}';
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  for r in select t.* from public.retos t
+             join public.miembros m on m.box_id = t.box_id and m.user_id = yo and m.rol = 'alumno'
+             join public.boxes b on b.id = t.box_id
+            where not t.quitado and not b.pausado and t.tipo in ('clases', 'kg') and t.desde <= hoy and (t.hasta is null or t.hasta >= hoy)
+              and not exists (select 1 from public.retos_hechos h where h.reto_id = t.id and h.user_id = yo) loop
+    if (r.tipo = 'clases' and public.reto_clases(r.box_id, r.desde, r.hasta, yo) >= r.n)
+       or (r.tipo = 'kg' and public.reto_mejor(yo, r.ej) >= public.reto_kg_de(yo, r.kg_h, r.kg_m)) then
+      insert into public.retos_hechos (reto_id, user_id) values (r.id, yo) on conflict do nothing;
+      if found then nuevos := nuevos || r.id; end if;
+    end if;
+  end loop;
+  return (select coalesce(json_agg(json_build_object(
+      'id', t.id, 'box_id', t.box_id, 'box', b.nombre, 'c1', b.color1, 'c2', b.color2, 'tipo', t.tipo, 'titulo', t.titulo, 'texto', t.texto,
+      'cen', t.cen, 'letras', t.letras, 'ej', t.ej, 'ej_nom', t.ej_nom, 'n', t.n, 'kg', public.reto_kg_de(yo, t.kg_h, t.kg_m),
+      'desde', t.desde, 'hasta', t.hasta, 'hecho', (h.f at time zone 'Europe/Madrid')::date, 'por_box', h.por is not null, 'nuevo', t.id = any(nuevos),
+      'clases', case when t.tipo = 'clases' and h.f is null and t.desde <= hoy then public.reto_clases(t.box_id, t.desde, t.hasta, yo) end,
+      'abierto', not t.quitado and not b.pausado and t.desde <= hoy and (t.hasta is null or t.hasta >= hoy))
+      order by h.f desc nulls first, t.hasta nulls last, t.creado desc), '[]'::json)
+    from public.retos t join public.boxes b on b.id = t.box_id
+    left join public.retos_hechos h on h.reto_id = t.id and h.user_id = yo
+   where h.f is not null
+      or (not t.quitado and not b.pausado and (t.hasta is null or t.hasta >= hoy)
+          and exists (select 1 from public.miembros m where m.box_id = t.box_id and m.user_id = yo and m.rol = 'alumno')));
+end $$;
+-- Los retos del box para sus coachs y la cuenta del box: quién los ha conseguido
+create or replace function public.retos_box(p_box uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare hoy date := public.reto_hoy();
+begin
+  if not public.es_coach(p_box) and not public.es_admin() then raise exception 'solo_coach'; end if;
+  return json_build_object('puede', public.puede_datos_box(p_box), 'retos', (select coalesce(json_agg(json_build_object(
+      'id', t.id, 'tipo', t.tipo, 'titulo', t.titulo, 'texto', t.texto, 'cen', t.cen, 'letras', t.letras, 'ej', t.ej, 'ej_nom', t.ej_nom,
+      'n', t.n, 'kg_h', t.kg_h, 'kg_m', t.kg_m, 'desde', t.desde, 'hasta', t.hasta, 'abierto', t.desde <= hoy and (t.hasta is null or t.hasta >= hoy),
+      'hechos', (select coalesce(json_agg(json_build_object('user_id', h.user_id, 'nombre', coalesce(m.nombre, public.am_nombre(h.user_id)),
+                   'f', (h.f at time zone 'Europe/Madrid')::date, 'por_box', h.por is not null) order by h.f desc), '[]'::json)
+                   from public.retos_hechos h left join public.miembros m on m.box_id = t.box_id and m.user_id = h.user_id where h.reto_id = t.id))
+      order by (t.hasta is not null and t.hasta < hoy), t.creado desc), '[]'::json)
+    from public.retos t where t.box_id = p_box and not t.quitado));
+end $$;
+-- Al conseguir un reto: aviso a quien le sigue (una vez) y, si no se lo ha dado el box, a la campana del box (sin móvil)
+create or replace function public.retos_hechos_avisar() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare r public.retos; bn text; nom text; x record;
+begin
+  select * into r from public.retos t where t.id = new.reto_id;
+  select b.nombre into bn from public.boxes b where b.id = r.box_id;
+  nom := public.am_nombre(new.user_id);
+  if not public.am_es_coach(new.user_id) then
+    insert into public.logros_avisados (user_id, logro) values (new.user_id, 'r-' || r.id) on conflict do nothing;
+    if found then
+      for x in select s.de as u from public.seguimientos s where s.a = new.user_id and s.estado = 'aceptado' limit 1000 loop
+        if coalesce((select a.aviso_amigos from public.ajustes a where a.user_id = x.u), true) then
+          perform public.am_avisar(x.u, 'logro_amigo', nom || ' ha conseguido un logro', 'Su reto «' || r.titulo || '» de ' || bn || '. Toca para felicitarle.', new.user_id, 'r-' || r.id, './#amigos');
+        end if;
+      end loop;
+    end if;
+  end if;
+  if new.por is null then
+    insert into public.notificaciones (user_id, tipo, titulo, texto, de_user, logro)
+    select m.user_id, 'reto_hecho', 'Reto conseguido', nom || ' ha conseguido «' || r.titulo || '».', new.user_id, 'r-' || r.id
+      from public.miembros m left join public.perfiles p on p.user_id = m.user_id
+     where m.box_id = r.box_id and m.rol = 'coach' and m.user_id <> new.user_id
+       and (not public.box_tiene_cuenta(r.box_id) or coalesce(p.cuenta_box, false));
+  end if;
+  return null;
+end $$;
+drop trigger if exists retos_hechos_aviso on public.retos_hechos;
+create trigger retos_hechos_aviso after insert on public.retos_hechos for each row execute function public.retos_hechos_avisar();
+-- El perfil de otro: también sus retos conseguidos (en su vitrina)
+create or replace function public.perfil_ver(p_user uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare yo uuid := auth.uid(); veo boolean; bx record; co boolean;
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  if p_user is null or not exists (select 1 from auth.users w where w.id = p_user) or (public.am_oculto(p_user) and p_user <> yo) then raise exception 'persona_no_valida'; end if;
+  if p_user <> yo and not (public.am_buscable(p_user) or public.seg_estado(yo, p_user) is not null or public.sigo_a(p_user, yo) or public.am_mismo_box(yo, p_user)) then raise exception 'persona_no_valida'; end if;
+  veo := p_user = yo or public.sigo_a(yo, p_user);
+  co := public.am_es_coach(p_user);
+  select b.nombre, b.logo, b.color1, b.color2 into bx
+    from public.miembros m join public.boxes b on b.id = m.box_id
+   where m.user_id = p_user and m.rol in ('alumno', 'coach') order by m.creado limit 1;
+  return (public.am_persona(yo, p_user)::jsonb || jsonb_build_object(
+    'yo', p_user = yo, 'veo', veo, 'coach', co,
+    'box', case when bx.nombre is null then null else jsonb_build_object('nombre', bx.nombre, 'logo', bx.logo, 'color1', bx.color1, 'color2', bx.color2) end,
+    'seguidores', (select count(*) from public.seguimientos s where s.a = p_user and s.estado = 'aceptado'),
+    'seguidos', (select count(*) from public.seguimientos s where s.de = p_user and s.estado = 'aceptado'),
+    'n_logros', case when co then 0 else (select count(*) from public.entrenos e where e.user_id = p_user and e.col = 'logros' and e.id <> 'ini')
+                                        + (select count(*) from public.retos_hechos h where h.user_id = p_user) end,
+    'logros', case when veo and not co then (select coalesce(jsonb_object_agg(e.id, e.data), '{}'::jsonb) from public.entrenos e where e.user_id = p_user and e.col = 'logros' and e.id <> 'ini') end,
+    'retos', case when veo and not co then (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'tipo', t.tipo, 'titulo', t.titulo, 'cen', t.cen, 'letras', t.letras,
+                'ej', t.ej, 'ej_nom', t.ej_nom, 'n', t.n, 'kg', public.reto_kg_de(p_user, t.kg_h, t.kg_m), 'box', b.nombre, 'c1', b.color1, 'c2', b.color2,
+                'f', (h.f at time zone 'Europe/Madrid')::date) order by h.f desc), '[]'::jsonb)
+              from public.retos_hechos h join public.retos t on t.id = h.reto_id join public.boxes b on b.id = t.box_id where h.user_id = p_user) end,
+    'marcas', case when veo and (p_user = yo or coalesce((select a.marcas_seguidores from public.ajustes a where a.user_id = p_user), true))
+              then (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'data', e.data)), '[]'::jsonb) from public.entrenos e where e.user_id = p_user and e.col = 'marcas') end,
+    'marcas_ocultas', veo and p_user <> yo and not coalesce((select a.marcas_seguidores from public.ajustes a where a.user_id = p_user), true),
+    'felicitados', (select coalesce(jsonb_agg(f.logro), '[]'::jsonb) from public.felicitaciones f where f.de = yo and f.a = p_user)))::json;
+end $$;
+-- «¡Enhorabuena!» también por un reto
+create or replace function public.amigo_felicitar(p_user uuid, p_logro text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare yo uuid := auth.uid(); d jsonb; frase text; tit text;
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  if not public.sigo_a(yo, p_user) then raise exception 'no_le_sigues'; end if;
+  if public.am_es_coach(p_user) then raise exception 'logro_no_valido'; end if;
+  if p_logro like 'r-%' then
+    select t.titulo into tit from public.retos_hechos h join public.retos t on t.id = h.reto_id
+     where h.user_id = p_user and h.reto_id::text = substr(p_logro, 3);
+    if tit is null then raise exception 'logro_no_valido'; end if;
+    frase := 'tu reto «' || tit || '»';
+  else
+    select e.data into d from public.entrenos e where e.user_id = p_user and e.col = 'logros' and e.id = p_logro;
+    frase := public.logro_frase2(p_logro, case when (d->>'n') ~ '^[0-9]+$' then (d->>'n')::int end, true, d);
+    if d is null or frase is null then raise exception 'logro_no_valido'; end if;
+  end if;
+  insert into public.felicitaciones (de, a, logro) values (yo, p_user, p_logro) on conflict do nothing;
+  if not found then return false; end if;
+  perform public.am_avisar(p_user, 'felicitacion', '¡Enhorabuena!', public.am_nombre(yo) || ' te felicita por ' || frase || '.', yo, p_logro, './#logros');
+  return true;
+end $$;
+revoke execute on function public.reto_hoy() from public, anon;
+revoke execute on function public.reto_fecha(date) from public, anon, authenticated;
+revoke execute on function public.reto_num(numeric) from public, anon, authenticated;
+revoke execute on function public.reto_kg_de(uuid, numeric, numeric) from public, anon, authenticated;
+revoke execute on function public.reto_mejor(uuid, text) from public, anon, authenticated;
+revoke execute on function public.reto_clases(uuid, date, date, uuid) from public, anon, authenticated;
+revoke execute on function public.reto_como(public.retos, uuid) from public, anon, authenticated;
+revoke execute on function public.retos_hechos_avisar() from public, anon, authenticated;
+revoke execute on function public.reto_crear(uuid, text, text, text, text, text, text, text, integer, numeric, numeric, date, date) from public, anon;
+revoke execute on function public.reto_quitar(uuid) from public, anon;
+revoke execute on function public.reto_fin(uuid, date) from public, anon;
+revoke execute on function public.reto_dar(uuid, uuid, boolean) from public, anon;
+revoke execute on function public.reto_marcar(uuid, boolean) from public, anon;
+revoke execute on function public.retos_mios() from public, anon;
+revoke execute on function public.retos_box(uuid) from public, anon;
+revoke execute on function public.perfil_ver(uuid) from public, anon;
+revoke execute on function public.amigo_felicitar(uuid, text) from public, anon;
+grant execute on function public.reto_hoy() to authenticated;
+grant execute on function public.reto_crear(uuid, text, text, text, text, text, text, text, integer, numeric, numeric, date, date) to authenticated;
+grant execute on function public.reto_quitar(uuid) to authenticated;
+grant execute on function public.reto_fin(uuid, date) to authenticated;
+grant execute on function public.reto_dar(uuid, uuid, boolean) to authenticated;
+grant execute on function public.reto_marcar(uuid, boolean) to authenticated;
+grant execute on function public.retos_mios() to authenticated;
+grant execute on function public.retos_box(uuid) to authenticated;
+grant execute on function public.perfil_ver(uuid) to authenticated;
+grant execute on function public.amigo_felicitar(uuid, text) to authenticated;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
