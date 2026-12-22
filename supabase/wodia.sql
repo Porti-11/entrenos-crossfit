@@ -5227,6 +5227,128 @@ revoke execute on function public.box_tiene_cuenta(uuid) from public, anon, auth
 revoke execute on function public.puede_datos_box(uuid) from public, anon;
 grant execute on function public.puede_datos_box(uuid) to authenticated;
 
+-- ---------- 54. La cuenta del box: una por box, y nunca un coach que añadió el propio box ----------
+-- Los coachs que añade un box («+ Añadir coach») no pueden marcar su cuenta como la del box: solo los que da de alta el administrador.
+-- Cada box tiene como mucho una cuenta del box. El administrador la puede elegir desde su panel.
+alter table public.miembros add column if not exists alta_box boolean not null default false;      -- coach añadido por el propio box
+alter table public.invitaciones add column if not exists por_box boolean not null default false;   -- invitación hecha por el box
+
+create or replace function public.reclamar() returns integer
+language plpgsql security definer set search_path = public as $$
+declare e text := public.mi_email(); n integer := 0; r record;
+begin
+  if auth.uid() is null or e is null then return 0; end if;
+  for r in select * from public.invitaciones where email = e loop
+    insert into public.miembros (box_id, user_id, rol, nombre, alta_box)
+    values (r.box_id, auth.uid(), 'coach', left(initcap(replace(split_part(e, '@', 1), '.', ' ')), 40), r.por_box)
+    on conflict (box_id, user_id) do update set rol = 'coach',
+      alta_box = case when public.miembros.rol = 'coach' then public.miembros.alta_box else excluded.alta_box end;
+    n := n + 1;
+  end loop;
+  delete from public.invitaciones where email = e;
+  return n;
+end $$;
+create or replace function public.admin_invitar_coach(p_box uuid, p_email text)
+returns void language plpgsql security definer set search_path = public as $$
+declare e text := lower(trim(coalesce(p_email, '')));
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  if e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'correo_no_valido'; end if;
+  -- si ya es coach (añadido por el box), ahora cuenta como dado de alta por el administrador
+  update public.miembros m set alta_box = false from auth.users w where w.id = m.user_id and lower(w.email) = e and m.box_id = p_box and m.rol = 'coach';
+  if found then return; end if;
+  insert into public.invitaciones (box_id, email) values (p_box, e) on conflict (box_id, email) do update set por_box = false;
+end $$;
+create or replace function public.coach_invitar(p_box uuid, p_email text) returns text
+language plpgsql security definer set search_path = public as $$
+declare e text := lower(trim(coalesce(p_email, ''))); u uuid; r text; bx text; txt text; ad record;
+begin
+  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or char_length(e) > 120 then raise exception 'correo_no_valido'; end if;
+  select w.id into u from auth.users w where lower(w.email) = e limit 1;
+  if u is not null then select m.rol into r from public.miembros m where m.box_id = p_box and m.user_id = u; end if;
+  if r = 'coach' then raise exception 'ya_es_coach'; end if;
+  if r is null and exists (select 1 from public.invitaciones i where i.box_id = p_box and i.email = e) then return 'ya_invitado'; end if;
+  if r is null and (select count(*) from public.invitaciones i where i.box_id = p_box) >= 10 then raise exception 'demasiadas_invitaciones'; end if;
+  if r is not null then
+    update public.miembros set rol = 'coach', alta_box = true where box_id = p_box and user_id = u;
+  else
+    insert into public.invitaciones (box_id, email, por_box) values (p_box, e, true) on conflict do nothing;
+  end if;
+  select b.nombre into bx from public.boxes b where b.id = p_box;
+  txt := public.am_nombre(auth.uid()) || case when r is not null then ' ha hecho coach a ' || public.am_nombre(u) || ' (' || e || '), que ya estaba en el box.'
+         else ' ha añadido a ' || e || ' como coach. Lo será cuando entre en Wodia con ese correo.' end;
+  for ad in select w.id from auth.users w join public.admins a on a.email = lower(w.email) loop
+    perform public.am_avisar(ad.id, 'coach_nuevo', 'Nuevo coach en ' || coalesce(bx, 'un box'), left(txt, 300), auth.uid(), null, './');
+  end loop;
+  return case when r is not null then 'coach' else 'invitado' end;
+end $$;
+create or replace function public.admin_boxes() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare j json;
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  select coalesce(json_agg(x order by x.nombre), '[]'::json) into j from (
+    select b.id, b.nombre, b.codigo, b.creado, b.pausado, b.pausado_en,
+      (select coalesce(json_agg(json_build_object('user_id', m.user_id, 'nombre', coalesce(nullif(trim(coalesce(p.nombre, '') || ' ' || coalesce(p.apellidos, '')), ''), m.nombre), 'email', lower(u.email), 'cuenta_box', coalesce(p.cuenta_box, false), 'alta_box', m.alta_box) order by m.nombre), '[]'::json)
+         from public.miembros m join auth.users u on u.id = m.user_id left join public.perfiles p on p.user_id = m.user_id
+         where m.box_id = b.id and m.rol = 'coach') as coaches,
+      (select coalesce(json_agg(i.email order by i.email), '[]'::json) from public.invitaciones i where i.box_id = b.id) as invitados,
+      (select count(*) from public.miembros m where m.box_id = b.id and m.rol = 'alumno') as alumnos,
+      (select count(*) from public.miembros m where m.box_id = b.id and m.rol = 'pendiente') as pendientes
+    from public.boxes b) x;
+  return j;
+end $$;
+-- Al marcar «Esta cuenta es › Del box»: tiene que ser un coach dado de alta por el administrador y su box no puede tener ya otra
+create or replace function public.perfiles_cuenta_box_check() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if not new.cuenta_box or (tg_op = 'UPDATE' and old.cuenta_box) then return new; end if;
+  if public.es_admin() then return new; end if;  -- el administrador la elige desde su panel
+  if not exists (select 1 from public.miembros m where m.user_id = new.user_id and m.rol = 'coach' and not m.alta_box) then raise exception 'cuenta_box_no'; end if;
+  if exists (select 1 from public.miembros m join public.miembros o on o.box_id = m.box_id and o.user_id <> m.user_id and o.rol = 'coach'
+               join public.perfiles p on p.user_id = o.user_id and p.cuenta_box
+             where m.user_id = new.user_id and m.rol = 'coach') then raise exception 'cuenta_box_ya'; end if;
+  return new;
+end $$;
+drop trigger if exists perfiles_cuenta_box on public.perfiles;
+create trigger perfiles_cuenta_box before insert or update of cuenta_box on public.perfiles
+  for each row execute function public.perfiles_cuenta_box_check();
+
+-- Para «Mis datos»: ¿puedo marcar mi cuenta como la del box? ¿cuál es la del box?
+create or replace function public.cuenta_box_estado() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare yo uuid := auth.uid(); mia boolean; otra text;
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  mia := coalesce((select p.cuenta_box from public.perfiles p where p.user_id = yo), false);
+  select coalesce(nullif(trim(p.nombre), ''), o.nombre) into otra
+    from public.miembros m join public.miembros o on o.box_id = m.box_id and o.user_id <> yo and o.rol = 'coach'
+    join public.perfiles p on p.user_id = o.user_id and p.cuenta_box
+   where m.user_id = yo and m.rol = 'coach' limit 1;
+  return json_build_object('mia', mia, 'otra', otra,
+    'puede', mia or (otra is null and exists (select 1 from public.miembros m where m.user_id = yo and m.rol = 'coach' and not m.alta_box)));
+end $$;
+
+-- Administrador: elegir la cuenta del box de un box (o ninguna, con p_user vacío)
+create or replace function public.admin_cuenta_box(p_box uuid, p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  if p_user is not null and not exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = p_user and m.rol = 'coach') then raise exception 'persona_no_valida'; end if;
+  update public.perfiles p set cuenta_box = false
+   where p.cuenta_box and p.user_id is distinct from p_user and p.user_id in (select m.user_id from public.miembros m where m.box_id = p_box and m.rol = 'coach');
+  if p_user is not null then
+    insert into public.perfiles (user_id, cuenta_box) values (p_user, true) on conflict (user_id) do update set cuenta_box = true;
+  end if;
+end $$;
+revoke execute on function public.perfiles_cuenta_box_check() from public, anon, authenticated;
+revoke execute on function public.cuenta_box_estado() from public, anon;
+grant execute on function public.cuenta_box_estado() to authenticated;
+revoke execute on function public.admin_cuenta_box(uuid, uuid) from public, anon;
+grant execute on function public.admin_cuenta_box(uuid, uuid) to authenticated;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
