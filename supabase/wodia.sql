@@ -5814,6 +5814,10 @@ grant execute on function public.retos_box(uuid) to authenticated;
 grant execute on function public.perfil_ver(uuid) to authenticated;
 grant execute on function public.amigo_felicitar(uuid, text) to authenticated;
 
+-- ---------- 58. Objetivos personales: se guardan con los entrenos de cada uno (col «objetivos»). Solo los ve la propia persona ----------
+alter table public.entrenos drop constraint if exists entrenos_col_check;
+alter table public.entrenos add constraint entrenos_col_check check (col in ('sesiones', 'ejercicios', 'marcas', 'favoritos', 'logros', 'objetivos'));
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;

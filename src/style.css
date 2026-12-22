@@ -3115,3 +3115,19 @@ img.ry-stamp{filter:none}
 .rto-nt{margin:-6px 0 14px}
 .rto-foot{margin-top:6px}
 .rto-sheet .lo-dp{width:180px}
+/* Objetivos personales */
+.obj-c{margin-bottom:14px}
+.obj-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.obj-h .bx-h3{margin:0}
+.obj-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 2px;color:inherit;font:inherit;cursor:pointer}
+.obj-h+.obj-row{border-top:0}
+.obj-row .lo-mini{width:52px;flex:none}
+.obj-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.obj-rt b{font:700 17px/1.1 var(--disp);text-transform:uppercase;letter-spacing:.02em}
+.obj-bar{display:block;height:8px;border-radius:99px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}
+.obj-bar i{display:block;height:100%;border-radius:inherit;background:var(--acc);min-width:4px}
+.obj-done{display:block;width:100%;margin-top:6px;padding:10px 2px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--acct,var(--acc));font:600 14px/1.2 var(--body);text-align:left;cursor:pointer}
+.obj-big{max-width:320px;margin:2px auto 0}
+.obj-big .obj-bar{height:12px;margin-bottom:10px}
+.obj-in{display:flex;align-items:flex-end;gap:10px;max-width:320px;margin:0 auto 12px;text-align:left}
+.obj-in .f{flex:1}
