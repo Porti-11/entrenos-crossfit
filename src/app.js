@@ -4226,7 +4226,7 @@
       admin: [
         { brand: 1, t: 'Tu panel de Wodia', p: 'Esta cuenta es para gestionar la app, no para entrenar. Así está organizada.' },
         { ico: 'admin', t: 'Resumen', p: 'Cuánta gente abre Wodia cada día y cada semana, las altas nuevas y cuántas cuentas y boxes hay.' },
-        { ico: 'abox', t: 'Boxes', p: 'Da de alta los gimnasios y sus coaches (los coachs de cada box también pueden añadir a otros: te avisamos en la campana y en el móvil). Un semáforo te dice si cada box lo usa de verdad, y arriba te llegan las peticiones de «Quiero Wodia en mi box» y las del formulario de la web. Con «Colores» le pones su logo y sus colores. Si hace falta, pon un box en pausa o dalo de baja.' },
+        { ico: 'abox', t: 'Boxes', p: 'Da de alta los gimnasios con el correo de su cuenta del box, y sus coaches (los coachs de cada box también pueden añadir a otros: te avisamos en la campana y en el móvil). Un semáforo te dice si cada box lo usa de verdad, y arriba te llegan las peticiones de «Quiero Wodia en mi box» y las del formulario de la web. Con «Colores» le pones su logo y sus colores. Si hace falta, pon un box en pausa o dalo de baja.' },
         { ico: 'acta', t: 'Cuentas', p: 'Busca a cualquier persona, mira cuándo entró por última vez y, si te lo piden, borra su cuenta.' },
         { ico: 'conta', t: 'Contabilidad', p: 'Las cuentas de Wodia como en un Excel: ingresos y gastos, gastos fijos, lo que paga cada box y el IVA de cada trimestre. Las hojas están enlazadas: al poner un box en «Pagado» o pulsar «Apuntar pago» en un gasto fijo (con la fecha que quieras, y lo puedes borrar), se apunta solo en «Movimientos» y sale en el Resumen. Se guarda solo y con «Excel» te lo bajas, con fórmulas, para la gestoría.' },
         { ico: 'adudas', t: 'Dudas', p: 'Las preguntas que la gente te manda desde «Preguntas frecuentes». Tu respuesta les llega a su campana.' },
@@ -6513,7 +6513,9 @@
     BX.loading = true;
     var u = nbUser();
     actHoy();
-    return nbRpc('reclamar').catch(function () { return 0; }).then(function () {
+    return nbRpc('reclamar').catch(function () { return 0; }).then(function (n) {
+      return n > 0 ? nbPerfilLoad().catch(function () {}) : null;  // (si era el correo del box, su cuenta ya es la del box)
+    }).then(function () {
       return Promise.all([
         nbRpc('soy_admin').catch(function () { return false; }),
         nbSelect('miembros', 'select=box_id,rol,nombre&user_id=eq.' + u.id),
@@ -11641,24 +11643,24 @@
     // alta de un box
     var bn = h('input', { class: 'i', placeholder: 'CrossBox Norte', maxlength: '60', autocomplete: 'off', 'aria-label': 'Nombre del box' });
     var bc = h('input', { class: 'i', placeholder: 'NORTE26', maxlength: '20', autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Código para los alumnos' });
-    var be = h('input', { class: 'i', type: 'email', inputmode: 'email', autocapitalize: 'off', placeholder: 'coach@sugimnasio.com', autocomplete: 'off', 'aria-label': 'Correo del coach' });
+    var be = h('input', { class: 'i', type: 'email', inputmode: 'email', autocapitalize: 'off', placeholder: 'box@sugimnasio.com', autocomplete: 'off', 'aria-label': 'Correo del box' });
     var touched = false;
     bc.addEventListener('input', function () { touched = true; });
     bn.addEventListener('input', function () { if (!touched) bc.value = bn.value.trim().length > 1 ? codeFrom(bn.value) : ''; });
     var mk = h('button', { class: 'btn pri wide', type: 'button', text: 'Dar de alta el box' });
     mk.onclick = function () {
       if (bn.value.trim().length < 2) { bn.focus(); toast('Pon el nombre del box'); return; }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(be.value.trim())) { be.focus(); toast('Pon el correo del coach'); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(be.value.trim())) { be.focus(); toast('Pon el correo del box'); return; }
       busy(mk, 'Creando…');
       nbRpc('crear_box', { p_nombre: bn.value.trim(), p_codigo: bc.value || codeFrom(bn.value), p_coach_email: be.value.trim() }).then(function (b) {
-        toast('Box creado ✓ El coach tiene que entrar con ' + be.value.trim().toLowerCase());
+        toast('Box creado ✓ La cuenta del box tiene que entrar con ' + be.value.trim().toLowerCase());
         BX.admQ = ''; BX.admSem = ''; if (!BX.admOpen) BX.admOpen = {}; if (b && b.id) BX.admOpen[b.id] = 1;
         (fromPet ? nbRpc('admin_peticion_atendida', { p_id: fromPet, p_ok: true }).catch(function () {}) : Promise.resolve()).then(admReload);
       }, function (e) { unbusy(mk); toast(nbMsg(e)); });
     };
     var altaDet = h('details', { class: 'card bx-mk' }, [h('summary', { text: '+ Dar de alta un box' }),
-      h('p', { class: 'muted small', text: 'Cuando un gimnasio contrate Wodia. El coach entra con su correo y ya es coach de su box; sus alumnos piden entrar con el código.' }),
-      h('label', { class: 'f' }, ['Nombre del box', bn]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Código para los alumnos', bc]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Correo del coach', be]),
+      h('p', { class: 'muted small', text: 'Cuando un gimnasio contrate Wodia. Con el correo del box entra la cuenta del box (la que lleva el box y la tele): al entrar queda marcada sola. Sus coachs los añade luego el propio box, y sus alumnos piden entrar con el código.' }),
+      h('label', { class: 'f' }, ['Nombre del box', bn]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Código para los alumnos', bc]), h('label', { class: 'f', style: 'margin-top:10px' }, ['Correo del box', be]),
       h('div', { style: 'margin-top:12px' }, mk)]);
     // «Quiero Wodia en mi box»: lo que pide la gente sin box
     var PT = BX.admPet || [], ptPend = PT.filter(function (x) { return !x.atendida; }), ptHechas = PT.filter(function (x) { return x.atendida; });
@@ -11740,7 +11742,8 @@
           } })])]));
       });
       b.invitados.forEach(function (em) {
-        rows.push(h('div', { class: 'bx-m' }, [h('span', { class: 'bx-mn' }, [em, h('span', { class: 'muted small', text: ' · aún no ha entrado' })]), h('span', { class: 'chip', text: 'Coach' }),
+        var esBx = (b.invitados_box || []).indexOf(em) >= 0;
+        rows.push(h('div', { class: 'bx-m' }, [h('span', { class: 'bx-mn' }, [em, h('span', { class: 'muted small', text: ' · aún no ha entrado' })]), h('span', { class: 'chip' + (esBx ? ' on' : ''), text: esBx ? 'Cuenta del box' : 'Coach' }),
           h('span', { class: 'bx-ma' }, h('button', { class: 'btn sm', type: 'button', text: 'Quitar', onclick: function () {
             nbRpc('admin_quitar_invitacion', { p_box: b.id, p_email: em }).then(reload).then(function () { toast('Quitado'); }, function (e) { toast(nbMsg(e)); });
           } }))]));

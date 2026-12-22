@@ -5349,6 +5349,67 @@ grant execute on function public.cuenta_box_estado() to authenticated;
 revoke execute on function public.admin_cuenta_box(uuid, uuid) from public, anon;
 grant execute on function public.admin_cuenta_box(uuid, uuid) to authenticated;
 
+-- ---------- 55. Dar de alta un box con el correo del box: esa cuenta es la cuenta del box ----------
+-- El correo que pone el administrador al dar de alta un box es el de la cuenta del box: al entrar en Wodia queda marcada sola,
+-- con el nombre del box. Los boxes que ya había no cambian.
+alter table public.invitaciones add column if not exists es_box boolean not null default false;   -- el correo del box (al darlo de alta)
+
+create or replace function public.crear_box(p_nombre text, p_codigo text, p_coach_email text)
+returns public.boxes language plpgsql security definer set search_path = public as $$
+declare b public.boxes; c text := public.wodia_codigo(p_codigo); e text := lower(trim(coalesce(p_coach_email, '')));
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  if char_length(trim(coalesce(p_nombre, ''))) < 2 then raise exception 'nombre_box_corto'; end if;
+  if c !~ '^[A-Z0-9]{5,20}$' then raise exception 'codigo_no_valido'; end if;
+  if exists (select 1 from public.boxes where codigo = c) then raise exception 'codigo_ocupado'; end if;
+  if e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'correo_no_valido'; end if;
+  insert into public.boxes (nombre, codigo, creado_por) values (left(trim(p_nombre), 60), c, auth.uid()) returning * into b;
+  insert into public.invitaciones (box_id, email, es_box) values (b.id, e, true);
+  return b;
+end $$;
+create or replace function public.reclamar() returns integer
+language plpgsql security definer set search_path = public as $$
+declare e text := public.mi_email(); n integer := 0; r record; bn text;
+begin
+  if auth.uid() is null or e is null then return 0; end if;
+  for r in select * from public.invitaciones where email = e loop
+    insert into public.miembros (box_id, user_id, rol, nombre, alta_box)
+    values (r.box_id, auth.uid(), 'coach', left(initcap(replace(split_part(e, '@', 1), '.', ' ')), 40), r.por_box)
+    on conflict (box_id, user_id) do update set rol = 'coach',
+      alta_box = case when public.miembros.rol = 'coach' then public.miembros.alta_box else excluded.alta_box end;
+    -- el correo con el que se dio de alta el box: su cuenta es la cuenta del box (con el nombre del box)
+    if r.es_box then
+      select b.nombre into bn from public.boxes b where b.id = r.box_id;
+      begin
+        insert into public.perfiles (user_id, nombre, cuenta_box) values (auth.uid(), left(coalesce(bn, ''), 40), true)
+          on conflict (user_id) do update set cuenta_box = true, nombre = case when trim(public.perfiles.nombre) = '' then excluded.nombre else public.perfiles.nombre end;
+        update public.miembros set nombre = left(coalesce(bn, nombre), 40) where box_id = r.box_id and user_id = auth.uid();
+      exception when others then null;  -- (si su box ya tiene cuenta del box, se queda como coach)
+      end;
+    end if;
+    n := n + 1;
+  end loop;
+  delete from public.invitaciones where email = e;
+  return n;
+end $$;
+create or replace function public.admin_boxes() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare j json;
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  select coalesce(json_agg(x order by x.nombre), '[]'::json) into j from (
+    select b.id, b.nombre, b.codigo, b.creado, b.pausado, b.pausado_en,
+      (select coalesce(json_agg(json_build_object('user_id', m.user_id, 'nombre', coalesce(nullif(trim(coalesce(p.nombre, '') || ' ' || coalesce(p.apellidos, '')), ''), m.nombre), 'email', lower(u.email), 'cuenta_box', coalesce(p.cuenta_box, false), 'alta_box', m.alta_box) order by m.nombre), '[]'::json)
+         from public.miembros m join auth.users u on u.id = m.user_id left join public.perfiles p on p.user_id = m.user_id
+         where m.box_id = b.id and m.rol = 'coach') as coaches,
+      (select coalesce(json_agg(i.email order by i.email), '[]'::json) from public.invitaciones i where i.box_id = b.id) as invitados,
+      (select coalesce(json_agg(i.email order by i.email), '[]'::json) from public.invitaciones i where i.box_id = b.id and i.es_box) as invitados_box,
+      (select count(*) from public.miembros m where m.box_id = b.id and m.rol = 'alumno') as alumnos,
+      (select count(*) from public.miembros m where m.box_id = b.id and m.rol = 'pendiente') as pendientes
+    from public.boxes b) x;
+  return j;
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
