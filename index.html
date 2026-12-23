@@ -3232,6 +3232,40 @@ img.ry-stamp{filter:none}
 .ap-li{display:flex;align-items:center;gap:12px;padding:11px 2px;border-top:1px solid var(--line)}
 .ap-sheet .ap-li:first-of-type{border-top:0}
 .ap-li .t{flex:1;min-width:0}.ap-li b{display:block;font:600 15px/1.2 var(--body);color:var(--ink)}.ap-li .s{display:block;font:500 12.5px/1.3 var(--body);color:var(--mute);margin-top:2px}
+/* Alumnos que no vienen: apartado de la campana (coach) */
+.sv-sec{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:14px;border-radius:18px;border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line));background:color-mix(in srgb,var(--acc) 9%,var(--card));text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.sv-ic{flex:none;width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--acc);color:var(--accink)}
+.sv-ic svg{width:21px;height:21px}
+.sv-ic svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sv-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.sv-m b{font:700 16px/1.2 var(--body)}
+.sv-m span{font:500 13.5px/1.35 var(--body);color:var(--mute)}
+.sv-n{flex:none;min-width:26px;height:26px;padding:0 7px;border-radius:99px;background:var(--acc);color:var(--accink);font:800 14px/26px var(--body);text-align:center}
+.sv-ch{flex:none;color:var(--mute);font-size:22px;line-height:1}
+.sv-k{display:block;margin:2px 2px 8px;font:700 12px/1 var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.sv-intro{margin:6px 0 12px}
+.sv-list{padding:0;overflow:hidden}
+.sv-r{display:flex;gap:12px;align-items:flex-start;padding:14px}
+.sv-r+.sv-r{border-top:1px solid var(--line)}
+.sv-rm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.sv-rm b{font:700 16px/1.2 var(--body)}
+.sv-rm>span{font:500 13px/1.35 var(--body);color:var(--mute)}
+.sv-rm>.sv-ok{color:var(--ok,#2f9e5b);font-weight:700}
+.sv-rm>.sv-vac{color:var(--ink);font-weight:600}
+.sv-a{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.sv-msg{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--soft)}
+.sv-msg .k{display:block;font:700 11px/1 var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--acct,var(--acc));margin-bottom:6px}
+.sv-msg q{display:block;font:500 14px/1.45 var(--body);color:var(--ink);quotes:none;white-space:pre-wrap}
+.sv-msg .bar{margin-top:10px}
+.sv-ta{width:100%;font:500 15px/1.45 var(--body);resize:vertical}
+.sv-bar{display:flex;gap:8px;margin-top:14px}
+.sv-bar .grow{flex:1}
+/* la campana se mueve hasta que la abres (solo por los alumnos que no vienen) */
+@keyframes svBell{0%,30%,100%{transform:rotate(0)}3%{transform:rotate(16deg)}6%{transform:rotate(-14deg)}9%{transform:rotate(10deg)}12%{transform:rotate(-6deg)}15%{transform:rotate(0)}}
+@keyframes svNum{0%,30%,100%{transform:translateY(0) scale(1)}4%{transform:translateY(-7px) scale(1.25)}8%{transform:translateY(0) scale(1)}11%{transform:translateY(-4px) scale(1.12)}14%{transform:translateY(0) scale(1)}}
+.bell.sv-mv .ico{transform-origin:50% 10%;animation:svBell 5s ease-in-out infinite}
+.bell.sv-mv .bell-n{animation:svNum 5s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.bell.sv-mv .ico,.bell.sv-mv .bell-n{animation:none}}
 
 </style>
 </head>
@@ -7939,6 +7973,7 @@ window.WODIA_LEGAL = {
     pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>',
     phone: '<svg viewBox="0 0 24 24"><path d="M5 4h3.5l1.6 4.2-2.2 1.4a11 11 0 0 0 6.5 6.5l1.4-2.2L20 15.5V19a1.8 1.8 0 0 1-2 1.8A16 16 0 0 1 3.2 6 1.8 1.8 0 0 1 5 4z"/></svg>',
     chat: '<svg viewBox="0 0 24 24"><path d="M4 19.5l1.3-3.9A8 8 0 1 1 8.6 19z"/><path d="M9 10.5h6M9 13.5h4"/></svg>',
+    sinvenir: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6 1.2 0 2.3.3 3.2.9"/><circle cx="17.5" cy="16.5" r="4.5"/><path d="M17.5 14.3v2.4l1.6 1"/></svg>',
     cam: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".6"/></svg>',
     tiktok: '<svg viewBox="0 0 24 24"><path d="M13.5 3.5v11.2a3.3 3.3 0 1 1-3.3-3.3"/><path d="M13.5 3.5c.4 2.6 2.4 4.6 5 4.8"/></svg>',
     facebook: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M15.5 8H14a2 2 0 0 0-2 2v10.5M9.5 13.5h5.5"/></svg>',
@@ -9340,7 +9375,7 @@ window.WODIA_LEGAL = {
     if (S.view === 'guia' && !(CLOUD && tutRole() === 'coach')) S.view = 'perfil';
     if (!adm && /^(ses|mes|day|rm)$/.test(S.view) && cuentaBox()) S.view = 'hoy';  // la cuenta del box no tiene diario ni marcas
     if (S.view === 'miem' && (adm || !cuentaBox())) S.view = 'box';  // «Miembros» es de la cuenta del box
-    var v = S.view === 'miem' && CLOUD ? viewMiembros() : S.view === 'logros' ? viewLogros() : S.view === 'amigo' && CLOUD ? viewAmigo() : S.view === 'guia' ? viewGuia() : S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'rank' && CLOUD ? viewRank() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'plus' && CLOUD ? viewPlus() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'conta' && CLOUD ? viewConta() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    var v = S.view === 'miem' && CLOUD ? viewMiembros() : S.view === 'logros' ? viewLogros() : S.view === 'amigo' && CLOUD ? viewAmigo() : S.view === 'guia' ? viewGuia() : S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'rank' && CLOUD ? viewRank() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : S.view === 'sinvenir' && CLOUD ? viewSinVenir() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'plus' && CLOUD ? viewPlus() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'conta' && CLOUD ? viewConta() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     var conv = chInConv();
     app.appendChild(h('main', null, conv ? v : [h('div', { class: 'dz-bg', 'aria-hidden': 'true' }, [h('i'), dzLogo()]), v]));
     app.classList.toggle('in-chat', conv);
@@ -10977,6 +11012,9 @@ window.WODIA_LEGAL = {
     { k: 'amigos', roles: ['coach', 'alumno', 'libre'], cards: function () {
       return CLOUD && nbOn() && !cuentaBox() ? [{ ico: 'user', t: 'Nuevo: sigue a tus compañeros', p: 'En Tribu › «Amigos» busca a tus compañeros o a quien quieras y pide seguirles. Si aceptan, ves su perfil con sus logros y sus marcas, y te avisamos cuando consigan un logro para que les felicites.', btn: ['Ver amigos', function () { closeModal(); amAbrir(); }] }] : [];
     } },
+    { k: 'sin-venir', roles: ['coach'], cards: function () {
+      return CLOUD && nbOn() ? [{ ico: 'sinvenir', t: 'Nuevo: quién lleva tiempo sin venir', p: 'En la campana, arriba del todo, te sale quién lleva 2 semanas sin venir. Pulsa «Mandar mensaje»: te lo dejamos escrito y al enviarlo seguís por el chat. Si sabes que está de vacaciones, pulsa «Vacaciones» y te volvemos a avisar en 2 semanas. Ya no hay aviso de los lunes.' }] : [];
+    } },
     { k: 'aplausos', roles: ['coach', 'alumno'], cards: function () {
       if (!CLOUD || !nbOn()) return [];
       return [tutRole() === 'coach' ? { ico: 'aplauso', t: 'Nuevo: el «¡Bien!»', p: 'En el ranking de cada entreno, al lado del resultado de cada alumno, tienes «¡Bien!». Tócalo para animarle: le llega un aviso. Sus compañeros también se lo pueden dar.' }
@@ -11129,7 +11167,7 @@ window.WODIA_LEGAL = {
         { ico: 'hoy', t: 'Hoy y pasar lista', p: 'Las clases del día y quién va a cada una. Desde una hora antes de la clase puedes pasar lista y guardarla con un botón. En el ranking de cada entreno, dale un «¡Bien!» a tus alumnos: les llega un aviso.' },
         { ico: 'mega', t: 'Anuncios y chat', p: 'Manda anuncios a todo el box, al momento o programados, y contesta a tus alumnos por el chat. La campana te avisa de lo que tienes pendiente.' },
         { ico: 'medalla', t: 'Retos del box', p: 'En Box › «Retos» creas retos para tus alumnos: venir a unas clases, levantar unos kilos, uno que marcan ellos o uno que das tú. Quien lo consigue se lleva un banderín con los colores de tu box. Si el box tiene cuenta del box, los crea esa cuenta.' },
-        { ico: 'tv', t: 'Seguimiento y tele', p: 'Ves la asistencia y el progreso de cada alumno, y te avisamos de quién lleva tiempo sin venir. Con «Proyectar» pones el entreno (o solo una parte, o el reloj del WOD) en la tele del box, en una tele concreta o en todas a la vez, y sigues usando la app.', x: 'Si la tele va con cable al ordenador: pulsa la tecla de Windows + P y elige «Extender» (en Mac, que no esté en «Duplicar»). Si no, la tele copia lo que ves en el ordenador.' },
+        { ico: 'tv', t: 'Seguimiento y tele', p: 'Ves la asistencia y el progreso de cada alumno, y en la campana te sale quién lleva tiempo sin venir, con un mensaje ya escrito para mandarle. Con «Proyectar» pones el entreno (o solo una parte, o el reloj del WOD) en la tele del box, en una tele concreta o en todas a la vez, y sigues usando la app.', x: 'Si la tele va con cable al ordenador: pulsa la tecla de Windows + P y elige «Extender» (en Mac, que no esté en «Duplicar»). Si no, la tele copia lo que ves en el ordenador.' },
         { ico: 'esf', t: 'El esfuerzo de cada clase', p: 'Al acabar cada clase, tus alumnos puntúan su esfuerzo del 1 al 10. En Hoy y en Box › «Día» ves la media de la clase y la nota de cada uno. En su «Progreso», su carga por semanas, y te avisamos si alguien sube demasiado de golpe.' },
         { ico: 'card', t: 'Tarifas y pagos', p: 'En Box, «Tarifas»: crea tus cuotas al mes y tus bonos de clases (también días sueltos), asígnalos a tus alumnos y marca quién ha pagado.' },
         sedesOn() ? { ico: 'pin', t: 'Tus sedes', p: 'En Box, «Horario», cada clase es de una sede y arriba eliges cuál ver. El entreno del día es el mismo en todas. Si en Hoy coinciden dos clases, arriba de «Asistencia» eliges la sede.' } : null,
@@ -12984,10 +13022,12 @@ window.WODIA_LEGAL = {
     { id: 'seguimiento', g: 4, ico: 'eye', t: 'Seguimiento de tus alumnos', sub: 'Su progreso y quién lleva tiempo sin venir',
       para: 'Ves cómo va cada alumno y te enteras a tiempo de quién ha dejado de venir.',
       pasos: ['En Box › «Miembros», pulsa «Progreso» al lado de un alumno: su asistencia, sus marcas, sus resultados, sus benchmarks (Fran, Murph…) con su gráfica y los WOD que ha repetido.',
-        'Si alguien lleva más de 2 semanas sin venir, en Box › «Día» te sale una tarjeta con quién es. Tócala para verlos a todos.',
-        'Desde ahí pulsa «Escribirle» para mandarle un mensaje, o «Progreso».'],
-      trucos: ['Además, los lunes te mandamos un aviso con quién lleva tiempo sin venir. Un mensaje a tiempo ayuda a que no se vayan.'],
-      ir: [['Box › Miembros', guBox('dia', guMiembros)]] },
+        'Si alguien lleva 2 semanas sin venir, te sale arriba del todo en la campana, en «Llevan tiempo sin venir» (y en una tarjeta en Box › «Día»). Al abrir la app te avisamos con una ventanita y, si no has mirado la campana, se mueve.',
+        'Pulsa «Mandar mensaje»: te lo dejamos escrito, lo puedes cambiar y al enviarlo seguís hablando por el chat.',
+        'Si sabes que está de vacaciones, pulsa «Vacaciones» y no te volvemos a avisar hasta dentro de 2 semanas. Si vuelve antes a clase, se quita solo.'],
+      trucos: ['Cuando un coach le escribe, a los demás les sale «Mensaje enviado», para no escribirle dos veces.',
+        'El mensaje preparado lo puede cambiar cualquier coach con «Cambiar el mensaje». Donde pongas {nombre} sale el nombre de cada alumno.'],
+      ir: [['Llevan tiempo sin venir', function () { goInact(); }], ['Box › Miembros', guBox('dia', guMiembros)]] },
     { id: 'esfuerzo', g: 4, ico: 'esf', t: 'Esfuerzo y carga', sub: 'Lo dura que ha sido cada clase y quién entrena demasiado',
       para: 'Al acabar cada clase, tus alumnos puntúan su esfuerzo del 1 al 10. Así sabes lo dura que ha sido la clase para ellos y te enteras a tiempo de quién está entrenando demasiado.',
       pasos: ['No tienes que hacer nada: al acabar la clase, a cada alumno que fue le llega un aviso para puntuarla. Tiene hasta el final del día siguiente.',
@@ -13240,11 +13280,11 @@ window.WODIA_LEGAL = {
     seguimiento: [[
       gdBox(),
       gdBx('Día', 'Pulsa «Día».'),
-      { el: gdQ('#app main .in-card'), next: 1, t: 'Esta tarjeta te dice quién lleva más de 2 semanas sin venir. Desde ella los ves y les puedes escribir.', falta: 'Ahora nadie lleva más de 2 semanas sin venir. Cuando pase, te saldrá aquí arriba una tarjeta.' },
+      { el: gdQ('#app main .in-card'), next: 1, t: 'Esta tarjeta te dice quién lleva más de 2 semanas sin venir. Tócala para verlos y mandarles el mensaje que te dejamos escrito.', falta: 'Ahora nadie lleva más de 2 semanas sin venir. Cuando pase, te saldrá aquí arriba una tarjeta.' },
       gdMiem(),
       { el: gdQ('.bx-mems button', 'Progreso'), tap: 1, t: 'Pulsa «Progreso» al lado de un alumno.', falta: 'Cuando tengas alumnos, al lado de cada uno tendrás «Progreso».' },
       { el: gdQ('#app main .pg-hn'), next: 1, t: 'Aquí ves su asistencia, sus marcas, sus resultados, sus benchmarks (Fran, Murph…) con su gráfica y los WOD que ha repetido.', falta: 'En «Progreso» verás su asistencia, sus marcas, sus resultados, sus benchmarks con su gráfica y los WOD que ha repetido.' }],
-      '¡Listo! Los lunes te mandamos además un aviso con quién lleva tiempo sin venir.'],
+      '¡Listo! Quien lleve 2 semanas sin venir te saldrá también arriba en la campana, en «Llevan tiempo sin venir».'],
     esfuerzo: [[
       gdBox(),
       gdBx('Día', 'Pulsa «Día».'),
@@ -13643,7 +13683,9 @@ window.WODIA_LEGAL = {
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo crear mis propios tipos de clase?', a: 'Sí. En Box › «Horario», en «Tipos de clase», pulsa «+ Nuevo tipo de clase», ponle nombre y color y pulsa «Crear». También al añadir una clase, en «Tipo de clase» › «+ Nuevo tipo de clase…». Los que más usa tu box salen primero.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo cambiar el tipo de una clase solo un día?', a: 'Sí: en Box › «Día», en esa clase, pulsa «Cambiar» en la línea de su tipo y elige otro. Solo cambia ese día; el horario sigue igual. Para volver, elige «Como en el horario».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa si borro un tipo de clase?', a: 'Si ninguna clase lo usa, se borra y ya. Si alguna lo usa, eliges desde qué día deja de usarse y qué tipo pasan a ser esas clases. Hasta ese día todo sigue igual y lo que ya pasó no cambia.' },
-    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé quién lleva tiempo sin venir?', a: 'Si alguien lleva más de 2 semanas sin venir, en Box › «Día» te sale una tarjeta: tócala para ver quién es, escribirle o ver su progreso. Además, los lunes te mandamos un aviso.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé quién lleva tiempo sin venir?', a: 'Cuando alguien lleva 2 semanas sin venir, te sale arriba del todo en la campana, en «Llevan tiempo sin venir», y en una tarjeta en Box › «Día». Al abrir la app te avisamos con una ventanita y, si no has mirado la campana, se mueve. No te llega aviso al móvil. Quien tiene una clase reservada no cuenta como pendiente.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo le escribo a alguien que no viene?', a: 'En la campana › «Llevan tiempo sin venir», pulsa «Mandar mensaje». Te lo dejamos escrito: cámbialo si quieres y envíalo; se abre vuestro chat para seguir hablando. A los demás coaches les sale «Mensaje enviado», para no escribirle dos veces. Cualquier coach puede cambiar el mensaje preparado con «Cambiar el mensaje».' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Y si sé que un alumno está de vacaciones?', a: 'En «Llevan tiempo sin venir», pulsa «Vacaciones» al lado de su nombre: no te volvemos a avisar hasta dentro de 2 semanas, y lo ven todos los coaches. Si vuelve antes a clase, se quita solo. Si te equivocas, pulsa «Ya no está de vacaciones».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo añado a otro coach?', a: 'En Box, abre «Miembros» (abajo del todo; en la cuenta del box, es la pestaña «Miembros» de abajo) y pulsa «+ Añadir coach». Escribe su correo: cuando entre en Wodia con ese correo, será coach de tu box. Si ya es alumno, pasa a coach al momento. Mientras no entre, lo ves en «Coachs que aún no han entrado» y lo puedes cancelar.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo quito a un coach?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», y lo quitamos nosotros.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo funcionan las tarifas?', a: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen: días, franjas horarias y número de clases por semana o por mes. También puedes hacer bonos de clases y días sueltos: al crear la tarifa elige «Bono de clases». Luego, en «Alumnos y pagos», asigna una a cada alumno con su fecha de pago (o, si es un bono, cárgaselo cuando pague). Quien no tenga tarifa puede reservar todo, como siempre. Para encontrar rápido a un alumno, escribe su nombre en el buscador de «Alumnos y pagos»: también busca en «Antiguos alumnos». Y para ver solo a los de una tarifa, elígela en «Tarifa», debajo de los filtros.' },
@@ -14041,7 +14083,7 @@ window.WODIA_LEGAL = {
         nbClearLocal();
         acctDel(me.id);
         NB.s = null; nbSaveSes();
-        BX.step = 'login'; if (S.view === 'perfil' || S.view === 'avisos') S.view = 'hoy';
+        BX.step = 'login'; if (S.view === 'perfil' || S.view === 'avisos' || S.view === 'sinvenir') S.view = 'hoy';
         toast('Sesión cerrada');
         if (others.length) switchAccount(others[0].id); else render();
       });
@@ -14113,7 +14155,7 @@ window.WODIA_LEGAL = {
 
   /* ---------- el box ---------- */
   var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0, hor: [], weeks: {}, tab: 'dia', wk: '', mes: '', resv: {}, resvLd: {}, rsOpen: {} };
-  BX.reset = function () { BX.retos = null; BX.retosLd = ''; BX.hf = null; BX.tipos = []; BX.ct = {}; discRegBox([]); BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; BX.tf = null; BX.tfs = null; BX.tfF = 'todos'; BX.tfQ = ''; BX.sedes = []; BX.sedeF = null; BX.teles = []; BX.inv = null; BX.pdb = null; };
+  BX.reset = function () { BX.retos = null; BX.retosLd = ''; BX.hf = null; BX.tipos = []; BX.ct = {}; discRegBox([]); BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; BX.svMsg = null; BX.tf = null; BX.tfs = null; BX.tfF = 'todos'; BX.tfQ = ''; BX.sedes = []; BX.sedeF = null; BX.teles = []; BX.inv = null; BX.pdb = null; };
   /* ---------- Alumno de un box: solo ve lo que publica su box ---------- */
   function stuCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_alumno') === u.id; } catch (e) { return false; } }
   // Coach en algún box: los logros son para los alumnos. Antes de cargar los boxes, lo que se recordó en este móvil
@@ -14176,7 +14218,7 @@ window.WODIA_LEGAL = {
       if (BX.cur.pausado) { BX.mem = []; BX.me = { rol: 'pausa' }; return; }
       if (BX.mine[BX.cur.id] === 'pendiente') { BX.mem = []; BX.me = { rol: 'pendiente' }; return; }
       return boxLoadCur();
-    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); chSum(); cpCheck(); inactLoad(); cuBoxLoad(); esfLoad(); cargaLoad(); loBoxLoad(); anAfterBox(); pdbLoad(); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); anAfterBox(); });
+    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); chSum(); cpCheck(); inactLoad().then(svPopSoon); cuBoxLoad(); esfLoad(); cargaLoad(); loBoxLoad(); anAfterBox(); pdbLoad(); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); anAfterBox(); });
   }
   function anAfterBox() { if (NB.anWait) { NB.anWait = false; setTimeout(anCheck, 300); } }
   function tiposLoad(id) { return nbSelect('tipos_clase', 'select=id,clave,nombre,color,hasta,creado&box_id=eq.' + id + '&order=creado'); }
@@ -15142,10 +15184,10 @@ window.WODIA_LEGAL = {
   }
   function bellBtn() {
     if (!NB.notif || NB.notif.uid !== nbUser().id) { nfLoad(); if (NB.push === undefined) pushCheck(); }
-    var n = nfUnread();
-    return h('button', { class: 'thm bell' + (S.view === 'avisos' ? ' on' : ''), type: 'button', 'aria-label': n ? 'Avisos: ' + plural(n, 'nuevo', 'nuevos') : 'Avisos', title: 'Avisos', onclick: function () {
+    var sv = svNuevos('b').length, n = nfUnread() + sv;
+    return h('button', { class: 'thm bell' + (S.view === 'avisos' ? ' on' : '') + (sv ? ' sv-mv' : ''), type: 'button', 'aria-label': n ? 'Avisos: ' + plural(n, 'nuevo', 'nuevos') : 'Avisos', title: 'Avisos', onclick: function () {
       if (S.view !== 'avisos') S.avisosRet = S.view;
-      S.view = 'avisos'; render(); scrTo(0); nfLoad(); nfRead();
+      svMark('b'); S.view = 'avisos'; render(); scrTo(0); nfLoad(); nfRead();
     } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.bell }), n ? h('b', { class: 'bell-n', text: n > 9 ? '9+' : String(n) }) : null]);
   }
   function agoText(ts) {
@@ -15159,8 +15201,9 @@ window.WODIA_LEGAL = {
     wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Avisos' }),
       h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: function () { S.view = S.avisosRet && S.avisosRet !== 'avisos' ? S.avisosRet : 'hoy'; render(); scrTo(0); } })]));
     var nf = NB.notif && NB.notif.uid === nbUser().id ? NB.notif : null;
-    if (!nf) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
-    if (!nf.list.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Aquí te saldrán los anuncios de tu box, los entrenos que te envíe tu coach, cuando consigas plaza al salir de la lista de espera y los recordatorios de tus clases.' })]));
+    var sec = svSecEl(); if (sec) { wrap.appendChild(sec); if (nf && nf.list.length) wrap.appendChild(h('span', { class: 'sv-k', text: 'Avisos' })); }
+    if (!nf) { if (!sec) wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
+    if (!nf.list.length) { if (!sec) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Aquí te saldrán los anuncios de tu box, los entrenos que te envíe tu coach, cuando consigas plaza al salir de la lista de espera y los recordatorios de tus clases.' })])); }
     else wrap.appendChild(h('div', { class: 'card nf-list' }, nf.list.map(function (x) {
       var an = x.tipo === 'anuncio' || x.tipo === 'borrador';
       return h('button', { class: 'nf' + (x.leida ? '' : ' new') + (an ? ' anuncio' : ''), type: 'button', onclick: function () {
@@ -15184,7 +15227,7 @@ window.WODIA_LEGAL = {
         else if (x.tipo === 'plus') { if (CLOUD) openPlus(); }
         else if (x.fecha) goDay(x.fecha);
       } }, [
-        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : x.tipo === 'duda' || x.tipo === 'duda_resp' ? ICON.adudas : x.tipo === 'ej_nuevo' ? ICON.anuevos : x.tipo === 'peticion' || x.tipo === 'coach_nuevo' ? ICON.abox : x.tipo === 'ej_listo' ? ICON.ex : x.tipo === 'logro_amigo' || x.tipo === 'felicitacion' || x.tipo === 'reto_nuevo' || x.tipo === 'reto_hecho' ? ICON.medalla : x.tipo === 'seguir' || x.tipo === 'seguir_ok' ? ICON.user : x.tipo === 'aplauso' ? ICON.aplauso : ICON.bell }),
+        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : x.tipo === 'duda' || x.tipo === 'duda_resp' ? ICON.adudas : x.tipo === 'ej_nuevo' ? ICON.anuevos : x.tipo === 'peticion' || x.tipo === 'coach_nuevo' ? ICON.abox : x.tipo === 'ej_listo' ? ICON.ex : x.tipo === 'logro_amigo' || x.tipo === 'felicitacion' || x.tipo === 'reto_nuevo' || x.tipo === 'reto_hecho' ? ICON.medalla : x.tipo === 'seguir' || x.tipo === 'seguir_ok' ? ICON.user : x.tipo === 'aplauso' ? ICON.aplauso : x.tipo === 'inactivos' ? ICON.sinvenir : ICON.bell }),
         h('span', { class: 'nf-m' }, [h('b', { text: x.titulo }), h('span', { text: x.texto }), h('i', { text: agoText(x.creado) })])]);
     })));
     wrap.appendChild(h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: 'Elegir cómo me llegan los avisos', onclick: function () { openPerfil('avisos'); } }));
@@ -18437,47 +18480,196 @@ window.WODIA_LEGAL = {
     ]));
     modalGuard = function () { return ltGuard(function () {}); };
   }
-  /* ---------- Alumnos que llevan 2 semanas o más sin venir (coach) ---------- */
+  /* ---------- Alumnos que llevan 2 semanas o más sin venir (coach) ----------
+     Apartado «Llevan tiempo sin venir» en la campana (sin aviso al móvil): ventanita al abrir la app si hay alguien nuevo
+     y la campana se mueve hasta que la abres. Desde ahí se les manda el mensaje preparado, que abre el chat. */
+  var SV_DEF = '¡Hola {nombre}! 👋 Hace un par de semanas que no te vemos por el box. ¿Va todo bien? Si necesitas cambiar de horario o cualquier cosa, dínoslo. ¡Te esperamos en clase! 💪';
+  var SV = { pop: {} };
   function inactLoad() {
     if (!boxCoach() || !BX.cur) return Promise.resolve();
     var id = BX.cur.id;
-    return nbRpc('inactivos', { p_box: id }).then(function (r) { if (BX.cur && BX.cur.id === id) { BX.inact = r || []; if (S.view === 'box') rerender(false); } }, function () {});
+    return nbRpc('sin_venir', { p_box: id }).then(function (r) {
+      if (!BX.cur || BX.cur.id !== id) return;
+      BX.inact = (r && r.lista) || []; BX.svMsg = (r && r.msg) || null;
+      if (S.view === 'box' || S.view === 'avisos' || S.view === 'sinvenir') rerender(false); else svBell();
+    }, function () {});
+  }
+  function svKey(x) { return x.user_id + '|' + x.aviso; }
+  // los que hay que escribir: ni de vacaciones, ni ya escritos, ni con clase reservada
+  function svPend() { return boxCoach() && BX.inact ? BX.inact.filter(function (x) { return !x.vac && !x.env && !x.proxima; }) : []; }
+  function svSeen() {
+    var all = {}; try { all = JSON.parse(localStorage.getItem('cf_sv') || '{}') || {}; } catch (e) { all = {}; }
+    var k = BX.cur ? BX.cur.id : '-'; all[k] = all[k] || {}; return { all: all, me: all[k] };
+  }
+  // 'b' = ya ha abierto la campana · 'p' = ya le salió la ventanita
+  function svNuevos(kind) { var s = svSeen().me[kind] || {}; return svPend().filter(function (x) { return !s[svKey(x)]; }); }
+  function svMark(kind) {
+    if (!boxCoach() || !BX.inact) return;
+    var st = svSeen(), o = {}; svPend().forEach(function (x) { o[svKey(x)] = 1; });
+    st.me[kind] = o; try { localStorage.setItem('cf_sv', JSON.stringify(st.all)); } catch (e) {}
+  }
+  // el número y el movimiento de la campana, sin volver a pintar la pantalla
+  function svBell() {
+    var b = document.querySelector('.bell'); if (!b) return;
+    var sv = svNuevos('b').length, n = nfUnread() + sv, el = b.querySelector('.bell-n');
+    b.classList.toggle('sv-mv', !!sv);
+    if (!n) { if (el) el.remove(); }
+    else { if (!el) { el = h('b', { class: 'bell-n' }); b.appendChild(el); } el.textContent = n > 9 ? '9+' : String(n); }
+    b.setAttribute('aria-label', n ? 'Avisos: ' + plural(n, 'nuevo', 'nuevos') : 'Avisos');
+  }
+  function svFirst(x) { return ((rsName(x.user_id) || x.nombre || '').split(' ')[0]) || 'alumno'; }
+  function svNames(L) { var a = L.map(function (x) { return rsName(x.user_id) || x.nombre; }); return a.length <= 1 ? a.join('') : a.length <= 3 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a.slice(0, 2).join(', ') + ' y ' + (a.length - 2) + ' más'; }
+  function svFecha(f) { return DL[wd(f)].toLowerCase() + ' ' + dayNum(f) + ' ' + MN[monIdx(f)].slice(0, 3).toLowerCase(); }
+  function svDias(x) { var f = x.ultima || x.desde; return Math.round((Date.parse(todayStr() + 'T12:00:00') - Date.parse(f + 'T12:00:00')) / 864e5); }
+  // Apartado de la campana
+  function svSecEl() {
+    if (!boxCoach() || !BX.inact || !BX.inact.length) return null;
+    var P = svPend(), sub;
+    if (P.length) sub = svNames(P) + ' · Toca para escribirles';
+    else sub = 'Ya les habéis escrito o están de vacaciones · Toca para verlos';
+    return h('button', { class: 'sv-sec', type: 'button', onclick: function () { goSinVenir(); } }, [
+      h('span', { class: 'sv-ic', 'aria-hidden': 'true', html: ICON.sinvenir }),
+      h('span', { class: 'sv-m' }, [h('b', { text: 'Llevan tiempo sin venir' }), h('span', { text: sub })]),
+      P.length ? h('span', { class: 'sv-n', 'aria-label': plural(P.length, 'por escribir', 'por escribir'), text: String(P.length) }) : null,
+      h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]);
+  }
+  function goSinVenir() {
+    if (S.view !== 'sinvenir') S.svRet = S.view;
+    svMark('b'); S.view = 'sinvenir'; render(); scrTo(0); inactLoad();
+  }
+  function svOrden(x) { return x.vac ? 3 : x.proxima ? 2 : x.env ? 1 : 0; }
+  function viewSinVenir() {
+    var wrap = h('div', { class: 'bx sinvenir' });
+    var ret = S.svRet && S.svRet !== 'sinvenir' ? S.svRet : 'avisos';
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Sin venir' }),
+      h('button', { class: 'btn sm', type: 'button', text: ret === 'avisos' ? '‹ Avisos' : '‹ Volver', onclick: function () { S.view = ret; render(); scrTo(0); } })]));
+    if (!boxCoach()) { wrap.appendChild(h('div', { class: 'empty', text: 'Esto lo ven los coaches del box.' })); return wrap; }
+    wrap.appendChild(h('p', { class: 'muted small sv-intro', text: 'Alumnos que llevan 2 semanas o más sin venir a clase. Mándales el mensaje y seguís hablando por el chat.' }));
+    if (!BX.inact) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
+    var L = BX.inact.slice().sort(function (a, b) { return svOrden(a) - svOrden(b); });
+    if (!L.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Ahora mismo vienen todos. 💪' })]));
+    else wrap.appendChild(h('div', { class: 'card sv-list' }, L.map(svRow)));
+    var msg = BX.svMsg || SV_DEF;
+    wrap.appendChild(h('div', { class: 'sv-msg' }, [h('span', { class: 'k', text: 'Mensaje preparado' }), h('q', { text: '«' + msg + '»' }),
+      h('div', { class: 'bar' }, [h('button', { class: 'btn sm', type: 'button', text: 'Cambiar el mensaje', onclick: svMsgEdit })])]));
+    return wrap;
+  }
+  function svRow(x) {
+    var d = svDias(x), extra = [];
+    var sub = x.ultima ? d + ' días sin venir · última vez ' + svFecha(x.ultima) : 'No ha venido nunca · entró ' + haceDias(x.desde);
+    if (x.proxima) extra.push(h('span', { class: 'sv-ok', text: '✓ Tiene clase reservada el ' + svFecha(x.proxima) }));
+    if (x.env) extra.push(h('span', { class: 'sv-ok', text: '✓ Mensaje enviado ' + agoText(x.env) + (x.por ? ' por ' + x.por : '') }));
+    if (x.vac) extra.push(h('span', { class: 'sv-vac', text: '🏖 De vacaciones · te volvemos a avisar el ' + svFecha(x.vac) }));
+    var btns = x.vac ? [h('button', { class: 'btn sm', type: 'button', text: 'Ya no está de vacaciones', onclick: function (e) { svVacSet(x, false, e.currentTarget); } })]
+      : [x.env ? h('button', { class: 'btn sm', type: 'button', text: 'Ver el chat', onclick: function () { svChat(x); } })
+           : h('button', { class: 'btn sm' + (x.proxima ? '' : ' pri'), type: 'button', text: 'Mandar mensaje', onclick: function () { svMandar(x); } }),
+         h('button', { class: 'btn sm', type: 'button', text: '🏖 Vacaciones', onclick: function () { svVac(x); } })];
+    btns.push(h('button', { class: 'btn sm', type: 'button', text: 'Progreso', onclick: function () { progOpen(x.user_id); } }));
+    return h('div', { class: 'sv-r' }, [memAvatar(x.user_id, 'sm'),
+      h('div', { class: 'sv-rm' }, [h('b', { text: rsName(x.user_id) || x.nombre }), h('span', { text: sub })].concat(extra, [h('div', { class: 'sv-a' }, btns)]))]);
+  }
+  // Abre el chat con ese alumno
+  function svChat(x) {
+    chList().then(function () { var c = (CH.list || []).filter(function (k) { return k.alumno === x.user_id; })[0]; chGo(c ? c.id : null, x.user_id, true); }, function () { chGo(null, x.user_id, true); });
+  }
+  // «Mandar mensaje»: el mensaje preparado, se puede cambiar; al enviarlo se abre el chat
+  function svMandar(x) {
+    var nom = svFirst(x), txt = (BX.svMsg || SV_DEF).replace(/\{nombre\}/g, nom);
+    var ta = h('textarea', { class: 'i sv-ta', rows: '6', maxlength: '2000', 'aria-label': 'Mensaje para ' + nom });
+    ta.value = txt;
+    var send = h('button', { class: 'btn pri grow', type: 'button', text: 'Enviar', onclick: function () {
+      var v = ta.value.replace(/^\s+|\s+$/g, '');
+      if (!v) { toast('Escribe el mensaje'); return; }
+      if (!BX.cur) return;
+      send.disabled = true; send.textContent = 'Enviando…';
+      nbRpc('chat_enviar', { p_box: BX.cur.id, p_alumno: x.user_id, p_texto: v }).then(function (r) {
+        closeModal(); x.env = new Date().toISOString(); x.por = (BX.me && BX.me.nombre) || ''; toast('Mensaje enviado ✓');
+        chSum(); inactLoad(); chGo(r && r.chat_id, x.user_id, true);
+      }, function (e) { send.disabled = false; send.textContent = 'Enviar'; toast(nbMsg(e)); });
+    } });
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Mensaje para ' + nom }),
+      h('p', { class: 'muted', style: 'margin:-4px 0 12px', text: 'Cámbialo si quieres. Al enviarlo se abre vuestro chat para seguir hablando.' }),
+      ta,
+      h('div', { class: 'bar sv-bar' }, [h('button', { class: 'btn', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } }), send])
+    ]));
+  }
+  // «Vacaciones»: no se le avisa hasta dentro de 2 semanas
+  function svVac(x) {
+    var nom = svFirst(x), hasta = addDays(todayStr(), 14);
+    var ok = h('button', { class: 'btn pri grow', type: 'button', text: 'Sí, avísame el ' + dayNum(hasta) + ' ' + MN[monIdx(hasta)].slice(0, 3).toLowerCase(), onclick: function () { closeModal(); svVacSet(x, true); } });
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: '¿' + nom + ' está de vacaciones?' }),
+      h('p', { class: 'muted', style: 'margin:-4px 0 10px', text: 'Te volvemos a avisar dentro de 2 semanas, el ' + DL[wd(hasta)].toLowerCase() + ' ' + dayNum(hasta) + ' de ' + MN[monIdx(hasta)].toLowerCase() + ', si para entonces no ha vuelto. Si viene antes a clase, se quita solo.' }),
+      h('p', { class: 'muted small', style: 'margin:0 0 14px', text: 'Lo verán también los demás coaches.' }),
+      h('div', { class: 'bar sv-bar' }, [h('button', { class: 'btn', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } }), ok])
+    ]));
+  }
+  function svVacSet(x, si, btn) {
+    if (!BX.cur) return;
+    if (btn) btn.disabled = true;
+    nbRpc('sin_venir_vac', { p_box: BX.cur.id, p_user: x.user_id, p_si: !!si }).then(function (h2) {
+      x.vac = si ? h2 : null; toast(si ? 'Hecho: te volvemos a avisar el ' + dayNum(h2) + ' ' + MN[monIdx(h2)].slice(0, 3).toLowerCase() : 'Quitado de vacaciones');
+      rerender(false); inactLoad();
+    }, function (e) { if (btn) btn.disabled = false; toast(nbMsg(e)); });
+  }
+  // Cambiar el mensaje preparado (cualquier coach del box)
+  function svMsgEdit() {
+    var ta = h('textarea', { class: 'i sv-ta', rows: '6', maxlength: '1000', 'aria-label': 'Mensaje preparado' });
+    ta.value = BX.svMsg || SV_DEF;
+    function save(v) {
+      if (!BX.cur) return;
+      nbRpc('sin_venir_msg', { p_box: BX.cur.id, p_texto: v }).then(function () {
+        closeModal(); BX.svMsg = v && v !== SV_DEF ? v : null; toast('Mensaje guardado ✓'); rerender(false);
+      }, function (e) { toast(nbMsg(e)); });
+    }
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Mensaje para quien no viene' }),
+      h('p', { class: 'muted', style: 'margin:-4px 0 12px', text: 'Es el que os dejamos preparado cuando un alumno lleva 2 semanas sin venir. Lo ven todos los coaches del box, y antes de enviarlo siempre se puede retocar.' }),
+      ta,
+      h('p', { class: 'muted small', style: 'margin:6px 0 14px', text: 'Donde pongas {nombre} saldrá el nombre de cada alumno.' }),
+      h('div', { class: 'bar sv-bar' }, [
+        h('button', { class: 'btn', type: 'button', text: 'Volver al nuestro', onclick: function () { ta.value = SV_DEF; } }),
+        h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar', onclick: function () {
+          var v = ta.value.replace(/^\s+|\s+$/g, '');
+          if (!v) { toast('Escribe el mensaje'); return; }
+          save(v === SV_DEF ? '' : v);
+        } })])
+    ]));
+  }
+  // Ventanita al abrir la app (una vez por box y sesión) si hay alguien nuevo que lleva 2 semanas sin venir
+  function svPopSoon(n) {
+    n = typeof n === 'number' ? n : 0;
+    if (!boxCoach() || !BX.cur || SV.pop[BX.cur.id]) return;
+    var vb = svSeen().me.b || {}, L = svNuevos('p').filter(function (x) { return !vb[svKey(x)]; }); if (!L.length) return;  // si ya los vio en la campana, no
+    if (modalEl || S.view === 'sinvenir' || document.querySelector('.tut-body')) { if (n < 40) setTimeout(function () { svPopSoon(n + 1); }, 1500); return; }
+    SV.pop[BX.cur.id] = 1; svMark('p');
+    var t = L.length === 1 ? (rsName(L[0].user_id) || L[0].nombre) + ' lleva 2 semanas sin venir' : L.length + ' alumnos llevan 2 semanas sin venir';
+    openModal(h('div', { class: 'sheet an-pop' }, [
+      h('div', { class: 'an-k' }, [h('span', { class: 'an-ic', 'aria-hidden': 'true', html: ICON.sinvenir }), h('span', { text: BX.cur.nombre })]),
+      h('h3', { class: 'an-tt tam-m', text: t }),
+      h('p', { class: 'an-t', text: (L.length > 1 ? svNames(L) + '. ' : '') + 'Un mensaje a tiempo ayuda a que no se vayan: ya os lo hemos dejado escrito.' }),
+      h('div', { class: 'bar sv-bar' }, [h('button', { class: 'btn', type: 'button', text: 'Ahora no', onclick: function () { closeModal(); } }),
+        h('button', { class: 'btn pri grow', type: 'button', text: L.length === 1 ? 'Verlo y escribirle' : 'Verlos y escribirles', onclick: function () { closeModal(); goSinVenir(); } })])
+    ]));
   }
   function inactCard(wrap) {
-    var L = BX.inact; if (!L || !L.length) return;
-    wrap.appendChild(h('button', { class: 'card in-card', type: 'button', onclick: inactSheet }, [
+    var L = (BX.inact || []).filter(function (x) { return !x.vac; }); if (!L.length) return;
+    wrap.appendChild(h('button', { class: 'card in-card', type: 'button', onclick: function () { goSinVenir(); } }, [
       h('span', { class: 'in-ic', 'aria-hidden': 'true', text: '!' }),
       h('span', { class: 'in-t' }, [h('b', { text: L.length === 1 ? '1 alumno lleva más de 2 semanas sin venir' : L.length + ' alumnos llevan más de 2 semanas sin venir' }),
         h('span', { class: 'muted small', text: L.slice(0, 3).map(function (x) { return rsName(x.user_id) || x.nombre; }).join(', ') + (L.length > 3 ? ' y ' + (L.length - 3) + ' más' : '') + ' · Toca para ver y escribirles' })]),
       h('span', { class: 'cp-go', 'aria-hidden': 'true', text: '›' })]));
   }
   function haceDias(f) { var n = Math.round((Date.parse(todayStr() + 'T12:00:00') - Date.parse(f + 'T12:00:00')) / 864e5); return n === 1 ? 'ayer' : 'hace ' + n + ' días'; }
-  function inactSheet() {
-    var L = BX.inact || [];
-    var rows = L.map(function (x) {
-      var cu = (CH.list || []).filter(function (c) { return c.alumno === x.user_id; })[0];
-      return h('div', { class: 'in-r' }, [
-        memAvatar(x.user_id, 'sm'),
-        h('div', { class: 'in-m' }, [h('b', { text: rsName(x.user_id) || x.nombre }),
-          h('span', { class: 'muted small', text: x.ultima ? 'Última vez: ' + haceDias(x.ultima) + ' (' + DL[wd(x.ultima)] + ' ' + dayNum(x.ultima) + ' ' + MN[monIdx(x.ultima)].slice(0, 3) + ')' : 'No ha venido nunca (entró ' + haceDias(x.desde) + ')' }),
-          x.proxima ? h('span', { class: 'in-px', text: '✓ Tiene reserva el ' + DL[wd(x.proxima)] + ' ' + dayNum(x.proxima) }) : null]),
-        h('div', { class: 'in-a' }, [
-          h('button', { class: 'btn sm pri', type: 'button', text: 'Escribirle', onclick: function () { closeModal(); chList().then(function () { var c = (CH.list || []).filter(function (k) { return k.alumno === x.user_id; })[0]; chGo(c ? c.id : (cu ? cu.id : null), x.user_id); }, function () { chGo(null, x.user_id); }); } }),
-          h('button', { class: 'btn sm', type: 'button', text: 'Progreso', onclick: function () { closeModal(); progOpen(x.user_id); } })])
-      ]);
-    });
-    openModal(h('div', { class: 'sheet in-sheet' }, [
-      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
-      h('h3', { text: 'Hace tiempo que no vienen' }),
-      h('p', { class: 'muted', style: 'margin:-4px 0 12px', text: 'Alumnos que llevan 2 semanas o más sin venir a clase. Un mensaje a tiempo ayuda a que no se vayan.' }),
-      rows.length ? h('div', { class: 'in-list' }, rows) : h('p', { class: 'muted', text: 'Ahora mismo vienen todos. 💪' })
-    ]));
-  }
+  // Desde el aviso antiguo de los lunes o la tarjeta de Box › Día
   function goInact(n) {
     if (!CLOUD || !nbOn()) return;
     if (!BX.loaded || !BX.cur) { if ((n || 0) < 15) setTimeout(function () { goInact((n || 0) + 1); }, 600); return; }
-    S.view = 'box'; BX.tab = 'dia'; render(); scrTo(0);
-    inactLoad().then(function () { inactSheet(); });
+    goSinVenir();
   }
   /* ---------- Benchmarks: Fran, Grace, Murph… ----------
      Un bloque es un benchmark si se llama como uno (da igual mayúsculas, tildes o «Fran 21-15-9»).
@@ -19149,8 +19341,10 @@ window.WODIA_LEGAL = {
     chTick();
   }
   // Abre una conversación (id vacío = todavía no hay mensajes con ese alumno)
-  function chGo(id, alumno) {
+  // direct: se abrió desde fuera (p. ej. «Llevan tiempo sin venir») y «Volver» regresa allí, no a la lista de mensajes
+  function chGo(id, alumno, direct) {
     if (S.view !== 'chat') S.chatRet = S.view;
+    CH.direct = !!direct;
     S.view = 'chat'; CH.cur = id || null; CH.alumno = alumno || (boxCoach() ? '?' : nbUser().id); CH.msgs = []; CH.last = 0; CH.ts = null; CH.more = false; CH.sel = null; CH.esperando = false;
     CH.loaded = !id;
     render(); chBottom();
@@ -19371,7 +19565,8 @@ window.WODIA_LEGAL = {
   function chConvEl() {
     var coach = boxCoach(), name = coach ? (CH.alumno === '?' ? 'Cargando…' : chName(CH.alumno)) : BX.cur.nombre;
     var wrap = h('div', { class: 'bx cm cm-conv' });
-    var back = coach ? h('button', { class: 'btn sm', type: 'button', text: '‹ Mensajes', onclick: function () { CH.cur = null; CH.alumno = null; CH.sel = null; render(); scrTo(0); chList().then(function () { rerender(false); }, function () {}); chTick(); } })
+    var back = coach && CH.direct ? h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: chBack })
+      : coach ? h('button', { class: 'btn sm', type: 'button', text: '‹ Mensajes', onclick: function () { CH.cur = null; CH.alumno = null; CH.sel = null; render(); scrTo(0); chList().then(function () { rerender(false); }, function () {}); chTick(); } })
       : h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: chBack });
     wrap.appendChild(h('div', { class: 'cm-hd' }, [back,
       coach && CH.alumno !== '?' ? memAvatar(CH.alumno, 'sm') : !coach ? h('span', { class: 'cm-bx', 'aria-hidden': 'true', html: ICON.box || ICON.chat }) : null,
