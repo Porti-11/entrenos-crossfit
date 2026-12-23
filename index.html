@@ -868,6 +868,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .av-row .seg{flex:none}
 .av-row .seg button{min-height:36px;padding:0 14px}
 .av-when{margin-top:4px}
+.av-inf{margin:-4px 0 10px}
 .stu-rec{display:block;text-align:left;margin:-4px 0 8px;font-size:12.5px;line-height:1.4}
 /* ---------- Campanita y avisos ---------- */
 .bell{position:relative}
@@ -11012,6 +11013,9 @@ window.WODIA_LEGAL = {
     { k: 'amigos', roles: ['coach', 'alumno', 'libre'], cards: function () {
       return CLOUD && nbOn() && !cuentaBox() ? [{ ico: 'user', t: 'Nuevo: sigue a tus compañeros', p: 'En Tribu › «Amigos» busca a tus compañeros o a quien quieras y pide seguirles. Si aceptan, ves su perfil con sus logros y sus marcas, y te avisamos cuando consigan un logro para que les felicites.', btn: ['Ver amigos', function () { closeModal(); amAbrir(); }] }] : [];
     } },
+    { k: 'informe-mes', roles: ['coach'], cards: function () {
+      return CLOUD && nbOn() && cuentaBox() ? [{ ico: 'doc', t: 'Nuevo: el informe del mes', p: 'El día 1 de cada mes te llega por correo cómo ha ido el box: altas, bajas, asistencia, ingresos, las clases más llenas y los alumnos en riesgo, comparado con el mes anterior. Solo le llega a esta cuenta del box. Lo puedes quitar en Mi perfil › Avisos.' }] : [];
+    } },
     { k: 'sin-venir', roles: ['coach'], cards: function () {
       return CLOUD && nbOn() ? [{ ico: 'sinvenir', t: 'Nuevo: quién lleva tiempo sin venir', p: 'En la campana, arriba del todo, te sale quién lleva 2 semanas sin venir. Pulsa «Mandar mensaje»: te lo dejamos escrito y al enviarlo seguís por el chat. Si sabes que está de vacaciones, pulsa «Vacaciones» y te volvemos a avisar en 2 semanas. Ya no hay aviso de los lunes.' }] : [];
     } },
@@ -13742,6 +13746,7 @@ window.WODIA_LEGAL = {
     { g: 'Ejercicios', r: ['coach', 'libre'], q: '¿Y si escribo en un entreno un ejercicio que no está?', a: CLOUD ? 'Se guarda tal cual lo escribes y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos y en tus entrenos ya sale dibujado.' : 'Se guarda tal cual lo escribes, sin dibujo.' },
     { g: 'Ejercicios', q: '¿Por qué un ejercicio pone «sin dibujo»?', a: CLOUD ? 'Porque lo ha creado alguien y todavía no está en Wodia. Si lo añadimos con su dibujo, te avisamos en la campana.' : 'Porque lo has creado tú y no está en la lista de Wodia.' },
     { g: 'Tu cuenta', r: ['coach'], q: '¿Qué es la cuenta del box?', a: 'Una cuenta que no es de una persona, sino del box (por ejemplo, la que usáis en la tele). Márcala en Mi perfil › «Mis datos», en «Esta cuenta es» › «Del box», y pulsa «Guardar». No tiene diario, ni marcas, ni logros, nadie la puede seguir, y el botón de la tele sale al final de «Hoy». Lo del box (entrenos, horario, lista…) funciona igual. Además, solo esa cuenta cambia los datos, los colores y el logo del box. Cada box tiene una sola, y no puede serlo un coach que añadió el propio box con «+ Añadir coach». Si no te sale la opción, escríbenos aquí abajo y la marcamos nosotros.' },
+    { g: 'Tu cuenta', r: ['coach'], q: '¿Qué es el informe del mes?', a: 'El día 1 de cada mes, a la cuenta del box le llega por correo cómo ha ido el mes anterior, comparado con el de antes: altas, bajas, asistencia, ingresos (los pagos que marcáis en la app), las clases más llenas y los alumnos en riesgo (los que llevan 2 semanas o más sin venir y los que han venido la mitad o menos). Solo le llega a la cuenta del box: si tu box no la tiene marcada, no le llega a nadie. Se quita en Mi perfil › Avisos.' },
     { g: 'Tu cuenta', r: ['coach'], q: '¿Por qué no puedo cambiar los colores o los datos del box?', a: 'Porque tu box tiene marcada su cuenta del box: los datos (nombre, código, dirección, redes, normas), los colores y el logo solo los cambia esa cuenta. Mientras un box no la marque, los puede cambiar cualquiera de sus coachs.' },
     { g: 'Tu cuenta', q: '¿Cómo cambio mi nombre o mi foto?', a: 'En Mi perfil, toca «Mis datos». Cuando termines, pulsa «Guardar».' },
     { g: 'Tu cuenta', q: '¿Puedo poner un logo en vez de una foto?', a: 'Sí, por ejemplo el logo de tu box. En Mi perfil, en «Mis datos», pulsa «Poner foto» (o «Cambiar foto») y elige el logo: si tiene el fondo transparente, la app lo pone como «Logo» y se ve entero, con su forma, en vez de recortado en un círculo. Puedes cambiar entre «Foto» y «Logo» antes de guardar.' },
@@ -15094,7 +15099,7 @@ window.WODIA_LEGAL = {
     if (!NB.ajLoading) {
       NB.ajLoading = true;
       // (si la base aún no tiene «oculto_clases», se pide sin ella y no se ofrece la opción de privacidad)
-      nbSelect('ajustes', 'select=aviso_plaza,recordatorio_h,por_correo' + (NB.privOld ? '' : ',oculto_clases') + (NB.amOld ? '' : ',buscable,aviso_amigos,marcas_seguidores') + '&user_id=eq.' + u.id).catch(function (e) {
+      nbSelect('ajustes', 'select=aviso_plaza,recordatorio_h,por_correo' + (NB.privOld ? '' : ',oculto_clases') + (NB.amOld ? '' : ',buscable,aviso_amigos,marcas_seguidores,informe_mes') + '&user_id=eq.' + u.id).catch(function (e) {
         if (NB.amOld || !e || e.status !== 400) throw e;
         NB.amOld = true; return nbSelect('ajustes', 'select=aviso_plaza,recordatorio_h,por_correo' + (NB.privOld ? '' : ',oculto_clases') + '&user_id=eq.' + u.id);
       }).catch(function (e) {
@@ -15529,7 +15534,7 @@ window.WODIA_LEGAL = {
     Object.assign(NB.ajustes, patch); render();
     var row = { aviso_plaza: NB.ajustes.aviso_plaza, recordatorio_h: NB.ajustes.recordatorio_h, por_correo: NB.ajustes.por_correo !== false };
     if (!NB.privOld) row.oculto_clases = NB.ajustes.oculto_clases === true;
-    if (!NB.amOld) { row.buscable = NB.ajustes.buscable !== false; row.aviso_amigos = NB.ajustes.aviso_amigos !== false; row.marcas_seguidores = NB.ajustes.marcas_seguidores !== false; }
+    if (!NB.amOld) { row.buscable = NB.ajustes.buscable !== false; row.aviso_amigos = NB.ajustes.aviso_amigos !== false; row.marcas_seguidores = NB.ajustes.marcas_seguidores !== false; row.informe_mes = NB.ajustes.informe_mes !== false; }
     nbUpsert('ajustes', [row]).then(function () { toast('Guardado ✓'); }, function (e) { NB.ajustes = prev; render(); toast(nbMsg(e)); });
   }
   function ajYesNo(label, on, set) {
@@ -15571,6 +15576,8 @@ window.WODIA_LEGAL = {
       kids.push(h('label', { class: 'f av-when' }, ['¿Cuánto antes?', sel]));
     }
     if (!NB.amOld && amOn()) kids.push(yesNo('Avisarme cuando alguien a quien sigo consiga un logro', aj.aviso_amigos !== false, function (v) { save({ aviso_amigos: v }); }));
+    if (!NB.amOld && cuentaBox()) kids.push(yesNo('Informe del mes por correo: altas, bajas, asistencia, ingresos, clases más llenas y alumnos en riesgo', aj.informe_mes !== false, function (v) { save({ informe_mes: v }); }),
+      h('p', { class: 'muted small av-inf', text: 'Te llega el día 1 a ' + (u.email || 'tu correo') + ', con el mes que acaba de terminar. Solo lo recibe la cuenta del box.' }));
     kids.push(h('div', { class: 'rk-h av-sec', text: 'Cómo te llegan' }));
     kids.push(pushRow());
     kids.push(yesNo('Por correo, si no tienes las notificaciones activadas (' + (u.email || 'tu correo') + ')', aj.por_correo !== false, function (v) { save({ por_correo: v }); }));
