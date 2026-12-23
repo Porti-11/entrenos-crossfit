@@ -452,6 +452,7 @@ nav.tabs button{font-size:11.5px}
 .hs-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .hs-top .dchip{font-size:13px}
 .hs-t{font:700 24px/1.05 var(--disp);text-transform:uppercase;letter-spacing:.02em;margin-top:8px}
+.hs-note{margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 9%,transparent);border-left:3px solid var(--acc);color:var(--ink);font-size:14px;line-height:1.45;white-space:pre-wrap}
 .hs-b{margin-top:12px}
 .hs-bh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;border-bottom:1px solid var(--line);padding-bottom:6px;font:700 16px/1 var(--disp);letter-spacing:.07em;text-transform:uppercase;color:var(--acct,var(--acc))}
 .hs-line{font:600 13px/1.2 var(--body);letter-spacing:0;text-transform:none;color:var(--ink)}
@@ -10275,6 +10276,8 @@ window.WODIA_LEGAL = {
   function hoySession(s) {
     var kids = [h('div', { class: 'hs-top' }, [discChip(s.disc), h('div', { class: 'hrs' }, s.horas.map(function (x) { return h('span', { text: fmtH(x) }); }))])];
     if (s.titulo) kids.push(h('div', { class: 'hs-t', text: s.titulo }));
+    // las notas de la sesión, arriba: son lo primero que hay que leer antes de empezar
+    if (s.notas && String(s.notas).trim()) kids.push(h('p', { class: 'hs-note', text: String(s.notas).trim() }));
     s.bloques.forEach(function (b, bi) {
       var rows = hsRows(b);
       if (!rows.length) return;
