@@ -3268,6 +3268,8 @@
   function hoySession(s) {
     var kids = [h('div', { class: 'hs-top' }, [discChip(s.disc), h('div', { class: 'hrs' }, s.horas.map(function (x) { return h('span', { text: fmtH(x) }); }))])];
     if (s.titulo) kids.push(h('div', { class: 'hs-t', text: s.titulo }));
+    // las notas de la sesión, arriba: son lo primero que hay que leer antes de empezar
+    if (s.notas && String(s.notas).trim()) kids.push(h('p', { class: 'hs-note', text: String(s.notas).trim() }));
     s.bloques.forEach(function (b, bi) {
       var rows = hsRows(b);
       if (!rows.length) return;
