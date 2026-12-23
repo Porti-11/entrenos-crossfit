@@ -1053,6 +1053,7 @@
     youtube: '<svg viewBox="0 0 24 24"><rect x="2.8" y="5.8" width="18.4" height="12.4" rx="4"/><path d="M10.3 9.4l4.4 2.6-4.4 2.6z"/></svg>',
     globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.4 5.3 3.4 8.5s-1 6.1-3.4 8.5c-2.4-2.4-3.4-5.3-3.4-8.5s1-6.1 3.4-8.5z"/></svg>',
     diario: '<svg viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a1.5 1.5 0 0 0 1.5 1.5H19V18M9 7.5h6M9 11h4"/></svg>',
+    fuego: '<svg viewBox="0 0 24 24"><path d="M12 21c-3.6 0-6.3-2.6-6.3-6.1 0-2.6 1.4-4.5 2.9-6 .3 1.8 1.1 3 2.4 3.6-.4-3.3 1-6.2 3.6-8.5.4 2.6 1.6 4.4 3 6 1.2 1.4 1.9 3 1.9 4.9 0 3.5-3 6.1-6.5 6.1z"/><path d="M12 21c-1.6 0-2.8-1.2-2.8-2.8 0-1.5 1-2.5 2.1-3.4.2 1 .8 1.6 1.6 1.9.1-1 .5-1.8 1.2-2.4.6 1 1 2 1 3.1 0 2-1.4 3.6-3.1 3.6z"/></svg>',
     dado: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="8.8" cy="8.8" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.2" cy="15.2" r="1.3" fill="currentColor" stroke="none"/></svg>',
     cal: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2"/></svg>',
     sunrise: '<svg viewBox="0 0 24 24"><path d="M3 18h18M6 21h12M7 18a5 5 0 0 1 10 0"/><path d="M12 3v6M9.5 5.5 12 3l2.5 2.5M4.6 11.6l1.4 1.4M19.4 11.6 18 13"/></svg>',
@@ -1385,6 +1386,7 @@
           row('Marcas y porcentajes', 'Sí', 'Sí'),
           row('Objetivos personales', 'No', 'Sí'),
           azOn() ? row('WOD al azar', 'No', 'Sí') : null,
+          azOn() ? row('Calentamiento recomendado', 'No', 'Sí') : null,
           row('Evolución en benchmarks', '3 veces de cada uno', 'Siempre'),
           row('Ejercicios con dibujo', 'Sí', 'Sí'),
           row('Cronómetro', 'Sí', 'Sí')
@@ -2286,6 +2288,7 @@
     var min = h('input', { class: 'i mn', type: 'number', inputmode: 'decimal', min: '0', step: 'any', value: b.min === '' ? '' : String(b.min), placeholder: 'min', 'aria-label': 'Minutos del bloque',
       oninput: function () { b.min = this.value === '' ? '' : Math.max(0, toNum(this.value, 0)); refreshTotal(); touch(); } });
     var exs = h('div', { class: 'exs' }, b.ejercicios.map(function (_, ei) { return exEl(bi, ei); }));
+    if (crOn() && crEsCal(b)) exs.insertBefore(crBtn(bi), exs.firstChild);
     exs.appendChild(h('button', { class: 'btn sm addex', type: 'button', text: '+ Ejercicio', onclick: function () {
       b.ejercicios.push({ nombre: '', tiempo: '', series: '', reps: '', peso: '', descanso: '', minuto: '', notas: '' }); recalc(b); touch(); drawEditor(bi + '-' + (b.ejercicios.length - 1));
     } }));
@@ -4111,6 +4114,9 @@
       return azOn() ? [{ ico: 'dado', t: 'Nuevo: WOD al azar', p: '¿No sabes qué entrenar? En Mi diario pulsa «+ Nueva sesión» › «WOD al azar». Dinos cuántos minutos tienes, qué material, tu nivel y el tipo de WOD, y te montamos calentamiento y WOD (y fuerza, si tienes 45 o 60 minutos). Si no te gusta un ejercicio, lo cambias con ↻.' + (azLock() ? ' Es parte de Wodia Plus.' : ''),
         btn: [azLock() ? 'Ver Wodia Plus' : 'Probarlo', function () { closeModal(); if (azLock()) openPlus(); else azForm(); }] }] : [];
     } },
+    { k: 'cal-rec', roles: ['libre'], cards: function () {
+      return azOn() ? [{ ico: 'fuego', t: 'Nuevo: calentamiento recomendado', p: 'Al montar tu sesión, pon primero la fuerza y el WOD. Luego, en el bloque «Calentamiento», pulsa «Calentamiento recomendado»: miramos tus ejercicios y te proponemos 5, 8 o 10 minutos de movilidad para las zonas que vas a trabajar (tobillos, cadera, hombros…). El WOD al azar también lo trae ya.' + (azLock() ? ' Es parte de Wodia Plus.' : '') }] : [];
+    } },
     { k: 'informe-mes', roles: ['coach'], cards: function () {
       return CLOUD && nbOn() && cuentaBox() ? [{ ico: 'doc', t: 'Nuevo: el informe del mes', p: 'El día 1 de cada mes te llega por correo cómo ha ido el box: altas, bajas, asistencia, ingresos, las clases más llenas y los alumnos en riesgo, comparado con el mes anterior. Solo le llega a esta cuenta del box. Lo puedes quitar en Mi perfil › Avisos.' }] : [];
     } },
@@ -4286,6 +4292,7 @@
         { ico: 'diario', t: 'Mi diario', p: 'Apunta cada entreno por bloques: calentamiento, fuerza, WOD… Elige el tipo (AMRAP, EMOM, For Time, series…) y la app calcula los minutos y guarda tu resultado. Cada bloque, también el calentamiento, tiene su cronómetro.' },
         { ico: 'hoy', t: 'Hoy', p: 'El entreno que te toca hoy y cómo llevas la semana.' },
         on ? { ico: 'cal', t: 'Planes', p: 'Al pulsar «+ Nueva sesión» puedes seguir un plan de varias semanas (Hyrox, fuerza, tu primer Pull-up…): eliges qué días entrenas y cada día te sale en «Hoy» el entreno que toca.' } : null,
+        azOn() ? { ico: 'fuego', t: 'Calentamiento recomendado', p: 'Cuando montes tu sesión, pon la fuerza y el WOD y pulsa «Calentamiento recomendado» en el bloque «Calentamiento»: te proponemos movilidad para las zonas que vas a trabajar.' + (azLock() ? ' Es parte de Wodia Plus.' : '') } : null,
         azOn() ? { ico: 'dado', t: 'WOD al azar', p: '¿No sabes qué entrenar? En «+ Nueva sesión» › «WOD al azar» dices cuántos minutos tienes y qué material, y te montamos el entreno con calentamiento. Entre bloques te dejamos unos minutos para preparar el material y descansar.' + (azLock() ? ' Es parte de Wodia Plus.' : '') } : null,
         { ico: 'esf', t: 'Tu carga', p: 'Al guardar un entreno, puntúa del 1 al 10 cómo te has sentido. En Mi diario ves tu carga por semanas y te avisamos si subes demasiado de golpe.' },
         EJ,
@@ -6728,7 +6735,9 @@
     { g: 'Planes', r: ['libre'], on: pnFaqOn, q: '¿Y si un día no puedo entrenar?', a: 'En «Hoy», debajo del entreno del plan, pulsa «Lo hago mañana»: pasa a mañana y el resto del plan se mueve un día. Cuando acabes un entreno, pulsa «✓ Hecho» y verás cuántos llevas.' },
     { g: 'Planes', r: ['libre'], on: pnFaqOn, q: '¿Puedo dejar un plan o seguir dos a la vez?', a: 'Solo puedes seguir un plan a la vez. Para cambiar, abre tu plan y pulsa «Dejar el plan»: se quitan de tu diario los entrenos que no has hecho y los que hiciste se quedan. Puedes volver a empezarlo cuando quieras.' },
     { g: 'Planes', r: ['libre'], on: function () { return pnFaqOn() && plOn(); }, q: '¿Los planes son gratis?', a: 'Uno es gratis: el que tú elijas, y lo puedes hacer entero (y repetirlo). Para seguir los demás necesitas Wodia Plus.' },
-    { g: 'WOD al azar', r: ['libre'], on: azOn, q: '¿Qué es el WOD al azar?', a: function () { return 'Un entreno montado al momento con tu material. En Mi diario pulsa «+ Nueva sesión» › «WOD al azar», elige los minutos (de 10 a 60), el material que tienes, tu nivel y el tipo de WOD (o «Sorpréndeme»), y pulsa «Montar mi WOD». Te sale un calentamiento y el WOD; con 45 o 60 minutos, también un bloque de fuerza. Si no te gusta un ejercicio, pulsa ↻ y te ponemos otro. Con «Lo hago hoy» queda en tu diario de hoy, y con «Editarlo antes» lo cambias a tu gusto.' + (azLock() ? ' Es parte de Wodia Plus.' : ''); } },
+    { g: 'Calentamiento recomendado', r: ['libre'], on: azOn, q: '¿Qué es el calentamiento recomendado?', a: function () { return 'Un calentamiento pensado para tu entreno. Al montar tu sesión, pon primero los ejercicios de la fuerza y del WOD. Luego, en el bloque «Calentamiento», pulsa «Calentamiento recomendado»: miramos esos ejercicios, vemos qué zonas vas a trabajar (tobillos, cadera, espalda alta, hombros…) y te proponemos movilidad para ellas. Eliges 5, 8 o 10 minutos, y con «Otra propuesta» te cambiamos los ejercicios. Al pulsar «Ponerlo en mi calentamiento» queda en tu sesión y lo puedes cambiar a mano.' + (azLock() ? ' Es parte de Wodia Plus.' : ''); } },
+    { g: 'Calentamiento recomendado', r: ['libre'], on: azOn, q: '¿Por qué me dice «Primero monta tu entreno»?', a: 'Porque el calentamiento se prepara a partir de los ejercicios de la fuerza y del WOD. Si todavía no has puesto ninguno, no sabemos qué zonas vas a trabajar. Ponlos y vuelve a pulsar «Calentamiento recomendado».' },
+    { g: 'WOD al azar', r: ['libre'], on: azOn, q: '¿Qué es el WOD al azar?', a: function () { return 'Un entreno montado al momento con tu material. En Mi diario pulsa «+ Nueva sesión» › «WOD al azar», elige los minutos (de 10 a 60), el material que tienes, tu nivel y el tipo de WOD (o «Sorpréndeme»), y pulsa «Montar mi WOD». Te sale el WOD con un calentamiento para las zonas que vas a trabajar; con 45 o 60 minutos, también un bloque de fuerza. Si no te gusta un ejercicio, pulsa ↻ y te ponemos otro. Con «Lo hago hoy» queda en tu diario de hoy, y con «Editarlo antes» lo cambias a tu gusto.' + (azLock() ? ' Es parte de Wodia Plus.' : ''); } },
     { g: 'WOD al azar', r: ['libre'], on: azOn, q: '¿Cuenta el tiempo de preparar el material?', a: 'Sí. De los minutos que eliges, te dejamos entre bloques de 1 a 3 minutos para preparar el material y descansar, y en la nota de arriba te decimos qué tienes que tener preparado antes de empezar.' },
     { g: 'WOD al azar', r: ['libre'], on: azOn, q: '¿Qué peso uso?', a: 'Al lado de cada ejercicio te ponemos un peso según tu nivel (el primero es para hombre y el segundo para mujer). Es orientativo: si no puedes mantener un buen ritmo, baja. En la fuerza con barra te ponemos el % de tu máximo: si tienes tu marca guardada en Marcas, la app te calcula los kilos.' },
     { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Qué es Wodia Plus?', a: function () { return 'Con Wodia Plus se guarda todo tu historial de entrenos, sin límite. Sin Plus ves los entrenos de los últimos 7 días: los de hace más de una semana quedan bloqueados y a los 30 días se borran. Antes te avisamos en Mi diario y por correo.' + (PL.precio || PL.anual ? ' Cuesta ' + plPrecios(false) + '.' : ''); } },
@@ -12056,6 +12065,76 @@
       h('button', { class: 'pln-op', type: 'button', onclick: function () { closeModal(); openEditor(newSession(), true); } }, [h('span', { class: 'ic dk', 'aria-hidden': 'true', html: ICON.diario }),
         h('span', null, [h('b', { text: 'Crear mi propia sesión' }), h('span', { text: 'Escribe tu entreno con los ejercicios de la biblioteca.' })]), h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]),
       pnGratisNuevo() ? h('p', { class: 'muted small', style: 'margin:6px 0 0;text-align:center', text: 'Tienes un plan gratis. Los demás, con Wodia Plus.' }) : null
+    ]));
+  }
+  /* ---------- Calentamiento recomendado: en el editor, dentro del bloque «Calentamiento». Mira los ejercicios de las otras partes
+     y propone movilidad para esas zonas (src/azar.js, Azar.calentar). Para quien entrena por libre; con Wodia Plus encendido, solo con Plus. ---------- */
+  function crOn() { return azOn() && !S.bxEd && !S.plEd; }
+  function crEsCal(b) { return /^calent/.test(norm(b && b.nombre)); }
+  function crBtn(bi) {
+    var lock = azLock();
+    return h('button', { class: 'cr-btn', type: 'button', onclick: function () { if (lock) crPlus(); else crVer(bi); } }, [
+      h('span', { class: 'cr-ic', 'aria-hidden': 'true', text: '🔥' }),
+      h('span', null, [h('b', null, ['Calentamiento recomendado', lock ? h('span', { class: 'az-lock', text: '🔒 Wodia Plus' }) : null]),
+        h('small', { text: 'Te lo preparo para los ejercicios de tu fuerza y tu WOD.' })])]);
+  }
+  // con Plus encendido y sin Plus: se guarda la sesión y se va a la página de Plus
+  function crPlus() {
+    ask({ title: 'Calentamiento recomendado', text: 'Es parte de Wodia Plus. Guardamos tu sesión y te enseñamos todo lo que incluye.', ok: 'Ver Wodia Plus' }).then(function (ok) {
+      if (!ok) return;
+      if (S.timer) { clearTimeout(S.timer); S.timer = 0; if (S.editing && S.touched) queueSave(S.editing); }
+      S.editing = null; openPlus();
+    });
+  }
+  function crMin() { var m = 8; try { m = +localStorage.getItem('cf_calrec') || 8; } catch (e) {} return [5, 8, 10].indexOf(m) >= 0 ? m : 8; }
+  function crVer(bi, min, c) {
+    var s = S.editing, b = s && s.bloques[bi];
+    if (!b) return;
+    var names = [];
+    s.bloques.forEach(function (x, i) { if (i !== bi && !crEsCal(x)) x.ejercicios.forEach(function (e) { if (e.nombre && e.nombre.trim()) names.push(e.nombre.trim()); }); });
+    if (!names.length) {
+      openModal(h('div', { class: 'sheet' }, [
+        h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+        h('h3', { text: 'Primero monta tu entreno' }),
+        h('p', { class: 'muted', text: 'Pon antes los ejercicios de la fuerza y del WOD. Con ellos te recomiendo un calentamiento para las zonas que vas a trabajar.' }),
+        h('div', { class: 'bar', style: 'margin-top:14px' }, [h('button', { class: 'btn pri grow', type: 'button', text: 'Entendido', onclick: function () { closeModal(); } })])]));
+      return;
+    }
+    min = min || crMin();
+    c = c || Azar.calentar(names, min);
+    var sub = h('p', { class: 'muted small cr-sub' }), zs = h('div', { class: 'cr-zs' }), list = h('div', { class: 'cr-list hs' });
+    function lista(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1]; }
+    function pinta() {
+      var bn = c.base.map(function (n) { var ex = findEx(n); return ex ? ex.n : n; }), ver = bn.slice(0, 4);
+      sub.textContent = 'Para tu ' + (bn.length > 4 ? ver.join(', ') + ' y ' + (bn.length - 4) + ' más' : lista(ver)) + '.' + (c.material.length ? ' Prepara: ' + lista(c.material) + '.' : '');
+      zs.textContent = ''; c.zonas.forEach(function (z) { zs.appendChild(h('span', { text: z })); }); zs.hidden = !c.zonas.length;
+      list.textContent = '';
+      hsRows({ nombre: 'Calentamiento', tipo: '', wod: {}, ejercicios: c.ejercicios }, function (ex) {
+        openDetail(ex); var antes = modalEnd; modalEnd = function () { if (antes) antes(); crVer(bi, min, c); };
+      }).forEach(function (r) { list.appendChild(r); });
+    }
+    pinta();
+    function poner() {
+      var go = function () {
+        b.ejercicios = c.ejercicios.map(function (e) { return { nombre: e.nombre, tiempo: e.tiempo || '', series: '', reps: e.reps || '', peso: '', descanso: '', minuto: '', notas: e.notas || '' }; });
+        b.tipo = ''; b.wod = {}; b.min = c.min; touch(); closeModal(); drawEditor(); toast('Calentamiento puesto ✓ Lo puedes cambiar a tu gusto');
+      };
+      var llenos = b.ejercicios.filter(function (e) { return e.nombre && e.nombre.trim(); }).length;
+      if (llenos) ask({ title: 'Cambiar tu calentamiento', text: 'Se quitarán los ' + llenos + ' ejercicios que tiene ahora y se pondrán estos ' + c.ejercicios.length + '.', ok: 'Cambiar' }).then(function (ok) { if (ok) go(); else crVer(bi, min, c); });
+      else go();
+    }
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Calentamiento recomendado' }), sub, zs,
+      h('div', { class: 'pln-sec', text: '¿Cuántos minutos?' }),
+      azSeg('Minutos', [[5, '5'], [8, '8'], [10, '10']], function () { return min; }, function (v) {
+        min = v; try { localStorage.setItem('cf_calrec', String(v)); } catch (e) {}
+        c = Azar.calentar(names, min); pinta();
+      }),
+      list,
+      h('div', { class: 'bar sv-bar' }, [
+        h('button', { class: 'btn', type: 'button', text: '🎲 Otra propuesta', onclick: function () { c = Azar.calentar(names, min); pinta(); } }),
+        h('button', { class: 'btn pri grow', type: 'button', text: 'Ponerlo en mi calentamiento', onclick: poner })])
     ]));
   }
   /* ---------- WOD al azar: elige minutos, material, nivel y tipo, y la app monta calentamiento (+ fuerza en 45 y 60 min) + WOD.

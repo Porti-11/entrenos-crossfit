@@ -125,23 +125,12 @@
     return E(m.n, o);
   }
 
-  // ---------- calentamiento ----------
-  function warm(min, eqs, op, rnd) {
-    var it = [], maq = ['row', 'bike', 'ski'].filter(function (k) { return eqs.indexOf(k) >= 0; })[0];
-    var t = min >= 7 ? 2 : 1;
-    if (maq) it.push(E(MAQ[maq], { tiempo: (t + 1) + ' min', notas: 'Suave' }));
-    else if (op.mat.indexOf('comba') >= 0) it.push(E('Jump Rope', { tiempo: t + ' min', notas: 'Saltos simples, suaves' }));
-    else it.push(E('Jumping Jacks', { reps: 30 }));
-    var mov = shuffle([E('Inchworm', { reps: 5 }), E("World's Greatest Stretch", { reps: '3 por lado' }), E('Arm Circles', { reps: 20 })], rnd);
-    var act = [E('Air Squat', { reps: 10 })];
-    if (eqs.indexOf('dom') >= 0) act.unshift(E('Scap Pull-up', { reps: 8 }));
-    if (eqs.indexOf('barra') >= 0) act.unshift(E('PVC Pass-through', { reps: 10, notas: 'Con un palo o la barra vacía' }));
-    if (eqs.indexOf('kb') >= 0) act.unshift(E('Kettlebell Swing', { reps: 10, peso: 'ligero' }));
-    else if (eqs.indexOf('manc') >= 0) act.unshift(E('Dumbbell Deadlift', { reps: 10, peso: 'ligero' }));
-    if (eqs.indexOf('anillas') >= 0) act.unshift(E('Ring Row', { reps: 8 }));
-    var nm = min <= 3 ? 0 : min <= 7 ? 1 : 2, na = min <= 5 ? 1 : 2;
-    it = it.concat(mov.slice(0, nm), act.slice(0, na));
-    return B('Calentamiento', '', it, min);
+  // ---------- calentamiento: el recomendado para los ejercicios de la fuerza y del WOD ----------
+  function warm(res, rnd) {
+    var bl = res.ses.bloques, min = SPLIT[res.op.min][0], names = [];
+    bl.slice(1).forEach(function (b) { b.ejercicios.forEach(function (e) { names.push(e.nombre); }); });
+    var c = calentar(names, min, rnd);
+    return B('Calentamiento', '', c ? c.ejercicios : [], min);
   }
 
   // ---------- fuerza o técnica ----------
@@ -213,7 +202,7 @@
   // ---------- la nota: qué preparar y cuánto descanso hay entre bloques ----------
   // material de toda la sesión (en el orden de la lista) y, aparte, los pesos del WOD
   var NOMBRE = { comba: 'comba', barra: 'barra con discos', manc: 'mancuernas', kb: 'kettlebell', dom: 'barra de dominadas', cajon: 'cajón', wb: 'balón de Wall Ball', anillas: 'anillas', row: 'Row', bike: 'BikeErg', ski: 'SkiErg' };
-  var CAL_EQ = { 'Jump Rope': 'comba', Row: 'row', BikeErg: 'bike', SkiErg: 'ski', 'Kettlebell Swing': 'kb', 'Dumbbell Deadlift': 'manc', 'Ring Row': 'anillas', 'Scap Pull-up': 'dom' };
+  var CAL_EQ = { 'Jump Rope': 'comba', Row: 'row', BikeErg: 'bike', SkiErg: 'ski', 'Scap Pull-up': 'dom', 'Dead Hang': 'dom' };
   function pesoWod(eq, lv, b) {
     var ws = b.ejercicios.map(function (e) { return BY[e.nombre]; }).filter(function (m) { return m && m.eq === eq && m.w; });
     if (!ws.length) return '';
@@ -259,8 +248,9 @@
     rnd = rnd || Math.random; op = norm(op);
     var sp = SPLIT[op.min], f = sp[2] ? fuerza(sp[2], op, rnd) : null, w = wod(sp[4], op, rnd, f ? f.b.ejercicios.map(function (e) { return e.nombre; }) : []);
     var eqs = (f && f.eq ? [f.eq] : []).concat(w.eqs);
-    var bl = [warm(sp[0], eqs, op, rnd)].concat(f ? [f.b] : [], [w.b]);
+    var bl = [B('Calentamiento', '', [], sp[0])].concat(f ? [f.b] : [], [w.b]);
     var res = { op: op, meta: { fam: f ? f.fam : '', eqs: w.eqs, tipo: w.tipo }, ses: { titulo: '', disc: 'crossfit', notas: '', bloques: bl } };
+    bl[0] = warm(res, rnd);
     res.ses.titulo = titulo(res); res.ses.notas = notas(res);
     return res;
   }
@@ -270,12 +260,10 @@
     rnd = rnd || Math.random;
     var bl = res.ses.bloques, b = bl[bi], e = b && b.ejercicios[ei], op = res.op;
     if (!e) return false;
-    if (bi === 0) {  // calentamiento
-      var C = [E('Inchworm', { reps: 5 }), E("World's Greatest Stretch", { reps: '3 por lado' }), E('Arm Circles', { reps: 20 }), E('Air Squat', { reps: 10 }), E('Jumping Jacks', { reps: 30 }),
-        E('Cat-Camel', { reps: 8 }), E('Leg Swings', { reps: 10, notas: 'Por pierna' }), E('Glute Bridge', { reps: 12 })];
-      var usados = b.ejercicios.map(function (x) { return x.nombre; }), c = C.filter(function (x) { return usados.indexOf(x.nombre) < 0; });
-      if (!c.length) return false;
-      b.ejercicios[ei] = pick(c, rnd);
+    if (bi === 0) {  // calentamiento: otro de la misma zona (o de las zonas del entreno)
+      var nuevo = otroMov(b.ejercicios, ei, bl.slice(1), rnd);
+      if (!nuevo) return false;
+      b.ejercicios[ei] = nuevo;
     } else if (bi < bl.length - 1) {  // fuerza o técnica
       var f = fuerza(b.min, op, rnd, [e.nombre].concat(bl[bl.length - 1].ejercicios.map(function (x) { return x.nombre; })));
       var nn = f.b.ejercicios[0] && f.b.ejercicios[0].nombre;
@@ -297,9 +285,123 @@
         b.wod.rondas = String(Math.max(2, Math.min(10, Math.round(+b.wod.cap * 60 * 0.85 / ronda))));
       }
     }
+    if (bi > 0) bl[0] = warm(res, rnd);
     res.ses.titulo = titulo(res); res.ses.notas = notas(res);
     return true;
   }
 
-  root.Azar = { build: build, swap: swap, norm: norm, MAT: MAT, NIV: NIV, TIPOS: TIPOS, MINS: MINS, SPLIT: SPLIT, M: M, FZ: FZ, TEC: TEC };
+  /* ---------- Calentamiento recomendado: mira los ejercicios del entreno, saca las zonas que trabajan
+     y monta movilidad para esas zonas con los ejercicios de la biblioteca (5, 8 o 10 min) ---------- */
+  var ZONA = { tob: 'Tobillos', cad: 'Cadera', isq: 'Isquios', tor: 'Espalda alta', hom: 'Hombros', esc: 'Escápulas', mun: 'Muñecas' };
+  // [patrón del nombre, zonas]
+  var ZREG = [
+    [/squat|sentadilla|lunge|zancada|thruster|wall ?ball|pistol|step.?up|box jump|jump squat|cossack|split|wall sit|devil press|burpee box/, ['cad', 'tob']],
+    [/double under|jump rope|comba|single under|run|carrera|sprint|pogo|skip|jumping|tuck jump|broad jump|box jump|burpee|high knees|mountain/, ['tob']],
+    [/deadlift|peso muerto|swing|good morning|rdl|hip thrust|kettlebell clean|sumo|row\b|rowing|remo|ski|clean|snatch|ground to overhead|sled|farmer|carry/, ['isq', 'cad']],
+    [/pull.?up|chin|muscle.?up|toes to bar|knees to|rope climb|ring row|barbell row|dumbbell row|kettlebell row|renegade|dominada|hanging|lat |face pull/, ['esc', 'hom']],
+    [/press|jerk|overhead|handstand|hspu|snatch|thruster|wall ?ball|ski|pike|push.?press|shoulder to|halo|turkish/, ['hom', 'tor']],
+    [/push.?up|dip|bench|flexi|plank|burpee|handstand|front squat|clean|front rack|devil|bear|crawl/, ['mun']],
+    [/front squat|overhead squat|clean|thruster|snatch|deadlift|row/, ['tor']]
+  ];
+  var MUS = [[/gemel|soleo|sóleo/i, 'tob'], [/cuádr|cuadr|glúte|glute|aductor/i, 'cad'], [/isquio/i, 'isq'], [/dorsal|romboid|trapecio/i, 'esc'], [/hombro|deltoid|pectoral|tríceps|triceps/i, 'hom'], [/lumbar|erector|espalda/i, 'tor']];
+  // [nombre, dosis, zona, material que hace falta]
+  var MOV = {
+    tob: [['Knee-to-Wall Ankle Mobilization', { reps: 8, notas: 'Por pierna' }], ['Pogo Hops', { tiempo: '30 s' }]],
+    cad: [['90/90 Hip Switch', { reps: 8, notas: 'Alternando lados' }], ['Spiderman Lunge', { reps: 5, notas: 'Por lado' }], ['Deep Squat Hold', { tiempo: '40 s', notas: 'Pecho arriba, rodillas hacia fuera' }],
+      ['Squat Sky Reach', { reps: 6 }], ['Quadruped Rockback', { reps: 10 }], ['Couch Stretch', { tiempo: '30 s', notas: 'Por pierna' }], ['Pigeon Stretch', { tiempo: '30 s', notas: 'Por lado' }]],
+    isq: [['Toy Soldiers', { reps: 10, notas: 'Alternando piernas' }], ['Inchworm', { reps: 5 }], ['Leg Swings', { reps: 10, notas: 'Por pierna' }], ['Good Morning', { reps: 10, notas: 'Sin peso, con las manos en la nuca' }]],
+    tor: [['Thoracic Rotation', { reps: 6, notas: 'Por lado' }], ['Cat-Camel', { reps: 8 }], ["World's Greatest Stretch", { reps: 3, notas: 'Por lado' }], ['Down Dog to Cobra', { reps: 6 }]],
+    hom: [['Arm Circles', { reps: 20, notas: 'Hacia delante y hacia atrás' }], ['PVC Pass-through', { reps: 10, notas: 'Con un palo o una goma' }, 'palo'], ['Wall Slides', { reps: 10 }], ['Downward Dog', { tiempo: '30 s' }]],
+    esc: [['Scap Pull-up', { reps: 8 }, 'dom'], ['Dead Hang', { tiempo: '30 s' }, 'dom'], ['Scapular Push-up', { reps: 10 }]],
+    mun: [['Wrist Prep', { tiempo: '1 min', notas: 'Apoyando las manos en el suelo, en todas direcciones' }]]
+  };
+  var ORDEN = ['Cat-Camel', 'Quadruped Rockback', 'Thoracic Rotation', 'Down Dog to Cobra', 'Downward Dog', 'Inchworm', 'Wrist Prep', '90/90 Hip Switch', 'Pigeon Stretch', 'Couch Stretch',
+    'Spiderman Lunge', "World's Greatest Stretch", 'Knee-to-Wall Ankle Mobilization', 'Deep Squat Hold', 'Squat Sky Reach', 'Toy Soldiers', 'Leg Swings', 'Good Morning', 'Arm Circles',
+    'PVC Pass-through', 'Wall Slides', 'Scapular Push-up', 'Scap Pull-up', 'Dead Hang', 'Pogo Hops'];
+  // ↻ en el calentamiento: otro ejercicio de movilidad de la misma zona (o de las que trabaja el entreno), que no esté ya
+  function otroMov(ejs, ei, otros, rnd) {
+    var cur = ejs[ei] && ejs[ei].nombre, dentro = ejs.map(function (x) { return x.nombre; }), names = [];
+    (otros || []).forEach(function (b) { b.ejercicios.forEach(function (e) { names.push(e.nombre); }); });
+    var barra = names.some(usaBarra), zs = {};
+    names.forEach(function (n) { zonasDe(n).forEach(function (z) { zs[z] = 1; }); });
+    var zc = Object.keys(MOV).filter(function (z) { return MOV[z].some(function (x) { return x[0] === cur; }); });
+    function cand(zonas) {
+      var L = [];
+      zonas.forEach(function (z) { MOV[z].forEach(function (x) { if (dentro.indexOf(x[0]) < 0 && (x[2] !== 'dom' || barra) && !L.some(function (y) { return y[0] === x[0]; })) L.push(x); }); });
+      return L;
+    }
+    var L = cand(zc); if (!L.length) L = cand(Object.keys(zs)); if (!L.length) L = cand(['cad', 'tor', 'hom', 'isq']);
+    if (!L.length) return null;
+    var x = pick(L, rnd); return exM(x[0], x[1]);
+  }
+  var NIDX = null;
+  function nrm(x) { return String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function libEx(n) {
+    var F = root.Fig; if (!F || !F.LIB) return null;
+    if (!NIDX) { NIDX = {}; F.LIB.forEach(function (e) { [e.n].concat(e.alias || []).forEach(function (a) { var k = nrm(a); if (k && !NIDX[k]) NIDX[k] = e; }); }); }
+    var k = nrm(n); return NIDX[k] || NIDX[k.replace(/s$/, '')] || null;
+  }
+  function zonasDe(n) {
+    var e = libEx(n), t = ' ' + nrm(e ? e.n : n).replace(/ /g, ' ') + ' ', raw = (e ? e.n : n).toLowerCase(), z = {};
+    ZREG.forEach(function (r) { if (r[0].test(raw) || r[0].test(t)) r[1].forEach(function (k) { z[k] = 1; }); });
+    if (e && e.mus) MUS.forEach(function (r) { if (r[0].test(e.mus)) z[r[1]] = 1; });
+    return Object.keys(z);
+  }
+  function usaBarra(n) { return /pull.?up|chin|toes to bar|knees to|bar muscle|hanging|dominada|dead hang/i.test(n); }
+  function exM(n, d, sufijo) {
+    var o = { nombre: n }; for (var k in d) o[k] = String(d[k]);
+    if (sufijo) o.notas = o.notas ? o.notas + '. ' + sufijo : sufijo;
+    return o;
+  }
+  // nombres: los ejercicios de las otras partes del entreno. Devuelve null si no hay ninguno.
+  function calentar(nombres, min, rnd) {
+    rnd = rnd || Math.random; min = Math.max(3, Math.min(10, Math.round(+min) || 8));
+    var L = [], vistos = {};
+    (nombres || []).forEach(function (n) { n = String(n || '').trim(); var k = nrm(n); if (n && !vistos[k]) { vistos[k] = 1; L.push(n); } });
+    if (!L.length) return null;
+    var pts = {}, barra = L.some(usaBarra), raws = L.map(function (n) { var e = libEx(n); return (e ? e.n : n).toLowerCase(); }).join(' | ');
+    L.forEach(function (n) { zonasDe(n).forEach(function (z) { pts[z] = (pts[z] || 0) + 1; }); });
+    var zs = Object.keys(pts).sort(function (a, b) { return pts[b] - pts[a]; });
+    var generales = ['cad', 'tor', 'hom', 'isq'];
+    var orden = zs.concat(generales.filter(function (z) { return zs.indexOf(z) < 0; }));
+    // 1) para subir pulsaciones
+    var out = [], tp = min >= 10 ? '2 min' : '1 min', mat = [];
+    var maq = /\bskierg\b|\bski\b/.test(raws) ? 'SkiErg' : /bikeerg|assault|echo bike|\bbike\b/.test(raws) ? 'BikeErg' : /\brow\b|rowing|remo erg/.test(raws) && !/barbell row|dumbbell row|kettlebell row|ring row|renegade/.test(raws) ? 'Row' : '';
+    if (/double under|jump rope|single under|comba/.test(raws)) { out.push(exM('Jump Rope', { tiempo: tp, notas: 'Suave' })); mat.push('comba'); }
+    else if (maq) { out.push(exM(maq, { tiempo: tp, notas: 'Suave' })); mat.push(maq); }
+    else if (/\brun\b|carrera|correr|sprint/.test(raws)) out.push(exM('High Knees', { tiempo: '30 s' }), exM('Butt Kicks', { tiempo: '30 s' }));
+    else out.push(exM(rnd() < 0.5 ? 'Jumping Jacks' : 'High Knees', { tiempo: tp }));
+    // 2) movilidad de las zonas, por turnos y sin repetir
+    var N = { 3: 2, 4: 3, 5: 4, 6: 4, 7: 5, 8: 6, 9: 6, 10: 7 }[min], usados = {}, pool = {}, mov = [];
+    orden.forEach(function (z) {
+      pool[z] = shuffle(MOV[z].filter(function (x) { return x[2] !== 'dom' || barra; }), rnd);
+    });
+    var n = 0, vuelta = 0, prin = orden.slice(0, Math.max(3, zs.length));
+    while (n < N && vuelta < 6) {
+      prin.forEach(function (z) {
+        if (n >= N) return;
+        var x = (pool[z] || []).filter(function (y) { return !usados[y[0]]; })[0];
+        if (!x) return;
+        usados[x[0]] = 1; mov.push(exM(x[0], x[1])); n++;
+        if (x[2] === 'dom' && mat.indexOf('barra de dominadas') < 0) mat.push('barra de dominadas');
+        if (x[2] === 'palo' && mat.indexOf('un palo o una goma') < 0) mat.push('un palo o una goma');
+      });
+      vuelta++;
+      if (vuelta === 2) prin = orden;  // si faltan, también de las zonas generales
+    }
+    mov.sort(function (a, b) { return ORDEN.indexOf(a.nombre) - ORDEN.indexOf(b.nombre); });
+    out = out.concat(mov);
+    // 3) un poco de activación del gesto principal
+    var principal = zs[0] || 'cad';
+    if (principal === 'cad' || principal === 'tob') out.push(exM('Air Squat', { reps: 10, notas: 'Lentas, bajando hasta abajo' }));
+    else if (principal === 'isq') out.push(exM('Glute Bridge', { reps: 12 }));
+    else {
+      var act = [['Scapular Push-up', { reps: 10 }], ['Wall Slides', { reps: 10 }], ['Arm Circles', { reps: 20 }]].filter(function (x) { return !usados[x[0]]; })[0];
+      if (act) out.push(exM(act[0], act[1]));
+    }
+    var zonas = zs.slice(0, 4).map(function (z) { return ZONA[z]; });
+    return { ejercicios: out, min: min, zonas: zonas, material: mat, base: L };
+  }
+
+  root.Azar = { calentar: calentar, otroMov: otroMov, build: build, swap: swap, norm: norm, MAT: MAT, NIV: NIV, TIPOS: TIPOS, MINS: MINS, SPLIT: SPLIT, M: M, FZ: FZ, TEC: TEC };
 })(typeof window !== 'undefined' ? window : this);

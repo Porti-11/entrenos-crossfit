@@ -3302,6 +3302,16 @@ div.pln-now{cursor:default}
 .pln-op b{display:block;font:800 19px/1.1 var(--disp);text-transform:uppercase;letter-spacing:.01em}
 .pln-op span span{display:block;font:500 13.5px/1.4 var(--body);color:var(--mute);margin-top:4px}
 .pln-op>span:nth-child(2){flex:1;min-width:0}
+/* Calentamiento recomendado (editor) */
+.cr-btn{display:flex;align-items:center;gap:12px;width:100%;margin:8px 0 4px;padding:12px 14px;border-radius:14px;border:1.5px dashed color-mix(in srgb,var(--acc) 60%,var(--line));background:color-mix(in srgb,var(--acc) 7%,var(--card));color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.cr-btn .cr-ic{flex:none;width:38px;height:38px;border-radius:11px;background:var(--acc);color:var(--accink);display:flex;align-items:center;justify-content:center;font-size:19px}
+.cr-btn b{display:block;font:800 16px/1.1 var(--disp);text-transform:uppercase;letter-spacing:.01em}
+.cr-btn small{display:block;font:500 13px/1.35 var(--body);color:var(--mute);margin-top:3px}
+.cr-btn .az-lock{display:inline-flex;align-items:center;margin-left:6px;vertical-align:2px;font:700 11px/1 var(--body);padding:3px 7px;border-radius:99px;background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acct,var(--acc));text-transform:none;letter-spacing:0}
+.cr-zs{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
+.cr-zs span{padding:5px 10px;border-radius:99px;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acct,var(--acc));font:700 12.5px/1 var(--body)}
+.cr-sub{margin:-4px 0 10px}
+.cr-list{border:1px solid var(--line);border-radius:16px;padding:4px 12px;background:var(--card);margin-top:12px}
 /* WOD al azar */
 .pln-op .ic.az-ic{background:#16181b;color:#ff6a2b}
 .pln-op b .az-new,.pln-op b .az-lock{display:inline-flex;align-items:center;margin:0 0 0 6px;vertical-align:2px;line-height:1;text-transform:none;letter-spacing:0}
