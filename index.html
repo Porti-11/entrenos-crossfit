@@ -3373,27 +3373,19 @@ div.pln-now{cursor:default}
 .pln-gd.ok small{color:#2f9e5b}
 :root.dark .pln-hero,:root.dark .pln-now{background:#24272b;border:1px solid #34373c}
 @media (prefers-color-scheme:dark){:root:not(.light) .pln-hero,:root:not(.light) .pln-now{background:#24272b;border:1px solid #34373c}}
-/* Opciones con icono, en modo claro (elegido o automático): cuadrado naranja suave e icono naranja; al pulsarlas se destacan (cuadrado naranja e icono blanco). En oscuro siguen como antes. */
-:root.light .pln-op .ic,:root.light .pln-op .ic.dk,:root.light .pln-op .ic.az-ic,:root.light .cr-btn .cr-ic{background:color-mix(in srgb,var(--acc) 14%,var(--card));color:var(--acct,var(--acc));transition:background .15s,color .15s}
-:root.light .pln-op.hl{border-color:var(--line);background:var(--card)}
-:root.light .pln-op{transition:border-color .15s,background .15s}
-:root.light .pln-op.on,:root.light .pln-op:active{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 8%,var(--card))}
-:root.light .pln-op.on .ic,:root.light .pln-op:active .ic,:root.light .cr-btn.on .cr-ic,:root.light .cr-btn:active .cr-ic{background:var(--acc);color:var(--accink)}
-@media (prefers-color-scheme:light){
-:root:not(.dark) .pln-op .ic,:root:not(.dark) .pln-op .ic.dk,:root:not(.dark) .pln-op .ic.az-ic,:root:not(.dark) .cr-btn .cr-ic{background:color-mix(in srgb,var(--acc) 14%,var(--card));color:var(--acct,var(--acc));transition:background .15s,color .15s}
-:root:not(.dark) .pln-op.hl{border-color:var(--line);background:var(--card)}
-:root:not(.dark) .pln-op{transition:border-color .15s,background .15s}
-:root:not(.dark) .pln-op.on,:root:not(.dark) .pln-op:active{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 8%,var(--card))}
-:root:not(.dark) .pln-op.on .ic,:root:not(.dark) .pln-op:active .ic,:root:not(.dark) .cr-btn.on .cr-ic,:root:not(.dark) .cr-btn:active .cr-ic{background:var(--acc);color:var(--accink)}
-}
+/* Opciones con icono (Nueva sesión, Calentamiento recomendado…): todas iguales, cuadrado naranja suave e icono naranja;
+   al pulsarlas se destacan (tarjeta marcada, cuadrado naranja e icono blanco). Igual en claro y en oscuro. */
+.pln-op .ic,.pln-op .ic.dk,.pln-op .ic.az-ic,.cr-btn .cr-ic{background:color-mix(in srgb,var(--acc) var(--op-ic,14%),var(--card));color:var(--acct,var(--acc));transition:background .15s,color .15s}
+.pln-op.hl{border-color:var(--line);background:var(--card)}
+.pln-op{transition:border-color .15s,background .15s}
+.pln-op.on,.pln-op:active{border-color:color-mix(in srgb,var(--acc) var(--op-bd,45%),var(--line));background:color-mix(in srgb,var(--acc) var(--op-bg,8%),var(--card))}
+.pln-op.on .ic,.pln-op:active .ic,.cr-btn.on .cr-ic,.cr-btn:active .cr-ic{background:var(--acc);color:var(--accink)}
 @media (hover:hover) and (pointer:fine){
-:root.light .pln-op:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 8%,var(--card))}
-:root.light .pln-op:hover .ic,:root.light .cr-btn:hover .cr-ic{background:var(--acc);color:var(--accink)}
+  .pln-op:hover{border-color:color-mix(in srgb,var(--acc) var(--op-bd,45%),var(--line));background:color-mix(in srgb,var(--acc) var(--op-bg,8%),var(--card))}
+  .pln-op:hover .ic,.cr-btn:hover .cr-ic{background:var(--acc);color:var(--accink)}
 }
-@media (hover:hover) and (pointer:fine) and (prefers-color-scheme:light){
-:root:not(.dark) .pln-op:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 8%,var(--card))}
-:root:not(.dark) .pln-op:hover .ic,:root:not(.dark) .cr-btn:hover .cr-ic{background:var(--acc);color:var(--accink)}
-}
+:root.dark{--op-ic:16%;--op-bd:55%;--op-bg:10%}
+@media (prefers-color-scheme:dark){:root:not(.light){--op-ic:16%;--op-bd:55%;--op-bg:10%}}
 
 </style>
 </head>
