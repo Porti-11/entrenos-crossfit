@@ -1283,7 +1283,7 @@
     var adm = CLOUD && admMode();
     var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' && !adm ? 'box' : S.view === 'chat' ? S.chatRet : S.view === 'prog' ? (PG.ret || 'box') : S.view;
     if (cur === 'planes' || cur === 'plan') cur = S.pnRet || 'hoy';
-    if (cur === 'aplanes' || cur === 'aplan' || (cur === 'edit' && S.plEd)) cur = 'admin';
+    if (cur === 'aplanes' || cur === 'aplan' || (cur === 'edit' && S.plEd)) cur = 'ex';
     if (cur === 'ses' || cur === 'mes') cur = 'diario';
     function tb(id, label) {
       return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id && ltGuard(function () { var b = document.querySelector('nav.tabs button[data-tab="' + id + '"]'); if (b) b.click(); })) return; if (id === 'compes' && S.view !== 'compes') cpEnter(); if (id === 'conta' && S.view !== 'conta' && !Object.keys(CT.dirty).length && !CT.saving) CT.filas = null; if (ADM_TABS[id] && S.view !== id) { if (Date.now() - (BX.admAt || 0) > 60000) admForget(); if (id === 'abox') { BX.admOpen = {}; BX.admQ = ''; } if (id === 'acta') { BX.actQ = ''; BX.actMore = false; } if (id === 'adudas') BX.duF = ''; if (id === 'anuevos') BX.ejF = ''; } if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); scrTo(0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: (id === 'compes' ? ICON.tribu : ICON[id]) + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') + (id === 'adudas' && admDudN() ? '<b class="tab-n" aria-hidden="true">' + (admDudN() > 9 ? '9+' : admDudN()) + '</b>' : '') + (id === 'anuevos' && admEjN() ? '<b class="tab-n" aria-hidden="true">' + (admEjN() > 9 ? '9+' : admEjN()) + '</b>' : '') + (id === 'abox' && admPetN() ? '<b class="tab-n" aria-hidden="true">' + (admPetN() > 9 ? '9+' : admPetN()) + '</b>' : '') + (id === 'miem' && boxCoach() && boxPending().length ? '<b class="tab-n" aria-hidden="true">' + (boxPending().length > 9 ? '9+' : boxPending().length) + '</b>' : '') });
@@ -1933,6 +1933,9 @@
       h('h2', { class: 'h grow', style: 'margin:0', text: 'Ejercicios' }),
       h('button', { class: 'btn', type: 'button', text: '+ Añadir', onclick: function () { openAddEx(''); } })
     ]));
+    // el administrador gestiona aquí los planes de varias semanas
+    if (CLOUD && admMode()) wrap.appendChild(h('button', { class: 'pln-op', type: 'button', style: 'margin:0 0 14px', onclick: goAdmPlanes }, [h('span', { class: 'ic', 'aria-hidden': 'true', html: ICON.cal }),
+      h('span', null, [h('b', { text: 'Planes' }), h('span', { text: 'Los planes de varias semanas para quien entrena por libre: créalos, escribe sus entrenos y publícalos.' })]), h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]));
     wrap.appendChild(h('div', { class: 'search' }, [q, catsEl]));
     wrap.appendChild(favEl);
     wrap.appendChild(topEl);
@@ -12048,7 +12051,7 @@
   function viewAdmPlanes() {
     var wrap = h('div', { class: 'bx adm pln' });
     wrap.appendChild(admHead('Planes', 'Los planes de varias semanas para quien entrena por libre. Solo se ven los publicados.'));
-    wrap.appendChild(h('div', { class: 'bar', style: 'margin:0 0 12px' }, [h('button', { class: 'btn sm', type: 'button', text: '‹ Resumen', onclick: function () { S.view = 'admin'; render(); scrTo(0); } }),
+    wrap.appendChild(h('div', { class: 'bar', style: 'margin:0 0 12px' }, [h('button', { class: 'btn sm', type: 'button', text: '‹ Ejercicios', onclick: function () { S.view = 'ex'; render(); scrTo(0); } }),
       h('button', { class: 'btn sm pri', type: 'button', text: '+ Nuevo plan', onclick: function () { PN.admId = 'nuevo'; PN.adm = { plan: { titulo: '', texto: '', categoria: 'crossfit', nivel: 'empezar', semanas: 4, dias: 3, minutos: '', material: '', fases: [], orden: 0, publicado: false }, sesiones: [], siguen: 0 }; S.view = 'aplan'; render(); scrTo(0); } })]));
     var d = pnData();
     if (!d) { wrap.appendChild(h('div', { class: 'empty', text: PN.err || 'Cargando…' })); return wrap; }
@@ -13348,8 +13351,6 @@
     if (admSolo(wrap) || admEnsure(wrap, { res: 1 })) return wrap;
     var e = admErrEl(); if (e) wrap.appendChild(e);
     var R = BX.admRes || {};
-    wrap.appendChild(h('button', { class: 'pln-op', type: 'button', style: 'margin:0 0 14px', onclick: goAdmPlanes }, [h('span', { class: 'ic', 'aria-hidden': 'true', html: ICON.cal }),
-      h('span', null, [h('b', { text: 'Planes' }), h('span', { text: 'Los planes de varias semanas para quien entrena por libre: créalos, escribe sus entrenos y publícalos.' })]), h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]));
     wrap.appendChild(admVisitasEl(R));
     wrap.appendChild(admAltasEl(R));
     wrap.appendChild(admTotalesEl(R));
