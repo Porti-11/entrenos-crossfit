@@ -5863,6 +5863,111 @@ revoke execute on function public.logro_frase2(text, integer, boolean, jsonb) fr
 alter table public.entrenos drop constraint if exists entrenos_col_check;
 alter table public.entrenos add constraint entrenos_col_check check (col in ('sesiones', 'ejercicios', 'marcas', 'favoritos', 'logros', 'objetivos', 'benchmarks'));
 
+-- ---------- 61. «¡Bien!» a los compañeros: un aplauso al resultado de otro en la pizarra del día ----------
+-- Lo dan los alumnos y los coaches del box. Al otro le llega un aviso: se juntan en uno («Marta y 3 más») y al móvil, como mucho uno cada hora.
+-- Quitarlo y volverlo a dar no manda otro aviso. Quién te lo ha dado solo lo ves tú.
+create table if not exists public.aplausos (
+  box_id  uuid not null,
+  wod_id  text not null,
+  bloque  smallint not null check (bloque between 0 and 19),
+  a       uuid not null references auth.users(id) on delete cascade,
+  de      uuid not null references auth.users(id) on delete cascade,
+  quitado boolean not null default false,
+  creado  timestamptz not null default now(),
+  primary key (box_id, wod_id, bloque, a, de),
+  foreign key (box_id, wod_id) references public.wods (box_id, id) on delete cascade,
+  check (a <> de)
+);
+create index if not exists aplausos_a on public.aplausos (a, creado desc);
+alter table public.aplausos enable row level security;
+revoke all on public.aplausos from anon, authenticated;
+-- el aviso de cada resultado: cuál es en la campana y cuándo fue el último al móvil
+create table if not exists public.aplausos_aviso (
+  box_id uuid not null,
+  wod_id text not null,
+  bloque smallint not null,
+  a      uuid not null references auth.users(id) on delete cascade,
+  notif  bigint,
+  push   timestamptz,
+  primary key (box_id, wod_id, bloque, a),
+  foreign key (box_id, wod_id) references public.wods (box_id, id) on delete cascade
+);
+alter table public.aplausos_aviso enable row level security;
+revoke all on public.aplausos_aviso from anon, authenticated;
+
+create or replace function public.aplauso_dar(p_box uuid, p_wod text, p_bloque integer, p_user uuid, p_si boolean) returns integer
+language plpgsql security definer set search_path = public as $$
+declare yo uuid := auth.uid(); n integer; nuevo boolean := false; v text; nom text; tit text; txt text; fch date; coach boolean;
+  av public.aplausos_aviso%rowtype; nid bigint; purl text; ptok text; subs jsonb; manda boolean;
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  if p_user is null or p_user = yo or p_bloque is null or p_bloque < 0 or p_bloque > 19 then raise exception 'no_permitido'; end if;
+  if not public.es_miembro(p_box) then raise exception 'no_permitido'; end if;
+  select r.valor into v from public.resultados r where r.box_id = p_box and r.wod_id = p_wod and r.bloque = p_bloque and r.user_id = p_user;
+  if v is null then raise exception 'sin_resultado'; end if;
+  if coalesce(p_si, false) then
+    insert into public.aplausos as x (box_id, wod_id, bloque, a, de) values (p_box, p_wod, p_bloque, p_user, yo)
+      on conflict (box_id, wod_id, bloque, a, de) do update set quitado = false
+      returning (x.xmax = 0) into nuevo;
+  else
+    update public.aplausos set quitado = true where box_id = p_box and wod_id = p_wod and bloque = p_bloque and a = p_user and de = yo;
+  end if;
+  select count(*) into n from public.aplausos where box_id = p_box and wod_id = p_wod and bloque = p_bloque and a = p_user and not quitado;
+  if nuevo then
+    select coalesce(nullif(trim(w.sesion->'bloques'->p_bloque->>'nombre'), ''), nullif(trim(w.sesion->>'titulo'), ''), 'WOD'), w.fecha into tit, fch
+      from public.wods w where w.box_id = p_box and w.id = p_wod;
+    coach := exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = yo and m.rol = 'coach');
+    nom := public.am_nombre(yo);
+    txt := case when n > 1 then nom || ' y ' || (n - 1) || ' más te han dado un ¡bien! por tu ' || v || '.'
+                else nom || case when coach then ', tu coach,' else '' end || ' te ha dado un ¡bien! por tu ' || v || '.' end;
+    tit := left('¡Bien! por tu ' || coalesce(tit, 'WOD'), 120);
+    insert into public.aplausos_aviso (box_id, wod_id, bloque, a) values (p_box, p_wod, p_bloque, p_user) on conflict do nothing;
+    select * into av from public.aplausos_aviso where box_id = p_box and wod_id = p_wod and bloque = p_bloque and a = p_user for update;
+    if av.notif is not null and exists (select 1 from public.notificaciones where id = av.notif and user_id = p_user) then
+      update public.notificaciones set titulo = tit, texto = txt, creado = now(), leida = false, de_user = yo where id = av.notif;
+      nid := av.notif;
+    else
+      insert into public.notificaciones (user_id, tipo, titulo, texto, fecha, de_user) values (p_user, 'aplauso', tit, txt, fch, yo) returning id into nid;
+    end if;
+    manda := av.push is null or av.push < now() - interval '1 hour';
+    update public.aplausos_aviso set notif = nid, push = case when manda then now() else push end
+      where box_id = p_box and wod_id = p_wod and bloque = p_bloque and a = p_user;
+    if manda then
+      select decrypted_secret into purl from vault.decrypted_secrets where name = 'push_url' limit 1;
+      select decrypted_secret into ptok from vault.decrypted_secrets where name = 'push_token' limit 1;
+      select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)) into subs from public.push_subs s where s.user_id = p_user;
+      if purl is not null and ptok is not null and subs is not null then
+        begin
+          perform net.http_post(url := purl,
+            body := jsonb_build_object('subs', subs, 'title', tit, 'body', txt, 'url', './', 'tag', 'aplauso-' || left(md5(p_box::text || p_wod || p_bloque), 16)),
+            headers := jsonb_build_object('x-wodia', ptok, 'Content-Type', 'application/json'));
+        exception when others then null;
+        end;
+      end if;
+    end if;
+  end if;
+  return n;
+end $$;
+
+-- Los aplausos de un WOD: cuántos tiene cada resultado, si le has dado tú y, en los tuyos, quién
+create or replace function public.aplausos_wod(p_box uuid, p_wod text) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare yo uuid := auth.uid();
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  if not public.es_miembro(p_box) then return '[]'::json; end if;
+  return coalesce((select json_agg(json_build_object('b', x.bloque, 'u', x.a, 'n', x.n, 'yo', x.mio,
+      'quien', case when x.a = yo then (select json_agg(json_build_object('u', p.de, 'c', p.creado, 'nombre', public.am_nombre(p.de),
+          'coach', exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = p.de and m.rol = 'coach')) order by p.creado desc)
+        from public.aplausos p where p.box_id = p_box and p.wod_id = p_wod and p.bloque = x.bloque and p.a = yo and not p.quitado) end))
+    from (select q.bloque, q.a, count(*)::int as n, bool_or(q.de = yo) as mio from public.aplausos q
+          where q.box_id = p_box and q.wod_id = p_wod and not q.quitado group by q.bloque, q.a) x), '[]'::json);
+end $$;
+revoke execute on function public.aplauso_dar(uuid, text, integer, uuid, boolean) from public, anon;
+revoke execute on function public.aplausos_wod(uuid, text) from public, anon;
+grant execute on function public.aplauso_dar(uuid, text, integer, uuid, boolean) to authenticated;
+grant execute on function public.aplausos_wod(uuid, text) to authenticated;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;

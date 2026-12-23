@@ -4082,6 +4082,11 @@
     { k: 'amigos', roles: ['coach', 'alumno', 'libre'], cards: function () {
       return CLOUD && nbOn() && !cuentaBox() ? [{ ico: 'user', t: 'Nuevo: sigue a tus compañeros', p: 'En Tribu › «Amigos» busca a tus compañeros o a quien quieras y pide seguirles. Si aceptan, ves su perfil con sus logros y sus marcas, y te avisamos cuando consigan un logro para que les felicites.', btn: ['Ver amigos', function () { closeModal(); amAbrir(); }] }] : [];
     } },
+    { k: 'aplausos', roles: ['coach', 'alumno'], cards: function () {
+      if (!CLOUD || !nbOn()) return [];
+      return [tutRole() === 'coach' ? { ico: 'aplauso', t: 'Nuevo: el «¡Bien!»', p: 'En el ranking de cada entreno, al lado del resultado de cada alumno, tienes «¡Bien!». Tócalo para animarle: le llega un aviso. Sus compañeros también se lo pueden dar.' }
+        : { ico: 'aplauso', t: 'Nuevo: dale un «¡Bien!»', p: 'En el ranking de cada entreno, al lado del resultado de tus compañeros, tienes «¡Bien!». Tócalo para animarles: les llega un aviso. En tu resultado ves cuántos te han dado y quién.' }];
+    } },
     { k: 'benchmarks', roles: ['coach', 'alumno', 'libre'], cards: function () {
       var r = tutRole();
       if (r === 'coach') return [{ ico: 'star', t: 'Nuevo: benchmarks', p: 'Al escribir el entreno, pulsa «★ + Benchmark» y elige Fran, Grace, Murph… Se añade con sus ejercicios, repeticiones y pesos. Tus alumnos verán su último resultado y cuánto han mejorado, y tú lo ves en su «Progreso».' }];
@@ -4212,7 +4217,7 @@
         { brand: 1, t: 'Bienvenido a Wodia', p: 'Aquí tienes los entrenos de ' + box + ', tus clases y tu progreso. Te enseñamos lo básico en un minuto.' },
         { ico: 'hoy', t: 'Hoy', p: 'El entreno del día y las clases que hay. Toca una clase para apuntarte; si está llena, entras en la lista de espera y te avisamos si queda sitio.' },
         { ico: 'cal', t: 'Calendario', p: 'Los entrenos y las clases de cualquier día. Reserva con antelación y bórrate si al final no puedes ir.' },
-        { ico: 'rm', t: 'Resultados y ranking', p: 'Después de entrenar apunta tu resultado: cada entreno te da hasta 100 puntos para el ranking del box, y venir a clase suma en el de constancia. Lo ves en Mi box. En Marcas guardas tus pesos máximos (1RM) y la app te calcula los kilos de cada porcentaje.' },
+        { ico: 'rm', t: 'Resultados y ranking', p: 'Después de entrenar apunta tu resultado: cada entreno te da hasta 100 puntos para el ranking del box, y venir a clase suma en el de constancia. Lo ves en Mi box. En el ranking de cada entreno, dale un «¡Bien!» a tus compañeros: les llega un aviso. En Marcas guardas tus pesos máximos (1RM) y la app te calcula los kilos de cada porcentaje.' },
         { ico: 'star', t: 'Benchmarks', p: 'Cuando toque Fran, Grace, Murph…, encima de «Tu resultado» verás tu último resultado y tu mejor, para saber qué tienes que batir. Al guardarlo te decimos si has mejorado. En Marcas, «Mis benchmarks», ves la gráfica de cada uno.' },
         { ico: 'esf', t: '¿Cómo te has sentido?', p: 'Al acabar cada clase te llega un aviso para puntuar tu esfuerzo del 1 al 10. Tienes hasta el final del día siguiente. Lo ve tu coach y le ayuda a ajustar los entrenos.' },
         { ico: 'medalla', t: 'Tus logros', p: 'Parches por tus entrenos, tus semanas seguidas, tus récords, tus kilos en cada levantamiento, cada habilidad nueva y los retos de tu box. Los ves en Marcas' + (on ? ' y en tu perfil' : '') + ', y los puedes compartir.' + (on ? ' En Tribu › «Amigos» puedes seguir a otros y ver los suyos.' : '') },
@@ -4226,7 +4231,7 @@
         { brand: 1, t: cbx ? 'Bienvenido, ' + box : 'Bienvenido, coach', p: 'Desde aquí publicas los entrenos de ' + box + ', llevas las clases y hablas con tus alumnos. Te lo enseñamos en un minuto.' },
         { ico: 'box', t: 'Box', p: 'Escribe el entreno de cada día: se queda en borrador hasta que lo publicas. Aquí también montas el horario de clases (puedes crear tus propios tipos de clase, cada uno con su color) aceptas a los alumnos que piden entrar con el código del box y, en «Miembros», añades a otros coachs con su correo. Con «Colores del box» pones tu logo y tus colores.' },
         { ico: 'star', t: 'Benchmarks', p: 'Al escribir el entreno, pulsa «★ + Benchmark» y elige Fran, Grace, Murph… Se añade con sus ejercicios, repeticiones y pesos. Tus alumnos verán su último resultado y su mejor, y tú, su gráfica en su «Progreso».' },
-        { ico: 'hoy', t: 'Hoy y pasar lista', p: 'Las clases del día y quién va a cada una. Desde una hora antes de la clase puedes pasar lista y guardarla con un botón.' },
+        { ico: 'hoy', t: 'Hoy y pasar lista', p: 'Las clases del día y quién va a cada una. Desde una hora antes de la clase puedes pasar lista y guardarla con un botón. En el ranking de cada entreno, dale un «¡Bien!» a tus alumnos: les llega un aviso.' },
         { ico: 'mega', t: 'Anuncios y chat', p: 'Manda anuncios a todo el box, al momento o programados, y contesta a tus alumnos por el chat. La campana te avisa de lo que tienes pendiente.' },
         { ico: 'medalla', t: 'Retos del box', p: 'En Box › «Retos» creas retos para tus alumnos: venir a unas clases, levantar unos kilos, uno que marcan ellos o uno que das tú. Quien lo consigue se lleva un banderín con los colores de tu box. Si el box tiene cuenta del box, los crea esa cuenta.' },
         { ico: 'tv', t: 'Seguimiento y tele', p: 'Ves la asistencia y el progreso de cada alumno, y te avisamos de quién lleva tiempo sin venir. Con «Proyectar» pones el entreno (o solo una parte, o el reloj del WOD) en la tele del box, en una tele concreta o en todas a la vez, y sigues usando la app.', x: 'Si la tele va con cable al ordenador: pulsa la tecla de Windows + P y elige «Extender» (en Mac, que no esté en «Duplicar»). Si no, la tele copia lo que ves en el ordenador.' },
@@ -6029,7 +6034,7 @@
       pasos: ['Cada alumno apunta su resultado en el entreno del box, en RX o en Escalado.',
         'Tú lo ves debajo de cada entreno, en Box › «Día»: el ranking del box, con RX y Escalado por separado.',
         'Para ver la evolución de un alumno, pulsa «Progreso» al lado de su nombre en «Miembros».'],
-      trucos: ['Anima a tus alumnos a completar su perfil con su nombre y una foto: así se ven bien en el ranking.', 'Si han puesto si son mujer u hombre en su perfil, el ranking se puede ver por separado.', 'Al lado de cada resultado salen los puntos que da para el ranking del box.'],
+      trucos: ['Anima a tus alumnos a completar su perfil con su nombre y una foto: así se ven bien en el ranking.', 'Si han puesto si son mujer u hombre en su perfil, el ranking se puede ver por separado.', 'Al lado de cada resultado salen los puntos que da para el ranking del box.', 'Toca «¡Bien!» al lado del resultado de un alumno para animarle: le llega un aviso. Sus compañeros también se los pueden dar.'],
       ir: [['Box › Día', guBox('dia')]] },
     { id: 'ranking', g: 2, ico: 'rm', t: 'El ranking del box', sub: 'Puntos y constancia por semana, mes o temporada',
       para: 'Hay dos rankings. Puntos: cada entreno da hasta 100 según el puesto y cuántos lo hacen. Constancia: clases, rachas y marcas nuevas, para que cualquiera pueda ir arriba.',
@@ -6695,6 +6700,7 @@
     { g: 'Clases y reservas', r: ['alumno'], on: function () { return !!tfMine(); }, q: '¿Dónde veo mi tarifa y cuándo pago?', a: 'En tu perfil (toca tu foto, arriba a la derecha), en «Mi tarifa»: lo que incluye, lo que llevas reservado y tu próximo pago. Cuando vence, te sale un aviso y tienes 7 días para pagar en tu box. Si tienes un bono, ahí ves cuántas clases te quedan.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Dónde veo el entreno de mañana?', a: 'En Hoy, toca el día en la tira de arriba, o entra en Calendario. Si pone que no está publicado, tu coach todavía no lo ha subido.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Cómo apunto mi resultado?', a: 'Abre el entreno del día, rellena tu resultado en el WOD y pulsa «Guardar resultado». Tu coach lo ve y sales en el ranking del box.' },
+    { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Qué es el «¡Bien!» del ranking?', a: 'En el ranking de cada entreno, al lado del resultado de tus compañeros tienes «¡Bien!». Tócalo para animarle: le llega un aviso. Si te equivocas, vuelve a tocarlo y se quita. En tu resultado ves cuántos te han dado; tócalo para ver quién. Si te dan varios, te llega un solo aviso que se va sumando.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Qué son los benchmarks?', a: 'Entrenos famosos que siempre son iguales, como Fran, Grace, Cindy o Murph, y que se repiten para ver si mejoras. Cuando tu coach pone uno, sale con «★ Benchmark» y, encima de «Tu resultado», tu último resultado y tu mejor. Al guardarlo te decimos si has mejorado. En Marcas, «Mis benchmarks», ves la gráfica de cada uno.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Cómo funciona el ranking del box?', a: 'En Mi box ves tu puesto y, con «Ver el ranking», el ranking entero. Hay dos. Puntos: cada entreno te da hasta 100 según tu puesto y cuántos lo habéis hecho (RX y Escalado, y chicas y chicos, van por separado). Constancia: 1 punto por clase (como mucho 5 por semana), +2 por cada semana de racha y +3 por cada marca personal nueva. Puedes verlo por semana, mes o temporada. En «¿Cómo se puntúa?» tienes las reglas.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Por qué no salgo en el ranking de puntos?', a: 'Tienes que apuntar tu resultado en el entreno del box, en sus casillas. Si lo hiciste en Escalado, sales en el ranking de Escalado.' },
@@ -6707,6 +6713,7 @@
     { g: 'Tu box', r: ['alumno'], q: '¿Por qué la app tiene otros colores?', a: 'Porque tu box ha puesto sus colores y su logo. Los ves mientras estás en tu box; si sales, vuelven los de Wodia (naranja y negro, con su logo de fondo).' },
     { g: 'Tu box', r: ['alumno'], q: '¿Cómo salgo de mi box o me cambio a otro?', a: 'En Mi box, abajo del todo, pulsa «Salir del box». Se quitan tus resultados de su ranking y el box deja de ver tus reservas y tu asistencia; lo que sí guarda es el registro de tus pagos, por si vuelves o lo necesita para sus cuentas. Para entrar en otro, pide su código y ponlo en Box.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo publico el entreno del día?', a: 'En Box elige el día y escribe el entreno. Se guarda solo como borrador (lo ven los demás coaches, no los alumnos) hasta que pulses «Publicar».' },
+    { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo animar a mis alumnos por su resultado?', a: 'Sí. En el ranking de cada entreno (en Hoy o en Box › «Día»), al lado del resultado de cada alumno tienes «¡Bien!». Al tocarlo le llega un aviso. Sus compañeros también se los pueden dar, y si le dan varios, se juntan en un solo aviso.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo pongo un benchmark (Fran, Murph…)?', a: 'Al escribir el entreno, pulsa «★ + Benchmark» (arriba de los botones para añadir bloques) y elige uno de Las chicas, Héroes u Open. Se añade como bloque con sus ejercicios, repeticiones y pesos, y lo puedes cambiar. También vale si escribes tú el bloque con su nombre. Tus alumnos verán su último resultado y su mejor, y tú ves su gráfica en el «Progreso» de cada uno.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Y si cambio un entreno ya publicado?', a: 'Los alumnos siguen viendo el de antes hasta que pulses «Publicar cambios».' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Qué pasa si se me olvida publicar?', a: 'A las 21:00 te avisamos si el entreno de mañana sigue en borrador o tiene cambios sin publicar.' },
@@ -7315,6 +7322,7 @@
     return nbSelect('resultados', 'select=*&box_id=eq.' + BX.cur.id + '&wod_id=in.(' + ids + ')&order=actualizado').then(function (rs) {
       list.forEach(function (w) { BX.res[w.id] = []; });
       rs.forEach(function (r) { (BX.res[r.wod_id] = BX.res[r.wod_id] || []).push(r); });
+      apLoad(list.filter(function (w) { return (BX.res[w.id] || []).length; }));
       // alguien nuevo en el ranking: se recarga la lista de miembros
       var known = {}; BX.mem.forEach(function (m) { known[m.user_id] = 1; });
       if (rs.some(function (r) { return !known[r.user_id]; })) return nbSelect('miembros', 'select=*&box_id=eq.' + BX.cur.id + '&order=nombre').then(function (m) { BX.mem = m; return boxLoadPerf(); });
@@ -7651,8 +7659,8 @@
     });
     return out;
   }
-  function rankEl(b, rows) {
-    var me = nbUser().id, pts = wodPts(b, rows);
+  function rankEl(b, rows, w, bi) {
+    var me = nbUser().id, pts = wodPts(b, rows), apl = !!w && apOn();
     var hasSex = rows.some(function (r) { var p = memPerf(r.user_id); return p && p.sexo; });
     var sx = hasSex ? (BX.sexo || 'all') : 'all';
     var shown = sx === 'all' ? rows : rows.filter(function (r) { var p = memPerf(r.user_id); return p && p.sexo === sx; });
@@ -7660,7 +7668,11 @@
       if (!list.length) return null;
       return h('div', { class: 'rk-g' }, [h('div', { class: 'rk-h', text: lab + ' · ' + list.length })].concat(rankList(b, list).map(function (x) {
         return h('div', { class: 'rk-r' + (x.r.user_id === me ? ' me' : '') + (x.pos === 1 ? ' is-top' : '') }, [
-          h('span', { class: 'rk-p', text: x.pos ? String(x.pos) : '–' }), memAvatar(x.r.user_id), h('span', { class: 'rk-n', text: memName(x.r.user_id) + (x.r.user_id === me ? ' (tú)' : '') }), pts[x.r.user_id] != null ? h('span', { class: 'rk-pt', title: 'Puntos para el ranking del box', text: pts[x.r.user_id] + ' pts' }) : null, h('b', { class: 'rk-v', text: x.r.valor })
+          h('span', { class: 'rk-p', text: x.pos ? String(x.pos) : '–' }), memAvatar(x.r.user_id),
+          apl ? h('span', { class: 'rk-nw' }, [h('span', { class: 'rk-n', text: memName(x.r.user_id) + (x.r.user_id === me ? ' (tú)' : '') }), pts[x.r.user_id] != null ? h('span', { class: 'rk-pt2', title: 'Puntos para el ranking del box', text: pts[x.r.user_id] + ' pts' }) : null])
+            : h('span', { class: 'rk-n', text: memName(x.r.user_id) + (x.r.user_id === me ? ' (tú)' : '') }),
+          !apl && pts[x.r.user_id] != null ? h('span', { class: 'rk-pt', title: 'Puntos para el ranking del box', text: pts[x.r.user_id] + ' pts' }) : null, h('b', { class: 'rk-v', text: x.r.valor }),
+          apl ? apBtn(w, bi, x.r) : null
         ]);
       })));
     }
@@ -7669,7 +7681,8 @@
       return h('button', { type: 'button', 'aria-pressed': sx === o[0] ? 'true' : 'false', text: o[1], onclick: function () { BX.sexo = o[0]; render(); } });
     })) : null;
     var body = shown.length ? h('div', { class: 'rk' }, [group('RX', shown.filter(function (r) { return r.rx; })), group('Escalado', shown.filter(function (r) { return !r.rx; }))]) : h('p', { class: 'rk-empty', text: 'Nadie en este grupo todavía.' });
-    return h('div', { class: 'rk-w' }, [filt, body]);
+    var hint = apl && rows.some(function (r) { return r.user_id !== me; }) ? h('p', { class: 'ap-hint', text: boxCoach() ? 'Dale un «¡Bien!» a tus alumnos: les llega un aviso.' : 'Dale un «¡Bien!» a tus compañeros: les llega un aviso.' }) : null;
+    return h('div', { class: 'rk-w' }, [filt, hint, body]);
   }
   // Ranking plegado: botón «Ver ranking (n)» que abre y cierra la lista (se recuerda)
   function rankFold(w, b, bi, rows) {
@@ -7679,7 +7692,55 @@
     if (mine) { var g = rankList(b, rows.filter(function (r) { return r.rx === mine.rx; })).filter(function (x) { return x.r.user_id === me; })[0]; if (g && g.pos) pos = ' · vas ' + g.pos + '.º' + (mine.rx ? '' : ' en escalado'); }
     var bt = h('button', { class: 'rk-tg', type: 'button', 'aria-expanded': open ? 'true' : 'false', onclick: function () { BX.rkOpen[key] = !open; rerender(true); } }, [
       h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.rm }), h('span', { class: 'rk-tl', text: (open ? 'Ocultar ranking' : 'Ver ranking') + ' (' + rows.length + ')' + pos }), h('span', { class: 'rk-ch', 'aria-hidden': 'true', text: '›' })]);
-    return h('div', { class: 'rk-fold' + (open ? ' open' : '') }, [bt, open ? rankEl(b, rows) : null]);
+    return h('div', { class: 'rk-fold' + (open ? ' open' : '') }, [bt, open ? rankEl(b, rows, w, bi) : null]);
+  }
+  /* ---------- «¡Bien!»: aplaudir el resultado de un compañero en la pizarra del día ----------
+     Lo dan los alumnos y los coaches. Al otro le llega un aviso (el servidor los junta y al móvil manda como mucho uno cada hora).
+     En el tuyo ves cuántos te han dado y, al tocarlo, quién. */
+  ICON.aplauso = '<svg viewBox="0 0 24 24"><path d="M7.2 12.6 4.6 10a1.4 1.4 0 0 1 2-2l3.2 3.2"/><path d="M8.3 9.6 6.6 7.9a1.4 1.4 0 0 1 2-2l4 4"/><path d="M10.6 7.9 9.8 7.1a1.4 1.4 0 0 1 2-2l4.3 4.3c1.9 1.9 2 5 .1 6.9l-1 1c-2 2-5.2 2-7.2 0L4.4 13.7a1.4 1.4 0 0 1 2-2l2.4 2.4"/><path d="M17.6 4.8l.9-1.6M19.6 7.2l1.7-.6M15.3 3.6l-.1-1.6"/></svg>';
+  function apOn() { return CLOUD && nbOn() && BX.cur && BX.me && (BX.me.rol === 'alumno' || BX.me.rol === 'coach'); }
+  function apLoad(list) {
+    if (!apOn() || !list || !list.length) return;
+    var bid = BX.cur.id; BX.apl = BX.apl || {};
+    list.forEach(function (w) {
+      nbRpc('aplausos_wod', { p_box: bid, p_wod: w.id }).then(function (r) {
+        if (!BX.cur || BX.cur.id !== bid) return;
+        var M = {}; (r || []).forEach(function (x) { M[x.b + '|' + x.u] = { n: x.n || 0, yo: !!x.yo, quien: x.quien || null }; });
+        var antes = JSON.stringify(BX.apl[w.id] || {}); BX.apl[w.id] = M;
+        if (JSON.stringify(M) !== antes) rerender(true);
+      }, function () {});
+    });
+  }
+  function apDe(w, bi, u) { return ((BX.apl || {})[w.id] || {})[bi + '|' + u] || null; }
+  function apBtn(w, bi, r) {
+    if (!w || !apOn()) return null;
+    var me = nbUser().id, A = apDe(w, bi, r.user_id) || { n: 0, yo: false };
+    if (r.user_id === me) return A.n ? h('button', { class: 'ap-b mio', type: 'button', 'aria-label': 'Te han dado ' + plural(A.n, '«¡Bien!»', '«¡Bien!»') + '. Ver quién', onclick: function () { apQuien(w, bi, r); } },
+      [h('span', { class: 'ap-i', 'aria-hidden': 'true', html: ICON.aplauso }), h('span', { class: 'ap-n', text: String(A.n) })]) : null;
+    return h('button', { class: 'ap-b', type: 'button', 'aria-pressed': A.yo ? 'true' : 'false', 'aria-label': (A.yo ? 'Quitar tu «¡Bien!» a ' : 'Dar un «¡Bien!» a ') + memName(r.user_id), onclick: function () { apDar(w, bi, r, !A.yo); } },
+      [h('span', { class: 'ap-i', 'aria-hidden': 'true', html: ICON.aplauso }), h('span', { text: '¡Bien!' }), A.n ? h('span', { class: 'ap-n', text: String(A.n) }) : null]);
+  }
+  function apDar(w, bi, r, si) {
+    BX.apl = BX.apl || {};
+    var M = (BX.apl[w.id] = BX.apl[w.id] || {}), k = bi + '|' + r.user_id, A = M[k] || { n: 0, yo: false }, prev = { n: A.n, yo: A.yo, quien: A.quien };
+    A.yo = si; A.n = Math.max(0, A.n + (si ? 1 : -1)); M[k] = A; rerender(true);
+    if (si && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+    nbRpc('aplauso_dar', { p_box: BX.cur.id, p_wod: w.id, p_bloque: bi, p_user: r.user_id, p_si: si }).then(function (n) {
+      if (typeof n === 'number' && M[k] === A) { A.n = n; rerender(true); }
+      if (si) toast('¡Bien! enviado a ' + memName(r.user_id));
+    }, function (e) { M[k] = prev; rerender(true); toast(nbMsg(e)); });
+  }
+  // Quién te ha dado un «¡Bien!»
+  function apQuien(w, bi, r) {
+    var A = apDe(w, bi, r.user_id); if (!A || !A.n) return;
+    var b = (w.s && w.s.bloques && w.s.bloques[bi]) || {}, L = A.quien || [];
+    openModal(h('div', { class: 'sheet ap-sheet' }, [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: '¡Bien! a tu ' + (b.nombre || 'resultado') }),
+      h('div', { class: 'ap-big' }, [h('span', { class: 'ap-i', 'aria-hidden': 'true', html: ICON.aplauso }), h('b', { text: String(A.n) })]),
+      h('p', { class: 'muted', style: 'text-align:center;margin:0 0 10px', text: 'Tu ' + r.valor + (w.fecha === todayStr() ? ' de hoy' : '') + '. ' + (A.n === 1 ? 'Te ha dado un «¡Bien!»:' : 'Te han dado un «¡Bien!»:') })]
+      .concat(L.map(function (q) {
+        return h('div', { class: 'ap-li' }, [memAvatar(q.u, 'sm'), h('span', { class: 't' }, [h('b', { text: (memName(q.u) !== 'Antiguo miembro' ? memName(q.u) : q.nombre) + (q.coach ? ' · coach' : '') }), h('span', { class: 's', text: agoText(q.c) })])]);
+      }))));
   }
   /* ---------- Ranking del box: puntos por entreno y constancia, por semana, mes o temporada ---------- */
   var RK = { modo: 'puntos', per: 'mes', off: 0, rx: true, sx: null, ret: null };
@@ -8228,7 +8289,7 @@
         else if (x.tipo === 'plus') { if (CLOUD) openPlus(); }
         else if (x.fecha) goDay(x.fecha);
       } }, [
-        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : x.tipo === 'duda' || x.tipo === 'duda_resp' ? ICON.adudas : x.tipo === 'ej_nuevo' ? ICON.anuevos : x.tipo === 'peticion' || x.tipo === 'coach_nuevo' ? ICON.abox : x.tipo === 'ej_listo' ? ICON.ex : x.tipo === 'logro_amigo' || x.tipo === 'felicitacion' || x.tipo === 'reto_nuevo' || x.tipo === 'reto_hecho' ? ICON.medalla : x.tipo === 'seguir' || x.tipo === 'seguir_ok' ? ICON.user : ICON.bell }),
+        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : x.tipo === 'duda' || x.tipo === 'duda_resp' ? ICON.adudas : x.tipo === 'ej_nuevo' ? ICON.anuevos : x.tipo === 'peticion' || x.tipo === 'coach_nuevo' ? ICON.abox : x.tipo === 'ej_listo' ? ICON.ex : x.tipo === 'logro_amigo' || x.tipo === 'felicitacion' || x.tipo === 'reto_nuevo' || x.tipo === 'reto_hecho' ? ICON.medalla : x.tipo === 'seguir' || x.tipo === 'seguir_ok' ? ICON.user : x.tipo === 'aplauso' ? ICON.aplauso : ICON.bell }),
         h('span', { class: 'nf-m' }, [h('b', { text: x.titulo }), h('span', { text: x.texto }), h('i', { text: agoText(x.creado) })])]);
     })));
     wrap.appendChild(h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: 'Elegir cómo me llegan los avisos', onclick: function () { openPerfil('avisos'); } }));
@@ -11696,7 +11757,7 @@
     if (fl) return bmWinEl(fl);
     if (BM.boxK !== bmBoxKey() || !BM.box) { bmLoadBox(); return null; }
     var m = puntOf(b) || 'reps', G = bmGroups(bmAll(BM.box.filter(function (r) { return r.wod_id !== w.id; }), true).filter(function (e) { return e.B === B && e.m === m; }))[0];
-    if (!G) return h('p', { class: 'bmk-first' }, [h('b', { text: '★ Benchmark · ' }), 'Es tu primer ' + B.n + ' en Wodia. Apunta tu resultado y la próxima vez verás si mejoras.']);
+    if (!G) return h('p', { class: 'bmk-first' }, [h('b', { text: '★ Benchmark · ' }), 'Es tu primer ' + B.n + ' en Wodia. ' + (myRes(w)[bi] ? 'La próxima vez verás si mejoras.' : 'Apunta tu resultado y la próxima vez verás si mejoras.')]);
     return h('div', null, [bmBeatEl(G, B), h('button', { class: 'bmk-link', type: 'button', text: 'Ver mi evolución en ' + B.n + ' ›', onclick: function () { bmDetalle(bmGroups(bmAll(bmBoxRes(), true)).filter(function (x) { return x.k === G.k; })[0] || G); } })]);
   }
   // Qué ha pasado con el resultado nuevo comparado con los de antes
