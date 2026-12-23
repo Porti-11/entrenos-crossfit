@@ -10,7 +10,7 @@ def inline(s):
     s = re.sub(r'\[([^\]]+)\]\((https?://[^)\s]+)\)', lambda m: '<a href="%s" target="_blank" rel="noopener">%s</a>' % (m.group(2), m.group(1)), s)
     return s.replace('\ue000', '[').replace('\ue001', ']')
 docs = {}; cur = None; i = 0
-KEYS = {'1. Aviso legal': ('aviso', 'Aviso legal'), '2. Política de privacidad': ('privacidad', 'Política de privacidad'), '3. Condiciones de uso': ('condiciones', 'Condiciones de uso'), '4. Contrato para boxes': ('contrato', 'Contrato para boxes')}
+KEYS = {'1. Aviso legal': ('aviso', 'Aviso legal'), '2. Política de privacidad': ('privacidad', 'Política de privacidad'), '3. Condiciones de uso': ('condiciones', 'Condiciones de uso'), '3. Términos y condiciones': ('condiciones', 'Términos y condiciones'), '4. Contrato para boxes': ('contrato', 'Contrato para boxes')}
 while i < len(src):
     l = src[i].rstrip()
     if l.startswith('## '):

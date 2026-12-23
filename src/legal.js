@@ -37,7 +37,7 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
-"Regula el acceso y el uso de la web y la app de Wodia. Al usar Wodia aceptas este aviso, junto con las condiciones de uso y la política de privacidad."
+"Regula el acceso y el uso de la web y la app de Wodia. Al usar Wodia aceptas este aviso, junto con los términos y condiciones y la política de privacidad."
 ],
 [
 "h",
@@ -49,7 +49,7 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
-"Lo que suben los usuarios y los boxes (entrenos, fotos, logos, mensajes) sigue siendo suyo. Las condiciones de uso explican cómo lo usa Wodia."
+"Lo que suben los usuarios y los boxes (entrenos, fotos, logos, mensajes) sigue siendo suyo. Los términos y condiciones explican cómo lo usa Wodia."
 ],
 [
 "p",
@@ -171,7 +171,7 @@ window.WODIA_LEGAL = {
 ],
 [
 "Crear tu cuenta y que la app funcione: perfil, diario, marcas, logros, objetivos, resumen del año y avisos",
-"Contrato (las condiciones de uso)",
+"Contrato (los términos y condiciones)",
 "Mientras tengas la cuenta"
 ],
 [
@@ -368,7 +368,7 @@ window.WODIA_LEGAL = {
 ]
 },
 "condiciones": {
-"t": "Condiciones de uso",
+"t": "Términos y condiciones",
 "b": [
 [
 "p",
@@ -376,135 +376,332 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
-"Estas condiciones son el acuerdo entre tú y Wodia cuando usas la app. Las aceptas al crear tu cuenta."
+"Estos términos y condiciones son el contrato entre tú y Wodia cuando usas la app. Explican qué te da Wodia, qué puedes y qué no puedes hacer, cuánto cuesta Wodia Plus y qué derechos tienes. Léelos con calma: al crear tu cuenta los aceptas."
 ],
 [
 "h",
-"Qué es Wodia"
+"1. Quién es Wodia"
 ],
 [
 "p",
-"Wodia es una app para apuntar tus entrenos, seguir tus marcas y conseguir logros. Si tu box usa Wodia, también sirve para reservar clases, ver el entreno del día, hacer los retos del box y hablar con tu box. Además, puedes seguir a otras personas y ver sus logros. Hay tres formas de usarla:"
+"Wodia es una app de entrenamiento para boxes y deportistas. Su titular es Álvaro Portillo López, con NIF [NIF] y domicilio en [dirección]. Puedes escribirnos a [correo de contacto]. La app está en [web de Wodia]."
+],
+[
+"h",
+"2. A quién se aplican"
 ],
 [
 "ul",
 [
-"<b>Alumno de un box</b>: entras con el código de tu box. Las clases, tu tarifa y lo que pagas son cosa tuya y de tu box.",
-"<b>Coach</b>: llevas tu box desde la app. El box firma además su propio contrato con Wodia y puede tener su propia cuenta del box, que es la que cambia sus datos, sus colores y su logo y crea sus retos.",
-"<b>Por libre</b>: usas tu diario sin box, gratis o con Wodia Plus."
+"<b>A todas las personas que usan Wodia</b>: alumnos de un box, coaches y quien entrena por libre.",
+"<b>Si eres un box</b>, además firmas el «Contrato para boxes», que manda sobre estos términos en lo que se refiera a tu box.",
+"<b>La política de privacidad</b> explica qué datos usamos y para qué. Forma parte de estos términos."
+]
+],
+[
+"p",
+"Estos términos están en español. Puedes leerlos cuando quieras en Mi perfil, en «Textos legales», y guardarlos o imprimirlos. Wodia guarda la versión que aceptaste."
+],
+[
+"h",
+"3. Qué es Wodia"
+],
+[
+"p",
+"Wodia sirve para apuntar tus entrenos, seguir tus marcas, ver tu progreso y conseguir logros. Si tu box usa Wodia, también sirve para reservar clases, ver el entreno del día, ver el ranking del box, hacer sus retos y hablar con tu box. Además, puedes seguir a otras personas y ver sus logros."
+],
+[
+"p",
+"Hay tres formas de usar Wodia:"
+],
+[
+"tb",
+[
+[
+"Forma",
+"Qué es",
+"Cuánto cuesta"
+],
+[
+"Alumno de un box",
+"Entras con el código de tu box. Las clases, tu tarifa y lo que pagas son cosa tuya y de tu box",
+"Nada. Tienes Wodia Plus incluido, lo paga tu box"
+],
+[
+"Coach o box",
+"Llevas tu box desde la app. El box puede tener su propia cuenta del box, que es la que cambia sus datos, sus colores y su logo y crea sus retos",
+"Lo que diga el «Contrato para boxes»"
+],
+[
+"Por libre",
+"Usas tu diario sin box",
+"Gratis, con los límites del punto 9, o con Wodia Plus"
+]
+]
+],
+[
+"p",
+"Wodia es una herramienta para organizarte. No es un servicio médico, ni un entrenador personal, ni un gimnasio."
+],
+[
+"h",
+"4. Tu cuenta"
+],
+[
+"ul",
+[
+"<b>Edad.</b> Tienes que tener al menos 14 años. Si tienes menos, no puedes crear una cuenta.",
+"<b>Datos reales.</b> Usa tu nombre real y un correo tuyo. Solo una cuenta por persona, salvo la cuenta del box, que es del box y no de una persona.",
+"<b>Contraseña.</b> Es personal: no la compartas. Lo que se haga con tu cuenta es responsabilidad tuya, salvo que alguien entre por un fallo de Wodia.",
+"<b>Si alguien entra en tu cuenta</b>, cambia la contraseña y avísanos cuanto antes.",
+"<b>Puedes borrar tu cuenta</b> cuando quieras desde tu perfil, en «Cuenta». Borramos tus datos como explica la política de privacidad.",
+"<b>Coaches y cuenta del box.</b> Los coaches tienen acceso a los datos de su box para llevarlo. Cualquier coach del box puede añadir a otro coach. El box responde de a quién da acceso y de quitarlo cuando alguien deja de ser coach."
 ]
 ],
 [
 "h",
-"Tu cuenta"
+"5. Normas de uso"
+],
+[
+"p",
+"En Wodia no se puede:"
 ],
 [
 "ul",
 [
-"Tienes que tener al menos 14 años.",
-"Usa tus datos reales y una sola cuenta por persona.",
-"No compartas tu contraseña. Lo que se haga con tu cuenta es responsabilidad tuya.",
-"Si crees que alguien ha entrado en tu cuenta, cambia la contraseña y avísanos.",
-"Puedes borrar tu cuenta cuando quieras desde tu perfil."
-]
-],
-[
-"h",
-"Qué no se puede hacer"
-],
-[
-"ul",
-[
-"Publicar contenido ilegal u ofensivo, o que acose a otras personas.",
+"Publicar contenido ilegal, violento, sexual, discriminatorio u ofensivo, o que acose o amenace a otras personas.",
 "Subir fotos o datos de otras personas sin su permiso.",
 "Hacerse pasar por otra persona o por un box.",
-"Usar el buscador, los perfiles, las peticiones para seguir o las felicitaciones para molestar a otras personas.",
-"Marcar como conseguidos retos, habilidades u objetivos que no has conseguido para engañar a otros.",
-"Intentar entrar en cuentas o datos ajenos, o dañar la app.",
-"Enviar publicidad que nadie ha pedido.",
-"Copiar la app o su contenido para otro servicio."
+"Usar el buscador, los perfiles, las peticiones para seguir, los mensajes o las felicitaciones para molestar a otras personas o para enviar publicidad que nadie ha pedido.",
+"Marcar como conseguidos logros, retos u objetivos que no has conseguido para engañar a otros, o apuntar resultados falsos en el ranking del box.",
+"Intentar entrar en cuentas o datos ajenos, saltarse los límites de la app, dañarla o sobrecargarla.",
+"Copiar la app, su biblioteca de ejercicios o su contenido para otro servicio, o sacar datos de forma automática.",
+"Usar Wodia para algo ilegal."
 ]
 ],
 [
 "p",
-"Si alguien no cumple estas normas, Wodia puede quitar ese contenido y suspender o cerrar la cuenta. Siempre explicará el motivo."
+"Si alguien no cumple estas normas, Wodia puede actuar como explica el punto 13."
 ],
 [
 "h",
-"Lo que publicas"
+"6. Lo que publicas"
 ],
 [
 "p",
-"Lo que subes a Wodia (entrenos, fotos, mensajes) sigue siendo tuyo. Nos das permiso para guardarlo y enseñarlo dentro de la app a quien corresponda, solo para darte el servicio. Ese permiso dura mientras el contenido esté en Wodia."
+"Lo que subes a Wodia (entrenos, resultados, fotos, logos, mensajes, retos) sigue siendo tuyo. Nos das permiso para guardarlo, adaptarlo a la pantalla y enseñarlo dentro de la app a quien corresponda, solo para darte el servicio. Ese permiso es gratis, vale en todo el mundo y dura mientras el contenido esté en Wodia."
 ],
 [
 "p",
-"Las imágenes que la app hace para compartir (tus logros, tus retos, tu resumen del año) son tuyas para compartirlas donde quieras. Si las publicas fuera de Wodia, se rigen por las normas de esa red."
+"Eres responsable de lo que publicas y de tener permiso para publicarlo."
 ],
 [
 "p",
-"Si ves algo ilegal o que no debería estar, avísanos en [correo de contacto]. Lo revisaremos y te diremos qué hemos hecho."
+"Las imágenes que la app hace para compartir (tus logros, tus retos, tu resumen del año) son para ti: puedes compartirlas donde quieras. Si las publicas en otra red social, se rigen por las normas de esa red."
+],
+[
+"p",
+"<b>Avisar de contenido ilegal.</b> Si ves en Wodia algo ilegal o que no cumple estas normas, escríbenos a [correo de contacto] diciendo dónde está y por qué crees que no debe estar. Lo revisaremos con cuidado y sin demora, te diremos qué hemos hecho y, si lo quitamos, se lo explicaremos a quien lo publicó, que podrá contestarnos."
 ],
 [
 "h",
-"Entrena con cabeza"
-],
-[
-"p",
-"Wodia sirve para organizar y apuntar entrenos. No da consejos médicos ni sustituye a tu coach o a un profesional sanitario. Los entrenos que ves en Wodia los programa tu box o tú: entrena según tu nivel y, si tienes dudas sobre tu salud, consulta a un médico."
-],
-[
-"p",
-"Los logros, los retos, los objetivos y el aviso de carga son para animarte, no un plan de entrenamiento. No subas kilos ni repitas entrenos solo por conseguir un parche: escucha a tu cuerpo y a tu coach."
-],
-[
-"h",
-"Gratis y Wodia Plus"
+"7. Funciones para seguir a otros"
 ],
 [
 "ul",
 [
-"<b>En un box que usa Wodia</b>, la app no te cuesta nada y tienes Wodia Plus incluido: lo paga el box.",
-"<b>Por libre</b>, Wodia es gratis con un límite: ves tus entrenos de los últimos 7 días y los de hace más de 30 días se borran. Te avisamos en la app y por correo antes de borrarlos.",
-"<b>Wodia Plus</b> guarda todo tu historial y te da tus objetivos personales. Cuesta [precio] al mes o [precio] al año, impuestos incluidos. Vale el precio que veas en la app al contratarlo.",
-"<b>Se renueva solo</b> al final de cada mes o año. Puedes cancelarlo cuando quieras desde la app y lo mantienes hasta el final del periodo pagado.",
-"<b>Si te arrepientes</b>, tienes 14 días desde que lo contratas para desistir, y te devolvemos todo lo pagado.",
-"<b>Si sube el precio</b>, te avisamos 30 días antes y puedes cancelar antes de que se aplique.",
-"<b>Si dejas de tener Plus</b>, vuelves al plan gratis y tus entrenos de hace más de 30 días se borrarán. Te avisamos antes. Tus objetivos se guardan y vuelves a verlos si vuelves a Plus.",
-"El pago se hace con [proveedor de pagos]. Wodia no ve ni guarda los datos de tu tarjeta."
+"Para seguir a alguien se lo tienes que pedir y esa persona aceptar. Puedes dejar de seguir a alguien o quitar a un seguidor cuando quieras.",
+"Quien te sigue ve tu perfil, tus logros, tus retos conseguidos y tus marcas personales, salvo que las ocultes en «Privacidad». No ve tus entrenos, tus objetivos ni tu esfuerzo.",
+"En «Privacidad» eliges si te pueden encontrar en el buscador y si quien te sigue ve tus marcas.",
+"Respeta a los demás: lo que ves en el perfil de otra persona es para verlo en Wodia, no para copiarlo ni difundirlo sin su permiso."
 ]
 ],
 [
 "h",
-"Cambios en Wodia y en estas condiciones"
+"8. Entrena con cabeza"
 ],
 [
 "p",
-"Wodia puede mejorar o cambiar sus funciones. Si cambian estas condiciones en algo importante, te avisaremos en la app al menos 30 días antes. Si no estás de acuerdo, puedes borrar tu cuenta o cancelar Wodia Plus."
+"Wodia no da consejos médicos ni sustituye a tu coach o a un profesional sanitario. Los entrenos que ves en Wodia los programa tu box o los pones tú. El entrenamiento tiene riesgos: entrena según tu nivel, calienta, usa bien el material y, si tienes dudas sobre tu salud, consulta a un médico antes de empezar."
 ],
 [
 "p",
-"Si Wodia deja de funcionar, te avisaremos al menos 30 días antes para que descargues tus entrenos. Si tienes Wodia Plus pagado, te devolveremos la parte que no hayas usado."
+"Los logros, los retos, los objetivos, los rankings y el aviso de carga sirven para animarte. No son un plan de entrenamiento. No subas kilos ni repitas entrenos solo por conseguir un parche o un puesto: escucha a tu cuerpo y a tu coach. Lo que pase en tu box (clases, material, lesiones) es responsabilidad del box."
 ],
 [
 "h",
-"Responsabilidad"
+"9. Gratis y Wodia Plus"
 ],
 [
-"p",
-"Wodia pone cuidado en que todo funcione, pero puede fallar. Te recomendamos descargar de vez en cuando tu copia de seguridad, en tu perfil. Wodia responde de los daños que cause por su culpa, como marca la ley. No responde de lo que hagan otros usuarios, tu box o terceros."
+"ul",
+[
+"<b>En un box que usa Wodia</b>, la app no te cuesta nada y tienes Wodia Plus incluido mientras sigas en el box. Lo paga el box.",
+"<b>Por libre y gratis</b>, ves tus entrenos de los últimos 7 días y los de hace más de 30 días se borran. Te avisamos en la app y por correo antes de borrarlos, para que puedas descargarlos o pasarte a Plus.",
+"<b>Wodia Plus</b> guarda todo tu historial y te da tus objetivos personales. Puede tener más funciones con el tiempo: en la app ves siempre lo que incluye.",
+"<b>Precio.</b> Cuesta [precio] € al mes o [precio] € al año, con impuestos incluidos. Pagas el precio que ves en la app al contratarlo. Antes de pagar ves el precio, la duración y cómo se renueva.",
+"<b>Pago.</b> Se paga con [proveedor de pagos] o, si lo contratas desde la app de Google Play o App Store, con tu cuenta de esa tienda. Wodia no ve ni guarda los datos de tu tarjeta. Te enviamos el justificante o la factura por correo.",
+"<b>Se renueva solo</b> al final de cada mes o de cada año, por el mismo periodo y al precio que tengas en ese momento.",
+"<b>Cancelar.</b> Puedes cancelarlo cuando quieras desde la app (o desde tu cuenta de la tienda, si lo pagaste allí). Sigues teniendo Plus hasta el final del periodo que ya has pagado y no se renueva más.",
+"<b>Si sube el precio</b>, te avisamos al menos 30 días antes. Si no estás de acuerdo, puedes cancelar antes de que se aplique.",
+"<b>Si dejas de tener Plus</b>, vuelves al plan gratis: tus entrenos de hace más de 30 días se borrarán (te avisamos antes) y tus objetivos se guardan, pero no los ves hasta que vuelvas a Plus.",
+"<b>Si sales de tu box</b>, dejas de tener el Plus que te pagaba el box y pasas al plan gratis, salvo que contrates Plus tú."
+]
 ],
 [
 "h",
-"Contacto y ley aplicable"
+"10. Si te arrepientes (derecho de desistimiento)"
 ],
 [
 "p",
-"Para cualquier duda o queja, escribe a [correo de contacto]. Te respondemos en menos de un mes."
+"Si contratas Wodia Plus como consumidor, tienes 14 días naturales desde que lo contratas para echarte atrás sin dar explicaciones. Te devolvemos todo lo que hayas pagado, aunque ya lo hayas usado esos días, en un máximo de 14 días desde que nos avises y por el mismo medio con el que pagaste."
 ],
 [
 "p",
-"Estas condiciones se rigen por la ley española. Si eres consumidor, los conflictos se resuelven en los juzgados de tu domicilio."
+"Para hacerlo, escríbenos a [correo de contacto] diciendo que te echas atrás. Puedes usar el formulario del final, pero no es obligatorio. Si pagaste en Google Play o App Store, también puedes pedir el reembolso a la tienda, con sus normas."
+],
+[
+"h",
+"11. Si Wodia no funciona como debe (garantía)"
+],
+[
+"p",
+"Wodia tiene que funcionar como explican estos términos y la app. Si Wodia Plus no lo hace, avísanos y lo arreglaremos en un plazo razonable y sin coste para ti. Si no podemos arreglarlo, o es un fallo grave, puedes pedir que te bajemos el precio o cancelar y que te devolvamos lo que corresponda. Esto no limita los demás derechos que te da la ley como consumidor."
+],
+[
+"p",
+"Wodia se va actualizando para corregir fallos, mejorar la seguridad y añadir funciones. Las actualizaciones no te cuestan nada."
+],
+[
+"h",
+"12. Cambios en Wodia y en estos términos"
+],
+[
+"ul",
+[
+"Wodia puede mejorar o cambiar sus funciones. Si un cambio te perjudica de forma importante, te avisamos al menos 30 días antes y, si tienes Wodia Plus, puedes cancelarlo y te devolvemos la parte que no hayas usado.",
+"Si cambian estos términos en algo importante, te avisamos en la app al menos 30 días antes. Si no estás de acuerdo, puedes borrar tu cuenta o cancelar Wodia Plus antes de que se apliquen.",
+"Si Wodia deja de funcionar, te avisamos al menos 30 días antes para que descargues tus entrenos. Si tienes Wodia Plus pagado, te devolvemos la parte que no hayas usado."
+]
+],
+[
+"h",
+"13. Si alguien no cumple las normas"
+],
+[
+"p",
+"Si alguien no cumple estos términos, Wodia puede, según lo grave que sea: quitar el contenido, avisarle, limitar alguna función, suspender su cuenta un tiempo o cerrarla. Siempre explica el motivo y la persona puede contestarnos en [correo de contacto] para que lo revisemos. Si la cuenta se cierra por un incumplimiento grave, no se devuelve el Wodia Plus pagado, salvo que la ley diga otra cosa."
+],
+[
+"p",
+"Si un box deja de pagar, se aplica el «Contrato para boxes»: el box puede quedar pausado, pero no se borra nada mientras tanto."
+],
+[
+"h",
+"14. Disponibilidad y copias"
+],
+[
+"p",
+"Wodia pone cuidado en que la app funcione bien y sea segura, pero puede tener fallos o paradas, por ejemplo para mejorarla o por problemas de los proveedores o de internet. Avisamos con antelación de las paradas previstas. Te recomendamos descargar de vez en cuando tu copia de seguridad, en tu perfil."
+],
+[
+"h",
+"15. Responsabilidad"
+],
+[
+"ul",
+[
+"Wodia responde de los daños que cause por no cumplir estos términos o por su culpa, como marca la ley.",
+"Wodia no responde de lo que hagan o publiquen otros usuarios, tu box o terceros, ni de los daños por usar la app de forma distinta a la prevista o por causas que no puede controlar (fuerza mayor).",
+"Wodia no responde de las lesiones que tengas al entrenar, salvo que las cause un fallo de Wodia.",
+"Nada de estos términos limita los derechos que te da la ley como consumidor ni la responsabilidad de Wodia por dolo, culpa grave o daños a las personas."
+]
+],
+[
+"h",
+"16. Propiedad de Wodia"
+],
+[
+"p",
+"La app, su diseño, su código, el nombre y el logotipo de Wodia, sus textos, sus vídeos, sus dibujos y su biblioteca de ejercicios son del titular o se usan con permiso. Te damos permiso para usar la app para tu entrenamiento, de forma personal, sin poder cederlo a otros, mientras tengas la cuenta. No puedes copiar, modificar, vender ni distribuir la app ni sus contenidos."
+],
+[
+"p",
+"Wodia usa nombres de ejercicios y de entrenamientos conocidos, como CrossFit Total o HYROX, solo para describirlos. Son marcas de sus dueños: Wodia no tiene relación con CrossFit, LLC ni con HYROX."
+],
+[
+"h",
+"17. Otras webs y tiendas de apps"
+],
+[
+"p",
+"Wodia enlaza a webs de otros, como las tiendas y competiciones de Tribu, WhatsApp, Instagram o Google Maps. Wodia no las controla ni responde de ellas: se rigen por sus propias condiciones."
+],
+[
+"p",
+"<b>Si descargas Wodia desde App Store o Google Play:</b>"
+],
+[
+"ul",
+[
+"Estos términos son entre tú y Wodia, no con Apple ni con Google. Wodia, no la tienda, es responsable de la app y de su contenido.",
+"Apple y Google no tienen que darte soporte ni mantenimiento de la app. Para eso, escríbenos a [correo de contacto].",
+"Si la app no cumple su garantía, puedes avisar a la tienda y, si pagaste allí, te devolverá el precio según sus normas. Cualquier otra reclamación sobre la app la atiende Wodia, no la tienda.",
+"Si alguien dice que la app infringe sus derechos de propiedad intelectual, lo resuelve Wodia, no la tienda.",
+"Tienes que cumplir también las normas de uso de la tienda y no usar la app en países o por personas a las que la ley se lo prohíba.",
+"Apple y sus empresas, y Google, pueden exigirte que cumplas estos términos en lo que se refiere a su tienda."
+]
+],
+[
+"h",
+"18. Avisos entre tú y Wodia"
+],
+[
+"p",
+"Te escribimos al correo de tu cuenta o te avisamos en la app. Tú puedes escribirnos a [correo de contacto]. Lo que nos digamos por estos medios vale como comunicación por escrito."
+],
+[
+"h",
+"19. Otras cosas"
+],
+[
+"ul",
+[
+"Wodia puede pasar este contrato a otra persona o a una empresa que siga dando el servicio (por ejemplo, si el titular crea una sociedad), avisándote antes y sin que pierdas ningún derecho. Tú no puedes pasar tu cuenta a otra persona.",
+"Si un punto de estos términos no fuera válido, el resto sigue valiendo.",
+"Que Wodia no exija en un momento algo de estos términos no significa que renuncie a exigirlo."
+]
+],
+[
+"h",
+"20. Reclamaciones y ley aplicable"
+],
+[
+"p",
+"Si tienes una queja, escríbenos a [correo de contacto]. Te respondemos en menos de un mes. Wodia [no está adherida a ningún sistema de arbitraje de consumo / está adherida a la Junta Arbitral de Consumo de ...]."
+],
+[
+"p",
+"Estos términos se rigen por la ley española. Si eres consumidor, los conflictos se resuelven en los juzgados de tu domicilio. Si no lo eres, en los de [ciudad del titular]."
+],
+[
+"h",
+"Formulario de desistimiento"
+],
+[
+"p",
+"Solo tienes que rellenarlo y enviarlo si quieres echarte atrás de Wodia Plus en los 14 días."
+],
+[
+"ul",
+[
+"A la atención de: Álvaro Portillo López (Wodia), [dirección], [correo de contacto].",
+"Por la presente le comunico que desisto de mi contrato de Wodia Plus.",
+"Contratado el: [fecha].",
+"Nombre: [tu nombre].",
+"Correo de tu cuenta en Wodia: [tu correo].",
+"Firma (solo si lo envías en papel).",
+"Fecha: [fecha]."
+]
 ]
 ]
 },
