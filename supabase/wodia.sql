@@ -5968,6 +5968,99 @@ revoke execute on function public.aplausos_wod(uuid, text) from public, anon;
 grant execute on function public.aplauso_dar(uuid, text, integer, uuid, boolean) to authenticated;
 grant execute on function public.aplausos_wod(uuid, text) to authenticated;
 
+-- ---------- 62. Alumnos que no vienen: apartado «Llevan tiempo sin venir» en la campana de los coaches ----------
+-- Sale en la app (sin aviso al móvil): quién lleva 2 semanas o más sin venir, si alguien del box ya le ha escrito,
+-- quién está de vacaciones (se le vuelve a avisar 2 semanas después) y el mensaje que le dejamos preparado.
+-- Sustituye al aviso de los lunes («Alumnos que no vienen»).
+create table if not exists public.inactivos_vac (
+  box_id  uuid not null references public.boxes(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  hasta   date not null,                                   -- ese día se le vuelve a avisar si sigue sin venir
+  por     uuid references auth.users(id) on delete set null,
+  creado  timestamptz not null default now(),
+  primary key (box_id, user_id)
+);
+create table if not exists public.inactivos_msg (
+  box_id   uuid primary key references public.boxes(id) on delete cascade,
+  texto    text not null check (char_length(texto) between 1 and 1000),
+  por      uuid references auth.users(id) on delete set null,
+  cambiado timestamptz not null default now()
+);
+alter table public.inactivos_vac enable row level security;
+alter table public.inactivos_msg enable row level security;
+revoke all on public.inactivos_vac from anon, authenticated;
+revoke all on public.inactivos_msg from anon, authenticated;
+-- Ya no hay aviso de los lunes: ahora es el apartado de la campana
+create or replace function public.inactivos_avisar(p_ahora timestamptz default now()) returns integer
+language plpgsql security definer set search_path = public as $$
+begin
+  return 0;
+end $$;
+revoke execute on function public.inactivos_avisar(timestamptz) from public, anon, authenticated;
+-- La lista para el coach: desde cuándo sale (aviso), vacaciones y el último mensaje del box desde entonces
+create or replace function public.sin_venir(p_box uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare hoy date := (now() at time zone 'Europe/Madrid')::date;
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  return json_build_object(
+    'lista', (select coalesce(json_agg(json_build_object('user_id', y.user_id, 'nombre', y.nombre, 'ultima', y.ultima, 'desde', y.desde, 'proxima', y.proxima,
+        'aviso', y.aviso, 'vac', y.vac, 'env', y.env, 'por', y.por) order by y.ultima nulls first, y.nombre), '[]'::json)
+      from (
+        select x.*, m2.creado as env, m2.nombre as por
+          from (
+            select i.user_id, i.nombre, i.ultima, i.desde, i.proxima,
+                   case when v.ok and hoy < v.hasta then v.hasta end as vac,
+                   case when v.ok and hoy >= v.hasta then greatest(v.hasta, coalesce(i.ultima, i.desde) + 14) else coalesce(i.ultima, i.desde) + 14 end as aviso
+              from public.inactivos_box(p_box) i
+              left join lateral (select iv.hasta, (i.ultima is null or i.ultima < (iv.creado at time zone 'Europe/Madrid')::date) as ok
+                                   from public.inactivos_vac iv where iv.box_id = p_box and iv.user_id = i.user_id) v on true
+          ) x
+          left join lateral (
+            select cm.creado, cm.nombre from public.chats c join public.chat_mensajes cm on cm.chat_id = c.id
+             where c.box_id = p_box and c.alumno = x.user_id and cm.de_box and cm.borrado is null
+               and (cm.creado at time zone 'Europe/Madrid')::date >= x.aviso
+             order by cm.id desc limit 1) m2 on true
+      ) y),
+    'msg', (select t.texto from public.inactivos_msg t where t.box_id = p_box));
+end $$;
+-- «Está de vacaciones»: no se le avisa hasta dentro de 2 semanas (si vuelve antes, se quita solo). p_si = false lo quita.
+create or replace function public.sin_venir_vac(p_box uuid, p_user uuid, p_si boolean) returns date
+language plpgsql security definer set search_path = public as $$
+declare hoy date := (now() at time zone 'Europe/Madrid')::date; h date;
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if not exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = p_user and m.rol = 'alumno') then raise exception 'alumno_no_valido'; end if;
+  if not coalesce(p_si, false) then
+    delete from public.inactivos_vac where box_id = p_box and user_id = p_user;
+    return null;
+  end if;
+  h := hoy + 14;
+  insert into public.inactivos_vac (box_id, user_id, hasta, por) values (p_box, p_user, h, auth.uid())
+    on conflict (box_id, user_id) do update set hasta = excluded.hasta, por = excluded.por, creado = now();
+  return h;
+end $$;
+-- Cambiar el mensaje preparado del box (cualquier coach). Vacío = volver al nuestro.
+create or replace function public.sin_venir_msg(p_box uuid, p_texto text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v text := btrim(coalesce(p_texto, ''), E' \t\r\n');
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if char_length(v) > 1000 then raise exception 'mensaje_largo'; end if;
+  if v = '' then
+    delete from public.inactivos_msg where box_id = p_box;
+  else
+    insert into public.inactivos_msg (box_id, texto, por) values (p_box, v, auth.uid())
+      on conflict (box_id) do update set texto = excluded.texto, por = excluded.por, cambiado = now();
+  end if;
+end $$;
+revoke execute on function public.sin_venir(uuid) from public, anon;
+revoke execute on function public.sin_venir_vac(uuid, uuid, boolean) from public, anon;
+revoke execute on function public.sin_venir_msg(uuid, text) from public, anon;
+grant execute on function public.sin_venir(uuid) to authenticated;
+grant execute on function public.sin_venir_vac(uuid, uuid, boolean) to authenticated;
+grant execute on function public.sin_venir_msg(uuid, text) to authenticated;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
