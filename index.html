@@ -3160,6 +3160,7 @@ img.ry-stamp{filter:none}
 .obj-big .obj-bar{height:12px;margin-bottom:10px}
 .obj-in{display:flex;align-items:flex-end;gap:10px;max-width:320px;margin:0 auto 12px;text-align:left}
 .obj-in .f{flex:1}
+.obj-no{display:block;margin:0 auto 10px;max-width:320px}
 
 </style>
 </head>
@@ -11770,8 +11771,33 @@ window.WODIA_LEGAL = {
       }
     }
     if (x.ok) body.push(h('div', { class: 'bar lo-bar' }, [h('button', { class: 'btn pri grow', type: 'button', text: 'Compartir', onclick: function (ev) { loCompartir(x, ev.currentTarget); } }),
-      x.H ? h('button', { class: 'btn ghost', type: 'button', text: 'Quitar', onclick: function () { loQuitar(x); } }) : null]));
+      x.H ? h('button', { class: 'btn ghost', type: 'button', text: 'Quitar', onclick: function () { loQuitar(x); } })
+        : x.L ? h('button', { class: 'btn ghost', type: 'button', text: loMarcasL(x.L) ? 'Lo apunté mal' : 'Hay un error', onclick: function () { loRevisar(x); } }) : null]));
     openModal(h('div', { class: 'sheet lo-sheet' }, body));
+  }
+  // Un aviso con un solo botón
+  function loInfo(t, p) { openModal(h('div', { class: 'sheet' }, [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+    h('h3', { text: t }), h('p', { class: 'muted', text: p }), h('div', { class: 'bar', style: 'margin-top:14px' }, [h('button', { class: 'btn pri grow', type: 'button', text: 'Entendido', onclick: function () { closeModal(); } })])])); }
+  // Los que salen de «Marcas» (récords, kilos y levantamientos); los otros, de las clases y el diario
+  function loMarcasL(L) { return !!L.kg || L.id === 'kilos' || L.id === 'records'; }
+  // Si se equivocó (una marca mal apuntada, una asistencia que no era…): se vuelve a contar con lo que tiene ahora y, si le toca menos, se corrige
+  function loRevisar(x) {
+    var L = x.L, d = loDocs()[x.k] || {};
+    if (!loListo() || (!loMarcasL(L) && LO.boxFail)) { toast('No se han podido cargar tus clases. Inténtalo con conexión.'); return; }
+    var v = loValor(L), tv = loTv(L, d), n = 0, cur = x.lvl; tv.forEach(function (t) { if (v >= t) n++; });
+    var enBox = loEnBox(), como = L.kg || L.id === 'kilos' ? 'Tu mejor marca de ' + (L.kg ? L.t : 'cualquier ejercicio') + ' en «Marcas» es de ' + fmtKg(v) + ' kg.'
+      : L.id === 'records' ? 'Cuentan las veces que has mejorado una marca en «Marcas»: llevas ' + plural(v, 'récord', 'récords') + '.'
+      : L.id === 'box' ? 'Cuenta desde el día en que entraste en tu box: llevas ' + plural(v, 'año', 'años') + '.'
+      : (enBox ? 'Cuentan las clases a las que has ido (las que marca tu coach al pasar lista) y los entrenos de tu diario' : 'Cuentan los entrenos de tu diario') + ': ' + (L.id === 'racha' ? 'tu mejor racha es de ' + plural(v, 'semana', 'semanas') : 'llevas ' + plural(v, 'entreno', 'entrenos')) + '.';
+    var arr = loMarcasL(L) ? 'Si una marca está mal, corrígela o bórrala en «Marcas» y vuelve aquí.'
+      : L.id === 'box' ? 'Si la fecha no es la buena, pídele a tu box que la corrija.'
+      : enBox ? 'Si alguna está mal, pídele a tu coach que corrija la asistencia o borra el entreno de tu diario, y vuelve aquí.' : 'Si sobra alguno, bórralo de tu diario y vuelve aquí.';
+    if (n >= cur) { loInfo('Te corresponde', como + ' Con eso te corresponde el nivel ' + cur + '. ' + arr); return; }
+    ask({ title: 'Corregir «' + x.t + '»', text: como + ' ' + (n ? 'Con eso te corresponde el nivel ' + n + ', no el ' + cur + '. Se queda en el nivel ' + n + '.' : 'Con eso no te corresponde todavía. Se quita de tus logros.') + ' Cuando lo consigas de verdad, te saldrá otra vez.', ok: 'Corregir' }).then(function (ok) {
+      if (!ok) return;
+      var f = Array.isArray(d.f) ? d.f.slice(0, n) : [], doc = { n: n, f: f }; if (d.t) doc.t = d.t;
+      (n ? Store.set('logros', x.k, doc) : Store.del('logros', x.k)).then(function () { toast('Corregido'); render(); }, function () { toast('No se pudo corregir'); });
+    });
   }
   // Para coachs y la cuenta del box: cómo se consigue, con sus tres niveles
   function loDetalleCat(x) {
@@ -12295,6 +12321,7 @@ window.WODIA_LEGAL = {
       }
       if (o.tipo === 'marca') body.push(h('button', { class: 'btn pri wide lo-ok', type: 'button', text: '¡Lo he conseguido!', onclick: function () { obCumplido(o); } }));
     }
+    if (o.hecho) body.push(h('button', { class: 'btn ghost wide obj-no', type: 'button', text: 'No lo he conseguido', onclick: function () { obDeshacer(o); } }));
     body.push(h('div', { class: 'bar lo-bar rto-bar' }, [
       o.hecho ? h('button', { class: 'btn pri', type: 'button', text: 'Compartir', onclick: function (ev) { loCompartir(x, ev.currentTarget); } }) : h('button', { class: 'btn', type: 'button', text: 'Cambiar', onclick: function () { obNuevo(Object.assign({ edit: 1 }, obForm(o))); } }),
       h('button', { class: 'btn danger', type: 'button', text: 'Borrar', onclick: function () {
@@ -12303,6 +12330,19 @@ window.WODIA_LEGAL = {
         });
       } })]));
     openModal(h('div', { class: 'sheet lo-sheet' }, body));
+  }
+  // Lo marcó por error: vuelve a estar en marcha. En los que cuentan solos, antes hay que corregir lo apuntado
+  function obDeshacer(o) {
+    if ((o.tipo === 'kg' || o.tipo === 'dias') && obValor(o) >= o.meta) {
+      loInfo('Lo tienes cumplido', o.tipo === 'kg' ? 'Tu mejor marca de ' + (o.ej_nom || 'ese ejercicio') + ' en «Marcas» es de ' + fmtKg(obValor(o)) + ' kg. Si está mal, corrígela o bórrala en «Marcas» y vuelve aquí.'
+        : 'Llevas ' + plural(obValor(o), 'día', 'días') + ' con un entreno en tu diario entre esas fechas. Si sobra alguno, bórralo de tu diario y vuelve aquí.');
+      return;
+    }
+    ask({ title: 'No lo he conseguido', text: 'El objetivo vuelve a estar en marcha y se quita su banderín de tus logros.' + (o.tipo === 'reps' ? ' Después apunta tu mejor número de verdad.' : ''), ok: 'Volver a ponerlo en marcha' }).then(function (ok) {
+      if (!ok) return;
+      o.hecho = ''; if (o.tipo === 'reps') o.mejor = 0;
+      obGuardar(o).then(function () { toast('Vuelve a estar en marcha'); closeModal(); render(); obDetalle(o.id); }, function () { toast('No se pudo guardar'); });
+    });
   }
   function obForm(o) {
     return { id: o.id, tipo: o.tipo, titulo: o.titulo, ej: o.ej, ej_nom: o.ej_nom, meta: o.meta ? String(o.meta).replace('.', ',') : '', mejor: o.mejor ? String(o.mejor) : '', cen: o.cen, letras: o.letras,
@@ -13534,7 +13574,8 @@ window.WODIA_LEGAL = {
     { g: 'Logros', r: ['alumno'], q: '¿Qué son los retos del box?', a: 'Retos que crea tu box: venir a unas clases entre dos fechas, llegar a unos kilos en un ejercicio, uno que marcas tú o uno que te da el box. Cada uno tiene su banderín con los colores de tu box. Los ves arriba en «Mis logros» y en Mi box. Cuando tu box crea uno, te llega un aviso.' },
     { g: 'Logros', r: ['alumno'], q: '¿Cómo consigo un reto?', a: 'Los de clases y los de kilos salen solos: cuentan las clases a las que vienes y tu mejor marca de «Marcas». Los que marcas tú, ábrelos y pulsa «¡Lo he conseguido!». Los que da el box, te los da tu box. El que consigas es tuyo aunque el reto termine, y quien te sigue lo ve en tu perfil.' },
     { g: 'Logros', r: ['coach'], q: '¿Cómo creo un reto para mis alumnos?', a: 'En Box › «Retos», pulsa «+ Nuevo reto». Elige el tipo (venir a clases, levantar kilos, lo marca el alumno o lo da el box), ponle nombre, elige lo que va en el centro del parche (un número, letras o el dibujo de un ejercicio) y las fechas. A todos tus alumnos les llega un aviso. Si el box tiene cuenta del box, los retos los crea esa cuenta.' },
-    { g: 'Logros', r: ['coach'], q: '¿Cómo se hace el parche de un reto?', a: 'Lo hace la app sola: arriba, el nombre del reto; en el centro, el número, las letras o el dibujo que elijas; abajo, el nombre de tu box; y todo con los colores de tu box. Lo ves mientras creas el reto.' },
+    { g: 'Logros', r: ['alumno', 'libre'], q: '¿Y si me sale un logro por error?', a: 'Se puede corregir. Habilidades y retos que marcas tú: ábrelo y pulsa «Quitar». Objetivos: pulsa «No lo he conseguido» y vuelve a estar en marcha. Los que salen solos (entrenos, racha, récords, kilos y levantamientos): corrige primero lo que estaba mal (la marca en «Marcas», el entreno de tu diario o, si es una clase, pide a tu coach que corrija la asistencia), abre el logro y pulsa «Lo apunté mal» o «Hay un error». Se vuelve a contar y se queda en el nivel que te toca.' },
+    { g: 'Logros', r: ['coach'], q: '¿Cómo se hace el banderín de un reto?', a: 'Lo hace la app sola: arriba, el nombre de tu box; en el centro, el número, las letras o el dibujo que elijas; debajo, el nombre del reto; y todo con los colores de tu box. Lo ves mientras creas el reto.' },
     { g: 'Logros', r: ['coach'], q: '¿Cómo sé quién ha conseguido un reto?', a: 'En Box › «Retos», toca el reto: sale la lista con la fecha de cada uno. Además, cada vez que alguien lo consigue llega un aviso a la campana de la cuenta del box (o de los coachs, si el box no tiene cuenta). En los que da el box no llega aviso, porque los das tú.' },
     { g: 'Logros', r: ['coach'], q: '¿Puedo cambiar la fecha de un reto o quitarlo?', a: 'Sí: ábrelo en Box › «Retos» y pulsa «Cambiar la fecha de fin» o «Quitar reto». Quien ya lo consiguió conserva su parche.' },
     { g: 'Logros', q: '¿Cómo marco una habilidad, como mi primer Bar Muscle-up?', a: 'Las habilidades las marcas tú. En «Mis logros», toca la que hayas conseguido, elige el día y pulsa «¡Lo he conseguido!». Si te equivocas, ábrela y pulsa «Quitar».' },
