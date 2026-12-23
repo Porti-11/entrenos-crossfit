@@ -839,6 +839,7 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .av-row .seg{flex:none}
 .av-row .seg button{min-height:36px;padding:0 14px}
 .av-when{margin-top:4px}
+.av-inf{margin:-4px 0 10px}
 .stu-rec{display:block;text-align:left;margin:-4px 0 8px;font-size:12.5px;line-height:1.4}
 /* ---------- Campanita y avisos ---------- */
 .bell{position:relative}

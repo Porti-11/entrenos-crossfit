@@ -6061,6 +6061,203 @@ grant execute on function public.sin_venir(uuid) to authenticated;
 grant execute on function public.sin_venir_vac(uuid, uuid, boolean) to authenticated;
 grant execute on function public.sin_venir_msg(uuid, text) to authenticated;
 
+-- ---------- 63. Informe del mes por correo para la cuenta del box ----------
+-- El día 1 (desde las 9:00, hora de Madrid) a la cuenta del box le llega el resumen del mes anterior:
+-- altas, bajas, asistencia, ingresos (pagos marcados en la app), clases más llenas y alumnos en riesgo.
+-- Solo a la cuenta del box; se quita en Mi perfil › Avisos. La tarea programada está en informe_activar.sql.
+alter table public.ajustes add column if not exists informe_mes boolean not null default true;
+create table if not exists public.informes_mes (
+  box_id   uuid not null references public.boxes(id) on delete cascade,
+  mes      date not null,                                  -- día 1 del mes del informe
+  user_id  uuid references auth.users(id) on delete set null,
+  enviado  timestamptz not null default now(),
+  peticion bigint,
+  error    text,
+  primary key (box_id, mes)
+);
+alter table public.informes_mes enable row level security;
+revoke all on public.informes_mes from anon, authenticated;
+-- Números de un mes (p_ini = día 1). Solo cuenta a quien sigue en el box.
+create or replace function public.informe_datos(p_box uuid, p_ini date) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with fin as (select (p_ini + interval '1 month')::date as d),
+  alu as (select m.user_id from public.miembros m where m.box_id = p_box and m.rol = 'alumno'),
+  asi as (select e.user_id from public.asist_efectiva(p_box, p_ini) e where e.fecha < (select d from fin) and e.user_id in (select user_id from alu)),
+  pg as (select count(*) as n, coalesce(sum(p.importe), 0) as t from public.pagos p
+          where p.box_id = p_box and p.importe is not null
+            and (p.creado at time zone 'Europe/Madrid')::date >= p_ini and (p.creado at time zone 'Europe/Madrid')::date < (select d from fin))
+  select jsonb_build_object(
+    'altas', (select count(*) from public.miembros m where m.box_id = p_box and m.rol = 'alumno'
+               and (m.creado at time zone 'Europe/Madrid')::date >= p_ini and (m.creado at time zone 'Europe/Madrid')::date < (select d from fin)),
+    'bajas', (select count(*) from public.box_bajas b where b.box_id = p_box and b.rol = 'alumno'
+               and (b.fecha at time zone 'Europe/Madrid')::date >= p_ini and (b.fecha at time zone 'Europe/Madrid')::date < (select d from fin)),
+    'asist', (select count(*) from asi),
+    'pagos', (select n from pg),
+    'ingresos', (select t from pg))
+$$;
+-- Flecha y color para comparar con el mes anterior
+create or replace function public.informe_cambio(cur numeric, prev numeric, pct boolean, bueno_subir boolean, prev_txt text) returns text
+language sql immutable as $$
+  select case
+    when cur = prev then '<span style="color:#9b9ba1;font-weight:700">= igual (' || prev_txt || ')</span>'
+    when pct and prev = 0 then '<span style="color:#9b9ba1;font-weight:700">(' || prev_txt || ')</span>'
+    else '<span style="color:' || case when (cur > prev) = bueno_subir then '#4cc27f' else '#e0605a' end || ';font-weight:700">'
+      || case when cur > prev then '↑ ' else '↓ ' end
+      || case when pct then round(abs(cur - prev) * 100 / prev)::text || '%'
+              else abs(cur - prev)::text || case when cur > prev then ' más' else ' menos' end end
+      || ' (' || prev_txt || ')</span>' end
+$$;
+create or replace function public.informe_num(n numeric) returns text
+language sql immutable as $$ select replace(to_char(round(n), 'FM999,999,990'), ',', '.') $$;
+-- El correo del informe de un box para el mes que empieza en p_ini
+create or replace function public.informe_html(p_box uuid, p_ini date) returns text
+language plpgsql stable security definer set search_path = public as $$
+declare
+  meses text[] := array['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  dias text[] := array['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+  hoy date := (now() at time zone 'Europe/Madrid')::date;
+  fin date := (p_ini + interval '1 month')::date;
+  ant date := (p_ini - interval '1 month')::date;
+  mes text := meses[extract(month from p_ini)::int]; mant text := meses[extract(month from ant)::int];
+  bx text; a jsonb; b jsonb; nalu int; ult int := extract(day from (fin - 1))::int;
+  celda text := 'background:#16181b;border:1px solid #2e3136;border-radius:12px;padding:12px 14px';
+  lab text := 'font-size:12px;color:#9b9ba1;text-transform:uppercase;letter-spacing:.08em;font-weight:700';
+  big text := 'font-size:30px;font-weight:800;color:#f1efe9;margin-top:4px';
+  tit text := 'font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#f1efe9;margin:0 0 10px;border-left:4px solid #ff6a2b;padding-left:10px';
+  nota text := 'font-size:13px;line-height:1.5;color:#9b9ba1;margin:0 0 20px';
+  ing boolean; clases text := ''; esperas int; riesgo text := ''; nr int; v record; sedes int; h text;
+begin
+  select x.nombre into bx from public.boxes x where x.id = p_box;
+  a := public.informe_datos(p_box, p_ini); b := public.informe_datos(p_box, ant);
+  select count(*) into nalu from public.miembros m where m.box_id = p_box and m.rol = 'alumno';
+  ing := (a->>'pagos')::int > 0 or (b->>'pagos')::int > 0;
+  select count(*) into sedes from public.sedes s where s.box_id = p_box;
+  -- clases más llenas: de media, sobre sus plazas (las que se dieron al menos 2 veces en el mes)
+  for v in
+    with cl as (select r.clase_id, r.fecha, count(*) filter (where r.estado = 'plaza') as pl
+                  from public.reservas r where r.box_id = p_box and r.fecha >= p_ini and r.fecha < fin group by r.clase_id, r.fecha)
+    select h2.dia, h2.inicio, public.tipo_nombre(p_box, h2.disc) as tipo, h2.nombre, s.nombre as sede,
+           least(100, round(100.0 * sum(cl.pl) / (count(*) * h2.plazas)))::int as pct
+      from cl join public.horario h2 on h2.id = cl.clase_id left join public.sedes s on s.id = h2.sede_id
+     where h2.box_id = p_box and coalesce(h2.plazas, 0) > 0
+     group by h2.id, s.nombre having count(*) >= 2
+     order by pct desc, count(*) desc limit 3
+  loop
+    clases := clases || '<div style="margin:0 0 8px"><div style="font-size:15px;color:#f1efe9;font-weight:700">'
+      || dias[v.dia] || ' ' || to_char(v.inicio, 'FMHH24:MI') || ' · ' || public.wodia_html(coalesce(nullif(btrim(v.nombre), ''), v.tipo))
+      || case when sedes > 1 and v.sede is not null then ' · ' || public.wodia_html(v.sede) else '' end
+      || ' <span style="float:right;color:#ff6a2b">' || v.pct || '%</span></div>'
+      || '<div style="height:8px;background:#2e3136;border-radius:4px;margin-top:6px"><div style="width:' || greatest(v.pct, 2) || '%;height:8px;background:#ff6a2b;border-radius:4px"></div></div></div>';
+  end loop;
+  select count(*) into esperas from (select distinct r.clase_id, r.fecha from public.reservas r
+    where r.box_id = p_box and r.estado = 'espera' and r.fecha >= p_ini and r.fecha < fin) z;
+  -- en riesgo: 2 semanas o más sin venir (sin clase reservada ni de vacaciones) y los que han venido la mitad o menos que el mes anterior
+  nr := 0;
+  for v in
+    with sv as (
+      select i.user_id, i.nombre, hoy - coalesce(i.ultima, i.desde) as dias from public.inactivos_box(p_box) i
+       where i.proxima is null
+         and not exists (select 1 from public.inactivos_vac iv where iv.box_id = p_box and iv.user_id = i.user_id and hoy < iv.hasta
+                           and (i.ultima is null or i.ultima < (iv.creado at time zone 'Europe/Madrid')::date))),
+    cnt as (select e.user_id, count(*) filter (where e.fecha >= p_ini) as c, count(*) filter (where e.fecha < p_ini) as p
+              from public.asist_efectiva(p_box, ant) e where e.fecha < fin group by e.user_id),
+    baja as (select m.user_id, m.nombre, c.c, c.p from cnt c join public.miembros m on m.box_id = p_box and m.user_id = c.user_id and m.rol = 'alumno'
+              where c.p >= 4 and c.c * 2 <= c.p and c.user_id not in (select user_id from sv))
+    select 1 as k, sv.nombre, sv.dias as orden, 'Lleva ' || sv.dias || ' días sin venir' as txt from sv
+    union all
+    select 2, baja.nombre, baja.p - baja.c, case when baja.c = 0 then 'No ha venido en ' || mes else 'Ha venido ' || baja.c || case when baja.c = 1 then ' vez' else ' veces' end end || ' (en ' || mant || ', ' || baja.p || ')' from baja
+    order by 1, 3 desc, 2
+  loop
+    nr := nr + 1;
+    if nr <= 8 then
+      riesgo := riesgo || '<div style="padding:10px 0;border-top:' || case when nr = 1 then '0' else '1px solid #2e3136' end || '"><b style="font-size:15px;color:#f1efe9">'
+        || public.wodia_html(v.nombre) || '</b><div style="font-size:13px;color:#9b9ba1">' || v.txt || '</div></div>';
+    end if;
+  end loop;
+  if nr > 8 then riesgo := riesgo || '<div style="padding:10px 0;border-top:1px solid #2e3136;font-size:13px;color:#9b9ba1">Y ' || (nr - 8) || ' más: los ves en Wodia, en la campana › «Llevan tiempo sin venir».</div>'; end if;
+
+  h := '<div style="background:#16181b;padding:28px 12px;font-family:-apple-system,BlinkMacSystemFont,''Segoe UI'',Roboto,Helvetica,Arial,sans-serif;color:#f1efe9">'
+    || '<div style="max-width:480px;margin:0 auto">'
+    || '<div style="margin:0 0 16px"><img src="https://porti-11.github.io/entrenos-crossfit/icons/icon-192.png" width="40" height="40" alt="" style="border-radius:10px;vertical-align:middle">'
+    || '<span style="font-weight:800;letter-spacing:.08em;font-size:20px;vertical-align:middle;margin-left:10px;color:#f1efe9">WODIA</span></div>'
+    || '<div style="background:#1f2125;border:1px solid #2e3136;border-radius:16px;padding:24px 20px">'
+    || '<div style="font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ff6a2b;margin:0 0 6px">Informe de ' || mes || '</div>'
+    || '<div style="font-size:26px;line-height:1.1;font-weight:800;letter-spacing:.02em;text-transform:uppercase;margin:0 0 10px;color:#f1efe9">Tu mes en ' || public.wodia_html(bx) || '</div>'
+    || '<p style="font-size:15px;line-height:1.55;margin:0 0 18px;color:#d9d6cf">Hola, así ha ido el box del 1 al ' || ult || ' de ' || mes || '. Entre paréntesis, cómo fue ' || mant || '.</p>'
+    || '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:separate;border-spacing:8px;margin:0 -8px 10px"><tr>'
+    || '<td style="' || celda || ';width:50%"><div style="' || lab || '">Altas</div><div style="' || big || '">' || (a->>'altas') || '</div><div style="font-size:13px">'
+    || public.informe_cambio((a->>'altas')::numeric, (b->>'altas')::numeric, false, true, b->>'altas') || '</div></td>'
+    || '<td style="' || celda || ';width:50%"><div style="' || lab || '">Bajas</div><div style="' || big || '">' || (a->>'bajas') || '</div><div style="font-size:13px">'
+    || public.informe_cambio((a->>'bajas')::numeric, (b->>'bajas')::numeric, false, false, b->>'bajas') || '</div></td></tr><tr>'
+    || '<td style="' || celda || '"' || case when ing then '' else ' colspan="2"' end || '><div style="' || lab || '">Asistencia</div><div style="' || big || '">' || public.informe_num((a->>'asist')::numeric)
+    || '</div><div style="font-size:13px;color:#9b9ba1">clases · ' || public.informe_cambio((a->>'asist')::numeric, (b->>'asist')::numeric, true, true, public.informe_num((b->>'asist')::numeric)) || '</div></td>'
+    || case when ing then '<td style="' || celda || '"><div style="' || lab || '">Ingresos</div><div style="' || big || '">' || public.informe_num((a->>'ingresos')::numeric) || ' €</div>'
+         || '<div style="font-size:13px;color:#9b9ba1">cobrados · ' || public.informe_cambio(round((a->>'ingresos')::numeric), round((b->>'ingresos')::numeric), true, true, public.informe_num((b->>'ingresos')::numeric) || ' €') || '</div></td>' else '' end
+    || '</tr></table>'
+    || '<p style="' || nota || '">' || nalu || case when nalu = 1 then ' alumno' else ' alumnos' end || ' en el box a ' || ult || ' de ' || mes || '.'
+    || case when nalu > 0 and (a->>'asist')::int > 0 then ' De media, cada uno vino ' || replace(to_char(round((a->>'asist')::numeric / nalu, 1), 'FM990.0'), '.', ',') || ' veces.' else '' end
+    || case when ing then '' else ' Si marcáis los pagos en la app, aquí verás también los ingresos.' end || '</p>'
+    || case when clases <> '' then '<div style="' || tit || '">Las clases más llenas</div>' || clases
+         || '<p style="' || nota || '">Cuánto se llenaron de media, sobre sus plazas.'
+         || case when esperas = 1 then ' 1 vez hubo lista de espera.' when esperas > 1 then ' ' || esperas || ' veces hubo lista de espera.' else '' end || '</p>' else '' end
+    || '<div style="' || tit || '">Alumnos en riesgo' || case when nr > 0 then ' (' || nr || ')' else '' end || '</div>'
+    || case when nr > 0 then '<div style="background:#16181b;border:1px solid #2e3136;border-radius:12px;padding:4px 14px;margin:0 0 8px">' || riesgo || '</div>'
+         || '<p style="' || nota || '">Los que llevan 2 semanas o más sin venir y los que han venido la mitad o menos que el mes anterior.</p>'
+       else '<p style="' || nota || '">Nadie en riesgo: todos siguen viniendo. 💪</p>' end
+    || '<p style="text-align:center;margin:0 0 6px"><a href="https://porti-11.github.io/entrenos-crossfit/" style="display:inline-block;background:#ff6a2b;color:#1a0e07;text-decoration:none;font-weight:800;font-size:16px;padding:14px 26px;border-radius:12px">Abrir Wodia</a></p>'
+    || '</div>'
+    || '<p style="text-align:center;font-size:12px;line-height:1.5;color:#6f6f75;margin:16px 0 0">Te llega porque esta es la cuenta de ' || public.wodia_html(bx) || ' en Wodia. Puedes dejar de recibirlo en Wodia → Mi perfil → Avisos.</p>'
+    || '</div></div>';
+  return h;
+end $$;
+-- Manda los informes (la tarea programada lo llama cada 30 minutos; solo hace algo del día 1 a las 9:00 al día 3)
+create or replace function public.informes_enviar(p_ahora timestamptz default now()) returns integer
+language plpgsql security definer set search_path = public as $$
+declare
+  loc timestamp := p_ahora at time zone 'Europe/Madrid'; hoy date := loc::date; v_mes date; k text; snd text; b record; html text; req bigint; n int := 0;
+  meses text[] := array['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+begin
+  if extract(day from hoy) > 3 or (extract(day from hoy) = 1 and loc::time < time '09:00') then return 0; end if;
+  v_mes := (date_trunc('month', hoy) - interval '1 month')::date;
+  select decrypted_secret into k from vault.decrypted_secrets where name = 'brevo_api_key' limit 1;
+  select decrypted_secret into snd from vault.decrypted_secrets where name = 'brevo_remitente' limit 1;
+  if k is null or snd is null then return 0; end if;
+  for b in
+    select distinct on (x.id) x.id, x.nombre, m.user_id, u.email
+      from public.boxes x
+      join public.miembros m on m.box_id = x.id and m.rol = 'coach'
+      join public.perfiles p on p.user_id = m.user_id and p.cuenta_box
+      join auth.users u on u.id = m.user_id
+     where not x.pausado and coalesce(u.email, '') <> ''
+       and coalesce((select a.informe_mes from public.ajustes a where a.user_id = m.user_id), true)
+       and not exists (select 1 from public.informes_mes i where i.box_id = x.id and i.mes = v_mes)
+       and exists (select 1 from public.miembros a2 where a2.box_id = x.id and a2.rol = 'alumno')
+     order by x.id, m.creado
+  loop
+    insert into public.informes_mes (box_id, mes, user_id) values (b.id, v_mes, b.user_id) on conflict do nothing;
+    if not found then continue; end if;
+    begin
+      html := public.informe_html(b.id, v_mes);
+      select net.http_post(
+        url := 'https://api.brevo.com/v3/smtp/email',
+        body := jsonb_build_object('sender', jsonb_build_object('name', 'Wodia', 'email', snd), 'to', jsonb_build_array(jsonb_build_object('email', b.email)),
+                                   'subject', 'Tu informe de ' || meses[extract(month from v_mes)::int] || ' · ' || b.nombre, 'htmlContent', html),
+        headers := jsonb_build_object('api-key', k, 'Content-Type', 'application/json', 'Accept', 'application/json')
+      ) into req;
+      update public.informes_mes set peticion = req where box_id = b.id and mes = v_mes;
+      n := n + 1;
+    exception when others then
+      update public.informes_mes set error = left(sqlerrm, 300) where box_id = b.id and mes = v_mes;
+    end;
+  end loop;
+  return n;
+end $$;
+revoke execute on function public.informe_datos(uuid, date) from public, anon, authenticated;
+revoke execute on function public.informe_cambio(numeric, numeric, boolean, boolean, text) from public, anon, authenticated;
+revoke execute on function public.informe_num(numeric) from public, anon, authenticated;
+revoke execute on function public.informe_html(uuid, date) from public, anon, authenticated;
+revoke execute on function public.informes_enviar(timestamptz) from public, anon, authenticated;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
