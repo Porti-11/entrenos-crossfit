@@ -12074,7 +12074,7 @@
   function crBtn(bi) {
     var lock = azLock();
     return h('button', { class: 'cr-btn', type: 'button', onclick: function () { if (lock) crPlus(); else crVer(bi); } }, [
-      h('span', { class: 'cr-ic', 'aria-hidden': 'true', text: '🔥' }),
+      h('span', { class: 'cr-ic', 'aria-hidden': 'true', html: ICON.fuego }),
       h('span', null, [h('b', null, ['Calentamiento recomendado', lock ? h('span', { class: 'az-lock', text: '🔒 Wodia Plus' }) : null]),
         h('small', { text: 'Te lo preparo para los ejercicios de tu fuerza y tu WOD.' })])]);
   }
