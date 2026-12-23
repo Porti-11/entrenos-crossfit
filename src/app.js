@@ -1938,7 +1938,7 @@
       h('button', { class: 'btn', type: 'button', text: '+ Añadir', onclick: function () { openAddEx(''); } })
     ]));
     // el administrador gestiona aquí los planes de varias semanas
-    if (CLOUD && admMode()) wrap.appendChild(h('button', { class: 'pln-op', type: 'button', style: 'margin:0 0 14px', onclick: goAdmPlanes }, [h('span', { class: 'ic', 'aria-hidden': 'true', html: ICON.cal }),
+    if (CLOUD && admMode()) wrap.appendChild(h('button', { class: 'pln-op', type: 'button', style: 'margin:0 0 14px', onclick: pulsa(goAdmPlanes) }, [h('span', { class: 'ic', 'aria-hidden': 'true', html: ICON.cal }),
       h('span', null, [h('b', { text: 'Planes' }), h('span', { text: 'Los planes de varias semanas para quien entrena por libre: créalos, escribe sus entrenos y publícalos.' })]), h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]));
     wrap.appendChild(h('div', { class: 'search' }, [q, catsEl]));
     wrap.appendChild(favEl);
@@ -12059,21 +12059,30 @@
       h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
       h('h3', { text: 'Nueva sesión' }), h('p', { class: 'muted', style: 'margin:-4px 0 14px', text: '¿Cómo quieres entrenar?' }),
       a ? pnMiEl(a, function () { closeModal(); pnAbrir(a.plan.id); }) : null,
-      !pn ? null : h('button', { class: 'pln-op hl', type: 'button', onclick: function () { closeModal(); goPlanes(); } }, [h('span', { class: 'ic', 'aria-hidden': 'true', html: ICON.cal }),
+      !pn ? null : h('button', { class: 'pln-op hl', type: 'button', onclick: pulsa(function () { closeModal(); goPlanes(); }) }, [h('span', { class: 'ic', 'aria-hidden': 'true', html: ICON.cal }),
         h('span', null, [h('b', { text: a ? 'Ver los planes' : 'Seguir un plan' }), h('span', { text: 'Semanas de entrenos ya preparados: Hyrox, fuerza, tu primer Pull-up… Cada día te sale el que toca.' })]), h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]),
       azOn() ? azOpEl() : null,
-      h('button', { class: 'pln-op', type: 'button', onclick: function () { closeModal(); openEditor(newSession(), true); } }, [h('span', { class: 'ic dk', 'aria-hidden': 'true', html: ICON.diario }),
+      h('button', { class: 'pln-op', type: 'button', onclick: pulsa(function () { closeModal(); openEditor(newSession(), true); }) }, [h('span', { class: 'ic dk', 'aria-hidden': 'true', html: ICON.diario }),
         h('span', null, [h('b', { text: 'Crear mi propia sesión' }), h('span', { text: 'Escribe tu entreno con los ejercicios de la biblioteca.' })]), h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]),
       pnGratisNuevo() ? h('p', { class: 'muted small', style: 'margin:6px 0 0;text-align:center', text: 'Tienes un plan gratis. Los demás, con Wodia Plus.' }) : null
     ]));
   }
   /* ---------- Calentamiento recomendado: en el editor, dentro del bloque «Calentamiento». Mira los ejercicios de las otras partes
      y propone movilidad para esas zonas (src/azar.js, Azar.calentar). Para quien entrena por libre; con Wodia Plus encendido, solo con Plus. ---------- */
+  // al pulsar una opción con icono, se destaca un momento (cuadrado naranja) antes de abrirla
+  function pulsa(fn) {
+    return function () {
+      var el = this;
+      if (el.classList.contains('on')) return;
+      el.classList.add('on');
+      setTimeout(function () { el.classList.remove('on'); fn.call(el); }, 170);
+    };
+  }
   function crOn() { return azOn() && !S.bxEd && !S.plEd; }
   function crEsCal(b) { return /^calent/.test(norm(b && b.nombre)); }
   function crBtn(bi) {
     var lock = azLock();
-    return h('button', { class: 'cr-btn', type: 'button', onclick: function () { if (lock) crPlus(); else crVer(bi); } }, [
+    return h('button', { class: 'cr-btn', type: 'button', onclick: pulsa(function () { if (lock) crPlus(); else crVer(bi); }) }, [
       h('span', { class: 'cr-ic', 'aria-hidden': 'true', html: ICON.fuego }),
       h('span', null, [h('b', null, ['Calentamiento recomendado', lock ? h('span', { class: 'az-lock', text: '🔒 Wodia Plus' }) : null]),
         h('small', { text: 'Te lo preparo para los ejercicios de tu fuerza y tu WOD.' })])]);
@@ -12147,7 +12156,7 @@
   function azGuardaOp(op) { try { localStorage.setItem('cf_azar', JSON.stringify(op)); } catch (e) {} }
   function azOpEl() {
     var lock = azLock();
-    return h('button', { class: 'pln-op', type: 'button', onclick: function () { closeModal(); if (lock) openPlus(); else azForm(); } }, [
+    return h('button', { class: 'pln-op', type: 'button', onclick: pulsa(function () { closeModal(); if (lock) openPlus(); else azForm(); }) }, [
       h('span', { class: 'ic az-ic', 'aria-hidden': 'true', html: ICON.dado }),
       h('span', null, [h('b', null, ['WOD al azar', lock ? h('span', { class: 'az-lock', text: '🔒 Wodia Plus' }) : azNuevo() ? h('span', { class: 'az-new', text: 'NUEVO' }) : null]),
         h('span', { text: 'Dime cuántos minutos tienes y qué material, y te monto un WOD con calentamiento.' })]),
