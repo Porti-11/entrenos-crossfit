@@ -1,6 +1,6 @@
-/* Textos legales de Wodia (versión 2026-12-15). Se generan con tools/legal_md2js.py desde el documento «Textos legales». */
+/* Textos legales de Wodia (versión 2026-12-23). Se generan con tools/legal_md2js.py desde el documento «Textos legales». */
 window.WODIA_LEGAL = {
-"ver": "2026-12-15",
+"ver": "2026-12-23",
 "docs": {
 "aviso": {
 "t": "Aviso legal",
@@ -99,8 +99,8 @@ window.WODIA_LEGAL = {
 [
 "ul",
 [
-"<b>Wodia</b> (Álvaro Portillo López, NIF [NIF], [correo de contacto]) es responsable de los datos de tu cuenta y de tu uso personal de la app: perfil, diario, marcas, avisos, Wodia Plus y lo que nos escribas.",
-"<b>Tu box</b>, si entrenas en uno, es responsable de los datos que usa para llevar sus clases y su relación contigo: reservas, asistencia, ranking, tarifa, pagos, chats y programación. Wodia los trata por encargo del box, con un contrato que lo regula (artículo 28 del RGPD).",
+"<b>Wodia</b> (Álvaro Portillo López, NIF [NIF], [correo de contacto]) es responsable de los datos de tu cuenta y de tu uso personal de la app: perfil, diario, marcas, logros, objetivos, a quién sigues y quién te sigue, avisos, Wodia Plus y lo que nos escribas.",
+"<b>Tu box</b>, si entrenas en uno, es responsable de los datos que usa para llevar sus clases y su relación contigo: reservas, asistencia, esfuerzo en las clases, ranking, retos del box, tarifa, pagos, chats y programación. Wodia los trata por encargo del box, con un contrato que lo regula (artículo 28 del RGPD).",
 "Wodia no tiene delegado de protección de datos porque la ley no se lo exige. Para cualquier duda, escribe a [correo de contacto]."
 ]
 ],
@@ -121,15 +121,19 @@ window.WODIA_LEGAL = {
 ],
 [
 "Perfil",
-"Nombre, apellidos, foto o logo y sexo (puedes elegir «Prefiero no decirlo»)."
+"Nombre, apellidos, foto o logo, sexo (puedes elegir «Prefiero no decirlo») y, si quieres, tu fecha de nacimiento. El sexo sirve para separar el ranking, para los kilos de los logros de levantamientos y para el cuerpo de «Músculos que participan». La fecha de nacimiento, para felicitarte el día de tu cumpleaños."
 ],
 [
 "Diario y marcas",
-"Tus entrenos, resultados, marcas y notas."
+"Tus entrenos, resultados, marcas y notas. Cómo te has sentido en cada entreno o clase (tu esfuerzo, del 1 al 10) y tu carga por semanas. Tus logros, tus objetivos personales y tu resumen del año, que la app calcula con lo que apuntas."
 ],
 [
 "Box",
-"Tu box, si eres alumno o coach, reservas, listas de espera, asistencia, resultados de los entrenos del box, tarifa, pagos que marca tu coach, programación individual y mensajes de los chats del box."
+"Tu box, si eres alumno o coach, reservas, listas de espera, asistencia, tu esfuerzo en cada clase, resultados de los entrenos del box, puntos del ranking, retos del box que consigues, tarifa, pagos que marca tu coach, programación individual y mensajes de los chats del box."
+],
+[
+"Amigos",
+"A quién sigues, quién te sigue, las peticiones para seguir y las felicitaciones que das y recibes. Tus opciones de «Privacidad»."
 ],
 [
 "Avisos",
@@ -151,7 +155,7 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
-"Wodia no pide datos de salud. Evita escribir lesiones o enfermedades en tus notas o en los chats."
+"Wodia no pide datos de salud. Tu esfuerzo y tu carga dicen lo duro que ha sido un entreno, no cómo está tu salud. Evita escribir lesiones o enfermedades en tus notas o en los chats."
 ],
 [
 "h",
@@ -166,9 +170,14 @@ window.WODIA_LEGAL = {
 "Cuánto tiempo"
 ],
 [
-"Crear tu cuenta y que la app funcione: perfil, diario, marcas y avisos",
+"Crear tu cuenta y que la app funcione: perfil, diario, marcas, logros, objetivos, resumen del año y avisos",
 "Contrato (las condiciones de uso)",
 "Mientras tengas la cuenta"
+],
+[
+"Que puedas seguir a otros y que te sigan: tu perfil, tus logros y tus marcas para quien tú aceptes, el buscador y los avisos de logros",
+"Contrato. Lo usas solo si quieres, y lo cambias en «Privacidad»",
+"Mientras tengas la cuenta. Si dejas de seguir a alguien o le quitas, se borra al momento"
 ],
 [
 "Llevar tu relación con el box, por encargo del box",
@@ -217,7 +226,7 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
-"Para crear la cuenta necesitamos tu correo y tu nombre; lo demás es opcional. Wodia no toma decisiones automáticas que te afecten de forma importante."
+"Para crear la cuenta necesitamos tu correo y tu nombre; lo demás es opcional. Wodia no toma decisiones automáticas que te afecten de forma importante. Los logros, los retos de clases o de kilos y el aviso de carga los calcula la app sola con lo que apuntas, pero solo sirven para animarte y para que tu coach te cuide, no deciden nada sobre ti."
 ],
 [
 "h",
@@ -226,8 +235,11 @@ window.WODIA_LEGAL = {
 [
 "ul",
 [
-"<b>Tus compañeros de box</b> ven tu nombre con la inicial del apellido, tu foto, tus resultados en el ranking, lo que escribes en los chats del box y a qué clases vas. Esto último lo puedes ocultar en «Privacidad».",
-"<b>Tus coaches</b> ven además tus apellidos, tus reservas, tu asistencia, tu progreso, tu tarifa y tus pagos. Pueden recibir un aviso si llevas un tiempo sin venir.",
+"<b>Tus compañeros de box</b> ven tu nombre con la inicial del apellido, tu foto, tus resultados en el ranking de puntos, lo que escribes en los chats del box, a qué clases vas y tus puntos en el ranking de constancia (cuántas clases, tus semanas seguidas y cuántas marcas nuevas, nunca cuáles ni el peso). Esto último lo puedes ocultar en «Privacidad». El box puede poner el ranking de puntos en la tele del box.",
+"<b>Tus coaches</b> ven además tus apellidos, tus reservas, tu asistencia, tu progreso, tu esfuerzo en cada clase y tu carga por semanas, tu tarifa y tus pagos, y qué retos del box has conseguido. El día de tu cumpleaños, si has puesto tu fecha de nacimiento, ven una tarta junto a tu nombre (no ven la fecha). Pueden recibir un aviso si llevas un tiempo sin venir, si tu carga sube mucho o si consigues un reto.",
+"<b>Si tu box crea un reto de kilos</b>, Wodia mira tu mejor marca de ese ejercicio para saber si lo has conseguido. El box solo ve que lo has conseguido, no tu marca.",
+"<b>Quien te sigue</b> (solo si tú aceptas) ve tu perfil con tus logros, tus retos conseguidos y tus marcas personales, y recibe un aviso cuando consigues un logro o un reto. Las marcas las puedes ocultar en «Privacidad». No ve tus entrenos, tus objetivos ni tu esfuerzo.",
+"<b>Cualquiera con cuenta en Wodia</b> puede encontrarte por tu nombre para pedirte seguirte y ve tu nombre, tu foto, tu box, cuántos logros tienes y cuánta gente te sigue. Si no quieres salir en el buscador, en «Privacidad» elige «No»: tus compañeros de box te seguirán viendo.",
 "<b>Wodia</b> solo entra en tus datos cuando hace falta para atenderte, resolver un problema técnico o cumplir la ley.",
 "<b>Los proveedores</b> que hacen funcionar Wodia, con contrato y solo para eso:"
 ]
@@ -299,7 +311,7 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
-"Muchas cosas las haces tú desde tu perfil: cambiar tus datos en «Mis datos», ocultar tu nombre en «Privacidad», quitar avisos en «Avisos», descargar tus entrenos en «Copia de seguridad» y borrar tu cuenta en «Cuenta»."
+"Muchas cosas las haces tú desde tu perfil: cambiar tus datos en «Mis datos»; en «Privacidad», ocultar tu nombre en las clases y en el ranking de constancia, salir o no en el buscador y elegir si quien te sigue ve tus marcas; quitar avisos en «Avisos»; dejar de seguir a alguien o quitar a un seguidor desde su perfil; descargar tus entrenos en «Copia de seguridad» y borrar tu cuenta en «Cuenta»."
 ],
 [
 "p",
@@ -318,7 +330,7 @@ window.WODIA_LEGAL = {
 [
 "La conexión con Wodia va cifrada.",
 "Las contraseñas se guardan cifradas.",
-"La base de datos solo deja ver a cada persona lo que le toca: lo suyo y, si es coach, lo de su box."
+"La base de datos solo deja ver a cada persona lo que le toca: lo suyo, lo de su box si es coach y lo que otra persona deja ver a quien la sigue."
 ]
 ],
 [
@@ -372,13 +384,13 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
-"Wodia es una app para apuntar tus entrenos y seguir tus marcas. Si tu box usa Wodia, también sirve para reservar clases, ver el entreno del día y hablar con tu box. Hay tres formas de usarla:"
+"Wodia es una app para apuntar tus entrenos, seguir tus marcas y conseguir logros. Si tu box usa Wodia, también sirve para reservar clases, ver el entreno del día, hacer los retos del box y hablar con tu box. Además, puedes seguir a otras personas y ver sus logros. Hay tres formas de usarla:"
 ],
 [
 "ul",
 [
 "<b>Alumno de un box</b>: entras con el código de tu box. Las clases, tu tarifa y lo que pagas son cosa tuya y de tu box.",
-"<b>Coach</b>: llevas tu box desde la app. El box firma además su propio contrato con Wodia.",
+"<b>Coach</b>: llevas tu box desde la app. El box firma además su propio contrato con Wodia y puede tener su propia cuenta del box, que es la que cambia sus datos, sus colores y su logo y crea sus retos.",
 "<b>Por libre</b>: usas tu diario sin box, gratis o con Wodia Plus."
 ]
 ],
@@ -406,6 +418,8 @@ window.WODIA_LEGAL = {
 "Publicar contenido ilegal u ofensivo, o que acose a otras personas.",
 "Subir fotos o datos de otras personas sin su permiso.",
 "Hacerse pasar por otra persona o por un box.",
+"Usar el buscador, los perfiles, las peticiones para seguir o las felicitaciones para molestar a otras personas.",
+"Marcar como conseguidos retos, habilidades u objetivos que no has conseguido para engañar a otros.",
 "Intentar entrar en cuentas o datos ajenos, o dañar la app.",
 "Enviar publicidad que nadie ha pedido.",
 "Copiar la app o su contenido para otro servicio."
@@ -425,6 +439,10 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
+"Las imágenes que la app hace para compartir (tus logros, tus retos, tu resumen del año) son tuyas para compartirlas donde quieras. Si las publicas fuera de Wodia, se rigen por las normas de esa red."
+],
+[
+"p",
 "Si ves algo ilegal o que no debería estar, avísanos en [correo de contacto]. Lo revisaremos y te diremos qué hemos hecho."
 ],
 [
@@ -436,6 +454,10 @@ window.WODIA_LEGAL = {
 "Wodia sirve para organizar y apuntar entrenos. No da consejos médicos ni sustituye a tu coach o a un profesional sanitario. Los entrenos que ves en Wodia los programa tu box o tú: entrena según tu nivel y, si tienes dudas sobre tu salud, consulta a un médico."
 ],
 [
+"p",
+"Los logros, los retos, los objetivos y el aviso de carga son para animarte, no un plan de entrenamiento. No subas kilos ni repitas entrenos solo por conseguir un parche: escucha a tu cuerpo y a tu coach."
+],
+[
 "h",
 "Gratis y Wodia Plus"
 ],
@@ -444,11 +466,11 @@ window.WODIA_LEGAL = {
 [
 "<b>En un box que usa Wodia</b>, la app no te cuesta nada y tienes Wodia Plus incluido: lo paga el box.",
 "<b>Por libre</b>, Wodia es gratis con un límite: ves tus entrenos de los últimos 7 días y los de hace más de 30 días se borran. Te avisamos en la app y por correo antes de borrarlos.",
-"<b>Wodia Plus</b> guarda todo tu historial. Cuesta [precio] al mes o [precio] al año, impuestos incluidos. Vale el precio que veas en la app al contratarlo.",
+"<b>Wodia Plus</b> guarda todo tu historial y te da tus objetivos personales. Cuesta [precio] al mes o [precio] al año, impuestos incluidos. Vale el precio que veas en la app al contratarlo.",
 "<b>Se renueva solo</b> al final de cada mes o año. Puedes cancelarlo cuando quieras desde la app y lo mantienes hasta el final del periodo pagado.",
 "<b>Si te arrepientes</b>, tienes 14 días desde que lo contratas para desistir, y te devolvemos todo lo pagado.",
 "<b>Si sube el precio</b>, te avisamos 30 días antes y puedes cancelar antes de que se aplique.",
-"<b>Si dejas de tener Plus</b>, vuelves al plan gratis y tus entrenos de hace más de 30 días se borrarán. Te avisamos antes.",
+"<b>Si dejas de tener Plus</b>, vuelves al plan gratis y tus entrenos de hace más de 30 días se borrarán. Te avisamos antes. Tus objetivos se guardan y vuelves a verlos si vuelves a Plus.",
 "El pago se hace con [proveedor de pagos]. Wodia no ve ni guarda los datos de tu tarjeta."
 ]
 ],
@@ -514,7 +536,7 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
-"<b>1. Qué da Wodia.</b> Acceso a la app para que el box y sus alumnos lleven las clases: horario, reservas y listas de espera, entreno del día, anuncios, chats, seguimiento de alumnos, tarifas y pagos. Los alumnos del box tienen Wodia Plus incluido."
+"<b>1. Qué da Wodia.</b> Acceso a la app para que el box y sus alumnos lleven las clases: horario, reservas y listas de espera, entreno del día, anuncios, chats, seguimiento de alumnos (con su esfuerzo y su carga), ranking, retos del box, proyectar en la tele, tarifas y pagos. El box puede tener una cuenta del box, que es la que cambia sus datos, sus colores y su logo y crea sus retos. Los alumnos del box tienen Wodia Plus incluido."
 ],
 [
 "p",
@@ -535,9 +557,10 @@ window.WODIA_LEGAL = {
 [
 "ul",
 [
-"Da de alta en Wodia solo a sus coaches y alumnos, y nunca a menores de 14 años.",
+"Da de alta en Wodia solo a sus coaches y alumnos, y nunca a menores de 14 años. Cualquier coach del box puede añadir a otro coach; el box responde de a quién da acceso.",
 "Informa a sus alumnos de que usa Wodia y tiene una base legal para hacerlo (normalmente, su contrato con ellos).",
-"Responde de lo que publica (entrenos, anuncios, mensajes) y de su relación con sus alumnos: clases, tarifas, cobros y lesiones en el box.",
+"Responde de lo que publica (entrenos, anuncios, mensajes, retos y el mensaje del resumen del año) y de su relación con sus alumnos: clases, tarifas, cobros y lesiones en el box.",
+"Solo proyecta en la tele lo que sus alumnos pueden ver en la app.",
 "Cuida las contraseñas de sus coaches y avisa a Wodia si alguien entra sin permiso."
 ]
 ],
@@ -578,21 +601,21 @@ window.WODIA_LEGAL = {
 ],
 [
 "Alumnos y coaches del box",
-"Nombre, apellidos, foto y si son alumno o coach. Altas y bajas, reservas, listas de espera, asistencia, resultados y ranking, progreso, programación individual y avisos de alumnos que no vienen. Tarifa, pagos marcados e importes. Anuncios y mensajes de los chats del box."
+"Nombre, apellidos, foto y si son alumno o coach. Altas y bajas, reservas, listas de espera, asistencia, resultados y ranking (de puntos y de constancia), progreso, esfuerzo en cada clase y carga por semanas, el día del cumpleaños (solo si el alumno puso su fecha de nacimiento), retos del box y quién los consigue, programación individual y avisos de alumnos que no vienen o que cargan mucho. Tarifa, pagos marcados e importes. Anuncios, mensajes de los chats del box y el mensaje del resumen del año."
 ],
 [
 "Personas invitadas",
-"El correo al que el box envía la invitación."
+"El correo al que el box o sus coaches envían la invitación, como alumno o como coach."
 ]
 ]
 ],
 [
 "p",
-"No hay datos de salud ni de otras categorías especiales."
+"No hay datos de salud ni de otras categorías especiales. El esfuerzo (del 1 al 10) y la carga dicen lo duro que ha sido una clase, no cómo está la salud del alumno."
 ],
 [
 "p",
-"<b>2. Para qué y cómo.</b> Wodia guarda, ordena y muestra esos datos dentro de la app a quien corresponde, envía los avisos y los borra cuando toca. Las instrucciones del box son el uso que hace de la app. Si una instrucción le parece contraria a la ley, Wodia avisa al box."
+"<b>2. Para qué y cómo.</b> Wodia guarda, ordena y muestra esos datos dentro de la app a quien corresponde, envía los avisos y los borra cuando toca. Para los retos de kilos, Wodia mira la mejor marca del alumno y al box solo le dice si lo ha conseguido. Las instrucciones del box son el uso que hace de la app. Si una instrucción le parece contraria a la ley, Wodia avisa al box."
 ],
 [
 "p",
