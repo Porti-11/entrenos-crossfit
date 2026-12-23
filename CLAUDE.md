@@ -45,6 +45,7 @@ Código en `src/`:
 - `style.css`: estilos (modo claro y oscuro).
 - `engine.js`: motor de dibujos y animación de las figuras (objeto global `Fig`).
 - `ex.js`, `catalogo.js`, `dib1.js` … `dib5.js`: biblioteca de unos 400 ejercicios con su dibujo (`dib5.js`: los de box de CrossFit que faltaban: Open, Games y clases).
+- `azar.js`: el «WOD al azar» (objeto global `Azar`). Monta calentamiento, fuerza (en 45 y 60 min) y WOD con el material que elige cada uno. Los nombres de los ejercicios tienen que ser los de la biblioteca.
 - `entradas.js`: «Cómo se llega» de los ejercicios en los que se aguanta una postura (planchas, palancas, planche, banderas, colgados y estiramientos). Salen quietos y, al pulsar, se ve el camino hasta la postura.
 - `legal.js`: textos legales. Se generan con `tools/legal_md2js.py` desde el documento en markdown.
 - `appsrc/`: plantilla `app.html`, `sw.js`, manifiesto, iconos, letras (`fonts/`) y `cloud.json` (dirección y clave pública de Supabase).

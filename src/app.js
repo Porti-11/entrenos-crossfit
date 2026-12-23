@@ -1053,6 +1053,7 @@
     youtube: '<svg viewBox="0 0 24 24"><rect x="2.8" y="5.8" width="18.4" height="12.4" rx="4"/><path d="M10.3 9.4l4.4 2.6-4.4 2.6z"/></svg>',
     globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.4 5.3 3.4 8.5s-1 6.1-3.4 8.5c-2.4-2.4-3.4-5.3-3.4-8.5s1-6.1 3.4-8.5z"/></svg>',
     diario: '<svg viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a1.5 1.5 0 0 0 1.5 1.5H19V18M9 7.5h6M9 11h4"/></svg>',
+    dado: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="8.8" cy="8.8" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.2" cy="15.2" r="1.3" fill="currentColor" stroke="none"/></svg>',
     cal: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2"/></svg>',
     sunrise: '<svg viewBox="0 0 24 24"><path d="M3 18h18M6 21h12M7 18a5 5 0 0 1 10 0"/><path d="M12 3v6M9.5 5.5 12 3l2.5 2.5M4.6 11.6l1.4 1.4M19.4 11.6 18 13"/></svg>',
     sunset: '<svg viewBox="0 0 24 24"><path d="M3 18h18M6 21h12M7 18a5 5 0 0 1 10 0"/><path d="M12 3v6M9.5 6.5 12 9l2.5-2.5M4.6 11.6l1.4 1.4M19.4 11.6 18 13"/></svg>',
@@ -1383,6 +1384,7 @@
           row('Entrenos guardados', '30 días', 'Siempre'),
           row('Marcas y porcentajes', 'Sí', 'Sí'),
           row('Objetivos personales', 'No', 'Sí'),
+          azOn() ? row('WOD al azar', 'No', 'Sí') : null,
           row('Evolución en benchmarks', '3 veces de cada uno', 'Siempre'),
           row('Ejercicios con dibujo', 'Sí', 'Sí'),
           row('Cronómetro', 'Sí', 'Sí')
@@ -3258,14 +3260,14 @@
     c.bloques[bi].res = String(value || '').slice(0, 80); c.mod = Date.now();
     flushSave(c).then(function () { toast('Resultado guardado ✓'); checkNewRm(c); }, function () { toast('No se pudo guardar el resultado'); });
   }
-  function hsRows(b) {
+  function hsRows(b, onEx) {  // onEx: qué hacer al pulsar un ejercicio (si no, se abre su ficha)
     return b.ejercicios.filter(function (e) { return e.nombre.trim(); }).map(function (e) {
       var ex = findEx(e.nombre), pic = h('span', { class: 'hs-fig tiny', html: hasPic(ex) ? thumbHTML(ex) : '' }), det = exDetail(e, b);
       if (hasPic(ex)) liveAdd(pic, ex);
       var lines = [];
       exSets(e).forEach(function (x) { var d = exDetail(x, b), m = forMe(x, b); if (d) lines.push(h('span', { text: d })); if (m) lines.push(h('span', { class: 'for-me', text: m })); });
       var inner = [pic, h('span', { class: 'hs-ex' }, [h('b', { text: ex ? ex.n : e.nombre })].concat(lines, [e.notas ? h('em', { text: e.notas }) : null]))];
-      return ex ? h('button', { class: 'hs-row', type: 'button', onclick: function () { openDetail(ex); } }, inner) : h('div', { class: 'hs-row' }, inner);
+      return ex ? h('button', { class: 'hs-row', type: 'button', onclick: function () { (onEx || openDetail)(ex); } }, inner) : h('div', { class: 'hs-row' }, inner);
     });
   }
   function hoySession(s) {
@@ -4105,6 +4107,10 @@
       return d && (d.planes || []).length ? [{ ico: 'cal', t: 'Nuevo: planes de entrenamiento', p: 'Semanas de entrenos ya preparados, como «Tu primer Hyrox» o «Fuerza para principiantes». En Mi diario pulsa «+ Nueva sesión» › «Seguir un plan», elige qué días entrenas y cada día te sale en «Hoy» el que toca.' + (d.activo && !d.plus ? ' Uno es gratis.' : ''),
         btn: ['Ver los planes', function () { closeModal(); goPlanes(); }] }] : [];
     } },
+    { k: 'wod-azar', roles: ['libre'], cards: function () {
+      return azOn() ? [{ ico: 'dado', t: 'Nuevo: WOD al azar', p: '¿No sabes qué entrenar? En Mi diario pulsa «+ Nueva sesión» › «WOD al azar». Dinos cuántos minutos tienes, qué material, tu nivel y el tipo de WOD, y te montamos calentamiento y WOD (y fuerza, si tienes 45 o 60 minutos). Si no te gusta un ejercicio, lo cambias con ↻.' + (azLock() ? ' Es parte de Wodia Plus.' : ''),
+        btn: [azLock() ? 'Ver Wodia Plus' : 'Probarlo', function () { closeModal(); if (azLock()) openPlus(); else azForm(); }] }] : [];
+    } },
     { k: 'informe-mes', roles: ['coach'], cards: function () {
       return CLOUD && nbOn() && cuentaBox() ? [{ ico: 'doc', t: 'Nuevo: el informe del mes', p: 'El día 1 de cada mes te llega por correo cómo ha ido el box: altas, bajas, asistencia, ingresos, las clases más llenas y los alumnos en riesgo, comparado con el mes anterior. Solo le llega a esta cuenta del box. Lo puedes quitar en Mi perfil › Avisos.' }] : [];
     } },
@@ -4280,6 +4286,7 @@
         { ico: 'diario', t: 'Mi diario', p: 'Apunta cada entreno por bloques: calentamiento, fuerza, WOD… Elige el tipo (AMRAP, EMOM, For Time, series…) y la app calcula los minutos y guarda tu resultado. Cada bloque, también el calentamiento, tiene su cronómetro.' },
         { ico: 'hoy', t: 'Hoy', p: 'El entreno que te toca hoy y cómo llevas la semana.' },
         on ? { ico: 'cal', t: 'Planes', p: 'Al pulsar «+ Nueva sesión» puedes seguir un plan de varias semanas (Hyrox, fuerza, tu primer Pull-up…): eliges qué días entrenas y cada día te sale en «Hoy» el entreno que toca.' } : null,
+        azOn() ? { ico: 'dado', t: 'WOD al azar', p: '¿No sabes qué entrenar? En «+ Nueva sesión» › «WOD al azar» dices cuántos minutos tienes y qué material, y te montamos el entreno con calentamiento. Entre bloques te dejamos unos minutos para preparar el material y descansar.' + (azLock() ? ' Es parte de Wodia Plus.' : '') } : null,
         { ico: 'esf', t: 'Tu carga', p: 'Al guardar un entreno, puntúa del 1 al 10 cómo te has sentido. En Mi diario ves tu carga por semanas y te avisamos si subes demasiado de golpe.' },
         EJ,
         { ico: 'rm', t: 'Marcas', p: 'Guarda tus pesos máximos (1RM) y mira cómo suben. La app te calcula los kilos de cada porcentaje para tus entrenos.' },
@@ -6721,6 +6728,9 @@
     { g: 'Planes', r: ['libre'], on: pnFaqOn, q: '¿Y si un día no puedo entrenar?', a: 'En «Hoy», debajo del entreno del plan, pulsa «Lo hago mañana»: pasa a mañana y el resto del plan se mueve un día. Cuando acabes un entreno, pulsa «✓ Hecho» y verás cuántos llevas.' },
     { g: 'Planes', r: ['libre'], on: pnFaqOn, q: '¿Puedo dejar un plan o seguir dos a la vez?', a: 'Solo puedes seguir un plan a la vez. Para cambiar, abre tu plan y pulsa «Dejar el plan»: se quitan de tu diario los entrenos que no has hecho y los que hiciste se quedan. Puedes volver a empezarlo cuando quieras.' },
     { g: 'Planes', r: ['libre'], on: function () { return pnFaqOn() && plOn(); }, q: '¿Los planes son gratis?', a: 'Uno es gratis: el que tú elijas, y lo puedes hacer entero (y repetirlo). Para seguir los demás necesitas Wodia Plus.' },
+    { g: 'WOD al azar', r: ['libre'], on: azOn, q: '¿Qué es el WOD al azar?', a: function () { return 'Un entreno montado al momento con tu material. En Mi diario pulsa «+ Nueva sesión» › «WOD al azar», elige los minutos (de 10 a 60), el material que tienes, tu nivel y el tipo de WOD (o «Sorpréndeme»), y pulsa «Montar mi WOD». Te sale un calentamiento y el WOD; con 45 o 60 minutos, también un bloque de fuerza. Si no te gusta un ejercicio, pulsa ↻ y te ponemos otro. Con «Lo hago hoy» queda en tu diario de hoy, y con «Editarlo antes» lo cambias a tu gusto.' + (azLock() ? ' Es parte de Wodia Plus.' : ''); } },
+    { g: 'WOD al azar', r: ['libre'], on: azOn, q: '¿Cuenta el tiempo de preparar el material?', a: 'Sí. De los minutos que eliges, te dejamos entre bloques de 1 a 3 minutos para preparar el material y descansar, y en la nota de arriba te decimos qué tienes que tener preparado antes de empezar.' },
+    { g: 'WOD al azar', r: ['libre'], on: azOn, q: '¿Qué peso uso?', a: 'Al lado de cada ejercicio te ponemos un peso según tu nivel (el primero es para hombre y el segundo para mujer). Es orientativo: si no puedes mantener un buen ritmo, baja. En la fuerza con barra te ponemos el % de tu máximo: si tienes tu marca guardada en Marcas, la app te calcula los kilos.' },
     { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Qué es Wodia Plus?', a: function () { return 'Con Wodia Plus se guarda todo tu historial de entrenos, sin límite. Sin Plus ves los entrenos de los últimos 7 días: los de hace más de una semana quedan bloqueados y a los 30 días se borran. Antes te avisamos en Mi diario y por correo.' + (PL.precio || PL.anual ? ' Cuesta ' + plPrecios(false) + '.' : ''); } },
     { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Por qué no veo mis entrenos antiguos?', a: 'Porque son de hace más de una semana y están bloqueados. Con Wodia Plus los vuelves a ver todos. Si entrenas en un box que usa Wodia, únete a él en Box y lo tienes incluido.' },
     { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Puedo guardar mis entrenos antes de que se borren?', a: 'Sí: en Mi perfil, en «Copia de seguridad», pulsa «Descargar copia» y te llevas todos tus entrenos, también los bloqueados.' },
@@ -12032,18 +12042,130 @@
   }
   // «+ Nueva sesión» de quien entrena por libre: seguir un plan o crear la suya
   function pnNueva() {
-    if (!pnOn()) { openEditor(newSession(), true); return; }
-    pnLoad();
-    var a = pnActivo();
+    var pn = pnOn();
+    if (!pn && !azOn()) { openEditor(newSession(), true); return; }
+    if (pn) pnLoad();
+    var a = pn ? pnActivo() : null;
     openModal(h('div', { class: 'sheet' }, [
       h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
       h('h3', { text: 'Nueva sesión' }), h('p', { class: 'muted', style: 'margin:-4px 0 14px', text: '¿Cómo quieres entrenar?' }),
       a ? pnMiEl(a, function () { closeModal(); pnAbrir(a.plan.id); }) : null,
-      h('button', { class: 'pln-op hl', type: 'button', onclick: function () { closeModal(); goPlanes(); } }, [h('span', { class: 'ic', 'aria-hidden': 'true', html: ICON.cal }),
+      !pn ? null : h('button', { class: 'pln-op hl', type: 'button', onclick: function () { closeModal(); goPlanes(); } }, [h('span', { class: 'ic', 'aria-hidden': 'true', html: ICON.cal }),
         h('span', null, [h('b', { text: a ? 'Ver los planes' : 'Seguir un plan' }), h('span', { text: 'Semanas de entrenos ya preparados: Hyrox, fuerza, tu primer Pull-up… Cada día te sale el que toca.' })]), h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]),
+      azOn() ? azOpEl() : null,
       h('button', { class: 'pln-op', type: 'button', onclick: function () { closeModal(); openEditor(newSession(), true); } }, [h('span', { class: 'ic dk', 'aria-hidden': 'true', html: ICON.diario }),
         h('span', null, [h('b', { text: 'Crear mi propia sesión' }), h('span', { text: 'Escribe tu entreno con los ejercicios de la biblioteca.' })]), h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]),
       pnGratisNuevo() ? h('p', { class: 'muted small', style: 'margin:6px 0 0;text-align:center', text: 'Tienes un plan gratis. Los demás, con Wodia Plus.' }) : null
+    ]));
+  }
+  /* ---------- WOD al azar: elige minutos, material, nivel y tipo, y la app monta calentamiento (+ fuerza en 45 y 60 min) + WOD.
+     Se monta en el móvil con la biblioteca de ejercicios (src/azar.js): sin servidor y sin coste. Para quien entrena por libre;
+     con Wodia Plus encendido, solo para quien tiene Plus. ---------- */
+  function azOn() { return typeof Azar !== 'undefined' && tutRole() === 'libre'; }
+  function azLock() { return plOn() && !(plMine() && (PL.plus || PL.admin)); }
+  function azOp() { var o = null; try { o = JSON.parse(localStorage.getItem('cf_azar') || 'null'); } catch (e) {} return Azar.norm(o); }
+  function azNuevo() { try { return !localStorage.getItem('cf_azar'); } catch (e) { return false; } }
+  function azGuardaOp(op) { try { localStorage.setItem('cf_azar', JSON.stringify(op)); } catch (e) {} }
+  function azOpEl() {
+    var lock = azLock();
+    return h('button', { class: 'pln-op', type: 'button', onclick: function () { closeModal(); if (lock) openPlus(); else azForm(); } }, [
+      h('span', { class: 'ic az-ic', 'aria-hidden': 'true', html: ICON.dado }),
+      h('span', null, [h('b', null, ['WOD al azar', lock ? h('span', { class: 'az-lock', text: '🔒 Wodia Plus' }) : azNuevo() ? h('span', { class: 'az-new', text: 'NUEVO' }) : null]),
+        h('span', { text: 'Dime cuántos minutos tienes y qué material, y te monto un WOD con calentamiento.' })]),
+      h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]);
+  }
+  function azSeg(label, L, cur, set) {
+    var wrap = h('div', { class: 'seg pln-seg', role: 'group', 'aria-label': label });
+    function pinta() { Array.prototype.forEach.call(wrap.children, function (b, i) { b.setAttribute('aria-pressed', String(L[i][0]) === String(cur()) ? 'true' : 'false'); }); }
+    L.forEach(function (o) { wrap.appendChild(h('button', { type: 'button', text: o[1], onclick: function () { set(o[0]); pinta(); } })); });
+    pinta();
+    return wrap;
+  }
+  function azForm() {
+    var op = azOp();
+    azGuardaOp(op);  // ya lo ha abierto: fuera el «Nuevo»
+    var mat = h('div', { class: 'az-mat', role: 'group', 'aria-label': 'Material' }), aviso = h('p', { class: 'az-err', role: 'alert', hidden: true });
+    function pintaMat() {
+      Array.prototype.forEach.call(mat.children, function (b, i) { var on = op.mat.indexOf(Azar.MAT[i][0]) >= 0; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    }
+    Azar.MAT.forEach(function (m) {
+      mat.appendChild(h('button', { type: 'button', text: m[1], onclick: function () {
+        var i = op.mat.indexOf(m[0]);
+        if (i >= 0) op.mat.splice(i, 1); else op.mat.push(m[0]);
+        aviso.hidden = true; pintaMat();
+      } }));
+    });
+    pintaMat();
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'WOD al azar' }),
+      h('div', { class: 'pln-sec', style: 'margin-top:6px', text: '¿Cuántos minutos tienes?' }),
+      azSeg('Minutos', Azar.MINS.map(function (m) { return [m, String(m)]; }), function () { return op.min; }, function (v) { op.min = v; }),
+      h('div', { class: 'pln-sec', text: '¿Qué material tienes?' }), mat,
+      h('p', { class: 'muted small az-hint', text: 'Se acuerda de tu material para la próxima vez.' }), aviso,
+      h('div', { class: 'pln-sec', text: 'Tu nivel' }),
+      azSeg('Nivel', Azar.NIV, function () { return op.nv; }, function (v) { op.nv = v; }),
+      h('div', { class: 'pln-sec', text: 'Tipo de WOD' }),
+      azSeg('Tipo de WOD', Azar.TIPOS, function () { return op.tipo; }, function (v) { op.tipo = v; }),
+      h('div', { class: 'bar sv-bar', style: 'margin-top:16px' }, [
+        h('button', { class: 'btn', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } }),
+        h('button', { class: 'btn pri grow', type: 'button', text: '🎲 Montar mi WOD', onclick: function () {
+          if (!op.mat.length) { aviso.textContent = 'Marca al menos un material (o «Sin material»).'; aviso.hidden = false; return; }
+          azGuardaOp(op); azVer(Azar.build(op));
+        } })])
+    ]));
+  }
+  function azResumen(op) {
+    var m = op.mat.map(function (k) { for (var i = 0; i < Azar.MAT.length; i++) if (Azar.MAT[i][0] === k) return Azar.MAT[i][1]; return ''; }).filter(Boolean);
+    var t = m.length < 2 ? m.join('') : m.slice(0, -1).join(', ') + ' y ' + m[m.length - 1].toLowerCase();
+    if (m.length) t = t.charAt(0) + t.slice(1).toLowerCase().replace(/bikeerg/g, 'BikeErg').replace(/skierg/g, 'SkiErg').replace(/\brow\b/g, 'Row').replace(/wall ball/g, 'Wall Ball');
+    var nv = Azar.NIV.filter(function (x) { return x[0] === op.nv; })[0];
+    return op.min + ' min · ' + t + ' · ' + (nv ? nv[1] : '');
+  }
+  // la sesión tal y como se guarda en el diario (hoy)
+  function azSesion(res) {
+    var c = JSON.parse(JSON.stringify(res.ses)), n = Date.now();
+    return normSes('az-' + n.toString(36) + Math.random().toString(36).slice(2, 5), { fecha: todayStr(), disc: c.disc, titulo: c.titulo, notas: c.notas, bloques: c.bloques, horas: [], creado: n, mod: n });
+  }
+  function azCard(res, repinta) {
+    var ses = azSesion(res), kids = [h('div', { class: 'hs-top' }, [discChip(ses.disc)]), h('div', { class: 'hs-t', text: ses.titulo })];
+    if (ses.notas) kids.push(h('p', { class: 'hs-note', text: ses.notas }));
+    ses.bloques.forEach(function (b, bi) {
+      var line = b.tipo ? tipoLine(b) : '';
+      // al cerrar la ficha de un ejercicio, se vuelve a este WOD
+      var rows = hsRows(b, function (ex) { openDetail(ex); var antes = modalEnd; modalEnd = function () { if (antes) antes(); azVer(res); }; }).map(function (row, ei) {
+        return h('div', { class: 'az-row' }, [row, h('button', { class: 'az-sw', type: 'button', 'aria-label': 'Cambiar este ejercicio', title: 'Cambiar este ejercicio', text: '↻', onclick: function () {
+          if (Azar.swap(res, bi, ei)) repinta(); else toast('No hay otro que encaje con tu material');
+        } })]);
+      });
+      kids.push(h('div', { class: 'hs-b' }, [
+        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null])
+      ].concat(rows)));
+    });
+    return h('article', { class: 'hs az-card', style: dvar(ses.disc) }, kids);
+  }
+  function azVer(res) {
+    var host = h('div');
+    function repinta() { host.innerHTML = ''; host.appendChild(azCard(res, repinta)); }
+    repinta();
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Tu WOD al azar' }), h('p', { class: 'muted small az-sum', text: azResumen(res.op) }),
+      host,
+      h('p', { class: 'muted small az-hint', text: '¿No te gusta un ejercicio? Pulsa ↻ y te pongo otro.' }),
+      h('div', { class: 'bar sv-bar' }, [
+        h('button', { class: 'btn', type: 'button', text: '🎲 Otro WOD', onclick: function () { azVer(Azar.build(res.op)); } }),
+        h('button', { class: 'btn pri grow', type: 'button', text: '✓ Lo hago hoy', onclick: function () {
+          var s = azSesion(res);
+          Store.set('sesiones', s.id, serialize(s)).then(function () {
+            closeModal(); toast('Guardado en tu diario de hoy 💪'); S.view = 'hoy'; render(); scrTo(0);
+          }, function () { toast('No se pudo guardar'); });
+        } })]),
+      h('div', { class: 'az-lnks' }, [
+        h('button', { class: 'lnk', type: 'button', text: 'Editarlo antes', onclick: function () {
+          var s = azSesion(res); closeModal(); openEditor(s, true);
+        } }),
+        h('button', { class: 'lnk', type: 'button', text: 'Cambiar opciones', onclick: function () { azForm(); } })])
     ]));
   }
   /* ---------- Planes en el panel del administrador ---------- */

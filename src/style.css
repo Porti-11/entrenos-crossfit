@@ -3302,6 +3302,23 @@ div.pln-now{cursor:default}
 .pln-op b{display:block;font:800 19px/1.1 var(--disp);text-transform:uppercase;letter-spacing:.01em}
 .pln-op span span{display:block;font:500 13.5px/1.4 var(--body);color:var(--mute);margin-top:4px}
 .pln-op>span:nth-child(2){flex:1;min-width:0}
+/* WOD al azar */
+.pln-op .ic.az-ic{background:#16181b;color:#ff6a2b}
+.pln-op b .az-new,.pln-op b .az-lock{display:inline-flex;align-items:center;margin:0 0 0 6px;vertical-align:2px;line-height:1;text-transform:none;letter-spacing:0}
+.pln-op b .az-new{font:800 10px/1 var(--disp);letter-spacing:.1em;padding:3px 6px;border-radius:6px;background:var(--acc);color:var(--accink)}
+.pln-op b .az-lock{font:700 11px/1 var(--body);padding:3px 7px;border-radius:99px;background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acct,var(--acc))}
+.az-mat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0}
+.az-mat button{min-height:44px;padding:6px 4px;border-radius:12px;border:1px solid var(--line);background:var(--card);font:600 13px/1.15 var(--body);color:var(--ink);cursor:pointer}
+.az-mat button.on{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.az-hint{margin:6px 2px 0}
+.az-err{margin:8px 2px 0;color:var(--danger);font-weight:600;font-size:13.5px}
+.az-sum{margin:-4px 0 12px}
+.az-card{margin:0}
+.az-row{position:relative}
+.az-row>.hs-row{padding-right:46px}
+.az-sw{position:absolute;right:0;top:50%;transform:translateY(-50%);width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 18px/1 var(--body);cursor:pointer}
+.az-sw:active{background:color-mix(in srgb,var(--acc) 15%,var(--card))}
+.az-lnks{display:flex;justify-content:center;gap:22px;margin-top:10px}
 .pln-form{padding:14px;display:flex;flex-direction:column;gap:10px}
 .pln-form textarea{resize:vertical}
 .pln-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
