@@ -3161,6 +3161,59 @@ img.ry-stamp{filter:none}
 .obj-in{display:flex;align-items:flex-end;gap:10px;max-width:320px;margin:0 auto 12px;text-align:left}
 .obj-in .f{flex:1}
 .obj-no{display:block;margin:0 auto 10px;max-width:320px}
+/* Benchmarks (Fran, Grace, Murph…) */
+.ttag.bmk-tag{background:var(--acc);color:#fff}
+.chipbtn.bmk-add{border-style:solid;background:color-mix(in srgb,var(--acc) 12%,transparent);display:inline-flex;align-items:center;gap:5px}
+.bmk-bs{display:inline-flex;width:17px;height:17px;flex:none}.bmk-bs svg{width:100%;height:100%;fill:currentColor;stroke:none}
+.bmk-beat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 2px;padding:12px;border-radius:14px;background:var(--card);border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line))}
+.bmk-k{display:block;font:700 11px/1 var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--acct,var(--acc))}
+.bmk-v{display:block;font:700 30px/1.1 var(--disp);color:var(--ink);margin-top:4px}
+.bmk-s{display:block;font:500 12.5px/1.3 var(--body);color:var(--mute)}
+.bmk-sp{grid-column:1/-1;line-height:0}.bmk-sp svg{width:100%;height:46px}
+.bmk-link{display:inline-block;background:none;border:0;padding:8px 2px 4px;font:600 14px var(--body);color:var(--acct,var(--acc));text-align:left;cursor:pointer}
+.bmk-first{margin:2px 0 10px;font:500 14px/1.4 var(--body);color:var(--mute)}.bmk-first b{color:var(--acct,var(--acc))}
+.bmk-win{display:flex;gap:12px;align-items:center;margin:2px 0 4px;padding:12px 14px;border-radius:14px;background:var(--acc);color:#fff}
+.bmk-win.off{background:var(--soft);color:var(--ink)}
+.bmk-win b{display:block;font:700 22px/1.05 var(--disp);text-transform:uppercase;letter-spacing:.01em}
+.bmk-win span{display:block;font:500 13.5px/1.35 var(--body);opacity:.95}
+.bmk-star{flex:none;width:46px;height:46px;border-radius:50%;background:#1b1c1e;display:flex;align-items:center;justify-content:center}
+.bmk-star svg{width:26px;height:26px;fill:#f8dc8f;stroke:none}
+.bmk-win.off .bmk-star{background:var(--card)}.bmk-win.off .bmk-star svg{fill:var(--mute)}
+.bmk-wa{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.bmk-cel .bmk-win{margin-top:46px}
+.bmk-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 0;color:var(--ink);cursor:pointer}
+.bmk-card .bmk-row:first-of-type,.pg-c .bmk-row:first-of-type{border-top:0}
+.bmk-rsp{flex:none;width:76px;line-height:0}
+.bmk-mid{flex:1;min-width:0}
+.bmk-row .bmk-mid b{display:block;font:700 19px/1.1 var(--disp);text-transform:uppercase}
+.bmk-row .bmk-mid>span{display:block;font:500 13px/1.35 var(--body);color:var(--mute)}
+.bmk-li-lock{display:inline-flex;width:20px;height:20px;color:var(--mute)}.bmk-li-lock svg,.bmk-lock .ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8}
+.bmk-chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:4px 0 6px}
+.bmk-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.bmk-stats>div{background:var(--soft);border-radius:12px;padding:10px 6px;text-align:center}
+.bmk-stats b{display:block;font:700 24px/1 var(--disp);color:var(--ink)}.bmk-stats b.bmk-up{color:var(--acct,var(--acc))}
+.bmk-stats span{display:block;font:500 11.5px/1.3 var(--body);color:var(--mute);margin-top:4px}
+.bmk-chart{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px 4px;margin-bottom:10px}
+.bmk-svg{display:block;width:100%;height:auto}
+.bmk-ct{font:700 13px var(--disp);fill:var(--ink)}.bmk-cx{font:500 10.5px var(--body);fill:var(--mute)}
+.bmk-hl{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid var(--line);font:500 14px var(--body);color:var(--ink)}
+.bmk-hl i{font-style:normal;color:var(--mute);font-size:13px}
+.bmk-hl b{font:700 18px var(--disp);margin-left:8px}
+.bmk-dn{color:var(--acct,var(--acc));font:700 12.5px var(--body)}.bmk-upr{color:var(--mute);font:700 12.5px var(--body)}
+.bmk-badge{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 10%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line))}
+.bmk-badge>.bmk-bs{color:var(--acct,var(--acc));width:20px;height:20px;margin-top:1px}
+.bmk-badge b{display:block;font:700 13px/1.2 var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--acct,var(--acc))}
+.bmk-badge span{display:block;font:500 13.5px/1.4 var(--body);color:var(--ink);margin-top:2px}
+.bmk-badge .bmk-link{padding:4px 0 0}
+.bmk-pick .i{margin-bottom:10px}.bmk-seg{margin-bottom:4px}
+.bmk-li{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 2px;color:var(--ink);cursor:pointer}
+.bmk-li:first-child{border-top:0}
+.bmk-n{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bmk-n b{font:700 19px/1.1 var(--disp);text-transform:uppercase}
+.bmk-d{display:block;font:500 13.5px/1.35 var(--body);color:var(--mute);margin-top:4px}
+.bmk-lock{display:flex;gap:12px;align-items:flex-start;margin:12px 0 4px;padding:14px;border-radius:14px;background:var(--soft)}
+.bmk-lock .ico{display:inline-flex;width:24px;height:24px;flex:none;color:var(--acct,var(--acc))}
+.bmk-lock b{display:block;font:700 18px/1.1 var(--disp);text-transform:uppercase}
+.bmk-lock span{display:block;font:500 13.5px/1.4 var(--body);color:var(--mute);margin:4px 0 10px}
 
 </style>
 </head>
@@ -7835,7 +7888,7 @@ window.WODIA_LEGAL = {
     if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
     S.touched = true; s.mod = Date.now(); setStatus('Guardando…');
     var btn = $('#savebtn'); if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
-    flushSave(s).then(function () { toast('Sesión guardada ✓'); backFromEditor(); checkNewRm(s); ejAvisarSes(s, 'entreno'); if (boxCoach() && BX.pubNext === s.id && !BX.pub[s.id]) { BX.pubNext = null; boxPublish(s, false); } }, function () {
+    flushSave(s).then(function () { toast('Sesión guardada ✓'); backFromEditor(); checkNewRm(s); ejAvisarSes(s, 'entreno'); setTimeout(function () { bmSync(); bmTrasDiario(s); }, 400); if (boxCoach() && BX.pubNext === s.id && !BX.pub[s.id]) { BX.pubNext = null; boxPublish(s, false); } }, function () {
       if (btn) { btn.disabled = false; btn.textContent = 'Guardar sesión'; }
       toast('No se pudo guardar. Revisa la conexión y vuelve a pulsar «Guardar sesión».');
     });
@@ -8202,6 +8255,7 @@ window.WODIA_LEGAL = {
           row('Entrenos guardados', '30 días', 'Siempre'),
           row('Marcas y porcentajes', 'Sí', 'Sí'),
           row('Objetivos personales', 'No', 'Sí'),
+          row('Evolución en benchmarks', '3 veces de cada uno', 'Siempre'),
           row('Ejercicios con dibujo', 'Sí', 'Sí'),
           row('Cronómetro', 'Sí', 'Sí')
         ])
@@ -8762,7 +8816,7 @@ window.WODIA_LEGAL = {
   function buildBackup() {
     return JSON.stringify({
       app: 'crossfit-entrenos', version: 1, exportado: new Date().toISOString(),
-      sesiones: S.sessions, ejercicios: S.custom, marcas: Object.keys(S.marcas).map(function (k) { return S.marcas[k]; }), favoritos: Object.keys(S.favs || {}), logros: loDocs(), objetivos: OB.docs || {}
+      sesiones: S.sessions, ejercicios: S.custom, marcas: Object.keys(S.marcas).map(function (k) { return S.marcas[k]; }), favoritos: Object.keys(S.favs || {}), logros: loDocs(), objetivos: OB.docs || {}, benchmarks: BM.docs || {}
     }, null, 1);
   }
   function restore(text) {
@@ -8788,6 +8842,10 @@ window.WODIA_LEGAL = {
       // objetivos: los que no tenga ya
       var ob = o.objetivos && typeof o.objetivos === 'object' && !Array.isArray(o.objetivos) ? o.objetivos : {}, mob = OB.docs || {};
       Object.keys(ob).slice(0, 100).forEach(function (id) { if (!okId(id) || mob[id]) return; var n = obNorm(id, ob[id]); if (n.tipo && n.titulo.length >= 2) jobs.push(['objetivos', id, obDoc(n)]); });
+      // benchmarks: los que no tenga ya
+      var bk = o.benchmarks && typeof o.benchmarks === 'object' && !Array.isArray(o.benchmarks) ? o.benchmarks : {}, mbk = BM.docs || {};
+      Object.keys(bk).slice(0, 2000).forEach(function (id) { var d = bk[id]; if (!okId(id) || mbk[id] || !d || typeof d !== 'object' || !bmById(d.bm) || !loDia(d.f)) return;
+        jobs.push(['benchmarks', id, { bm: d.bm, f: d.f, v: str(d.v, 40), m: PUNT[d.m] ? d.m : 'reps', tp: TCFG[d.tp] ? d.tp : '', w: cleanWod(d.w), s: str(d.s, 120), i: toNum(d.i, 0) }]); });
       var done = 0;
       (function next() {
         if (!jobs.length) { toast('Copia restaurada (' + done + ')'); return; }
@@ -9100,7 +9158,7 @@ window.WODIA_LEGAL = {
           var go = function () { s.bloques.splice(bi, 1); touch(); drawEditor(); };
           if (b.ejercicios.length) ask({ title: 'Quitar bloque', text: 'Se quitará «' + (b.nombre || 'Bloque') + '» con sus ' + b.ejercicios.length + ' ejercicios.', ok: 'Quitar', danger: true }).then(function (ok) { if (ok) go(); }); else go();
         } })
-      ])]), typeRow(b, min), exs, resRow(b)
+      ])]), bmEdBadge(s, b), typeRow(b, min), exs, resRow(b)
     ]);
   }
   function discPicker(s) {
@@ -9150,9 +9208,9 @@ window.WODIA_LEGAL = {
       if (focusLast) { var l = hrsBox.querySelectorAll('input'); if (l.length) l[l.length - 1].focus(); }
     }
     paintHrs();
-    var chips = h('div', { class: 'chips' }, QUICK.map(function (n) {
+    var chips = h('div', { class: 'chips' }, [h('button', { class: 'chipbtn bmk-add', type: 'button', onclick: function () { bmPick(function (B) { var nb = bmBlock(B); recalc(nb); s.bloques.push(nb); touch(); drawEditor(); }); } }, [h('span', { class: 'bmk-bs', 'aria-hidden': 'true', html: ICON.star }), '+ Benchmark'])].concat(QUICK.map(function (n) {
       return h('button', { class: 'chipbtn', type: 'button', text: '+ ' + n, onclick: function () { s.bloques.push(newBlock(n === 'Otro' ? '' : n)); touch(); drawEditor(); } });
-    }));
+    })));
     var e = S.bxEd, dr = e ? drGet(e.id) : null, me = nbOn() ? nbUser().id : '', ban = null;
     if (e) {
       ban = e.kind === 'aj' ? ['Entreno de ' + memName(e.alumno), 'Solo cambia el suyo, y sigue viendo el de antes hasta que pulses «Guardar cambios». Se guarda solo como borrador mientras escribes.']
@@ -9185,7 +9243,7 @@ window.WODIA_LEGAL = {
           ask({ title: 'Borrar sesión', text: 'Se borrará esta sesión y no se puede deshacer.' + (inBox ? ' También se quitará de ' + BX.cur.nombre + ', con los resultados que hayan apuntado.' : ''), ok: 'Borrar', danger: true }).then(function (ok) {
             if (!ok) return;
             if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
-            delete Q[s.id];
+            delete Q[s.id]; bmQuitarSes(s.id);
             var wb = inBox ? boxDropWod({ id: s.id, fecha: BX.pub[s.id] || s.fecha }) : Promise.resolve();
             Store.del('sesiones', s.id).then(function () { return wb; }).then(function () { toast(inBox ? 'Sesión borrada y quitada del box' : 'Sesión borrada'); if (inBox) render(); }, function (e) { toast(inBox ? nbMsg(e) : 'No se pudo borrar'); });
             backFromEditor();
@@ -10085,7 +10143,7 @@ window.WODIA_LEGAL = {
         res = h('div', { class: 'hs-res' }, [h('label', { class: 'f' }, [cfg.res[0], inp]), h('button', { class: 'btn sm', type: 'button', text: 'Guardar', onclick: function () { saveResult(s, bi, inp.value); } })]);
       }
       kids.push(h('div', { class: 'hs-b' }, [
-        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre || 'Bloque' }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null, tmBtn(s, bi)])
+        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre || 'Bloque' }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, bmOf(b) ? h('span', { class: 'ttag bmk-tag', text: '★ Benchmark' }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null, tmBtn(s, bi)])
       ].concat(rows, [res])));
     });
     kids.push(h('div', { class: 'hs-act' }, [
@@ -10229,7 +10287,7 @@ window.WODIA_LEGAL = {
   /* ---------- Box conectado: cuenta, diario en la nube, WOD del box y ranking (Supabase) ---------- */
   var CLOUD = window.CF_APP && window.WODIA_CLOUD && window.WODIA_CLOUD.url && window.WODIA_CLOUD.key ? window.WODIA_CLOUD : null;
   var NB = { s: null, pend: {}, err: '', flushT: 0, flushing: false, pulling: false, lastPull: 0, applying: false };
-  var NB_COLS = { sesiones: 1, ejercicios: 1, marcas: 1, favoritos: 1, logros: 1, objetivos: 1 };
+  var NB_COLS = { sesiones: 1, ejercicios: 1, marcas: 1, favoritos: 1, logros: 1, objetivos: 1, benchmarks: 1 };
   var NB_MSG = {
     fila_no_existe: 'Esa fila ya no existe: la han borrado desde otro aparato. Pulsa ↻ para actualizar.', fila_muy_larga: 'Hay demasiado texto en esa fila. Acorta las notas.',
     color_no_valido: 'Ese color no es válido. Elige otro.', logo_no_valido: 'Ese logo no se puede usar. Prueba con otra imagen (PNG o JPG).',
@@ -10901,6 +10959,12 @@ window.WODIA_LEGAL = {
     { k: 'amigos', roles: ['coach', 'alumno', 'libre'], cards: function () {
       return CLOUD && nbOn() && !cuentaBox() ? [{ ico: 'user', t: 'Nuevo: sigue a tus compañeros', p: 'En Tribu › «Amigos» busca a tus compañeros o a quien quieras y pide seguirles. Si aceptan, ves su perfil con sus logros y sus marcas, y te avisamos cuando consigan un logro para que les felicites.', btn: ['Ver amigos', function () { closeModal(); amAbrir(); }] }] : [];
     } },
+    { k: 'benchmarks', roles: ['coach', 'alumno', 'libre'], cards: function () {
+      var r = tutRole();
+      if (r === 'coach') return [{ ico: 'star', t: 'Nuevo: benchmarks', p: 'Al escribir el entreno, pulsa «★ + Benchmark» y elige Fran, Grace, Murph… Se añade con sus ejercicios, repeticiones y pesos. Tus alumnos verán su último resultado y cuánto han mejorado, y tú lo ves en su «Progreso».' }];
+      if (r === 'alumno') return [{ ico: 'star', t: 'Nuevo: tus benchmarks', p: 'Cuando toque Fran, Grace, Murph… verás tu último resultado y tu mejor, para saber qué tienes que batir. En Marcas, «Mis benchmarks», ves cuánto has mejorado.' }];
+      return [{ ico: 'star', t: 'Nuevo: tus benchmarks', p: 'En tu entreno, pulsa «★ + Benchmark» y elige Fran, Grace, Murph… Apunta tu resultado y la próxima vez verás si has mejorado. En Marcas, «Mis benchmarks», ves tu evolución.' + (plOn() ? ' Las 3 primeras veces de cada uno son gratis; después, con Wodia Plus.' : '') }];
+    } },
     { k: 'logros', roles: ['alumno', 'libre'], cards: function () {
       return [{ ico: 'medalla', t: 'Nuevo: tus logros', p: 'Consigue parches por tus entrenos, tus semanas seguidas, tus récords, tus kilos en cada levantamiento y cada habilidad nueva: tu primer Bar Muscle-up, tu primer Handstand Hold… Están en Marcas' + (CLOUD && nbOn() ? ' y en tu perfil' : '') + ', y los puedes compartir en tus stories.', btn: ['Ver mis logros', function () { closeModal(); loAbrir('hoy'); }] }];
     } },
@@ -11026,6 +11090,7 @@ window.WODIA_LEGAL = {
         { ico: 'hoy', t: 'Hoy', p: 'El entreno del día y las clases que hay. Toca una clase para apuntarte; si está llena, entras en la lista de espera y te avisamos si queda sitio.' },
         { ico: 'cal', t: 'Calendario', p: 'Los entrenos y las clases de cualquier día. Reserva con antelación y bórrate si al final no puedes ir.' },
         { ico: 'rm', t: 'Resultados y ranking', p: 'Después de entrenar apunta tu resultado: cada entreno te da hasta 100 puntos para el ranking del box, y venir a clase suma en el de constancia. Lo ves en Mi box. En Marcas guardas tus pesos máximos (1RM) y la app te calcula los kilos de cada porcentaje.' },
+        { ico: 'star', t: 'Benchmarks', p: 'Cuando toque Fran, Grace, Murph…, encima de «Tu resultado» verás tu último resultado y tu mejor, para saber qué tienes que batir. Al guardarlo te decimos si has mejorado. En Marcas, «Mis benchmarks», ves la gráfica de cada uno.' },
         { ico: 'esf', t: '¿Cómo te has sentido?', p: 'Al acabar cada clase te llega un aviso para puntuar tu esfuerzo del 1 al 10. Tienes hasta el final del día siguiente. Lo ve tu coach y le ayuda a ajustar los entrenos.' },
         { ico: 'medalla', t: 'Tus logros', p: 'Parches por tus entrenos, tus semanas seguidas, tus récords, tus kilos en cada levantamiento, cada habilidad nueva y los retos de tu box. Los ves en Marcas' + (on ? ' y en tu perfil' : '') + ', y los puedes compartir.' + (on ? ' En Tribu › «Amigos» puedes seguir a otros y ver los suyos.' : '') },
         EJ,
@@ -11037,6 +11102,7 @@ window.WODIA_LEGAL = {
       coach: [
         { brand: 1, t: cbx ? 'Bienvenido, ' + box : 'Bienvenido, coach', p: 'Desde aquí publicas los entrenos de ' + box + ', llevas las clases y hablas con tus alumnos. Te lo enseñamos en un minuto.' },
         { ico: 'box', t: 'Box', p: 'Escribe el entreno de cada día: se queda en borrador hasta que lo publicas. Aquí también montas el horario de clases (puedes crear tus propios tipos de clase, cada uno con su color) aceptas a los alumnos que piden entrar con el código del box y, en «Miembros», añades a otros coachs con su correo. Con «Colores del box» pones tu logo y tus colores.' },
+        { ico: 'star', t: 'Benchmarks', p: 'Al escribir el entreno, pulsa «★ + Benchmark» y elige Fran, Grace, Murph… Se añade con sus ejercicios, repeticiones y pesos. Tus alumnos verán su último resultado y su mejor, y tú, su gráfica en su «Progreso».' },
         { ico: 'hoy', t: 'Hoy y pasar lista', p: 'Las clases del día y quién va a cada una. Desde una hora antes de la clase puedes pasar lista y guardarla con un botón.' },
         { ico: 'mega', t: 'Anuncios y chat', p: 'Manda anuncios a todo el box, al momento o programados, y contesta a tus alumnos por el chat. La campana te avisa de lo que tienes pendiente.' },
         { ico: 'medalla', t: 'Retos del box', p: 'En Box › «Retos» creas retos para tus alumnos: venir a unas clases, levantar unos kilos, uno que marcan ellos o uno que das tú. Quien lo consigue se lleva un banderín con los colores de tu box. Si el box tiene cuenta del box, los crea esa cuenta.' },
@@ -11059,6 +11125,7 @@ window.WODIA_LEGAL = {
         { ico: 'esf', t: 'Tu carga', p: 'Al guardar un entreno, puntúa del 1 al 10 cómo te has sentido. En Mi diario ves tu carga por semanas y te avisamos si subes demasiado de golpe.' },
         EJ,
         { ico: 'rm', t: 'Marcas', p: 'Guarda tus pesos máximos (1RM) y mira cómo suben. La app te calcula los kilos de cada porcentaje para tus entrenos.' },
+        { ico: 'star', t: 'Benchmarks', p: 'En tu entreno, pulsa «★ + Benchmark» y elige Fran, Grace, Murph… Apunta tu resultado y la próxima vez verás si has mejorado. En Marcas, «Mis benchmarks», ves tu gráfica.' + (plOn() ? ' Las 3 primeras veces de cada uno son gratis; después, con Wodia Plus.' : '') },
         { ico: 'medalla', t: 'Mis objetivos', p: 'En Marcas, «Mis objetivos»: ponte uno (unos kilos, unas repeticiones, algo que marcas tú o entrenar unos días), mira cómo avanzas y lo celebramos cuando lo consigas, con su parche. Solo los ves tú.' + (plOn() ? ' Es parte de Wodia Plus.' : '') },
         { ico: 'medalla', t: 'Tus logros', p: 'Parches por tus entrenos, tus semanas seguidas, tus récords, tus kilos en cada levantamiento y cada habilidad nueva. Los ves en Marcas' + (on ? ' y en tu perfil' : '') + ', y los puedes compartir.' + (on ? ' En Tribu › «Amigos» puedes seguir a otros y ver los suyos.' : '') },
         on ? { ico: 'box', t: '¿Tu box usa Wodia?', p: 'En Box pon el código que te den en tu gimnasio y verás sus entrenos, sus clases y podrás reservar. Si todavía no lo usa, pulsa «Quiero Wodia en mi box» y nos lo cuentas.' } : null,
@@ -12816,7 +12883,7 @@ window.WODIA_LEGAL = {
         'Añade los ejercicios de la biblioteca (más de 400, con su dibujo) y pon las repeticiones, el peso o un % del 1RM.',
         'En «Clases (inicio y fin)» añade todas las clases que hacen ese mismo entreno.',
         'Si aún no lo quieres publicar, pulsa «Guardar borrador». En la clase saldrá «Borrador · seguir» para seguir otro rato.'],
-      trucos: ['Se guarda solo mientras escribes. Los demás coaches lo ven y saben quién lo editó el último.', 'En Box › «Calendario», «Copiar la semana anterior» repite los entrenos de la semana pasada en los mismos días y horas.'],
+      trucos: ['Se guarda solo mientras escribes. Los demás coaches lo ven y saben quién lo editó el último.', 'Para un benchmark (Fran, Grace, Murph…), pulsa «★ + Benchmark»: se añade con sus ejercicios, repeticiones y pesos. Tus alumnos verán su último resultado y su mejor, y cuánto han mejorado.', 'En Box › «Calendario», «Copiar la semana anterior» repite los entrenos de la semana pasada en los mismos días y horas.'],
       ir: [['Box › Día', guBox('dia')], ['Box › Calendario', guBox('cal')]] },
     { id: 'publicar', g: 2, ico: 'send', t: 'Publicar el entreno', sub: 'Cuándo lo ven tus alumnos',
       para: 'Tus alumnos solo ven el entreno cuando lo publicas, y desde el día antes de su clase.',
@@ -12893,7 +12960,7 @@ window.WODIA_LEGAL = {
       ir: [['Box › Retos', guBox('retos')]] },
     { id: 'seguimiento', g: 4, ico: 'eye', t: 'Seguimiento de tus alumnos', sub: 'Su progreso y quién lleva tiempo sin venir',
       para: 'Ves cómo va cada alumno y te enteras a tiempo de quién ha dejado de venir.',
-      pasos: ['En Box › «Miembros», pulsa «Progreso» al lado de un alumno: su asistencia, sus marcas, sus resultados y los WOD que ha repetido.',
+      pasos: ['En Box › «Miembros», pulsa «Progreso» al lado de un alumno: su asistencia, sus marcas, sus resultados, sus benchmarks (Fran, Murph…) con su gráfica y los WOD que ha repetido.',
         'Si alguien lleva más de 2 semanas sin venir, en Box › «Día» te sale una tarjeta con quién es. Tócala para verlos a todos.',
         'Desde ahí pulsa «Escribirle» para mandarle un mensaje, o «Progreso».'],
       trucos: ['Además, los lunes te mandamos un aviso con quién lleva tiempo sin venir. Un mensaje a tiempo ayuda a que no se vayan.'],
@@ -13153,7 +13220,7 @@ window.WODIA_LEGAL = {
       { el: gdQ('#app main .in-card'), next: 1, t: 'Esta tarjeta te dice quién lleva más de 2 semanas sin venir. Desde ella los ves y les puedes escribir.', falta: 'Ahora nadie lleva más de 2 semanas sin venir. Cuando pase, te saldrá aquí arriba una tarjeta.' },
       gdMiem(),
       { el: gdQ('.bx-mems button', 'Progreso'), tap: 1, t: 'Pulsa «Progreso» al lado de un alumno.', falta: 'Cuando tengas alumnos, al lado de cada uno tendrás «Progreso».' },
-      { el: gdQ('#app main .pg-hn'), next: 1, t: 'Aquí ves su asistencia, sus marcas, sus resultados y los WOD que ha repetido.', falta: 'En «Progreso» verás su asistencia, sus marcas, sus resultados y los WOD que ha repetido.' }],
+      { el: gdQ('#app main .pg-hn'), next: 1, t: 'Aquí ves su asistencia, sus marcas, sus resultados, sus benchmarks (Fran, Murph…) con su gráfica y los WOD que ha repetido.', falta: 'En «Progreso» verás su asistencia, sus marcas, sus resultados, sus benchmarks con su gráfica y los WOD que ha repetido.' }],
       '¡Listo! Los lunes te mandamos además un aviso con quién lleva tiempo sin venir.'],
     esfuerzo: [[
       gdBox(),
@@ -13505,6 +13572,7 @@ window.WODIA_LEGAL = {
     { g: 'Clases y reservas', r: ['alumno'], on: function () { return !!tfMine(); }, q: '¿Dónde veo mi tarifa y cuándo pago?', a: 'En tu perfil (toca tu foto, arriba a la derecha), en «Mi tarifa»: lo que incluye, lo que llevas reservado y tu próximo pago. Cuando vence, te sale un aviso y tienes 7 días para pagar en tu box. Si tienes un bono, ahí ves cuántas clases te quedan.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Dónde veo el entreno de mañana?', a: 'En Hoy, toca el día en la tira de arriba, o entra en Calendario. Si pone que no está publicado, tu coach todavía no lo ha subido.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Cómo apunto mi resultado?', a: 'Abre el entreno del día, rellena tu resultado en el WOD y pulsa «Guardar resultado». Tu coach lo ve y sales en el ranking del box.' },
+    { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Qué son los benchmarks?', a: 'Entrenos famosos que siempre son iguales, como Fran, Grace, Cindy o Murph, y que se repiten para ver si mejoras. Cuando tu coach pone uno, sale con «★ Benchmark» y, encima de «Tu resultado», tu último resultado y tu mejor. Al guardarlo te decimos si has mejorado. En Marcas, «Mis benchmarks», ves la gráfica de cada uno.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Cómo funciona el ranking del box?', a: 'En Mi box ves tu puesto y, con «Ver el ranking», el ranking entero. Hay dos. Puntos: cada entreno te da hasta 100 según tu puesto y cuántos lo habéis hecho (RX y Escalado, y chicas y chicos, van por separado). Constancia: 1 punto por clase (como mucho 5 por semana), +2 por cada semana de racha y +3 por cada marca personal nueva. Puedes verlo por semana, mes o temporada. En «¿Cómo se puntúa?» tienes las reglas.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Por qué no salgo en el ranking de puntos?', a: 'Tienes que apuntar tu resultado en el entreno del box, en sus casillas. Si lo hiciste en Escalado, sales en el ranking de Escalado.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Los demás ven mis marcas en el ranking?', a: 'No. En el ranking de constancia solo cuenta cuántas marcas personales nuevas has apuntado, no cuáles ni el peso. Si no quieres salir en el ranking de constancia de tus compañeros, en Mi perfil, en «Privacidad», elige «No» en «quién va».' },
@@ -13516,6 +13584,7 @@ window.WODIA_LEGAL = {
     { g: 'Tu box', r: ['alumno'], q: '¿Por qué la app tiene otros colores?', a: 'Porque tu box ha puesto sus colores y su logo. Los ves mientras estás en tu box; si sales, vuelven los de Wodia (naranja y negro, con su logo de fondo).' },
     { g: 'Tu box', r: ['alumno'], q: '¿Cómo salgo de mi box o me cambio a otro?', a: 'En Mi box, abajo del todo, pulsa «Salir del box». Se quitan tus resultados de su ranking y el box deja de ver tus reservas y tu asistencia; lo que sí guarda es el registro de tus pagos, por si vuelves o lo necesita para sus cuentas. Para entrar en otro, pide su código y ponlo en Box.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo publico el entreno del día?', a: 'En Box elige el día y escribe el entreno. Se guarda solo como borrador (lo ven los demás coaches, no los alumnos) hasta que pulses «Publicar».' },
+    { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo pongo un benchmark (Fran, Murph…)?', a: 'Al escribir el entreno, pulsa «★ + Benchmark» (arriba de los botones para añadir bloques) y elige uno de Las chicas, Héroes u Open. Se añade como bloque con sus ejercicios, repeticiones y pesos, y lo puedes cambiar. También vale si escribes tú el bloque con su nombre. Tus alumnos verán su último resultado y su mejor, y tú ves su gráfica en el «Progreso» de cada uno.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Y si cambio un entreno ya publicado?', a: 'Los alumnos siguen viendo el de antes hasta que pulses «Publicar cambios».' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Qué pasa si se me olvida publicar?', a: 'A las 21:00 te avisamos si el entreno de mañana sigue en borrador o tiene cambios sin publicar.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo pongo el mensaje del resumen del año?', a: 'Desde el 29 de noviembre te sale en Hoy la tarjeta «Resumen del año». Pulsa «Escribir el mensaje»: es el mismo para todos tus alumnos y sale en la carta del box, al final de su resumen, con la firma de los coaches del box. Con «Ver un ejemplo» ves cómo lo verán. Los alumnos lo ven del 1 de diciembre al 15 de enero.' },
@@ -13566,6 +13635,7 @@ window.WODIA_LEGAL = {
     { g: 'Logros', r: ['libre'], q: '¿Cómo me pongo un objetivo?', a: 'En Marcas › «Mis objetivos», pulsa «+ Nuevo». Elige el tipo: unos kilos en un ejercicio (avanza solo con tu mejor marca), unas repeticiones (apuntas tu mejor número cada vez que lo mejores), algo que marcas tú (tu primer Bar Muscle-up…) o entrenar unos días entre dos fechas (cuentan los días que apuntas un entreno). Puedes ponerle fecha, si quieres.' },
     { g: 'Logros', r: ['libre'], q: '¿Quién ve mis objetivos?', a: 'Solo tú. Cuando cumples uno, te llevas su parche en «Mis logros», pero no sale en tu perfil para quien te sigue.' },
     { g: 'Logros', r: ['libre'], q: '¿Los objetivos son de Wodia Plus?', a: 'Sí, son para quien entrena por libre con Wodia Plus. Si te quedas sin Plus, tus objetivos siguen guardados y los recuperas al volver.' , on: function () { return plOn(); } },
+    { g: 'Tu diario', r: ['libre'], q: '¿Cómo apunto un benchmark (Fran, Murph…)?', a: function () { return 'En tu entreno, pulsa «★ + Benchmark» y elige uno: se añade con sus ejercicios, repeticiones y pesos. Apunta tu resultado en el bloque y la próxima vez verás tu último y tu mejor. En Marcas, «Mis benchmarks», ves la gráfica de cada uno.' + (plOn() ? ' Las 3 primeras veces de cada benchmark son gratis; después, con Wodia Plus. Lo que apuntas se guarda siempre.' : ''); } },
     { g: 'Tu diario', r: ['libre'], q: '¿Qué es «Tu carga»?', a: 'Al guardar un entreno, puntúa del 1 al 10 cómo te has sentido (también puedes ponerlo o cambiarlo dentro del entreno). En Mi diario ves tu carga por semanas: tu esfuerzo por los minutos de cada entreno. Si en los últimos 7 días subes más de un 50 % sobre tu media de las 4 semanas anteriores, te avisamos.' },
     { g: 'Logros', q: '¿Qué son los logros?', a: 'Parches que consigues por tu constancia (entrenos, semanas seguidas entrenando y años en el box), por tu fuerza (récords y tu marca más alta), por tus kilos en cada levantamiento y por cada habilidad nueva. Los de constancia, fuerza y levantamientos tienen 3 niveles, y cada nivel tiene su diseño: una insignia, luego con alas y, en el nivel 3, con alas doradas y corona. Las habilidades tienen forma de rombo, y los retos del box y tus objetivos, de banderín. Los ves en Marcas y en tu perfil, en «Logros». Los ves tú y quien te sigue en Wodia.' },
     { g: 'Logros', q: '¿Qué cuenta como un entreno?', a: 'Cada clase del box a la que vienes (si el coach te marca «No vino», no cuenta) y cada entreno de tu diario, hasta hoy. Si un día vas a clase y además apuntas otro entreno, cuentan los dos.' },
@@ -14250,6 +14320,7 @@ window.WODIA_LEGAL = {
     job.then(function () { return boxLoadRes([w]); }).then(function () {
       delete BX.draft[key]; delete BX.rx[key]; if (BX.rf) delete BX.rf[key];
       toast(valor ? 'Resultado guardado ✓' : 'Resultado quitado');
+      bmTrasBox(w, bi, valor, rx, det);
       // si ya tenías este WOD en tu diario, también se apunta allí
       var cp = findSes(boxCopyId(w));
       if (cp && cp.bloques[bi]) { var c = JSON.parse(JSON.stringify(cp)); c.bloques[bi].res = valor ? resText({ valor: valor, rx: !!rx }) : ''; c.mod = Date.now(); flushSave(c); }
@@ -14733,6 +14804,7 @@ window.WODIA_LEGAL = {
     };
     form.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') save.click(); });
     return h('div', { class: 'bx-res' }, [
+      bmBoxEl(w, b, bi),
       h('div', { class: 'rf-top' }, [h('span', { class: 'rf-t', text: mine ? 'Tu resultado ✓ ' + mine.valor : 'Tu resultado' }), h('span', { class: 'rf-how', text: 'Se puntúa por ' + PUNT[m][0].toLowerCase() })]),
       form, err,
       h('div', { class: 'rf-bar' }, [h('div', { class: 'seg', role: 'group', 'aria-label': 'Cómo lo hiciste' }, [segRx, segSc]), save]),
@@ -14753,7 +14825,7 @@ window.WODIA_LEGAL = {
       var rows = hsRows(b); if (!rows.length) return;
       var cfg = TCFG[b.tipo || ''] || TCFG[''], line = b.tipo ? tipoLine(b) : '';
       kids.push(h('div', { class: 'hs-b' }, [
-        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre || 'Bloque' }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null, b.tipo && !lite ? boxTmBtn(w, bi) : null])
+        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre || 'Bloque' }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, bmOf(b) ? h('span', { class: 'ttag bmk-tag', text: '★ Benchmark' }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null, b.tipo && !lite ? boxTmBtn(w, bi) : null])
       ].concat(rows, [cfg.res && b.tipo && !lite ? (opt && opt.res ? opt.res(b, bi) : conRanking(b) ? boxResEl(w, b, bi) : null) : null])));
     });
     if (s.notas) kids.push(h('p', { class: 'bx-notes', text: s.notas }));
@@ -18328,6 +18400,362 @@ window.WODIA_LEGAL = {
     S.view = 'box'; BX.tab = 'dia'; render(); scrTo(0);
     inactLoad().then(function () { inactSheet(); });
   }
+  /* ---------- Benchmarks: Fran, Grace, Murph… ----------
+     Un bloque es un benchmark si se llama como uno (da igual mayúsculas, tildes o «Fran 21-15-9»).
+     En el box, los resultados salen de «resultados» (progreso); en el diario, de la colección «benchmarks»,
+     que se rellena sola con lo que se apunta en «Resultado» y no se borra con los entrenos viejos.
+     Por libre y sin Wodia Plus: las 3 primeras veces de cada benchmark se ven; después se guardan, pero con candado. */
+  var BM_G = [['chicas', 'Las chicas'], ['heroes', 'Héroes'], ['open', 'Open']];
+  // [id, nombre, grupo, tipo, wod, ejercicios [nombre, reps, peso], descripción, otros nombres]
+  var BM_LIST = [
+    ['angie', 'Angie', 'chicas', 'fortime', { cap: '30' }, [['Pull-up', '100'], ['Push-up', '100'], ['Sit-up', '100'], ['Air Squat', '100']], '100 Pull-up, 100 Push-up, 100 Sit-up y 100 Air Squat, en ese orden'],
+    ['annie', 'Annie', 'chicas', 'fortime', { cap: '15' }, [['Double Under', '50-40-30-20-10'], ['Sit-up', '50-40-30-20-10']], '50-40-30-20-10 de Double Under y Sit-up'],
+    ['amanda', 'Amanda', 'chicas', 'fortime', { cap: '15' }, [['Ring Muscle-up', '9-7-5'], ['Snatch', '9-7-5', '61/43 kg']], '9-7-5 de Ring Muscle-up y Snatch (61/43 kg)'],
+    ['chelsea', 'Chelsea', 'chicas', 'emom', { dur: '30', cada: '1' }, [['Pull-up', '5'], ['Push-up', '10'], ['Air Squat', '15']], 'Cada minuto: 5 Pull-up, 10 Push-up y 15 Air Squat'],
+    ['cindy', 'Cindy', 'chicas', 'amrap', { dur: '20' }, [['Pull-up', '5'], ['Push-up', '10'], ['Air Squat', '15']], '5 Pull-up, 10 Push-up y 15 Air Squat'],
+    ['diane', 'Diane', 'chicas', 'fortime', { cap: '15' }, [['Deadlift', '21-15-9', '102/70 kg'], ['Handstand Push-up', '21-15-9']], '21-15-9 de Deadlift (102/70 kg) y Handstand Push-up'],
+    ['elizabeth', 'Elizabeth', 'chicas', 'fortime', { cap: '15' }, [['Clean', '21-15-9', '61/43 kg'], ['Ring Dip', '21-15-9']], '21-15-9 de Clean (61/43 kg) y Ring Dip'],
+    ['eva', 'Eva', 'chicas', 'rft', { rondas: '5', cap: '50' }, [['Run', '800 m'], ['Kettlebell Swing', '30', '32/24 kg'], ['Pull-up', '30']], '800 m de Run, 30 Kettlebell Swing (32/24 kg) y 30 Pull-up'],
+    ['fran', 'Fran', 'chicas', 'fortime', { cap: '10' }, [['Thruster', '21-15-9', '43/29 kg'], ['Pull-up', '21-15-9']], '21-15-9 de Thruster (43/29 kg) y Pull-up'],
+    ['grace', 'Grace', 'chicas', 'fortime', { cap: '10' }, [['Clean & Jerk', '30', '61/43 kg']], '30 Clean & Jerk (61/43 kg)'],
+    ['helen', 'Helen', 'chicas', 'rft', { rondas: '3', cap: '20' }, [['Run', '400 m'], ['Kettlebell Swing', '21', '24/16 kg'], ['Pull-up', '12']], '400 m de Run, 21 Kettlebell Swing (24/16 kg) y 12 Pull-up'],
+    ['isabel', 'Isabel', 'chicas', 'fortime', { cap: '10' }, [['Snatch', '30', '61/43 kg']], '30 Snatch (61/43 kg)'],
+    ['jackie', 'Jackie', 'chicas', 'fortime', { cap: '20' }, [['Row', '1000 m'], ['Thruster', '50', '20/15 kg'], ['Pull-up', '30']], '1000 m de Row, 50 Thruster (20/15 kg) y 30 Pull-up'],
+    ['karen', 'Karen', 'chicas', 'fortime', { cap: '15' }, [['Wall Ball', '150', '9/6 kg']], '150 Wall Ball (9/6 kg)'],
+    ['kelly', 'Kelly', 'chicas', 'rft', { rondas: '5', cap: '40' }, [['Run', '400 m'], ['Box Jump', '30', '60/50 cm'], ['Wall Ball', '30', '9/6 kg']], '400 m de Run, 30 Box Jump (60/50 cm) y 30 Wall Ball (9/6 kg)'],
+    ['mary', 'Mary', 'chicas', 'amrap', { dur: '20' }, [['Handstand Push-up', '5'], ['Pistol Squat', '10'], ['Pull-up', '15']], '5 Handstand Push-up, 10 Pistol Squat y 15 Pull-up'],
+    ['nancy', 'Nancy', 'chicas', 'rft', { rondas: '5', cap: '25' }, [['Run', '400 m'], ['Overhead Squat', '15', '43/29 kg']], '400 m de Run y 15 Overhead Squat (43/29 kg)'],
+    ['murph', 'Murph', 'heroes', 'fortime', { cap: '60' }, [['Run', '1600 m', 'Chaleco 9/6 kg'], ['Pull-up', '100'], ['Push-up', '200'], ['Air Squat', '300'], ['Run', '1600 m']], '1600 m de Run, 100 Pull-up, 200 Push-up, 300 Air Squat y otros 1600 m de Run, con chaleco (9/6 kg)'],
+    ['dt', 'DT', 'heroes', 'rft', { rondas: '5', cap: '20' }, [['Deadlift', '12', '70/47 kg'], ['Hang Power Clean', '9', '70/47 kg'], ['Push Jerk', '6', '70/47 kg']], '12 Deadlift, 9 Hang Power Clean y 6 Push Jerk (70/47 kg)'],
+    ['jt', 'JT', 'heroes', 'fortime', { cap: '20' }, [['Handstand Push-up', '21-15-9'], ['Ring Dip', '21-15-9'], ['Push-up', '21-15-9']], '21-15-9 de Handstand Push-up, Ring Dip y Push-up'],
+    ['michael', 'Michael', 'heroes', 'rft', { rondas: '3', cap: '40' }, [['Run', '800 m'], ['GHD Back Extension', '50'], ['Sit-up', '50']], '800 m de Run, 50 GHD Back Extension y 50 Sit-up'],
+    ['nate', 'Nate', 'heroes', 'amrap', { dur: '20' }, [['Ring Muscle-up', '2'], ['Handstand Push-up', '4'], ['Kettlebell Swing', '8', '32/24 kg']], '2 Ring Muscle-up, 4 Handstand Push-up y 8 Kettlebell Swing (32/24 kg)'],
+    ['randy', 'Randy', 'heroes', 'fortime', { cap: '15' }, [['Power Snatch', '75', '34/25 kg']], '75 Power Snatch (34/25 kg)'],
+    ['o12-1', 'Open 12.1', 'open', 'amrap', { dur: '7' }, [['Burpee', '']], 'Todos los Burpee que puedas en 7 minutos', ['12.1']],
+    ['o14-1', 'Open 14.1', 'open', 'amrap', { dur: '10' }, [['Double Under', '30'], ['Power Snatch', '15', '34/25 kg']], '30 Double Under y 15 Power Snatch (34/25 kg). Es el mismo que el 11.1', ['14.1', 'Open 11.1', '11.1']],
+    ['o16-5', 'Open 16.5', 'open', 'fortime', { cap: '25' }, [['Thruster', '21-18-15-12-9-6-3', '43/29 kg'], ['Bar-Facing Burpee', '21-18-15-12-9-6-3']], '21-18-15-12-9-6-3 de Thruster (43/29 kg) y Bar-Facing Burpee. Es el mismo que el 14.5', ['16.5', 'Open 14.5', '14.5']],
+    ['o17-5', 'Open 17.5', 'open', 'rft', { rondas: '10', cap: '40' }, [['Thruster', '9', '43/29 kg'], ['Double Under', '35']], '9 Thruster (43/29 kg) y 35 Double Under', ['17.5']]
+  ].map(function (x) { return { id: x[0], n: x[1], g: x[2], t: x[3], w: x[4], e: x[5], d: x[6], al: x[7] || [] }; });
+  var BM = { docs: null, box: null, boxK: '', flash: {}, t: 0, q: '', g: 'chicas' };
+  var BM_K = null;
+  function bmById(id) { for (var i = 0; i < BM_LIST.length; i++) if (BM_LIST[i].id === id) return BM_LIST[i]; return null; }
+  function bmFind(nombre) {
+    if (!BM_K) { BM_K = []; BM_LIST.forEach(function (B) { [B.n].concat(B.al).forEach(function (a) { BM_K.push([norm(a), B]); }); }); BM_K.sort(function (a, b) { return b[0].length - a[0].length; }); }
+    var k = norm(nombre).replace(/^(?:wod|benchmark|heroe|hero|chica)\s+/, ''); if (!k) return null;
+    for (var i = 0; i < BM_K.length; i++) { var a = BM_K[i][0]; if (k === a || k.indexOf(a + ' ') === 0) return BM_K[i][1]; }
+    return null;
+  }
+  // Solo los bloques de WOD (con ranking): un «Grace» de fuerza no cuenta
+  function bmOf(b) { return b && b.tipo && PUNT_DEF[b.tipo] && !/^(series|rm|emomf)$/.test(b.tipo) ? bmFind(b.nombre) : null; }
+  function bmTag(B) { var w = B.w; return B.t === 'amrap' ? 'AMRAP ' + w.dur + '′' : B.t === 'emom' ? 'EMOM ' + w.dur + '′' : B.t === 'rft' ? w.rondas + ' rondas por tiempo' : 'For Time'; }
+  function bmGrupo(B) { for (var i = 0; i < BM_G.length; i++) if (BM_G[i][0] === B.g) return BM_G[i][1]; return ''; }
+  function bmBlock(B) {
+    var w = Object.assign({}, B.w), b = { nombre: B.n, min: toNum(w.cap || w.dur, 0) || '', tipo: B.t, wod: w, res: '',
+      ejercicios: B.e.map(function (e) { return { nombre: e[0], tiempo: '', series: '', reps: e[1] || '', peso: e[2] || '', descanso: '', minuto: '', notas: '' }; }) };
+    return b;
+  }
+  function bmUd(m) { return { kilos: ' kg', metros: ' m', calorias: ' cal', minutos: ' min', deathby: ' min', reps: ' reps', tabata: ' reps' }[m] || ''; }
+  function bmClean(v) { return String(v || '').replace(/\s*\((?:RX|Escalado)\)\s*$/i, '').trim(); }
+  // Un resultado del box
+  function bmFromRes(r) {
+    var B = r && r.b ? bmOf(r.b) : null; if (!B || !r.valor || !loDia(r.fecha)) return null;
+    var m = puntOf(r.b) || 'reps', k = rankKey(r.b, r); if (k == null) return null;
+    return { B: B, m: m, f: r.fecha, v: bmClean(r.valor), k: k, rx: r.rx == null ? null : !!r.rx, cap: m === 'tiempo' && k < 1e8, src: 'box', w: r.wod_id };
+  }
+  // Uno del diario
+  function bmFromDoc(id, d) {
+    var B = d ? bmById(d.bm) : null; if (!B || !loDia(d.f) || !d.v) return null;
+    var m = PUNT[d.m] ? d.m : 'reps', k = rankKeyText(m, d.v, { tipo: d.tp || B.t, wod: d.w || B.w }); if (k == null) return null;
+    return { B: B, m: m, f: d.f, v: bmClean(d.v), k: k, rx: /\(RX\)/i.test(d.v) ? true : /\(Escalado\)/i.test(d.v) ? false : null, cap: m === 'tiempo' && k < 1e8, src: 'diario', s: d.s, id: id };
+  }
+  // Todos juntos (si el mismo día está en el box y en el diario, cuenta el del box)
+  function bmAll(res, diario, sinSes) {
+    var out = [], seen = {};
+    (res || []).forEach(function (r) { var e = bmFromRes(r); if (e) { out.push(e); seen[e.B.id + '|' + e.m + '|' + e.f] = 1; } });
+    if (diario) { var D = BM.docs || {}; Object.keys(D).forEach(function (id) { var e = bmFromDoc(id, D[id]); if (e && e.s !== sinSes && !seen[e.B.id + '|' + e.m + '|' + e.f]) out.push(e); }); }
+    return out;
+  }
+  function bmGroups(list) {
+    var g = {};
+    list.forEach(function (e) { var k = e.B.id + '|' + e.m; (g[k] = g[k] || { k: k, B: e.B, m: e.m, L: [] }).L.push(e); });
+    return Object.keys(g).map(function (k) {
+      var G = g[k]; G.L.sort(function (a, b) { return a.f.localeCompare(b.f); });
+      G.best = G.L.reduce(function (a, e) { return !a || e.k > a.k ? e : a; }, null); G.last = G.L[G.L.length - 1]; G.first = G.L[0];
+      return G;
+    }).sort(function (a, b) { return b.last.f.localeCompare(a.last.f); });
+  }
+  // Cuánto cambia de b (antes) a a (después). up: 1 mejor, -1 peor
+  function bmDif(m, a, b) {
+    if (!a || !b || a.k === b.k) return { t: 'igual', up: 0 };
+    var up = a.k > b.k ? 1 : -1, t;
+    if (m === 'tiempo' && !a.cap && !b.cap) { var s = Math.abs(a.k - b.k); t = (up > 0 ? '−' : '+') + (s >= 60 ? Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2) : s + ' s'); }
+    else if (m === 'rondas') { var dr = Math.floor(a.k / 10000) - Math.floor(b.k / 10000); t = dr ? (dr > 0 ? '+' : '−') + plural(Math.abs(dr), 'ronda', 'rondas') : (up > 0 ? '+' : '−') + plural(Math.abs(a.k % 10000 - b.k % 10000), 'rep', 'reps'); }
+    else if (m === 'tiempo') t = up > 0 ? 'mejor' : 'peor';
+    else t = (up > 0 ? '+' : '−') + fmtKg(Math.abs(m === 'deathby' ? Math.floor(a.k / 10000) - Math.floor(b.k / 10000) : a.k - b.k)) + bmUd(m);
+    return { t: t, up: up };
+  }
+  function bmDifTxt(m, a, b, rec) {
+    var d = bmDif(m, a, b); if (!d.up) return 'Igual que ' + (rec ? 'tu récord' : 'la última vez') + ' (' + b.v + ')';
+    if (m === 'tiempo' && d.t !== 'mejor' && d.t !== 'peor') return d.t.replace(/^[−+]/, '') + (d.up > 0 ? ' menos que ' : ' más que ') + (rec ? 'tu récord' : 'la última vez') + ' (' + b.v + ')';
+    return d.t + ' que ' + (rec ? 'tu récord' : 'la última vez') + ' (' + b.v + ')';
+  }
+  // Por libre sin Plus: las 3 primeras de cada benchmark, a la vista
+  function bmLock(G) { return plLimit() && G.L.length > 3; }
+  function bmFecha(f) { return dayNum(f) + ' ' + MN[monIdx(f)].slice(0, 3) + (f.slice(0, 4) !== todayStr().slice(0, 4) ? ' ' + f.slice(2, 4) : ''); }
+  // La gráfica: más arriba es mejor (en tiempo, más rápido)
+  function bmY(e) { return e.m === 'tiempo' ? (e.cap ? null : e.k) : e.m === 'rondas' || e.m === 'deathby' ? e.k / 10000 : e.k; }
+  function bmChart(L, W, H, big) {
+    var P = L.filter(function (e) { return bmY(e) != null; }); if (P.length < 2) return '';
+    var pad = big ? [30, 26, 22, 14] : [5, 5, 5, 5], n = P.length;
+    var xs = P.map(function (_, i) { return pad[3] + i * (W - pad[1] - pad[3]) / (n - 1); }), vs = P.map(bmY), mn = Math.min.apply(null, vs), mx = Math.max.apply(null, vs), r = (mx - mn) || 1;
+    var ys = vs.map(function (v) { return pad[0] + (mx - v) / r * (H - pad[0] - pad[2]); }), bi = vs.indexOf(mx);
+    var d = xs.map(function (x, i) { return (i ? 'L' : 'M') + x.toFixed(1) + ' ' + ys[i].toFixed(1); }).join('');
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '"' + (big ? ' class="bmk-svg"' : ' width="' + W + '" height="' + H + '"') + ' aria-hidden="true">';
+    if (big) [0, 0.5, 1].forEach(function (f) { var y = pad[0] + f * (H - pad[0] - pad[2]); s += '<line x1="' + pad[3] + '" x2="' + (W - pad[1]) + '" y1="' + y + '" y2="' + y + '" stroke="var(--line)" stroke-dasharray="3 4"/>'; });
+    s += '<path d="' + d + 'L' + xs[n - 1].toFixed(1) + ' ' + (H - pad[2]) + 'L' + xs[0].toFixed(1) + ' ' + (H - pad[2]) + 'Z" fill="color-mix(in srgb,var(--acc) 13%,transparent)"/>';
+    s += '<path d="' + d + '" fill="none" stroke="var(--acc)" stroke-width="' + (big ? 3 : 2.2) + '" stroke-linejoin="round" stroke-linecap="round"/>';
+    xs.forEach(function (x, i) {
+      var e = P[i], rr = big ? (i === bi ? 6.5 : 5) : (i === n - 1 ? 3.2 : 0);
+      if (rr) s += '<circle cx="' + x.toFixed(1) + '" cy="' + ys[i].toFixed(1) + '" r="' + rr + '" fill="' + (e.rx === false ? 'var(--card)' : 'var(--acc)') + '" stroke="var(--acc)" stroke-width="2.4"/>';
+      if (big && (n <= 8 || i === bi || i === 0 || i === n - 1)) s += '<text x="' + x.toFixed(1) + '" y="' + (ys[i] - 11).toFixed(1) + '" text-anchor="middle" class="bmk-ct">' + rsE(e.v) + (i === bi ? ' ★' : '') + '</text>';
+      if (big && (n <= 6 || i === 0 || i === n - 1 || i === bi)) s += '<text x="' + x.toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle" class="bmk-cx">' + bmFecha(e.f) + '</text>';
+    });
+    return s + '</svg>';
+  }
+  /* --- datos --- */
+  function bmBoxKey() { return CLOUD && nbOn() && BX.cur && !boxCoach() && !cuentaBox() ? BX.cur.id + '|' + nbUser().id : ''; }
+  function bmLoadBox(force) {
+    var k = bmBoxKey(); if (!k) return;
+    if (BM.boxK === k && BM.box && !force) return;
+    if (BM.boxK !== k) BM.box = null;
+    BM.boxK = k; var bid = BX.cur.id, me = nbUser().id;
+    nbRpc('progreso', { p_box: bid, p_user: me }).then(function (r) { if (BM.boxK !== k) return; BM.box = (r && r.res) || []; rerender(false); }, function () { if (BM.boxK === k) { BM.box = BM.box || []; } });
+  }
+  function bmBoxRes() { return BM.boxK && BM.boxK === bmBoxKey() && BM.box ? BM.box : []; }
+  // Lo apuntado en el diario se copia a «benchmarks» (y se quita si se borra el resultado o el bloque deja de ser un benchmark)
+  function bmSyncLater() { clearTimeout(BM.t); BM.t = setTimeout(bmSync, 800); }
+  function bmSame(a, b) { return !!a && !!b && a.bm === b.bm && a.f === b.f && a.v === b.v && a.m === b.m && a.tp === b.tp && a.s === b.s && a.i === b.i && JSON.stringify(a.w || {}) === JSON.stringify(b.w || {}); }
+  function bmSync() {
+    if (!S.loaded || BM.docs === null || admMode() || cuentaBox()) return;
+    var D = BM.docs, want = {}, ses = {}, hoy = todayStr();
+    S.sessions.forEach(function (s) {
+      ses[s.id] = 1;
+      s.bloques.forEach(function (b, bi) {
+        var B = bmOf(b), v = String(b.res || '').trim(); if (!B || !v || !loDia(s.fecha) || s.fecha > hoy) return;
+        var m = puntOf(b) || 'reps', id = s.id + '-' + bi; if (rankKeyText(m, v, b) == null || !okId(id)) return;
+        want[id] = { bm: B.id, f: s.fecha, v: v.slice(0, 40), m: m, tp: b.tipo, w: cleanWod(b.wod), s: s.id, i: bi };
+      });
+    });
+    Object.keys(want).forEach(function (id) { if (!bmSame(D[id], want[id])) { D[id] = want[id]; Store.set('benchmarks', id, want[id]); } });
+    Object.keys(D).forEach(function (id) { var d = D[id]; if (d && ses[d.s] && !want[id]) { delete D[id]; Store.del('benchmarks', id); } });
+  }
+  // Si borra la sesión, se van también sus benchmarks (los que borra Wodia Plus a los 30 días se quedan)
+  function bmQuitarSes(sid) { var D = BM.docs || {}; Object.keys(D).forEach(function (id) { if (D[id] && D[id].s === sid) { delete D[id]; Store.del('benchmarks', id); } }); }
+  /* --- pantallas --- */
+  // Las tarjetas «A batir»: lo último y lo mejor antes de hoy
+  function bmBeatEl(G, B) {
+    var last = G.last, best = G.best;
+    return h('div', { class: 'bmk-beat' }, [
+      h('div', null, [h('span', { class: 'bmk-k', text: 'A batir' }), h('b', { class: 'bmk-v', text: last.v }), h('span', { class: 'bmk-s', text: 'Tu último ' + B.n + ' · ' + bmFecha(last.f) })]),
+      h('div', null, [h('span', { class: 'bmk-k', text: 'Tu mejor' }), h('b', { class: 'bmk-v', text: best.v + ' ★' }), h('span', { class: 'bmk-s', text: bmFecha(best.f) + (best.rx === true ? ' · RX' : best.rx === false ? ' · Escalado' : '') })]),
+      G.L.length > 1 ? h('div', { class: 'bmk-sp', html: bmChart(G.L, 300, 46, false) }) : null
+    ]);
+  }
+  function bmLockEl(B, n) {
+    return h('div', { class: 'bmk-lock' }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.lock }),
+      h('div', null, [h('b', { text: 'Llevas ' + plural(n, B.n, B.n) + ' apuntados' }), h('span', { text: 'Las 3 primeras veces de cada benchmark son gratis. Con Wodia Plus ves tu último, tu mejor y tu evolución. Todo lo que apuntas se guarda.' }),
+        h('button', { class: 'btn sm pri', type: 'button', text: 'Hazte Plus', onclick: function () { closeModal(); openPlus(); } })])]);
+  }
+  // En el WOD del box, encima de «Tu resultado»
+  function bmBoxEl(w, b, bi) {
+    var B = bmOf(b); if (!B) return null;
+    var key = w.id + '/' + bi, fl = BM.flash[key];
+    if (fl) return bmWinEl(fl);
+    if (BM.boxK !== bmBoxKey() || !BM.box) { bmLoadBox(); return null; }
+    var m = puntOf(b) || 'reps', G = bmGroups(bmAll(BM.box.filter(function (r) { return r.wod_id !== w.id; }), true).filter(function (e) { return e.B === B && e.m === m; }))[0];
+    if (!G) return h('p', { class: 'bmk-first' }, [h('b', { text: '★ Benchmark · ' }), 'Es tu primer ' + B.n + ' en Wodia. Apunta tu resultado y la próxima vez verás si mejoras.']);
+    return h('div', null, [bmBeatEl(G, B), h('button', { class: 'bmk-link', type: 'button', text: 'Ver mi evolución en ' + B.n + ' ›', onclick: function () { bmDetalle(bmGroups(bmAll(bmBoxRes(), true)).filter(function (x) { return x.k === G.k; })[0] || G); } })]);
+  }
+  // Qué ha pasado con el resultado nuevo comparado con los de antes
+  function bmVeredicto(B, m, e, prev) {
+    var G = prev.length ? bmGroups(prev)[0] : null, all = bmGroups(prev.concat([e]))[0];
+    if (!G) return { B: B, k: all.k, t: '¡Tu primer ' + B.n + '!', p: 'Ya lo tienes guardado: ' + e.v + '. La próxima vez verás si mejoras.', win: 1, e: e };
+    if (e.k > G.best.k) {
+      var p = bmDifTxt(m, e, G.best, true) + '.';
+      if (G.first !== G.best && m === 'tiempo' && !e.cap && !G.first.cap) p += ' Desde tu primer ' + B.n + ' has bajado ' + bmDif(m, e, G.first).t.replace(/^−/, '') + '.';
+      return { B: B, k: all.k, t: '¡Tu mejor ' + B.n + '!', p: p, win: 1, e: e };
+    }
+    if (e.k > G.last.k) return { B: B, k: all.k, t: '¡Mejoras a tu último ' + B.n + '!', p: bmDifTxt(m, e, G.last, false) + '. Tu mejor: ' + G.best.v + '.', win: 1, e: e };
+    return { B: B, k: all.k, t: 'Resultado guardado', p: 'Tu mejor ' + B.n + ' sigue siendo ' + G.best.v + ' (' + bmFecha(G.best.f) + '). ¡A por él la próxima vez!', win: 0, e: e };
+  }
+  function bmWinEl(V) {
+    return h('div', null, [h('div', { class: 'bmk-win' + (V.win ? '' : ' off') }, [h('span', { class: 'bmk-star', 'aria-hidden': 'true', html: ICON.star }), h('div', null, [h('b', { text: V.t }), h('span', { text: V.p })])]),
+      h('div', { class: 'bmk-wa' }, [h('button', { class: 'bmk-link', type: 'button', text: 'Ver mi evolución en ' + V.B.n + ' ›', onclick: function () { var G = bmMisGrupos().filter(function (x) { return x.k === V.k; })[0]; if (G) bmDetalle(G); } }),
+        V.win ? h('button', { class: 'btn sm', type: 'button', text: 'Compartir', onclick: function (ev) { var G = bmMisGrupos().filter(function (x) { return x.k === V.k; })[0]; if (G) bmCompartir(G, V, ev.currentTarget); } }) : null])]);
+  }
+  // Al guardar el resultado en el box
+  function bmTrasBox(w, bi, valor, rx, det) {
+    var b = w.s.bloques[bi], B = bmOf(b), key = w.id + '/' + bi; delete BM.flash[key];
+    if (!B || !valor || !BM.box || BM.boxK !== bmBoxKey()) { if (B) bmLoadBox(true); return; }
+    var m = puntOf(b) || 'reps', e = bmFromRes({ b: b, valor: valor, rx: rx, det: det, fecha: w.fecha || (w.s && w.s.fecha) || todayStr(), wod_id: w.id });
+    var prev = bmAll(BM.box.filter(function (r) { return r.wod_id !== w.id; }), true).filter(function (x) { return x.B === B && x.m === m; });
+    if (e) BM.flash[key] = bmVeredicto(B, m, e, prev);
+    bmLoadBox(true);
+  }
+  // Al guardar un entreno del diario
+  function bmTrasDiario(s) {
+    var hoy = todayStr(); if (!s || s.fecha > hoy || cuentaBox()) return;
+    for (var bi = 0; bi < s.bloques.length; bi++) {
+      var b = s.bloques[bi], B = bmOf(b), v = String(b.res || '').trim(); if (!B || !v) continue;
+      var m = puntOf(b) || 'reps', k = rankKeyText(m, v, b); if (k == null) continue;
+      var e = { B: B, m: m, f: s.fecha, v: bmClean(v), k: k, rx: /\(RX\)/i.test(v) ? true : /\(Escalado\)/i.test(v) ? false : null, cap: m === 'tiempo' && k < 1e8 };
+      var prev = bmAll(bmBoxRes().filter(function (r) { return r.fecha !== s.fecha; }), true, s.id).filter(function (x) { return x.B === B && x.m === m; });
+      if (plLimit() && prev.length + 1 > 3) { openModal(h('div', { class: 'sheet' }, [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }), h('h3', { text: B.n + ' guardado' }), bmLockEl(B, prev.length + 1)])); return; }
+      var V = bmVeredicto(B, m, e, prev); if (!V.win && !prev.length) return;
+      openModal(h('div', { class: 'sheet bmk-cel' }, [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }), bmWinEl(V)]));
+      if (V.win) loConfeti();
+      return;
+    }
+  }
+  // Para el que entrena: los suyos (box + diario)
+  function bmMisGrupos() { return bmGroups(bmAll(bmBoxRes(), true)); }
+  // En el editor, debajo del nombre del bloque
+  function bmEdBadge(s, b) {
+    var B = bmOf(b); if (!B) return null;
+    var head = h('b', { text: 'Benchmark · ' + bmGrupo(B) });
+    if (S.bxEd || boxCoach()) return h('div', { class: 'bmk-badge' }, [h('span', { class: 'bmk-bs', 'aria-hidden': 'true', html: ICON.star }), h('div', null, [head, h('span', { text: 'Al apuntar su resultado, tus alumnos verán su último ' + B.n + ' y su mejor, y cuánto han mejorado.' })])]);
+    var m = puntOf(b) || 'reps', G = bmGroups(bmAll(bmBoxRes(), true, s.id).filter(function (e) { return e.B === B && e.m === m; }))[0];
+    var kids = [head];
+    if (!G) kids.push(h('span', { text: 'Es tu primer ' + B.n + ': apunta tu resultado abajo, en «' + ((TCFG[b.tipo] || {}).res || ['Resultado'])[0] + '», y la próxima vez verás si mejoras.' }));
+    else if (bmLock({ L: G.L.concat([0]) })) kids.push(h('span', { text: 'Tu resultado se guarda. Para ver tu último y tu mejor ' + B.n + ', hazte Plus.' }), h('button', { class: 'bmk-link', type: 'button', text: 'Ver Wodia Plus ›', onclick: function () { openPlus(); } }));
+    else kids.push(h('span', { text: 'A batir: ' + G.last.v + ' (tu último, ' + bmFecha(G.last.f) + ') · Tu mejor: ' + G.best.v + ' ★' }), h('button', { class: 'bmk-link', type: 'button', text: 'Ver mi evolución ›', onclick: function () { bmDetalle(G); } }));
+    return h('div', { class: 'bmk-badge' }, [h('span', { class: 'bmk-bs', 'aria-hidden': 'true', html: ICON.star }), h('div', null, kids)]);
+  }
+  // Elegir un benchmark (coach o quien apunta en su diario)
+  function bmPick(cb) {
+    var list = h('div', { class: 'bmk-list' }), q = h('input', { class: 'i', type: 'search', placeholder: 'Buscar: Fran, Murph…', value: BM.q, 'aria-label': 'Buscar un benchmark', oninput: function () { BM.q = q.value; paint(); } });
+    var seg = h('div', { class: 'seg seg-w bmk-seg', role: 'group', 'aria-label': 'Tipo de benchmark' });
+    function paint() {
+      seg.textContent = ''; BM_G.forEach(function (g) { seg.appendChild(h('button', { type: 'button', 'aria-pressed': BM.g === g[0] && !BM.q.trim() ? 'true' : 'false', text: g[1], onclick: function () { BM.g = g[0]; BM.q = ''; q.value = ''; paint(); } })); });
+      var k = norm(BM.q), L = BM_LIST.filter(function (B) { return k ? norm(B.n + ' ' + B.al.join(' ') + ' ' + B.d).indexOf(k) >= 0 : B.g === BM.g; });
+      list.textContent = '';
+      if (!L.length) list.appendChild(h('p', { class: 'muted', style: 'margin:12px 0', text: 'No hay ningún benchmark con ese nombre.' }));
+      L.forEach(function (B) {
+        list.appendChild(h('button', { class: 'bmk-li', type: 'button', onclick: function () { closeModal(); cb(B); } }, [
+          h('span', { class: 'bmk-mid' }, [h('span', { class: 'bmk-n' }, [h('b', { text: B.n }), h('span', { class: 'ttag', text: bmTag(B) })]), h('span', { class: 'bmk-d', text: B.d })]),
+          h('span', { class: 'cp-go', 'aria-hidden': 'true', text: '›' })]));
+      });
+    }
+    paint();
+    openModal(h('div', { class: 'sheet bmk-pick' }, [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Benchmarks' }), h('p', { class: 'muted', style: 'margin:4px 0 12px', text: 'Elige uno y se añade como bloque, con sus ejercicios, repeticiones y pesos. Luego lo puedes cambiar.' + (boxCoach() ? ' Tus alumnos verán su último resultado y cuánto han mejorado.' : ' Cada vez que lo hagas verás si has mejorado.') }),
+      q, seg, list]));
+  }
+  // «Mis benchmarks» en Marcas
+  function bmCard() {
+    if (!S.loaded || esCoach() || cuentaBox()) return null;
+    if (bmBoxKey()) bmLoadBox();
+    var GG = bmMisGrupos(); if (!GG.length) return null;
+    var card = h('div', { class: 'card bmk-card' }, [h('div', { class: 'obj-h' }, [h('h3', { class: 'bx-h3', text: 'Mis benchmarks' })]),
+      h('p', { class: 'muted small', style: 'margin:-2px 0 6px', text: 'Fran, Grace, Murph… Salen solos cuando los haces en tu box o los apuntas en tu diario.' })]);
+    GG.forEach(function (G) {
+      var lock = bmLock(G), d = G.L.length > 1 ? bmDif(G.m, G.best, G.first) : null;
+      card.appendChild(h('button', { class: 'bmk-row', type: 'button', onclick: function () { bmDetalle(G); } }, [
+        h('span', { class: 'bmk-rsp', html: !lock && G.L.length > 1 ? bmChart(G.L, 76, 30, false) : '' }),
+        h('span', { class: 'bmk-mid' }, [h('b', { text: G.B.n }), h('span', { text: lock ? plural(G.L.length, 'vez', 'veces') + ' · Con Wodia Plus ves tu evolución' : 'Tu mejor ' + G.best.v + (G.L.length > 1 ? ' ★' : '') + ' · ' + plural(G.L.length, 'vez', 'veces') })]),
+        lock ? h('span', { class: 'bmk-li-lock', 'aria-hidden': 'true', html: ICON.lock }) : d && d.up > 0 ? h('span', { class: 'chip pg-up', text: (d.t.charAt(0) === '−' ? '↓ ' + d.t.slice(1) : '↑ ' + d.t.replace(/^\+/, '')) }) : null,
+        h('span', { class: 'cp-go', 'aria-hidden': 'true', text: '›' })]));
+    });
+    return card;
+  }
+  // El detalle: la gráfica y todas las veces. quien: nombre del alumno (si lo mira el coach)
+  function bmDetalle(G, quien) {
+    var B = G.B, m = G.m, lock = !quien && bmLock(G);
+    var body = [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { class: 'lo-dt', text: B.n }), h('div', { class: 'bmk-chips' }, [h('span', { class: 'ttag', text: bmTag(B) }), h('span', { class: 'ttag bmk-tag', text: '★ ' + bmGrupo(B) })]),
+      h('p', { class: 'muted lo-dd', text: B.d + '.' })];
+    if (quien) body.push(h('p', { class: 'muted small', style: 'text-align:center;margin:-4px 0 8px', text: 'Los resultados de ' + quien + ' en el box.' }));
+    if (lock) { body.push(bmLockEl(B, G.L.length)); openModal(h('div', { class: 'sheet lo-sheet' }, body)); return; }
+    var d = G.L.length > 1 ? bmDif(m, G.best, G.first) : null, yo = quien ? '' : 'Tu ';
+    body.push(h('div', { class: 'bmk-stats' }, [
+      h('div', null, [h('b', { text: G.best.v + (G.L.length > 1 ? ' ★' : '') }), h('span', { text: (quien ? 'Su mejor' : 'Tu mejor') + ' · ' + bmFecha(G.best.f) + (G.best.rx === true ? ' · RX' : G.best.rx === false ? ' · Escalado' : '') })]),
+      h('div', null, [h('b', { text: G.first.v }), h('span', { text: 'La primera · ' + bmFecha(G.first.f) })]),
+      h('div', null, d && d.up > 0 ? [h('b', { class: 'bmk-up', text: d.t }), h('span', { text: quien ? 'Ha mejorado' : 'Has mejorado' })] : [h('b', { text: String(G.L.length) }), h('span', { text: G.L.length === 1 ? 'vez' : 'veces' })])
+    ]));
+    var ch = bmChart(G.L, 340, 170, true);
+    if (ch) body.push(h('div', { class: 'bmk-chart', html: ch }));
+    var L = G.L.slice().reverse();
+    body.push(h('div', { class: 'bmk-hist' }, L.map(function (e, i) {
+      var prev = L[i + 1], df = prev ? bmDif(m, e, prev) : null;
+      return h('div', { class: 'bmk-hl' }, [h('span', null, [bmFecha(e.f), e.rx === true ? h('i', { text: ' · RX' }) : e.rx === false ? h('i', { text: ' · Escalado' }) : null]),
+        h('span', null, [df && df.up ? h('span', { class: df.up > 0 ? 'bmk-dn' : 'bmk-upr', text: df.t }) : null, h('b', { text: e.v + (e === G.best && G.L.length > 1 ? ' ★' : '') })])]);
+    })));
+    if (G.L.some(function (e) { return e.rx === false; })) body.push(h('p', { class: 'muted small', style: 'margin:8px 0 0;text-align:center', text: 'En la gráfica, los huecos son en escalado.' }));
+    if (!quien) body.push(h('div', { class: 'bar lo-bar' }, [h('button', { class: 'btn pri grow', type: 'button', text: 'Compartir', onclick: function (ev) { bmCompartir(G, null, ev.currentTarget); } })]));
+    openModal(h('div', { class: 'sheet lo-sheet' }, body));
+  }
+  // En el progreso de un alumno (lo ve él y su coach)
+  function bmProgCard(res, me, quien) {
+    var GG = bmGroups(bmAll(res, false)); if (!GG.length) return null;
+    var card = h('div', { class: 'card pg-c' }, [h('h3', { class: 'bx-h3', text: 'Benchmarks' }), h('p', { class: 'muted small', style: 'margin:0 0 4px', text: 'Fran, Grace, Murph… cada vez que ' + (me ? 'los haces' : 'los hace') + ' en el box. Toca uno para ver su gráfica.' })]);
+    GG.forEach(function (G) {
+      var d = G.L.length > 1 ? bmDif(G.m, G.best, G.first) : null;
+      card.appendChild(h('button', { class: 'bmk-row', type: 'button', onclick: function () { bmDetalle(G, me ? null : quien); } }, [
+        h('span', { class: 'bmk-rsp', html: G.L.length > 1 ? bmChart(G.L, 76, 30, false) : '' }),
+        h('span', { class: 'bmk-mid' }, [h('b', { text: G.B.n }), h('span', { text: 'Mejor ' + G.best.v + ' · último ' + G.last.v + ' · ' + plural(G.L.length, 'vez', 'veces') })]),
+        d && d.up > 0 ? h('span', { class: 'chip pg-up', text: (d.t.charAt(0) === '−' ? '↓ ' + d.t.slice(1) : '↑ ' + d.t.replace(/^\+/, '')) }) : null,
+        h('span', { class: 'cp-go', 'aria-hidden': 'true', text: '›' })]));
+    });
+    return card;
+  }
+  // La imagen para las stories
+  function bmCompartir(G, V, btn) {
+    if (btn) busy(btn, 'Preparando…');
+    var A = loAcc(); if (!/^#[0-9a-f]{6}$/i.test(A)) A = '#e8540f';
+    rsFonts().then(function () { var b = rsBox(); return b ? rsLogoImg({ box: b }).catch(function () { return null; }) : null; }).then(function (logo) {
+      var W = 1080, Hh = 1920, c = document.createElement('canvas'); c.width = W; c.height = Hh;
+      var g = c.getContext('2d'), bx = rsBox(), p = myPerfil(), nom = String(p.nombre || '').trim(), e = V ? V.e : G.best, B = G.B;
+      g.fillStyle = '#f6f1e8'; g.fillRect(0, 0, W, Hh);
+      var gr = g.createRadialGradient(W / 2, 760, 60, W / 2, 760, 620); gr.addColorStop(0, 'rgba(232,84,15,.16)'); gr.addColorStop(1, 'rgba(232,84,15,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, Hh);
+      g.fillStyle = '#1b1c1e'; g.font = '800 64px Archivo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      rsSpaced(g, 'WODIA', W / 2, 170, 10, 'center');
+      g.fillStyle = '#1b1c1e'; rsRR(g, W / 2 - 64, 204, 92, 10, 5); g.fill(); g.fillStyle = A; rsRR(g, W / 2 + 40, 204, 28, 10, 5); g.fill();
+      g.fillStyle = A; g.font = '700 54px "Barlow Condensed", sans-serif'; rsSpaced(g, '★ BENCHMARK · ' + bmGrupo(B).toUpperCase(), W / 2, 380, 6, 'center');
+      g.textAlign = 'center'; g.fillStyle = '#1b1c1e'; g.font = '700 170px "Barlow Condensed", sans-serif'; g.fillText(B.n.toUpperCase(), W / 2, 560);
+      g.font = '700 230px "Barlow Condensed", sans-serif'; g.fillText(e.v, W / 2, 800, 960);
+      var tit = V ? V.t.toUpperCase() : (G.L.length > 1 ? '¡MI MEJOR ' + B.n.toUpperCase() + '!' : '¡MI PRIMER ' + B.n.toUpperCase() + '!');
+      g.fillStyle = A; g.font = '700 80px "Barlow Condensed", sans-serif'; g.fillText(tit, W / 2, 920, 980);
+      // la gráfica
+      var P = G.L.filter(function (x) { return bmY(x) != null; });
+      if (P.length > 1) {
+        var x0 = 140, x1 = W - 140, y0 = 1010, y1 = 1330, vs = P.map(bmY), mn = Math.min.apply(null, vs), mx = Math.max.apply(null, vs), r = (mx - mn) || 1;
+        var pts = P.map(function (q, i) { return [x0 + i * (x1 - x0) / (P.length - 1), y0 + (mx - vs[i]) / r * (y1 - y0)]; });
+        g.beginPath(); pts.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.lineTo(x1, y1 + 20); g.lineTo(x0, y1 + 20); g.closePath(); g.fillStyle = 'rgba(232,84,15,.14)'; g.fill();
+        g.beginPath(); pts.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.strokeStyle = A; g.lineWidth = 10; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke();
+        pts.forEach(function (q, i) { g.beginPath(); g.arc(q[0], q[1], i === vs.indexOf(mx) ? 20 : 14, 0, Math.PI * 2); g.fillStyle = P[i].rx === false ? '#f6f1e8' : A; g.fill(); g.lineWidth = 7; g.strokeStyle = A; g.stroke(); });
+        g.fillStyle = '#6a6a70'; g.font = '600 38px Barlow, sans-serif'; g.textAlign = 'left'; g.fillText(bmFecha(P[0].f), x0 - 20, y1 + 80); g.textAlign = 'right'; g.fillText(bmFecha(P[P.length - 1].f), x1 + 20, y1 + 80); g.textAlign = 'center';
+      }
+      var y = 1500, d = G.L.length > 1 ? bmDif(G.m, G.best, G.first) : null;
+      g.fillStyle = '#1b1c1e'; g.font = '600 48px Barlow, sans-serif';
+      if (d && d.up > 0) { g.fillText(G.m === 'tiempo' && d.t.charAt(0) === '−' ? 'He bajado ' + d.t.slice(1) + ' desde mi primer ' + B.n : 'He mejorado ' + d.t.replace(/^\+/, '') + ' desde mi primer ' + B.n, W / 2, y, 960); y += 70; }
+      g.fillStyle = '#6a6a70'; g.font = '600 44px Barlow, sans-serif';
+      var meta = [nom, bmFecha(e.f)].filter(Boolean).join(' · '); if (meta) { g.fillText(meta, W / 2, y); y += 70; }
+      if (bx) {
+        g.font = '700 50px "Barlow Condensed", sans-serif';
+        var bn = String(bx.nombre).toUpperCase(), tw = Math.min(760, g.measureText(bn).width), lw = logo ? 84 : 0, tot = lw + (logo ? 22 : 0) + tw, xx = W / 2 - tot / 2, yb = Math.max(y + 70, 1760);
+        if (logo) { var k2 = Math.min(84 / logo.width, 84 / logo.height); g.drawImage(logo, xx + (84 - logo.width * k2) / 2, yb - 62 + (84 - logo.height * k2) / 2, logo.width * k2, logo.height * k2); }
+        g.fillStyle = '#1b1c1e'; g.textAlign = 'left'; g.fillText(bn, xx + lw + (logo ? 22 : 0), yb, 760); g.textAlign = 'center';
+      }
+      return rsBlob(c);
+    }).then(function (blob) {
+      if (btn) unbusy(btn);
+      var name = 'wodia-benchmark.png', file = null;
+      try { file = new File([blob], name, { type: 'image/png' }); } catch (er) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: 'Mi ' + G.B.n + ' en Wodia' }).catch(function () {});
+      rsSave(blob, name); toast('Imagen guardada');
+    }, function () { if (btn) unbusy(btn); toast('No se pudo preparar la imagen'); });
+  }
+
   /* ---------- Progreso de un alumno: asistencia, marcas, resultados y WODs que se repiten ---------- */
   var PG = { user: null, data: null, busy: false, ret: 'box', more: false };
   function progOpen(uid) {
@@ -18422,9 +18850,10 @@ window.WODIA_LEGAL = {
     });
     if (res.length > 8) rc.appendChild(h('button', { class: 'btn sm ghost', type: 'button', style: 'margin-top:8px', text: PG.more ? 'Ver menos' : 'Ver todos (' + res.length + ')', onclick: function () { PG.more = !PG.more; render(); } }));
     wrap.appendChild(rc);
-    // WODs que se repiten (benchmarks)
+    var bpc = bmProgCard(res, me, (rsName(uid) || '').split(' ')[0] || 'este alumno'); if (bpc) wrap.appendChild(bpc);
+    // WODs que se repiten (los benchmarks van en su tarjeta)
     var grp = {};
-    res.forEach(function (r) { var nm = progNombre(r); if (!nm) return; var k = norm(nm) + '|' + (puntOf(r.b) || ''); (grp[k] = grp[k] || { nombre: nm, b: r.b, list: [] }).list.push(r); });
+    res.forEach(function (r) { var nm = progNombre(r); if (!nm || bmOf(r.b)) return; var k = norm(nm) + '|' + (puntOf(r.b) || ''); (grp[k] = grp[k] || { nombre: nm, b: r.b, list: [] }).list.push(r); });
     var reps = Object.keys(grp).map(function (k) { return grp[k]; }).filter(function (g) { return g.list.length > 1; });
     var bc = h('div', { class: 'card pg-c' }, [h('h3', { class: 'bx-h3', text: 'WODs que se repiten' }),
       h('p', { class: 'muted small', style: 'margin:0 0 8px', text: 'Cuando el coach repite un WOD con el mismo nombre (por ejemplo «Fran»), aquí se ve si ' + (me ? 'has' : 'ha') + ' mejorado.' })]);
@@ -20995,6 +21424,7 @@ window.WODIA_LEGAL = {
     if (!S.loaded) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
     var oc = obCard(); if (oc) wrap.appendChild(oc);
     var lr = loResumen('rm'); if (lr) wrap.appendChild(lr);
+    var bc = bmCard(); if (bc) wrap.appendChild(bc);
     var ids = Object.keys(S.marcas).filter(function (k) { return S.marcas[k].kg > 0; }).sort(function (x, y) { return rmName(S.marcas[x]).localeCompare(rmName(S.marcas[y]), 'es'); });
     function quick(list) {
       return h('div', { class: 'chips rm-quick' }, list.map(function (id) { var ex = libById(id); return ex ? h('button', { class: 'chipbtn', type: 'button', text: '+ ' + ex.n, onclick: function () { rmEdit(ex.n); } }) : null; }));
@@ -21434,7 +21864,7 @@ window.WODIA_LEGAL = {
       Store.sub('sesiones', function (docs, meta) {
         if (docs === null) { S.slow = true; if (S.view !== 'edit') render(); return; }
         S.sessions = docs.filter(function (d) { return okId(d.id); }).map(function (d) { return normSes(d.id, d); }); S.idx = null;
-        S.loaded = true; plLoad(); plPurge(); loCheck(); if (!(meta && meta.fromCache)) { S.fresh = true; clearTimeout(timer); }
+        S.loaded = true; plLoad(); plPurge(); loCheck(); bmSyncLater(); if (!(meta && meta.fromCache)) { S.fresh = true; clearTimeout(timer); }
         if (S.view !== 'edit') render();
         refreshProj(); pjoSync();
       });
@@ -21449,6 +21879,12 @@ window.WODIA_LEGAL = {
         var m = {}; docs.forEach(function (d) { if (!okId(d.id)) return; var o = Object.assign({}, d); delete o.id; m[d.id] = o; });
         LO.docs = m; loCheck();
         if ((S.view === 'logros' || S.view === 'rm' || S.view === 'perfil') && !modalEl) render();
+      });
+      Store.sub('benchmarks', function (docs) {
+        if (docs === null) return;
+        var m = {}; docs.forEach(function (d) { if (!okId(d.id)) return; var o = Object.assign({}, d); delete o.id; m[d.id] = o; });
+        BM.docs = m; bmSyncLater();
+        if (S.view === 'rm' && !modalEl) render();
       });
       Store.sub('objetivos', function (docs) {
         if (docs === null) return;
