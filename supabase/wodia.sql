@@ -5859,6 +5859,10 @@ end $$;
 revoke execute on function public.logro_frase(text, integer, boolean) from public, anon, authenticated;
 revoke execute on function public.logro_frase2(text, integer, boolean, jsonb) from public, anon, authenticated;
 
+-- ---------- 60. Benchmarks (Fran, Grace, Murph…): lo que cada uno apunta en su diario se guarda también aparte (col «benchmarks»), para que no se borre con los entrenos viejos. Solo los ve la propia persona ----------
+alter table public.entrenos drop constraint if exists entrenos_col_check;
+alter table public.entrenos add constraint entrenos_col_check check (col in ('sesiones', 'ejercicios', 'marcas', 'favoritos', 'logros', 'objetivos', 'benchmarks'));
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
