@@ -12133,7 +12133,7 @@
       }),
       list,
       h('div', { class: 'bar sv-bar' }, [
-        h('button', { class: 'btn', type: 'button', text: '🎲 Otra propuesta', onclick: function () { c = Azar.calentar(names, min); pinta(); } }),
+        h('button', { class: 'btn', type: 'button', onclick: function () { c = Azar.calentar(names, min); pinta(); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.dado }), 'Otra propuesta']),
         h('button', { class: 'btn pri grow', type: 'button', text: 'Ponerlo en mi calentamiento', onclick: poner })])
     ]));
   }
@@ -12188,10 +12188,10 @@
       azSeg('Tipo de WOD', Azar.TIPOS, function () { return op.tipo; }, function (v) { op.tipo = v; }),
       h('div', { class: 'bar sv-bar', style: 'margin-top:16px' }, [
         h('button', { class: 'btn', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } }),
-        h('button', { class: 'btn pri grow', type: 'button', text: '🎲 Montar mi WOD', onclick: function () {
+        h('button', { class: 'btn pri grow', type: 'button', onclick: function () {
           if (!op.mat.length) { aviso.textContent = 'Marca al menos un material (o «Sin material»).'; aviso.hidden = false; return; }
           azGuardaOp(op); azVer(Azar.build(op));
-        } })])
+        } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.dado }), 'Montar mi WOD'])])
     ]));
   }
   function azResumen(op) {
@@ -12233,7 +12233,7 @@
       host,
       h('p', { class: 'muted small az-hint', text: '¿No te gusta un ejercicio? Pulsa ↻ y te pongo otro.' }),
       h('div', { class: 'bar sv-bar' }, [
-        h('button', { class: 'btn', type: 'button', text: '🎲 Otro WOD', onclick: function () { azVer(Azar.build(res.op)); } }),
+        h('button', { class: 'btn', type: 'button', onclick: function () { azVer(Azar.build(res.op)); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.dado }), 'Otro WOD']),
         h('button', { class: 'btn pri grow', type: 'button', text: '✓ Lo hago hoy', onclick: function () {
           var s = azSesion(res);
           Store.set('sesiones', s.id, serialize(s)).then(function () {
