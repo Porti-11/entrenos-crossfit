@@ -355,7 +355,7 @@
     var bl = Array.isArray(d.bloques) ? d.bloques.slice(0, 20) : [];
     return {
       id: id, fecha: /^\d{4}-\d{2}-\d{2}$/.test(d.fecha || '') ? d.fecha : todayStr(), titulo: str(d.titulo, 80), disc: discOk(d.disc), dx: dxOk(d.disc, d.dx), notas: str(d.notas, 2000), horas: cleanHoras(d.horas != null ? d.horas : d.hora),
-      creado: toNum(d.creado, 0), mod: toNum(d.mod, 0), esf: esfOk(d.esf),
+      creado: toNum(d.creado, 0), mod: toNum(d.mod, 0), esf: esfOk(d.esf), pl: pnMetaOk(d.pl),
       bloques: bl.map(function (b) {
         b = b && typeof b === 'object' ? b : {};
         var ex = Array.isArray(b.ejercicios) ? b.ejercicios.slice(0, 60) : [];
@@ -390,7 +390,7 @@
     };
   }
   function serialize(s) {
-    return { fecha: s.fecha, disc: discOk(s.disc), dx: dxOk(s.disc, s.dx), horas: cleanHoras(s.horas), titulo: s.titulo, notas: s.notas, creado: s.creado, mod: s.mod, esf: esfOk(s.esf) || undefined, bloques: s.bloques };
+    return { fecha: s.fecha, disc: discOk(s.disc), dx: dxOk(s.disc, s.dx), horas: cleanHoras(s.horas), titulo: s.titulo, notas: s.notas, creado: s.creado, mod: s.mod, esf: esfOk(s.esf) || undefined, pl: s.pl || undefined, bloques: s.bloques };
   }
   function totalMin(s) { return s.bloques.reduce(function (a, b) { return a + (toNum(b.min, 0) || 0); }, 0); }
   function nEx(s) { return s.bloques.reduce(function (a, b) { return a + b.ejercicios.length; }, 0); }
@@ -1000,12 +1000,13 @@
     })();
   }
   function isIndId(id) { return String(id || '').indexOf('in-') === 0; }  // copia de un entreno individual: se guarda en el box, nunca en el diario
-  function queueSave(ses) { if (ses._bx || isIndId(ses.id)) return; Q[ses.id] = serialize(ses); drain(); }  // _bx: borrador del box (se guarda en el box, no en el diario)
-  function flushSave(ses) { if (ses._bx || isIndId(ses.id)) return Promise.resolve(); return new Promise(function (res, rej) { waiters.push([res, rej]); queueSave(ses); }); }
+  function queueSave(ses) { if (ses._bx || ses._pl || isIndId(ses.id)) return; Q[ses.id] = serialize(ses); drain(); }  // _bx: borrador del box (se guarda en el box, no en el diario)
+  function flushSave(ses) { if (ses._bx || ses._pl || isIndId(ses.id)) return Promise.resolve(); return new Promise(function (res, rej) { waiters.push([res, rej]); queueSave(ses); }); }
   /* Botón «Guardar sesión»: guarda al momento, avisa y vuelve (el guardado automático sigue funcionando) */
   function saveSession() {
     var s = S.editing; if (!s) return;
     if (S.bxEd) { bxPublish(); return; }
+    if (S.plEd) { if (S.timer) { clearTimeout(S.timer); S.timer = 0; } pnAdmGuardar().then(function () { toast('Entreno guardado en el plan ✓'); backFromEditor(); }, function () {}); return; }
     // por libre: antes de guardar, cómo se ha sentido (una vez; si dice «Ahora no», se guarda sin más)
     if (esfLibre() && !esfOk(s.esf) && !s._esfP && s.fecha <= todayStr()) { s._esfP = true; esfAskLibre(s, saveSession); return; }
     if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
@@ -1019,6 +1020,7 @@
   function touch() {
     if (!S.editing) return;
     if (S.bxEd) { S.touched = true; setStatus('Guardando borrador…'); clearTimeout(S.bxT); S.bxT = setTimeout(function () { S.bxT = 0; bxSave().catch(function () {}); }, 900); return; }
+    if (S.plEd) { S.touched = true; setStatus('Guardando en el plan…'); clearTimeout(S.timer); S.timer = setTimeout(function () { S.timer = 0; pnAdmGuardar().catch(function () {}); }, 900); return; }
     S.touched = true; S.editing.mod = Date.now(); setStatus('Guardando…');
     var ses = S.editing; clearTimeout(S.timer);
     S.timer = setTimeout(function () { S.timer = 0; queueSave(ses); }, 700);
@@ -1280,6 +1282,8 @@
   function tabs() {
     var adm = CLOUD && admMode();
     var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' && !adm ? 'box' : S.view === 'chat' ? S.chatRet : S.view === 'prog' ? (PG.ret || 'box') : S.view;
+    if (cur === 'planes' || cur === 'plan') cur = S.pnRet || 'hoy';
+    if (cur === 'aplanes' || cur === 'aplan' || (cur === 'edit' && S.plEd)) cur = 'admin';
     if (cur === 'ses' || cur === 'mes') cur = 'diario';
     function tb(id, label) {
       return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id && ltGuard(function () { var b = document.querySelector('nav.tabs button[data-tab="' + id + '"]'); if (b) b.click(); })) return; if (id === 'compes' && S.view !== 'compes') cpEnter(); if (id === 'conta' && S.view !== 'conta' && !Object.keys(CT.dirty).length && !CT.saving) CT.filas = null; if (ADM_TABS[id] && S.view !== id) { if (Date.now() - (BX.admAt || 0) > 60000) admForget(); if (id === 'abox') { BX.admOpen = {}; BX.admQ = ''; } if (id === 'acta') { BX.actQ = ''; BX.actMore = false; } if (id === 'adudas') BX.duF = ''; if (id === 'anuevos') BX.ejF = ''; } if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); scrTo(0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: (id === 'compes' ? ICON.tribu : ICON[id]) + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') + (id === 'adudas' && admDudN() ? '<b class="tab-n" aria-hidden="true">' + (admDudN() > 9 ? '9+' : admDudN()) + '</b>' : '') + (id === 'anuevos' && admEjN() ? '<b class="tab-n" aria-hidden="true">' + (admEjN() > 9 ? '9+' : admEjN()) + '</b>' : '') + (id === 'abox' && admPetN() ? '<b class="tab-n" aria-hidden="true">' + (admPetN() > 9 ? '9+' : admPetN()) + '</b>' : '') + (id === 'miem' && boxCoach() && boxPending().length ? '<b class="tab-n" aria-hidden="true">' + (boxPending().length > 9 ? '9+' : boxPending().length) + '</b>' : '') });
@@ -1594,7 +1598,7 @@
   function diarioHead(wrap, v) {
     wrap.appendChild(h('div', { class: 'bar', style: 'margin-top:18px' }, [
       h('h2', { class: 'h grow', style: 'margin:0', text: 'Mi diario' }),
-      h('button', { class: 'btn pri', type: 'button', text: '+ Nueva sesión', onclick: function () { openEditor(newSession(), true); } })
+      h('button', { class: 'btn pri', type: 'button', text: '+ Nueva sesión', onclick: pnNueva })
     ]));
     wrap.appendChild(h('div', { class: 'seg seg-w cal-seg', role: 'group', 'aria-label': 'Ver por semana o por mes', style: 'margin-top:12px' }, [['semana', 'Semana'], ['mes', 'Mes']].map(function (o) {
       return h('button', { type: 'button', 'aria-pressed': v === o[0] ? 'true' : 'false', text: o[1], onclick: function () { if (v !== o[0]) { diarioSet(o[0]); S.view = o[0] === 'mes' ? 'mes' : 'ses'; render(); scrTo(0); } } });
@@ -2051,10 +2055,12 @@
     // un entreno ya publicado en el box se cambia como borrador del box (los alumnos ven el de antes hasta publicar)
     if (ses && !ses._bx && CLOUD && boxCoach() && BX.pub && BX.pub[ses.id]) { bxEditWod(ses.id, ses); return; }
     if (!ses || !ses._bx) S.bxEd = null;
+    if (!ses || !ses._pl) S.plEd = null;
     if (S.view !== 'edit') S.editRet = S.view; S.editing = ses; S.touched = false; S.isNew = !!isNew; S.view = 'edit'; drawEditor(); scrTo(0); }
   function backFromEditor() {
     var r = S.editRet || 'ses';
     S.bxEd = null; if (S.bxT) { clearTimeout(S.bxT); S.bxT = 0; }
+    S.plEd = null;
     if (r === 'day' && S.editing) S.day = S.editing.fecha;
     S.editing = null; S.view = r; render(); scrTo(0);
   }
@@ -2068,6 +2074,10 @@
         if (S.bxEd === e0) backFromEditor();
       }, function () {});
       return;
+    }
+    if (S.plEd) {
+      if (S.timer) { clearTimeout(S.timer); S.timer = 0; pnAdmGuardar().then(backFromEditor, function () {}); return; }
+      backFromEditor(); return;
     }
     if (S.timer) { clearTimeout(S.timer); S.timer = 0; if (S.editing && S.touched) queueSave(S.editing); }
     if (S.editing && plLocked(S.editing)) toast('Guardado. Es de hace más de una semana, así que queda bloqueado: con Wodia Plus lo ves.');
@@ -2343,8 +2353,8 @@
         : ['Borrador del box', 'Se guarda solo mientras escribes y lo ven los demás coaches. Los alumnos no lo verán hasta que pulses «Publicar».'];
       if (dr && dr.editor && dr.editor !== me) ban[1] += ' Último en editarlo: ' + memName(dr.editor) + ', ' + agoText(dr.actualizado) + '.';
     }
-    var noDate = !!(e && e.kind !== 'box');
-    var stTxt = e ? (S.touched ? 'Borrador guardado' : dr ? 'Borrador' : e.pub ? 'Sin cambios' : 'Nuevo') : (S.touched ? 'Guardado' : (S.isNew ? 'Nueva sesión' : 'Sin cambios'));
+    var noDate = !!(e && e.kind !== 'box') || !!S.plEd;
+    var stTxt = S.plEd ? S.plEd.titulo + ' · Semana ' + S.plEd.s + ' · Día ' + S.plEd.d : e ? (S.touched ? 'Borrador guardado' : dr ? 'Borrador' : e.pub ? 'Sin cambios' : 'Nuevo') : (S.touched ? 'Guardado' : (S.isNew ? 'Nueva sesión' : 'Sin cambios'));
     var pubTxt = e ? (e.kind === 'aj' ? 'Guardar cambios' : e.kind === 'ind' ? 'Enviar a alumnos' : e.pub ? 'Publicar cambios' : 'Publicar') : 'Guardar sesión';
     app.appendChild(h('main', null, [
       h('div', { class: 'ed-top' }, [h('button', { class: 'btn sm', type: 'button', text: '← Volver', onclick: closeEditor }), h('span', { class: 'status', id: 'st', text: stTxt })]),
@@ -2352,13 +2362,14 @@
       title,
       discPicker(s),
       noDate ? h('div', { class: 'meta' }, [h('div', { class: 'total' }, [h('b', { id: 'tot', text: String(totalMin(s)) }), 'minutos de entreno'])]) : h('div', { class: 'meta' }, [h('label', { class: 'f', style: 'flex:1' }, ['Fecha', date]), h('div', { class: 'total' }, [h('b', { id: 'tot', text: String(totalMin(s)) }), 'minutos de entreno'])]),
-      noDate ? null : h('div', { class: 'f hrsg', role: 'group', 'aria-label': 'Clases' }, [h('span', { text: 'Clases (inicio y fin)' }), hrsBox, h('span', { class: 'hint', text: 'Si varias clases hacen este mismo entreno, añade aquí todas.' })]),
+      noDate || tutRole() === 'libre' ? null : h('div', { class: 'f hrsg', role: 'group', 'aria-label': 'Clases' }, [h('span', { text: 'Clases (inicio y fin)' }), hrsBox, h('span', { class: 'hint', text: 'Si varias clases hacen este mismo entreno, añade aquí todas.' })]),
       blocks, chips,
       !e && esfLibre() ? esfEdRow(s) : null,
       h('label', { class: 'f', style: 'margin-top:18px' }, ['Notas', notes]),
-      e ? h('div', { class: 'edfoot' }, [h('button', { class: 'btn danger', type: 'button', text: e.pub || e.kind === 'aj' ? 'Descartar cambios' : 'Descartar borrador', onclick: bxDiscard })]) : h('div', { class: 'edfoot' }, [
+      e ? h('div', { class: 'edfoot' }, [h('button', { class: 'btn danger', type: 'button', text: e.pub || e.kind === 'aj' ? 'Descartar cambios' : 'Descartar borrador', onclick: bxDiscard })])
+      : S.plEd ? h('div', { class: 'edfoot' }, [h('button', { class: 'btn danger', type: 'button', text: 'Vaciar este día del plan', onclick: pnAdmQuitar })]) : h('div', { class: 'edfoot' }, [
         h('button', { class: 'btn', type: 'button', text: 'Duplicar sesión', onclick: function () {
-          var c = JSON.parse(JSON.stringify(s)); c.id = uid(); c.fecha = todayStr(); c.creado = Date.now(); c.mod = Date.now(); c.titulo = c.titulo ? c.titulo : '';
+          var c = JSON.parse(JSON.stringify(s)); delete c.pl; c.id = uid(); c.fecha = todayStr(); c.creado = Date.now(); c.mod = Date.now(); c.titulo = c.titulo ? c.titulo : '';
           if (S.timer) { clearTimeout(S.timer); S.timer = 0; if (S.touched) queueSave(s); }
           S.editing = c; S.touched = true; S.isNew = false; queueSave(c); drawEditor(); scrTo(0); toast('Sesión duplicada con la fecha de hoy');
         } }),
@@ -2446,7 +2457,7 @@
     if (S.view === 'guia' && !(CLOUD && tutRole() === 'coach')) S.view = 'perfil';
     if (!adm && /^(ses|mes|day|rm)$/.test(S.view) && cuentaBox()) S.view = 'hoy';  // la cuenta del box no tiene diario ni marcas
     if (S.view === 'miem' && (adm || !cuentaBox())) S.view = 'box';  // «Miembros» es de la cuenta del box
-    var v = S.view === 'miem' && CLOUD ? viewMiembros() : S.view === 'logros' ? viewLogros() : S.view === 'amigo' && CLOUD ? viewAmigo() : S.view === 'guia' ? viewGuia() : S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'rank' && CLOUD ? viewRank() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : S.view === 'sinvenir' && CLOUD ? viewSinVenir() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'plus' && CLOUD ? viewPlus() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'conta' && CLOUD ? viewConta() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    var v = S.view === 'miem' && CLOUD ? viewMiembros() : S.view === 'logros' ? viewLogros() : S.view === 'amigo' && CLOUD ? viewAmigo() : S.view === 'guia' ? viewGuia() : S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'rank' && CLOUD ? viewRank() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : S.view === 'sinvenir' && CLOUD ? viewSinVenir() : S.view === 'planes' && CLOUD ? viewPlanes() : S.view === 'plan' && CLOUD ? viewPlan() : S.view === 'aplanes' && CLOUD ? viewAdmPlanes() : S.view === 'aplan' && CLOUD ? viewAdmPlan() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'plus' && CLOUD ? viewPlus() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'conta' && CLOUD ? viewConta() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     var conv = chInConv();
     app.appendChild(h('main', null, conv ? v : [h('div', { class: 'dz-bg', 'aria-hidden': 'true' }, [h('i'), dzLogo()]), v]));
     app.classList.toggle('in-chat', conv);
@@ -3231,7 +3242,7 @@
   function repeatLast() {
     var today = todayStr(), src = lastSessionBefore(today);
     if (!src) { openEditor(newSession(today), true); return; }
-    var c = JSON.parse(JSON.stringify(src));
+    var c = JSON.parse(JSON.stringify(src)); delete c.pl;
     c.id = uid(); c.fecha = today; c.creado = Date.now(); c.mod = Date.now();
     c.bloques.forEach(function (b) { b.res = ''; });
     S.lastDisc = c.disc;
@@ -3373,7 +3384,7 @@
     }
     // 2) entreno de hoy
     main.appendChild(h('div', { class: 'hoy-sec' }, [h('h3', { text: coach ? 'En tu diario hoy' : list.length > 1 ? 'Entrenos de hoy' : 'Entreno de hoy' })]));
-    if (list.length) { var op = wodNow(today, list.map(function (s) { return { s: s }; })).map(function (x) { return x.s; }); list.forEach(function (s) { main.appendChild(foldCard(hoySession(s), s, 'h:' + today + ':' + s.id, op.indexOf(s) >= 0)); }); }
+    if (list.length) { var op = wodNow(today, list.map(function (s) { return { s: s }; })).map(function (x) { return x.s; }); list.forEach(function (s) { if (s.pl) main.appendChild(pnBanEl(s)); main.appendChild(foldCard(hoySession(s), s, 'h:' + today + ':' + s.id, op.indexOf(s) >= 0)); if (s.pl) main.appendChild(pnAccEl(s)); }); }
     else {
       var last = lastSessionBefore(today);
       main.appendChild(h('div', { class: 'hoy-empty' }, [
@@ -3385,6 +3396,7 @@
       ]));
     }
     if (list.length) main.appendChild(h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: '+ Añadir otro entreno hoy', onclick: function () { openEditor(newSession(today), true); } }));
+    if (!list.some(function (s) { return s.pl; })) { var pnh = pnHoyEl(); if (pnh) main.appendChild(pnh); }
     // 3) la semana  4) datos
     side.appendChild(h('div', { class: 'hoy-sec' }, [h('h3', { text: 'Esta semana' }), h('button', { class: 'lnk', type: 'button', text: 'Ver completa', onclick: function () { S.view = 'ses'; render(); scrTo(0); } })]));
     side.appendChild(weekStrip(today));
@@ -4083,6 +4095,11 @@
     { k: 'amigos', roles: ['coach', 'alumno', 'libre'], cards: function () {
       return CLOUD && nbOn() && !cuentaBox() ? [{ ico: 'user', t: 'Nuevo: sigue a tus compañeros', p: 'En Tribu › «Amigos» busca a tus compañeros o a quien quieras y pide seguirles. Si aceptan, ves su perfil con sus logros y sus marcas, y te avisamos cuando consigan un logro para que les felicites.', btn: ['Ver amigos', function () { closeModal(); amAbrir(); }] }] : [];
     } },
+    { k: 'planes', roles: ['libre'], cards: function () {
+      var d = pnOn() ? pnData() : null;
+      return d && (d.planes || []).length ? [{ ico: 'cal', t: 'Nuevo: planes de entrenamiento', p: 'Semanas de entrenos ya preparados, como «Tu primer Hyrox» o «Fuerza para principiantes». En Mi diario pulsa «+ Nueva sesión» › «Seguir un plan», elige qué días entrenas y cada día te sale en «Hoy» el que toca.' + (d.activo && !d.plus ? ' Uno es gratis.' : ''),
+        btn: ['Ver los planes', function () { closeModal(); goPlanes(); }] }] : [];
+    } },
     { k: 'informe-mes', roles: ['coach'], cards: function () {
       return CLOUD && nbOn() && cuentaBox() ? [{ ico: 'doc', t: 'Nuevo: el informe del mes', p: 'El día 1 de cada mes te llega por correo cómo ha ido el box: altas, bajas, asistencia, ingresos, las clases más llenas y los alumnos en riesgo, comparado con el mes anterior. Solo le llega a esta cuenta del box. Lo puedes quitar en Mi perfil › Avisos.' }] : [];
     } },
@@ -4257,6 +4274,7 @@
         { brand: 1, t: 'Bienvenido a Wodia', p: 'Tu diario de entrenos: apuntas lo que haces, ves cómo mejoras y aprendes cada ejercicio. Te lo enseñamos en un minuto.' },
         { ico: 'diario', t: 'Mi diario', p: 'Apunta cada entreno por bloques: calentamiento, fuerza, WOD… Elige el tipo (AMRAP, EMOM, For Time, series…) y la app calcula los minutos y guarda tu resultado. Cada bloque, también el calentamiento, tiene su cronómetro.' },
         { ico: 'hoy', t: 'Hoy', p: 'El entreno que te toca hoy y cómo llevas la semana.' },
+        on ? { ico: 'cal', t: 'Planes', p: 'Al pulsar «+ Nueva sesión» puedes seguir un plan de varias semanas (Hyrox, fuerza, tu primer Pull-up…): eliges qué días entrenas y cada día te sale en «Hoy» el entreno que toca.' } : null,
         { ico: 'esf', t: 'Tu carga', p: 'Al guardar un entreno, puntúa del 1 al 10 cómo te has sentido. En Mi diario ves tu carga por semanas y te avisamos si subes demasiado de golpe.' },
         EJ,
         { ico: 'rm', t: 'Marcas', p: 'Guarda tus pesos máximos (1RM) y mira cómo suben. La app te calcula los kilos de cada porcentaje para tus entrenos.' },
@@ -6694,6 +6712,10 @@
   // r: a quién le sale (alumno, coach, libre); sin r, a todos
   function faqA(x) { return typeof x.a === 'function' ? x.a() : x.a; }
   var FAQ = [
+    { g: 'Planes', r: ['libre'], on: pnFaqOn, q: '¿Qué son los planes?', a: 'Semanas de entrenos ya preparados por Wodia, como «Tu primer Hyrox» o «Fuerza para principiantes». En Mi diario pulsa «+ Nueva sesión» › «Seguir un plan» (o la tarjeta de «Hoy»), elige uno, cuándo empiezas y qué días entrenas. Cada entreno te sale en «Hoy» el día que toca y queda apuntado en tu diario, con los kilos calculados con tus marcas.' },
+    { g: 'Planes', r: ['libre'], on: pnFaqOn, q: '¿Y si un día no puedo entrenar?', a: 'En «Hoy», debajo del entreno del plan, pulsa «Lo hago mañana»: pasa a mañana y el resto del plan se mueve un día. Cuando acabes un entreno, pulsa «✓ Hecho» y verás cuántos llevas.' },
+    { g: 'Planes', r: ['libre'], on: pnFaqOn, q: '¿Puedo dejar un plan o seguir dos a la vez?', a: 'Solo puedes seguir un plan a la vez. Para cambiar, abre tu plan y pulsa «Dejar el plan»: se quitan de tu diario los entrenos que no has hecho y los que hiciste se quedan. Puedes volver a empezarlo cuando quieras.' },
+    { g: 'Planes', r: ['libre'], on: function () { return pnFaqOn() && plOn(); }, q: '¿Los planes son gratis?', a: 'Uno es gratis: el que tú elijas, y lo puedes hacer entero (y repetirlo). Para seguir los demás necesitas Wodia Plus.' },
     { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Qué es Wodia Plus?', a: function () { return 'Con Wodia Plus se guarda todo tu historial de entrenos, sin límite. Sin Plus ves los entrenos de los últimos 7 días: los de hace más de una semana quedan bloqueados y a los 30 días se borran. Antes te avisamos en Mi diario y por correo.' + (PL.precio || PL.anual ? ' Cuesta ' + plPrecios(false) + '.' : ''); } },
     { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Por qué no veo mis entrenos antiguos?', a: 'Porque son de hace más de una semana y están bloqueados. Con Wodia Plus los vuelves a ver todos. Si entrenas en un box que usa Wodia, únete a él en Box y lo tienes incluido.' },
     { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Puedo guardar mis entrenos antes de que se borren?', a: 'Sí: en Mi perfil, en «Copia de seguridad», pulsa «Descargar copia» y te llevas todos tus entrenos, también los bloqueados.' },
@@ -7158,7 +7180,7 @@
         nbClearLocal();
         acctDel(me.id);
         NB.s = null; nbSaveSes();
-        BX.step = 'login'; if (S.view === 'perfil' || S.view === 'avisos' || S.view === 'sinvenir') S.view = 'hoy';
+        BX.step = 'login'; if (S.view === 'perfil' || S.view === 'avisos' || S.view === 'sinvenir' || S.view === 'planes' || S.view === 'plan') S.view = 'hoy';
         toast('Sesión cerrada');
         if (others.length) switchAccount(others[0].id); else render();
       });
@@ -11748,6 +11770,390 @@
     if (!BX.loaded || !BX.cur) { if ((n || 0) < 15) setTimeout(function () { goInact((n || 0) + 1); }, 600); return; }
     goSinVenir();
   }
+  /* ---------- Planes de varias semanas (quien entrena por libre, con cuenta) ----------
+     Los escribe Wodia (panel del administrador). Al empezar uno, sus entrenos se apuntan en el diario en los días elegidos,
+     con «pl» = { p: plan, r: día en que se empezó, s: semana, d: día, h: hecho }. Con Wodia Plus encendido: uno gratis. */
+  var PN = { d: null, ld: false, err: '', id: null, cat: '', adm: null, admId: null, admLd: false };
+  var PN_CAT = { hyrox: 'Hyrox', fuerza: 'Fuerza', crossfit: 'CrossFit', gimnasticos: 'Gimnásticos', carrera: 'Carrera', casa: 'En casa' };
+  var PN_NIV = { empezar: 'Para empezar', experiencia: 'Con experiencia', todos: 'Todos los niveles' };
+  var PN_DL = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  var PN_MSG = { plan_plus: 'Ya usaste tu plan gratis. Para seguir otro, hazte Wodia Plus.', otro_plan: 'Ya sigues otro plan. Déjalo antes de empezar este.', solo_libre: 'Los planes son para quien entrena por libre.', dias_no_validos: 'Elige los días que pide el plan.', fecha_no_valida: 'Elige una fecha de inicio a partir de hoy.', plan_no_existe: 'Este plan ya no está disponible.' };
+  function pnFaqOn() { return !!(CLOUD && nbOn()); }
+  function pnOn() { return !!(CLOUD && nbOn() && tutRole() === 'libre'); }
+  function pnMsg(e) { var k = e && (e.message || e.msg || ''); for (var c in PN_MSG) if (String(k).indexOf(c) >= 0) return PN_MSG[c]; return nbMsg(e); }
+  function pnMetaOk(x) {
+    return x && typeof x === 'object' && /^[0-9a-f-]{36}$/.test(x.p || '') ? { p: x.p, r: /^\d{4}-\d{2}-\d{2}$/.test(x.r || '') ? x.r : '', s: Math.max(1, toNum(x.s, 1) | 0), d: Math.max(1, toNum(x.d, 1) | 0), h: /^\d{4}-\d{2}-\d{2}$/.test(x.h || '') ? x.h : '' } : undefined;
+  }
+  function pnLoad(force) {
+    if (!CLOUD || !nbOn() || PN.ld) return Promise.resolve();
+    var u = nbUser().id;
+    if (PN.d && PN.d.uid === u && !force) return Promise.resolve();
+    PN.ld = true;
+    return nbRpc('planes_ver').then(function (r) { PN.ld = false; PN.d = r || {}; PN.d.uid = u; PN.err = ''; rerender(false); }, function (e) { PN.ld = false; PN.err = nbMsg(e); rerender(false); });
+  }
+  function pnData() { if (!CLOUD || !nbOn()) return null; if (!PN.d || PN.d.uid !== nbUser().id) { if (!PN.err) pnLoad(); return null; } return PN.d; }
+  function pnPlan(id) { var d = pnData(); return d ? (d.planes || []).filter(function (p) { return p.id === id; })[0] || null : null; }
+  function pnActivo() {
+    var d = pnData(); if (!d) return null;
+    var m = (d.mios || []).filter(function (x) { return x.estado === 'activo'; })[0]; if (!m) return null;
+    return { mio: m, plan: pnPlan(m.plan_id) || { id: m.plan_id, titulo: 'Tu plan', semanas: 0, dias: 0, fases: [] } };
+  }
+  // los entrenos de una vez que se sigue un plan, en orden
+  function pnSes(pid, r) {
+    return S.sessions.filter(function (s) { return s.pl && s.pl.p === pid && (!r || s.pl.r === r); })
+      .sort(function (a, b) { return (a.pl.s - b.pl.s) || (a.pl.d - b.pl.d) || (a.fecha < b.fecha ? -1 : 1); });
+  }
+  function pnProg(pid, r) { var L = pnSes(pid, r); return { L: L, n: L.length, h: L.filter(function (s) { return s.pl.h; }).length }; }
+  // '' = puede empezarlo · 'plus' = necesita Wodia Plus · 'otro' = sigue otro plan
+  function pnPuede(p) {
+    var d = pnData(); if (!d) return 'ld';
+    var a = pnActivo(); if (a && a.mio.plan_id !== p.id) return 'otro';
+    if (d.activo && !d.plus && d.gratis && d.gratis !== p.id) return 'plus';
+    return '';
+  }
+  function pnGratisNuevo() { var d = pnData(); return !!(d && d.activo && !d.plus && !d.gratis); }
+  function pnFechas(inicio, dias, n) {
+    var out = [], d = inicio, k = 0;
+    while (out.length < n && k < 400) { if (dias.indexOf(wd(d) + 1) >= 0) out.push(d); d = addDays(d, 1); k++; }
+    return out;
+  }
+  function pnFechaTxt(f, larga) { return DL[wd(f)] + ' ' + dayNum(f) + (larga ? ' de ' + MN[monIdx(f)] : ' ' + MN[monIdx(f)].slice(0, 3)); }
+  function pnDiasTxt(dias) { var n = dias.slice().sort().map(function (x) { return DL[x - 1]; }); return n.length > 1 ? n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1] : n.join(''); }
+  function goPlanes() { if (S.view !== 'planes' && S.view !== 'plan') S.pnRet = S.view; S.view = 'planes'; render(); scrTo(0); pnLoad(true); }
+  function pnAbrir(id) { if (S.view !== 'planes' && S.view !== 'plan') S.pnRet = S.view; PN.id = id; S.view = 'plan'; render(); scrTo(0); pnLoad(true); }
+  function pnBack() { S.view = S.pnRet && S.pnRet !== 'planes' && S.pnRet !== 'plan' ? S.pnRet : 'hoy'; render(); scrTo(0); }
+  // La tarjeta de un plan en las listas
+  function pnCard(p) {
+    var st = pnPuede(p), mio = pnActivo() && pnActivo().mio.plan_id === p.id;
+    var tag = mio ? ['Lo estás siguiendo', ''] : st === 'plus' ? ['🔒 Wodia Plus', ' lk'] : [PN_CAT[p.categoria] || p.categoria, ''];
+    return h('button', { class: 'pln-c', type: 'button', onclick: function () { pnAbrir(p.id); } }, [
+      h('span', { class: 'pln-n' + (p.orden % 2 ? ' dk' : '') }, [String(p.semanas), h('small', { text: p.semanas === 1 ? 'SEMANA' : 'SEMANAS' })]),
+      h('span', { class: 'pln-m' }, [h('b', { text: p.titulo }),
+        h('span', { text: [plural(p.dias, 'día', 'días') + ' por semana', p.minutos ? p.minutos + ' min' : '', PN_NIV[p.nivel] || ''].filter(Boolean).join(' · ') }),
+        h('span', { class: 'pln-tag' + tag[1], text: tag[0] }),
+        p.publicado === false ? h('span', { class: 'pln-tag lk', text: 'Sin publicar' }) : null]),
+      h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]);
+  }
+  // Mi plan: cómo voy
+  function pnMiEl(a, onclick) {
+    var g = pnProg(a.plan.id, a.mio.inicio), hoy = todayStr();
+    var next = g.L.filter(function (s) { return !s.pl.h && s.fecha >= hoy; })[0];
+    var sem = next ? next.pl.s : a.plan.semanas;
+    return h(onclick ? 'button' : 'div', { class: 'pln-now', type: onclick ? 'button' : null, onclick: onclick || null }, [
+      h('span', { class: 'pln-k', text: a.plan.titulo + (a.plan.semanas ? ' · Semana ' + sem + ' de ' + a.plan.semanas : '') }),
+      h('b', { text: next ? (next.fecha === hoy ? 'Hoy te toca el día ' + next.pl.d + ' de ' + a.plan.dias : 'Próximo entreno: ' + pnFechaTxt(next.fecha, true)) : g.n && g.h >= g.n ? '¡Lo has hecho entero!' : 'Te quedan entrenos sin hacer' }),
+      h('div', { class: 'pln-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(g.n || 1), 'aria-valuenow': String(g.h), 'aria-label': 'Entrenos hechos' }, h('i', { style: 'width:' + (g.n ? Math.round(100 * g.h / g.n) : 0) + '%' })),
+      h('small', { text: g.h + ' de ' + g.n + ' entrenos hechos' })]);
+  }
+  /* Lista de planes */
+  function viewPlanes() {
+    var wrap = h('div', { class: 'bx pln' });
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Planes' }), h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: pnBack })]));
+    if (!pnOn() && !admMode()) { wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: CLOUD && nbOn() ? 'Los planes son para quien entrena por libre. En tu box ya tienes los entrenos de tus coaches.' : 'Para seguir un plan necesitas una cuenta de Wodia: entra con tu correo en la pestaña Box.' })])); return wrap; }
+    var d = pnData();
+    if (!d) { wrap.appendChild(h('div', { class: 'empty', text: PN.err || 'Cargando los planes…' })); return wrap; }
+    var a = pnActivo();
+    if (a) { wrap.appendChild(h('div', { class: 'pln-sec', text: 'Tu plan' })); wrap.appendChild(pnMiEl(a, function () { pnAbrir(a.plan.id); })); }
+    if (d.activo && !d.plus) {
+      var gp = d.gratis ? pnPlan(d.gratis) : null;
+      wrap.appendChild(h('div', { class: 'pln-ban' }, d.gratis ? [h('span', { text: 'Tu plan gratis es «' + (gp ? gp.titulo : 'el que elegiste') + '». Para seguir los demás, ' }), h('button', { class: 'lnk', type: 'button', text: 'hazte Wodia Plus', onclick: function () { openPlus(); } }), '.']
+        : [h('b', { text: '🎁 Tienes un plan gratis. ' }), 'Elige el que quieras y síguelo entero. Los demás, con Wodia Plus.']));
+    }
+    var L = (d.planes || []).filter(function (p) { return !a || p.id !== a.plan.id; });
+    var cats = {}; L.forEach(function (p) { cats[p.categoria] = 1; });
+    var ks = Object.keys(cats);
+    if (ks.length > 1) wrap.appendChild(h('div', { class: 'pln-chips', role: 'group', 'aria-label': 'Tipo de plan' }, [['', 'Todos']].concat(ks.map(function (k) { return [k, PN_CAT[k] || k]; })).map(function (o) {
+      return h('button', { class: 'btn sm' + (PN.cat === o[0] ? ' pri' : ''), type: 'button', 'aria-pressed': PN.cat === o[0] ? 'true' : 'false', text: o[1], onclick: function () { PN.cat = o[0]; rerender(false); } });
+    })));
+    if (PN.cat && !cats[PN.cat]) PN.cat = '';
+    var V = L.filter(function (p) { return !PN.cat || p.categoria === PN.cat; });
+    if (a && V.length) wrap.appendChild(h('div', { class: 'pln-sec', text: 'Otros planes' }));
+    if (!V.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: L.length ? 'No hay planes de este tipo.' : 'Muy pronto tendrás aquí los primeros planes.' })]));
+    V.forEach(function (p) { wrap.appendChild(pnCard(p)); });
+    return wrap;
+  }
+  /* Ficha de un plan */
+  function viewPlan() {
+    var wrap = h('div', { class: 'bx pln' }), p = pnPlan(PN.id), d = pnData();
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Plan' }), h('button', { class: 'btn sm', type: 'button', text: '‹ Planes', onclick: function () { S.view = 'planes'; render(); scrTo(0); } })]));
+    if (!d) { wrap.appendChild(h('div', { class: 'empty', text: PN.err || 'Cargando…' })); return wrap; }
+    if (!p) { wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Este plan ya no está disponible.' })])); return wrap; }
+    var a = pnActivo(), mio = a && a.plan.id === p.id;
+    wrap.appendChild(h('div', { class: 'pln-hero' }, [h('span', { class: 'pln-k', text: [PN_CAT[p.categoria] || p.categoria, PN_NIV[p.nivel]].filter(Boolean).join(' · ') }), h('h2', { text: p.titulo }), p.texto ? h('p', { text: p.texto }) : null]));
+    if (mio) wrap.appendChild(pnMiEl(a));
+    wrap.appendChild(h('div', { class: 'pln-st' }, [
+      h('div', null, [h('b', { text: String(p.semanas) }), h('span', { text: p.semanas === 1 ? 'semana' : 'semanas' })]),
+      h('div', null, [h('b', { text: String(p.dias) }), h('span', { text: p.dias === 1 ? 'día por semana' : 'días por semana' })]),
+      h('div', null, [h('b', { text: p.minutos || '—' }), h('span', { text: 'minutos' })])]));
+    if (p.material) { wrap.appendChild(h('div', { class: 'pln-sec', text: 'Lo que necesitas' })); wrap.appendChild(h('p', { class: 'muted small pln-mat', text: p.material })); }
+    var F = Array.isArray(p.fases) ? p.fases : [];
+    if (F.length) {
+      wrap.appendChild(h('div', { class: 'pln-sec', text: 'Cómo son las semanas' }));
+      wrap.appendChild(h('div', { class: 'card pln-fases' }, F.map(function (f) {
+        return h('div', { class: 'pln-w' }, [h('i', { text: 'SEM ' + (f.s || '') }), h('div', null, [h('b', { text: f.t || '' }), f.d ? h('span', { text: f.d }) : null])]);
+      })));
+    }
+    var act = h('div', { class: 'pln-act' });
+    if (mio) {
+      act.appendChild(h('button', { class: 'btn pri wide', type: 'button', text: 'Ver mis entrenos en el diario', onclick: function () { S.view = 'ses'; render(); scrTo(0); } }));
+      act.appendChild(h('button', { class: 'btn danger wide', type: 'button', text: 'Dejar el plan', onclick: function () { pnDejar(a); } }));
+    } else if (!p.n) {
+      act.appendChild(h('p', { class: 'muted small pln-note', text: 'Este plan todavía no tiene entrenos.' }));
+    } else {
+      var st = pnPuede(p);
+      if (st === 'otro') {
+        act.appendChild(h('p', { class: 'muted small pln-note', text: 'Ya sigues «' + a.plan.titulo + '». Para empezar este, deja antes el tuyo.' }));
+        act.appendChild(h('button', { class: 'btn wide', type: 'button', text: 'Ver mi plan', onclick: function () { pnAbrir(a.plan.id); } }));
+      } else if (st === 'plus') {
+        act.appendChild(h('p', { class: 'muted small pln-note', text: 'Ya usaste tu plan gratis. Con Wodia Plus puedes seguir todos los planes.' }));
+        act.appendChild(h('button', { class: 'btn pri wide', type: 'button', text: 'Wodia Plus', onclick: function () { openPlus(); } }));
+      } else {
+        act.appendChild(h('button', { class: 'btn pri wide', type: 'button', text: 'Empezar el plan', onclick: function () { pnSheet(p); } }));
+        if (pnGratisNuevo()) act.appendChild(h('p', { class: 'muted small pln-note', text: 'Será tu plan gratis.' }));
+      }
+    }
+    wrap.appendChild(act);
+    return wrap;
+  }
+  // Elegir cuándo empieza y qué días entrena
+  function pnDefDias(n) { return ({ 1: [6], 2: [2, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6], 7: [1, 2, 3, 4, 5, 6, 7] })[n] || [1, 3, 5]; }
+  function pnSheet(p) {
+    var hoy = todayStr(), lunes = addDays(monday(hoy), 7), st = { ini: hoy, dias: pnDefDias(p.dias).slice() };
+    var seg = h('div', { class: 'seg pln-seg', role: 'group', 'aria-label': '¿Cuándo empiezas?' }), daysEl = h('div', { class: 'pln-days', role: 'group', 'aria-label': '¿Qué días entrenas?' });
+    var otro = h('input', { class: 'i', type: 'date', min: hoy, max: addDays(hoy, 60), 'aria-label': 'Otro día', hidden: true });
+    var txt = h('p', { class: 'muted small pln-sum' }), ok = h('button', { class: 'btn pri grow', type: 'button', text: 'Empezar' });
+    function paint() {
+      seg.innerHTML = '';
+      [[hoy, 'Hoy'], [lunes, 'Lunes ' + dayNum(lunes)], ['otro', 'Otro día']].forEach(function (o) {
+        var on = o[0] === 'otro' ? (st.ini !== hoy && st.ini !== lunes) || !otro.hidden : st.ini === o[0];
+        seg.appendChild(h('button', { type: 'button', 'aria-pressed': on ? 'true' : 'false', text: o[1], onclick: function () {
+          if (o[0] === 'otro') { otro.hidden = false; otro.value = st.ini; otro.focus(); } else { otro.hidden = true; st.ini = o[0]; }
+          paint();
+        } }));
+      });
+      daysEl.innerHTML = '';
+      PN_DL.forEach(function (l, i) {
+        var n = i + 1, on = st.dias.indexOf(n) >= 0;
+        daysEl.appendChild(h('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', 'aria-label': DL[i], text: l, onclick: function () {
+          if (on) st.dias = st.dias.filter(function (x) { return x !== n; }); else if (st.dias.length < p.dias) st.dias.push(n); else { st.dias.shift(); st.dias.push(n); }
+          paint();
+        } }));
+      });
+      var bien = st.dias.length === p.dias && st.ini >= hoy;
+      ok.disabled = !bien;
+      if (!bien) txt.textContent = 'Elige ' + plural(p.dias, 'día', 'días') + '.';
+      else { var f = pnFechas(st.ini, st.dias, p.n || p.semanas * p.dias); txt.textContent = pnDiasTxt(st.dias).replace(/^./, function (c) { return c.toUpperCase(); }) + '. Empiezas el ' + pnFechaTxt(f[0], true) + ' y terminas el ' + pnFechaTxt(f[f.length - 1], true) + '. Cada entreno te sale en «Hoy» el día que toca y queda apuntado en tu diario.'; }
+    }
+    otro.addEventListener('change', function () { if (/^\d{4}-\d{2}-\d{2}$/.test(otro.value)) { st.ini = otro.value < hoy ? hoy : otro.value; paint(); } });
+    ok.onclick = function () { pnEmpezar(p, st.ini, st.dias.slice().sort(), ok); };
+    paint();
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Empezar «' + p.titulo + '»' }),
+      h('div', { class: 'pln-sec', style: 'margin-top:6px', text: '¿Cuándo empiezas?' }), seg, otro,
+      h('div', { class: 'pln-sec', text: '¿Qué días entrenas? Elige ' + p.dias }), daysEl, txt,
+      h('div', { class: 'bar sv-bar' }, [h('button', { class: 'btn', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } }), ok])
+    ]));
+  }
+  function pnEmpezar(p, inicio, dias, btn) {
+    btn.disabled = true; btn.textContent = 'Preparando…';
+    nbRpc('plan_empezar', { p_plan: p.id, p_inicio: inicio, p_dias: dias }).then(function (r) {
+      var L = (r && r.sesiones) || [], fechas = pnFechas(inicio, dias, L.length), jobs = [], now = Date.now();
+      // si lo empieza otra vez, fuera los entrenos que quedaron sin hacer
+      pnSes(p.id).forEach(function (s) { if (!s.pl.h) jobs.push(Store.del('sesiones', s.id)); });
+      L.forEach(function (x, i) {
+        var id = 'pl-' + p.id.slice(0, 8) + '-' + inicio.replace(/-/g, '') + '-' + x.s + '-' + x.d;
+        var ses = normSes(id, Object.assign({}, x.sesion || {}, { fecha: fechas[i], horas: [], creado: now, mod: now, pl: { p: p.id, r: inicio, s: x.s, d: x.d, h: '' } }));
+        if (!ses.titulo) ses.titulo = p.titulo + ' · Semana ' + x.s + ' · Día ' + x.d;
+        jobs.push(Store.set('sesiones', id, serialize(ses)));
+      });
+      return Promise.all(jobs).then(function () {
+        closeModal(); toast('¡Plan empezado! ' + (fechas[0] === todayStr() ? 'Tu primer entreno es hoy.' : 'Tu primer entreno es el ' + pnFechaTxt(fechas[0], true) + '.'));
+        return pnLoad(true);
+      }).then(function () { S.view = 'hoy'; render(); scrTo(0); });
+    }).catch(function (e) { btn.disabled = false; btn.textContent = 'Empezar'; toast(pnMsg(e)); });
+  }
+  function pnDejar(a) {
+    ask({ title: 'Dejar el plan', text: 'Se quitarán de tu diario los entrenos de «' + a.plan.titulo + '» que aún no has hecho. Los que ya hiciste se quedan. Podrás empezarlo otra vez cuando quieras.', ok: 'Dejar el plan', danger: true }).then(function (ok) {
+      if (!ok) return;
+      var jobs = pnSes(a.plan.id, a.mio.inicio).filter(function (s) { return !s.pl.h; }).map(function (s) { return Store.del('sesiones', s.id); });
+      Promise.all(jobs).then(function () { return nbRpc('plan_estado', { p_plan: a.plan.id, p_estado: 'dejado' }); }).then(function () { toast('Has dejado el plan'); return pnLoad(true); }, function (e) { toast(pnMsg(e)); });
+    });
+  }
+  // En «Hoy», encima del entreno del plan
+  function pnBanEl(s) {
+    var p = pnPlan(s.pl.p) || { titulo: 'Tu plan', semanas: 0, dias: 0 }, g = pnProg(s.pl.p, s.pl.r);
+    var next = g.L.filter(function (x) { return !x.pl.h && x.fecha > s.fecha; })[0];
+    return h('button', { class: 'pln-now', type: 'button', onclick: function () { pnAbrir(s.pl.p); } }, [
+      h('span', { class: 'pln-k', text: p.titulo + (p.semanas ? ' · Semana ' + s.pl.s + ' de ' + p.semanas : '') }),
+      h('b', { text: 'Día ' + s.pl.d + (p.dias ? ' de ' + p.dias : '') + (s.pl.h ? ' · hecho ✓' : '') }),
+      h('div', { class: 'pln-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + (g.n ? Math.round(100 * g.h / g.n) : 0) + '%' })),
+      h('small', { text: g.h + ' de ' + g.n + ' entrenos hechos' + (next ? ' · próximo: ' + DL[wd(next.fecha)] : '') })]);
+  }
+  // Debajo del entreno del plan: «Hecho» y «Lo hago mañana»
+  function pnAccEl(s) {
+    if (s.pl.h) return h('div', { class: 'pln-done' }, [h('span', { text: '✓ Hecho' }), h('button', { class: 'lnk', type: 'button', text: 'Deshacer', onclick: function () { pnHecho(s, false); } })]);
+    return h('div', { class: 'pln-acts' }, [
+      h('button', { class: 'btn pri grow', type: 'button', text: '✓ Hecho', onclick: function () { pnHecho(s, true); } }),
+      h('button', { class: 'btn grow', type: 'button', text: 'Lo hago mañana', onclick: function () { pnManana(s); } })]);
+  }
+  function pnGuardar(s) { s.mod = Date.now(); return Store.set('sesiones', s.id, serialize(s)); }
+  function pnHecho(s, v) {
+    s.pl = Object.assign({}, s.pl, { h: v ? todayStr() : '' });
+    pnGuardar(s).then(function () {
+      var g = pnProg(s.pl.p, s.pl.r);
+      if (v && g.n && g.h >= g.n) { nbRpc('plan_estado', { p_plan: s.pl.p, p_estado: 'acabado' }).then(function () { pnLoad(true); }, function () {}); toast('¡Plan terminado! Enhorabuena 🎉'); }
+      else toast(v ? 'Hecho ✓ Llevas ' + g.h + ' de ' + g.n : 'Quitado el «hecho»');
+      render();
+    }, function () { toast('No se pudo guardar'); });
+  }
+  function pnManana(s) {
+    var L = pnSes(s.pl.p, s.pl.r).filter(function (x) { return !x.pl.h && x.fecha >= s.fecha; });
+    Promise.all(L.map(function (x) { x.fecha = addDays(x.fecha, 1); return pnGuardar(x); })).then(function () {
+      toast(L.length > 1 ? 'Pasa a mañana, y el resto del plan un día después' : 'Pasa a mañana'); render();
+    }, function () { toast('No se pudo mover'); });
+  }
+  // En «Hoy», si no sigue ningún plan (o el plan no tiene entreno hoy)
+  function pnHoyEl() {
+    if (!pnOn()) return null;
+    var d = pnData(); if (!d) return null;
+    var a = pnActivo();
+    if (a) return pnMiEl(a, function () { pnAbrir(a.plan.id); });
+    var L = (d.planes || []).slice(0, 2);
+    if (!L.length) return null;
+    return h('div', { class: 'card pln-hoy' }, [h('span', { class: 'pln-k', text: 'Planes de entrenamiento' }), h('h3', { text: '¿No sabes qué entrenar? Sigue un plan' }),
+      h('p', { text: 'Semanas de entrenos ya preparados. Tú solo eliges qué días entrenas y cada día te sale el que toca.' })].concat(L.map(pnCard),
+      [h('button', { class: 'btn pri wide', type: 'button', text: 'Ver todos los planes', onclick: goPlanes })]));
+  }
+  // «+ Nueva sesión» de quien entrena por libre: seguir un plan o crear la suya
+  function pnNueva() {
+    if (!pnOn()) { openEditor(newSession(), true); return; }
+    pnLoad();
+    var a = pnActivo();
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Nueva sesión' }), h('p', { class: 'muted', style: 'margin:-4px 0 14px', text: '¿Cómo quieres entrenar?' }),
+      a ? pnMiEl(a, function () { closeModal(); pnAbrir(a.plan.id); }) : null,
+      h('button', { class: 'pln-op hl', type: 'button', onclick: function () { closeModal(); goPlanes(); } }, [h('span', { class: 'ic', 'aria-hidden': 'true', html: ICON.cal }),
+        h('span', null, [h('b', { text: a ? 'Ver los planes' : 'Seguir un plan' }), h('span', { text: 'Semanas de entrenos ya preparados: Hyrox, fuerza, tu primer Pull-up… Cada día te sale el que toca.' })]), h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]),
+      h('button', { class: 'pln-op', type: 'button', onclick: function () { closeModal(); openEditor(newSession(), true); } }, [h('span', { class: 'ic dk', 'aria-hidden': 'true', html: ICON.diario }),
+        h('span', null, [h('b', { text: 'Crear mi propia sesión' }), h('span', { text: 'Escribe tu entreno con los ejercicios de la biblioteca.' })]), h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]),
+      pnGratisNuevo() ? h('p', { class: 'muted small', style: 'margin:6px 0 0;text-align:center', text: 'Tienes un plan gratis. Los demás, con Wodia Plus.' }) : null
+    ]));
+  }
+  /* ---------- Planes en el panel del administrador ---------- */
+  function goAdmPlanes() { S.view = 'aplanes'; render(); scrTo(0); pnLoad(true); }
+  function viewAdmPlanes() {
+    var wrap = h('div', { class: 'bx adm pln' });
+    wrap.appendChild(admHead('Planes', 'Los planes de varias semanas para quien entrena por libre. Solo se ven los publicados.'));
+    wrap.appendChild(h('div', { class: 'bar', style: 'margin:0 0 12px' }, [h('button', { class: 'btn sm', type: 'button', text: '‹ Resumen', onclick: function () { S.view = 'admin'; render(); scrTo(0); } }),
+      h('button', { class: 'btn sm pri', type: 'button', text: '+ Nuevo plan', onclick: function () { PN.admId = 'nuevo'; PN.adm = { plan: { titulo: '', texto: '', categoria: 'crossfit', nivel: 'empezar', semanas: 4, dias: 3, minutos: '', material: '', fases: [], orden: 0, publicado: false }, sesiones: [], siguen: 0 }; S.view = 'aplan'; render(); scrTo(0); } })]));
+    var d = pnData();
+    if (!d) { wrap.appendChild(h('div', { class: 'empty', text: PN.err || 'Cargando…' })); return wrap; }
+    if (!(d.planes || []).length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Todavía no hay planes.' })]));
+    (d.planes || []).forEach(function (p) {
+      var b = pnCard(p); b.onclick = function () { pnAdmAbrir(p.id); };
+      var m = b.querySelector('.pln-m'); if (m) m.appendChild(h('span', { class: 'muted small', text: p.n + ' de ' + (p.semanas * p.dias) + ' entrenos escritos' }));
+      wrap.appendChild(b);
+    });
+    return wrap;
+  }
+  function pnAdmAbrir(id) {
+    PN.admId = id; PN.adm = null; PN.admLd = true; S.view = 'aplan'; render(); scrTo(0);
+    nbRpc('plan_admin_ver', { p_plan: id }).then(function (r) { if (PN.admId !== id) return; PN.adm = r; PN.admLd = false; rerender(false); }, function (e) { PN.admLd = false; toast(nbMsg(e)); rerender(false); });
+  }
+  function pnFasesTxt(F) { return (F || []).map(function (f) { return [f.s || '', f.t || '', f.d || ''].join(' | '); }).join('\n'); }
+  function pnFasesLeer(t) { return String(t || '').split('\n').map(function (l) { var x = l.split('|').map(function (y) { return y.trim(); }); return x[0] || x[1] ? { s: x[0] || '', t: x[1] || '', d: x[2] || '' } : null; }).filter(Boolean).slice(0, 12); }
+  function viewAdmPlan() {
+    var wrap = h('div', { class: 'bx adm pln' }), A = PN.adm;
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: PN.admId === 'nuevo' ? 'Nuevo plan' : 'Plan' }),
+      h('button', { class: 'btn sm', type: 'button', text: '‹ Planes', onclick: goAdmPlanes })]));
+    if (!A) { wrap.appendChild(h('div', { class: 'empty', text: PN.admLd ? 'Cargando…' : 'No se pudo cargar el plan.' })); return wrap; }
+    var p = A.plan, F = {};
+    function inp(k, lab, type, extra) {
+      var el = type === 'area' ? h('textarea', Object.assign({ class: 'i', rows: '3' }, extra || {})) : type === 'sel' ? h('select', { class: 'i' }, Object.keys(extra).map(function (v) { return h('option', { value: v, text: extra[v] }); }))
+        : h('input', Object.assign({ class: 'i', type: type || 'text' }, extra || {}));
+      el.value = k === 'fases' ? pnFasesTxt(p.fases) : (p[k] == null ? '' : String(p[k]));
+      F[k] = el; return h('label', { class: 'f' }, [lab, el]);
+    }
+    var pub = !!p.publicado, pubSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Publicado' });
+    function paintPub() { pubSeg.innerHTML = ''; [[true, 'Publicado'], [false, 'Sin publicar']].forEach(function (o) { pubSeg.appendChild(h('button', { type: 'button', 'aria-pressed': pub === o[0] ? 'true' : 'false', text: o[1], onclick: function () { pub = o[0]; paintPub(); } })); }); }
+    paintPub();
+    var form = h('div', { class: 'card pln-form' }, [
+      inp('titulo', 'Título', 'text', { maxlength: '60', placeholder: 'Tu primer Hyrox' }),
+      inp('texto', 'Para quién es y qué consigues', 'area', { maxlength: '1000' }),
+      h('div', { class: 'pln-2' }, [inp('categoria', 'Tipo', 'sel', PN_CAT), inp('nivel', 'Nivel', 'sel', PN_NIV)]),
+      h('div', { class: 'pln-2' }, [inp('semanas', 'Semanas', 'number', { min: '1', max: '26' }), inp('dias', 'Días por semana', 'number', { min: '1', max: '7' })]),
+      h('div', { class: 'pln-2' }, [inp('minutos', 'Minutos por entreno', 'text', { maxlength: '20', placeholder: '45-60' }), inp('orden', 'Orden en la lista', 'number', { min: '0', max: '99' })]),
+      inp('material', 'Lo que necesitas', 'area', { maxlength: '400' }),
+      inp('fases', 'Cómo son las semanas (una por línea: semanas | nombre | explicación)', 'area', { rows: '5', placeholder: '1-2 | Base | Aprendes cada estación y corres suave.' }),
+      h('div', { class: 'f' }, [h('span', { text: '¿Lo ve la gente?' }), pubSeg]),
+      h('button', { class: 'btn pri wide', type: 'button', text: 'Guardar el plan', onclick: function (ev) {
+        var o = { id: PN.admId === 'nuevo' ? '' : PN.admId, titulo: F.titulo.value.trim(), texto: F.texto.value.trim(), categoria: F.categoria.value, nivel: F.nivel.value,
+          semanas: Math.min(26, Math.max(1, toNum(F.semanas.value, 1) | 0)), dias: Math.min(7, Math.max(1, toNum(F.dias.value, 1) | 0)), minutos: F.minutos.value.trim(),
+          orden: Math.max(0, toNum(F.orden.value, 0) | 0), material: F.material.value.trim(), fases: pnFasesLeer(F.fases.value), publicado: pub };
+        if (!o.titulo) { toast('Ponle un título'); return; }
+        var cut = PN.admId !== 'nuevo' && (A.sesiones || []).some(function (x) { return x.s > o.semanas || x.d > o.dias; });
+        (cut ? ask({ title: 'Quitar entrenos', text: 'Con menos semanas o días se borran los entrenos que ya no caben. ¿Seguimos?', ok: 'Guardar', danger: true }) : Promise.resolve(true)).then(function (ok) {
+          if (!ok) return;
+          var b = ev.target; b.disabled = true;
+          nbRpc('plan_admin_guardar', { p: o }).then(function (id) { toast('Plan guardado ✓'); pnLoad(true); pnAdmAbrir(id); }, function (e) { b.disabled = false; toast(nbMsg(e)); });
+        });
+      } })
+    ]);
+    wrap.appendChild(form);
+    if (PN.admId !== 'nuevo') {
+      if (A.siguen) wrap.appendChild(h('p', { class: 'muted small', style: 'margin:10px 2px 0', text: plural(A.siguen, 'persona lo está siguiendo', 'personas lo están siguiendo') + '. Lo que cambies aquí lo verán quienes lo empiecen a partir de ahora.' }));
+      wrap.appendChild(h('div', { class: 'pln-sec', text: 'Los entrenos' }));
+      var grid = h('div', { class: 'card pln-grid' });
+      for (var sm = 1; sm <= p.semanas; sm++) {
+        var row = h('div', { class: 'pln-gr' }, [h('b', { text: 'Semana ' + sm })]);
+        for (var dy = 1; dy <= p.dias; dy++) (function (sm, dy) {
+          var x = (A.sesiones || []).filter(function (z) { return z.s === sm && z.d === dy; })[0];
+          row.appendChild(h('button', { class: 'pln-gd' + (x ? ' ok' : ''), type: 'button', onclick: function () { pnAdmEditar(sm, dy); } }, [h('span', { text: 'Día ' + dy }), h('small', { text: x ? (x.sesion && x.sesion.titulo) || 'Escrito' : 'Vacío' })]));
+        })(sm, dy);
+        grid.appendChild(row);
+      }
+      wrap.appendChild(grid);
+      wrap.appendChild(h('button', { class: 'btn danger wide', type: 'button', style: 'margin-top:16px', text: 'Borrar el plan', onclick: function () {
+        ask({ title: 'Borrar el plan', text: 'Se borra «' + p.titulo + '» con todos sus entrenos. A quien lo esté siguiendo se le quedan los entrenos en su diario. No se puede deshacer.', ok: 'Borrar', danger: true }).then(function (ok) {
+          if (!ok) return;
+          nbRpc('plan_admin_borrar', { p_plan: PN.admId }).then(function () { toast('Plan borrado'); goAdmPlanes(); }, function (e) { toast(nbMsg(e)); });
+        });
+      } }));
+    }
+    return wrap;
+  }
+  // Escribir un entreno del plan con el editor de siempre (se guarda en el plan, no en el diario)
+  function pnAdmEditar(sm, dy) {
+    var A = PN.adm; if (!A) return;
+    var x = (A.sesiones || []).filter(function (z) { return z.s === sm && z.d === dy; })[0];
+    var base = x ? x.sesion : { titulo: '', disc: A.plan.categoria === 'hyrox' ? 'hyrox' : 'crossfit', bloques: ['Calentamiento', 'Fuerza', 'WOD'].map(function (n) { return newBlock(n); }) };
+    var ses = normSes('plan-' + sm + '-' + dy, Object.assign({}, base, { fecha: todayStr(), horas: [] }));
+    ses._pl = true; S.plEd = { plan: PN.admId, s: sm, d: dy, titulo: A.plan.titulo };
+    openEditor(ses, !x);
+  }
+  function pnAdmDatos(s) { var o = serialize(s); return { titulo: o.titulo, disc: o.disc, dx: o.dx, notas: o.notas, bloques: o.bloques }; }
+  function pnAdmGuardar() {
+    var e = S.plEd, s = S.editing; if (!e || !s) return Promise.resolve();
+    setStatus('Guardando en el plan…');
+    var data = pnAdmDatos(s);
+    return nbRpc('plan_admin_sesion', { p_plan: e.plan, p_semana: e.s, p_dia: e.d, p_sesion: data }).then(function () {
+      if (PN.adm && PN.admId === e.plan) { PN.adm.sesiones = (PN.adm.sesiones || []).filter(function (z) { return !(z.s === e.s && z.d === e.d); }).concat([{ s: e.s, d: e.d, sesion: data }]); }
+      if (S.plEd === e) setStatus('Guardado en el plan');
+    }, function (err) { if (S.plEd === e) setStatus('No se pudo guardar'); toast(nbMsg(err)); throw err; });
+  }
+  function pnAdmQuitar() {
+    var e = S.plEd; if (!e) return;
+    ask({ title: 'Vaciar este día', text: 'Se quita este entreno del plan (semana ' + e.s + ', día ' + e.d + ').', ok: 'Vaciar', danger: true }).then(function (ok) {
+      if (!ok) return;
+      nbRpc('plan_admin_sesion', { p_plan: e.plan, p_semana: e.s, p_dia: e.d, p_sesion: null }).then(function () {
+        if (PN.adm) PN.adm.sesiones = (PN.adm.sesiones || []).filter(function (z) { return !(z.s === e.s && z.d === e.d); });
+        if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
+        S.touched = false; toast('Día vaciado'); backFromEditor();
+      }, function (err) { toast(nbMsg(err)); });
+    });
+  }
   /* ---------- Benchmarks: Fran, Grace, Murph… ----------
      Un bloque es un benchmark si se llama como uno (da igual mayúsculas, tildes o «Fran 21-15-9»).
      En el box, los resultados salen de «resultados» (progreso); en el diario, de la colección «benchmarks»,
@@ -12816,7 +13222,7 @@
   window.addEventListener('resize', function () { clearTimeout(chRz); chRz = setTimeout(function () { if (S.view === 'admin') drawAdminCharts(); }, 150); });
   /* ---------- Administración de Wodia: la cuenta de administrador es solo para gestionar ---------- */
   // Pestañas del administrador: Resumen (visitas y altas), Boxes, Cuentas, Ejercicios y Tribu. Nada de entrenos propios.
-  var ADM_VIEWS = { admin: 1, abox: 1, acta: 1, conta: 1, adudas: 1, anuevos: 1, ex: 1, compes: 1, perfil: 1, avisos: 1 };
+  var ADM_VIEWS = { admin: 1, abox: 1, acta: 1, conta: 1, adudas: 1, anuevos: 1, ex: 1, compes: 1, perfil: 1, avisos: 1, aplanes: 1, aplan: 1, planes: 1, plan: 1, edit: 1 };
   var ADM_TABS = { admin: 1, abox: 1, acta: 1, adudas: 1, anuevos: 1 };
   function admCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_admin') === u.id; } catch (e) { return false; } }
   function admMode() { if (!CLOUD || !nbOn()) return false; if (!BX.loaded) return admCached(); return !!BX.admin; }
@@ -12940,6 +13346,8 @@
     if (admSolo(wrap) || admEnsure(wrap, { res: 1 })) return wrap;
     var e = admErrEl(); if (e) wrap.appendChild(e);
     var R = BX.admRes || {};
+    wrap.appendChild(h('button', { class: 'pln-op', type: 'button', style: 'margin:0 0 14px', onclick: goAdmPlanes }, [h('span', { class: 'ic', 'aria-hidden': 'true', html: ICON.cal }),
+      h('span', null, [h('b', { text: 'Planes' }), h('span', { text: 'Los planes de varias semanas para quien entrena por libre: créalos, escribe sus entrenos y publícalos.' })]), h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]));
     wrap.appendChild(admVisitasEl(R));
     wrap.appendChild(admAltasEl(R));
     wrap.appendChild(admTotalesEl(R));

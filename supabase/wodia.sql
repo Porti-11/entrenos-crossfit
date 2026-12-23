@@ -6258,6 +6258,182 @@ revoke execute on function public.informe_num(numeric) from public, anon, authen
 revoke execute on function public.informe_html(uuid, date) from public, anon, authenticated;
 revoke execute on function public.informes_enviar(timestamptz) from public, anon, authenticated;
 
+-- ---------- 64. Planes de varias semanas (para quien entrena por libre) ----------
+-- Los escribe Wodia (el administrador). Quien entrena por libre con cuenta empieza uno, elige qué días entrena
+-- y los entrenos se apuntan en su diario. Con Wodia Plus encendido: uno gratis y los demás con Plus.
+create table if not exists public.planes (
+  id         uuid primary key default gen_random_uuid(),
+  titulo     text not null check (char_length(titulo) between 1 and 60),
+  texto      text not null default '' check (char_length(texto) <= 1000),          -- para quién es y qué consigues
+  categoria  text not null default 'crossfit' check (char_length(categoria) between 1 and 30),
+  nivel      text not null default 'empezar' check (nivel in ('empezar', 'experiencia', 'todos')),
+  semanas    smallint not null check (semanas between 1 and 26),
+  dias       smallint not null check (dias between 1 and 7),                        -- entrenos por semana
+  minutos    text not null default '' check (char_length(minutos) <= 20),
+  material   text not null default '' check (char_length(material) <= 400),
+  fases      jsonb not null default '[]'::jsonb check (jsonb_typeof(fases) = 'array' and jsonb_array_length(fases) <= 12),  -- [{s: '1-2', t, d}]
+  orden      smallint not null default 0,
+  publicado  boolean not null default false,
+  creado     timestamptz not null default now(),
+  actualizado timestamptz not null default now()
+);
+create table if not exists public.plan_sesiones (
+  plan_id uuid not null references public.planes(id) on delete cascade,
+  semana  smallint not null check (semana between 1 and 26),
+  dia     smallint not null check (dia between 1 and 7),
+  sesion  jsonb not null check (jsonb_typeof(sesion) = 'object' and octet_length(sesion::text) < 60000),
+  primary key (plan_id, semana, dia)
+);
+-- el plan de cada persona: cuándo empezó, qué días entrena y si es su plan gratis
+create table if not exists public.planes_usuario (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  plan_id uuid not null references public.planes(id) on delete cascade,
+  inicio  date not null,
+  dias    smallint[] not null check (cardinality(dias) between 1 and 7 and dias <@ array[1,2,3,4,5,6,7]::smallint[]),
+  estado  text not null default 'activo' check (estado in ('activo', 'acabado', 'dejado')),
+  gratis  boolean not null default false,
+  creado  timestamptz not null default now(),
+  primary key (user_id, plan_id)
+);
+alter table public.planes enable row level security;
+alter table public.plan_sesiones enable row level security;
+alter table public.planes_usuario enable row level security;
+revoke all on public.planes from anon, authenticated;
+revoke all on public.plan_sesiones from anon, authenticated;
+revoke all on public.planes_usuario from anon, authenticated;
+-- ¿tiene Plus de verdad? (sin contar el box)
+create or replace function public.plan_plus(u uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.plus p where p.user_id = u and (p.hasta is null or p.hasta >= current_date))
+$$;
+-- ¿entrena por libre? (no es coach ni alumno de ningún box)
+create or replace function public.plan_libre(u uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select not exists (select 1 from public.miembros m where m.user_id = u and m.rol in ('coach', 'alumno'))
+$$;
+create or replace function public.plan_meta(p public.planes) returns jsonb
+language sql stable set search_path = public as $$
+  select jsonb_build_object('id', p.id, 'titulo', p.titulo, 'texto', p.texto, 'categoria', p.categoria, 'nivel', p.nivel, 'semanas', p.semanas,
+    'dias', p.dias, 'minutos', p.minutos, 'material', p.material, 'fases', p.fases, 'orden', p.orden, 'publicado', p.publicado,
+    'n', (select count(*) from public.plan_sesiones s where s.plan_id = p.id))
+$$;
+-- La lista: planes publicados (el administrador ve todos), los míos y si me queda el gratis
+create or replace function public.planes_ver() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare u uuid := auth.uid(); adm boolean := public.es_admin();
+begin
+  if u is null then raise exception 'sin_sesion'; end if;
+  return jsonb_build_object(
+    'planes', (select coalesce(jsonb_agg(public.plan_meta(p) order by p.orden, p.titulo), '[]'::jsonb) from public.planes p where p.publicado or adm),
+    'mios', (select coalesce(jsonb_agg(jsonb_build_object('plan_id', x.plan_id, 'inicio', x.inicio, 'dias', x.dias, 'estado', x.estado, 'gratis', x.gratis)), '[]'::jsonb)
+               from public.planes_usuario x where x.user_id = u),
+    'plus', public.plan_plus(u), 'activo', public.plus_activo(), 'libre', public.plan_libre(u),
+    'gratis', (select x.plan_id from public.planes_usuario x where x.user_id = u and x.gratis limit 1));
+end $$;
+-- Empezar un plan: devuelve sus entrenos en orden para apuntarlos en el diario
+create or replace function public.plan_empezar(p_plan uuid, p_inicio date, p_dias smallint[]) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid(); p public.planes; gr uuid; es_gratis boolean := false; hoy date := (now() at time zone 'Europe/Madrid')::date;
+begin
+  if u is null then raise exception 'sin_sesion'; end if;
+  select * into p from public.planes where id = p_plan;
+  if p.id is null or not (p.publicado or public.es_admin()) then raise exception 'plan_no_existe'; end if;
+  if not public.plan_libre(u) and not public.es_admin() then raise exception 'solo_libre'; end if;
+  if p_inicio is null or p_inicio < hoy - 1 or p_inicio > hoy + 60 then raise exception 'fecha_no_valida'; end if;
+  if p_dias is null or cardinality(p_dias) <> p.dias or not (p_dias <@ array[1,2,3,4,5,6,7]::smallint[])
+     or (select count(distinct d) from unnest(p_dias) d) <> p.dias then raise exception 'dias_no_validos'; end if;
+  if exists (select 1 from public.planes_usuario x where x.user_id = u and x.estado = 'activo' and x.plan_id <> p_plan) then raise exception 'otro_plan'; end if;
+  if public.plus_activo() and not public.plan_plus(u) and not public.es_admin() then
+    select x.plan_id into gr from public.planes_usuario x where x.user_id = u and x.gratis limit 1;
+    if gr is not null and gr <> p_plan then raise exception 'plan_plus'; end if;
+    es_gratis := true;
+  end if;
+  insert into public.planes_usuario (user_id, plan_id, inicio, dias, estado, gratis) values (u, p_plan, p_inicio, p_dias, 'activo', es_gratis)
+    on conflict (user_id, plan_id) do update set inicio = excluded.inicio, dias = excluded.dias, estado = 'activo', gratis = public.planes_usuario.gratis or excluded.gratis, creado = now();
+  return jsonb_build_object('plan', public.plan_meta(p), 'gratis', es_gratis,
+    'sesiones', (select coalesce(jsonb_agg(jsonb_build_object('s', s.semana, 'd', s.dia, 'sesion', s.sesion) order by s.semana, s.dia), '[]'::jsonb)
+                   from public.plan_sesiones s where s.plan_id = p_plan));
+end $$;
+-- Dejar o acabar un plan
+create or replace function public.plan_estado(p_plan uuid, p_estado text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  if p_estado not in ('acabado', 'dejado') then raise exception 'estado_no_valido'; end if;
+  update public.planes_usuario set estado = p_estado where user_id = auth.uid() and plan_id = p_plan;
+end $$;
+-- Administrador: ver un plan con todos sus entrenos, guardarlo, guardar un entreno y borrar
+create or replace function public.plan_admin_ver(p_plan uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare p public.planes;
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  select * into p from public.planes where id = p_plan;
+  if p.id is null then raise exception 'plan_no_existe'; end if;
+  return jsonb_build_object('plan', public.plan_meta(p),
+    'sesiones', (select coalesce(jsonb_agg(jsonb_build_object('s', s.semana, 'd', s.dia, 'sesion', s.sesion) order by s.semana, s.dia), '[]'::jsonb)
+                   from public.plan_sesiones s where s.plan_id = p_plan),
+    'siguen', (select count(*) from public.planes_usuario x where x.plan_id = p_plan and x.estado = 'activo'));
+end $$;
+create or replace function public.plan_admin_guardar(p jsonb) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare i uuid := nullif(p->>'id', '')::uuid;
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  if i is null then
+    insert into public.planes (titulo, texto, categoria, nivel, semanas, dias, minutos, material, fases, orden, publicado)
+    values (btrim(p->>'titulo'), coalesce(p->>'texto', ''), coalesce(nullif(p->>'categoria', ''), 'crossfit'), coalesce(nullif(p->>'nivel', ''), 'empezar'),
+            (p->>'semanas')::smallint, (p->>'dias')::smallint, coalesce(p->>'minutos', ''), coalesce(p->>'material', ''), coalesce(p->'fases', '[]'::jsonb),
+            coalesce((p->>'orden')::smallint, 0), coalesce((p->>'publicado')::boolean, false))
+    returning id into i;
+  else
+    update public.planes set titulo = btrim(p->>'titulo'), texto = coalesce(p->>'texto', ''), categoria = coalesce(nullif(p->>'categoria', ''), 'crossfit'),
+      nivel = coalesce(nullif(p->>'nivel', ''), 'empezar'), semanas = (p->>'semanas')::smallint, dias = (p->>'dias')::smallint, minutos = coalesce(p->>'minutos', ''),
+      material = coalesce(p->>'material', ''), fases = coalesce(p->'fases', '[]'::jsonb), orden = coalesce((p->>'orden')::smallint, 0),
+      publicado = coalesce((p->>'publicado')::boolean, false), actualizado = now()
+     where id = i;
+    if not found then raise exception 'plan_no_existe'; end if;
+    -- si cambian las semanas o los días, se quitan los entrenos que ya no caben
+    delete from public.plan_sesiones s where s.plan_id = i and (s.semana > (p->>'semanas')::int or s.dia > (p->>'dias')::int);
+  end if;
+  return i;
+end $$;
+create or replace function public.plan_admin_sesion(p_plan uuid, p_semana smallint, p_dia smallint, p_sesion jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  if p_sesion is null then
+    delete from public.plan_sesiones where plan_id = p_plan and semana = p_semana and dia = p_dia;
+  else
+    insert into public.plan_sesiones (plan_id, semana, dia, sesion) values (p_plan, p_semana, p_dia, p_sesion)
+      on conflict (plan_id, semana, dia) do update set sesion = excluded.sesion;
+  end if;
+  update public.planes set actualizado = now() where id = p_plan;
+end $$;
+create or replace function public.plan_admin_borrar(p_plan uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  delete from public.planes where id = p_plan;
+end $$;
+revoke execute on function public.plan_plus(uuid) from public, anon, authenticated;
+revoke execute on function public.plan_libre(uuid) from public, anon, authenticated;
+revoke execute on function public.plan_meta(public.planes) from public, anon, authenticated;
+revoke execute on function public.planes_ver() from public, anon;
+revoke execute on function public.plan_empezar(uuid, date, smallint[]) from public, anon;
+revoke execute on function public.plan_estado(uuid, text) from public, anon;
+revoke execute on function public.plan_admin_ver(uuid) from public, anon;
+revoke execute on function public.plan_admin_guardar(jsonb) from public, anon;
+revoke execute on function public.plan_admin_sesion(uuid, smallint, smallint, jsonb) from public, anon;
+revoke execute on function public.plan_admin_borrar(uuid) from public, anon;
+grant execute on function public.planes_ver() to authenticated;
+grant execute on function public.plan_empezar(uuid, date, smallint[]) to authenticated;
+grant execute on function public.plan_estado(uuid, text) to authenticated;
+grant execute on function public.plan_admin_ver(uuid) to authenticated;
+grant execute on function public.plan_admin_guardar(jsonb) to authenticated;
+grant execute on function public.plan_admin_sesion(uuid, smallint, smallint, jsonb) to authenticated;
+grant execute on function public.plan_admin_borrar(uuid) to authenticated;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
