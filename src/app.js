@@ -3508,7 +3508,8 @@
     Object.keys(NB_COLS).forEach(function (c) { localWrite(c, {}); localNotify(c); });
     NB.applying = false;
     NB.pend = {}; nbSavePend(); NB.err = ''; NB.lastPull = 0;
-    try { localStorage.removeItem('cf_nube_linked'); localStorage.removeItem('cf_box'); localStorage.removeItem('cf_perfil'); localStorage.removeItem('cf_alumno'); } catch (e) {}
+    try { localStorage.removeItem('cf_nube_linked'); localStorage.removeItem('cf_nube_ver'); localStorage.removeItem('cf_box'); localStorage.removeItem('cf_perfil'); localStorage.removeItem('cf_alumno'); } catch (e) {}
+    ftClear();
     NB.perfil = null; NB.ajustes = null; NB.notif = null; NB.dudas = null; NB.push = undefined; NB.anUid = null; NB.anSkip = null; BX.reset();
     CP.list = null; CP.stats = null; CP.nuevas = 0; CP.cart = {}; CP.q = ''; CP.f = 'todas'; TD.list = null; TD.stats = null;
   }
@@ -6873,6 +6874,7 @@
     { g: 'Tu cuenta', q: 'He olvidado mi contraseña', a: 'En la pantalla de entrar, pulsa «¿Has olvidado la contraseña?» y te mandamos un correo para poner una nueva.' },
     { g: 'Tu cuenta', r: ['alumno'], q: '¿Dónde está la copia de seguridad?', a: 'En Mi perfil, en «Copia de seguridad». Lo tuyo ya se guarda en tu cuenta de Wodia; la copia es por si quieres tenerlo también en tu móvil.' },
     { g: 'Tu cuenta', q: 'Si cambio de móvil, ¿pierdo mis cosas?', a: 'No. Todo se guarda en tu cuenta: entra con tu correo en el móvil nuevo y lo tendrás igual.' },
+    { g: 'Tu cuenta', q: '¿Wodia gasta muchos datos del móvil?', a: 'Muy pocos. La app se queda guardada en tu móvil y, al abrirla, solo se baja lo que ha cambiado: tus entrenos nuevos o cambiados y las fotos nuevas de tus compañeros. Las fotos que ya has visto se quedan en tu móvil.' },
     { g: 'Tu cuenta', q: '¿Puedo tener varias cuentas en el mismo móvil?', a: 'Sí: en Mi perfil, en «Cuentas en este aparato», pulsa «+ Añadir otra cuenta». Pasas de una a otra sin cerrar sesión.' },
     { g: 'Tu cuenta', q: '¿Cómo borro mi cuenta?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», y la borramos con todos tus datos.' },
     { g: 'La app', q: '¿Cómo pongo Wodia en el móvil como una app?', a: 'Abre Wodia en el navegador y añádela a la pantalla de inicio. En iPhone: Compartir → «Añadir a pantalla de inicio». En Android: menú ⋮ → «Instalar aplicación».' },
@@ -7173,7 +7175,7 @@
       NB.applying = true;
       Object.keys(NB_COLS).forEach(function (c) { localWrite(c, {}); localNotify(c); });
       NB.applying = false; NB.pend = {}; nbSavePend();
-      try { localStorage.removeItem('cf_box'); } catch (e) {}
+      try { localStorage.removeItem('cf_box'); localStorage.removeItem('cf_nube_ver'); } catch (e) {}
       linked = '';
     }
     if (!linked) {
@@ -7245,12 +7247,58 @@
     for (var i = 0; i < ka.length; i++) if (!Object.prototype.hasOwnProperty.call(b, ka[i]) || !same(a[ka[i]], b[ka[i]])) return false;
     return true;
   }
+  /* Para gastar pocos datos: el aparato apunta cuándo cambió por última vez cada entreno (cf_nube_ver).
+     Al volver a la app se pide solo esa lista, que pesa muy poco, y se bajan enteros solo los que han cambiado.
+     Una vez a la semana se baja todo, por si acaso. */
+  var NB_FULL = 7 * 864e5;
+  function nbVerRead() { try { var o = JSON.parse(localStorage.getItem('cf_nube_ver') || 'null'); return o && typeof o === 'object' && o.v && typeof o.v === 'object' ? o : null; } catch (e) { return null; } }
+  function nbVerWrite(o) { try { if (o) localStorage.setItem('cf_nube_ver', JSON.stringify(o)); else localStorage.removeItem('cf_nube_ver'); } catch (e) {} }
+  function nbPullRows() {
+    var uid = nbUser().id, vo = nbVerRead();
+    function full() {
+      return nbSelectAll('entrenos', 'select=col,id,data,actualizado&order=col,id').then(function (rows) {
+        var v = {};
+        rows.forEach(function (r) { v[r.col + '/' + r.id] = r.actualizado || ''; });
+        return { rows: rows, ver: { u: uid, full: Date.now(), v: v } };
+      });
+    }
+    if (!vo || vo.u !== uid || !(Date.now() - toNum(vo.full, 0) < NB_FULL)) return full();
+    return nbSelectAll('entrenos', 'select=col,id,actualizado&order=col,id').then(function (list) {
+      var loc = {}, need = {}, n = 0, jobs = [];
+      Object.keys(NB_COLS).forEach(function (c) { loc[c] = localRead(c); });
+      list.forEach(function (r) {
+        var k = r.col + '/' + r.id, d = loc[r.col] && loc[r.col][r.id];
+        if (!NB_COLS[r.col] || NB.pend[k]) return;
+        if (vo.v[k] !== (r.actualizado || '') || !d || typeof d !== 'object') { (need[r.col] = need[r.col] || []).push(r.id); n++; }
+      });
+      if (n > 300 || n > list.length / 2 + 20) return full();
+      Object.keys(need).forEach(function (c) {
+        for (var i = 0; i < need[c].length; i += 40) (function (ids) {
+          jobs.push(nbSelect('entrenos', 'select=col,id,data,actualizado&col=eq.' + qv(c) + '&id=in.(' + ids.map(function (x) { return qv('"' + x + '"'); }).join(',') + ')'));
+        })(need[c].slice(i, i + 40));
+      });
+      return Promise.all(jobs).then(function (res) {
+        var got = {}, rows = [], v = {};
+        res.forEach(function (rs) { (rs || []).forEach(function (r) { got[r.col + '/' + r.id] = r; }); });
+        list.forEach(function (r) {
+          var k = r.col + '/' + r.id, g = got[k], d = loc[r.col] && loc[r.col][r.id];
+          if (g) { rows.push(g); v[k] = g.actualizado || ''; return; }
+          if (d && typeof d === 'object') rows.push({ col: r.col, id: r.id, data: d });
+          // si se pidió y no llegó, sin fecha: se vuelve a pedir la próxima vez
+          if (!(need[r.col] && need[r.col].indexOf(r.id) >= 0)) v[k] = r.actualizado || '';
+        });
+        return { rows: rows, ver: { u: uid, full: vo.full, v: v } };
+      });
+    });
+  }
   function nbPull(force) {
     if (!nbOn() || NB.pulling) return Promise.resolve();
     if (nbLinked() !== nbUser().id) return nbLink();
     if (!force && Date.now() - NB.lastPull < 30000) return Promise.resolve();
     NB.pulling = true;
-    return nbFlush().then(function () { return nbSelectAll('entrenos', 'select=col,id,data&order=col,id'); }).then(function (rows) {
+    var ver = null;
+    return nbFlush().then(nbPullRows).then(function (res) {
+      var rows = res.rows; ver = res.ver;
       NB.pulling = false; NB.lastPull = Date.now();
       var by = {};
       Object.keys(NB_COLS).forEach(function (c) { by[c] = {}; });
@@ -7262,6 +7310,7 @@
         if (!same(localRead(c), o)) { localWrite(c, o); localNotify(c); }
       });
       NB.applying = false; NB.pullUid = nbUser().id;
+      if (ver && ver.u === NB.pullUid) nbVerWrite(ver);
       refreshSync(); plLoad();
     }, function (e) { NB.pulling = false; NB.applying = false; NB.err = nbMsg(e); refreshSync(); });
   }
@@ -7360,9 +7409,75 @@
       return boxLoadPerf().then(function () { return boxLoadDay(BX.date || todayStr()); });
     });
   }
+  /* Fotos de los compañeros: se guardan en el aparato (IndexedDB «wodia-fotos») y el servidor solo manda
+     las nuevas o las que han cambiado (perfiles_box2). Si la base de datos aún no lo tiene, se usa perfiles_box como siempre. */
+  var FT = { db: null, old: false };
+  function ftWait(p, ms, def) { return Promise.race([p, new Promise(function (r) { setTimeout(function () { r(def); }, ms); })]); }
+  function ftDb() {
+    if (FT.db) return FT.db;
+    FT.db = ftWait(new Promise(function (res) {
+      try {
+        if (!window.indexedDB) { res(null); return; }
+        var rq = indexedDB.open('wodia-fotos', 1);
+        rq.onupgradeneeded = function () { try { rq.result.createObjectStore('f'); } catch (e) {} };
+        rq.onsuccess = function () { res(rq.result); };
+        rq.onerror = rq.onblocked = function () { res(null); };
+      } catch (e) { res(null); }
+    }), 2000, null);
+    return FT.db;
+  }
+  function ftGet(ids) {
+    return ftWait(ftDb().then(function (db) {
+      if (!db || !ids.length) return {};
+      return new Promise(function (res) {
+        var out = {}, n = ids.length;
+        try {
+          var st = db.transaction('f', 'readonly').objectStore('f');
+          ids.forEach(function (id) {
+            var rq = st.get(id);
+            rq.onsuccess = function () { var x = rq.result; if (x && typeof x.v === 'string' && typeof x.d === 'string') out[id] = x; if (!--n) res(out); };
+            rq.onerror = function () { if (!--n) res(out); };
+          });
+        } catch (e) { res(out); }
+      });
+    }), 2000, {}).catch(function () { return {}; });
+  }
+  function ftSave(put, del) {
+    if (!put.length && !del.length) return;
+    ftDb().then(function (db) {
+      if (!db) return;
+      try {
+        var st = db.transaction('f', 'readwrite').objectStore('f');
+        put.forEach(function (x) { st.put({ v: x[1], d: x[2] }, x[0]); });
+        del.forEach(function (id) { st.delete(id); });
+      } catch (e) {}
+    });
+  }
+  function ftClear() { ftDb().then(function (db) { if (db) try { db.transaction('f', 'readwrite').objectStore('f').clear(); } catch (e) {} }); }
   function boxLoadPerf() {
     if (!BX.cur) return Promise.resolve();
-    return nbRpc('perfiles_box', { p_box: BX.cur.id }).then(function (j) { BX.perf = {}; (Array.isArray(j) ? j : []).forEach(function (x) { BX.perf[x.user_id] = x; }); }, function () {});
+    var box = BX.cur.id;
+    function put(j) { BX.perf = {}; (Array.isArray(j) ? j : []).forEach(function (x) { BX.perf[x.user_id] = x; }); }
+    function old() { return nbRpc('perfiles_box', { p_box: box }).then(put, function () {}); }
+    if (FT.old) return old();
+    var ids = (BX.mem || []).map(function (m) { return m.user_id; }).filter(Boolean);
+    return ftGet(ids).then(function (have) {
+      var tengo = {};
+      Object.keys(have).forEach(function (id) { tengo[id] = have[id].v; });
+      return nbRpc('perfiles_box2', { p_box: box, p_tengo: tengo }).then(function (j) {
+        var nuevas = [], fuera = [];
+        (Array.isArray(j) ? j : []).forEach(function (x) {
+          var h0 = have[x.user_id];
+          if (x.foto && x.fv) nuevas.push([x.user_id, x.fv, x.foto]);
+          else if (!x.foto && x.fv && h0 && h0.v === x.fv) x.foto = h0.d;
+          else if (!x.fv && h0) fuera.push(x.user_id);
+        });
+        ftSave(nuevas, fuera); put(j);
+      }, function (e) {
+        // la base de datos todavía no tiene perfiles_box2
+        if (e && (e.status === 404 || /perfiles_box2|PGRST202|schema cache/i.test(e.message || ''))) { FT.old = true; return old(); }
+      });
+    });
   }
   function boxLoadDay(d, keepDate) {  // keepDate: cargar ese día sin cambiar el día que se está viendo
     if (!keepDate) BX.date = d;

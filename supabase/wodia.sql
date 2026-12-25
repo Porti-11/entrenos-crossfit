@@ -6434,6 +6434,31 @@ grant execute on function public.plan_admin_guardar(jsonb) to authenticated;
 grant execute on function public.plan_admin_sesion(uuid, smallint, smallint, jsonb) to authenticated;
 grant execute on function public.plan_admin_borrar(uuid) to authenticated;
 
+-- ---------- 65. Menos datos: las fotos de los compañeros solo se mandan si el móvil no las tiene ya ----------
+-- El móvil guarda las fotos que ya ha visto y manda en p_tengo { "user_id": "versión" }.
+-- La versión son 12 letras del md5 de la foto: si coincide, la foto no se vuelve a mandar.
+-- perfiles_box sigue igual para quien tenga una versión antigua de la app.
+create or replace function public.perfiles_box2(p_box uuid, p_tengo jsonb default '{}'::jsonb) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare j json; coach boolean := public.es_coach(p_box); miembro boolean := public.es_miembro(p_box);
+begin
+  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  if p_tengo is null or jsonb_typeof(p_tengo) <> 'object' then p_tengo := '{}'::jsonb; end if;
+  select coalesce(json_agg(json_build_object(
+      'user_id', m.user_id, 'rol', m.rol,
+      'nombre', coalesce(nullif(trim(p.nombre), ''), m.nombre),
+      'inicial', upper(left(trim(coalesce(p.apellidos, '')), 1)),
+      'apellidos', case when coach or m.user_id = auth.uid() then coalesce(p.apellidos, '') else null end,
+      'sexo', coalesce(p.sexo, ''),
+      'fv', f.v,
+      'foto', case when f.v is not null and (p_tengo ->> m.user_id::text) = f.v then null else p.foto end)), '[]'::json) into j
+  from public.miembros m left join public.perfiles p on p.user_id = m.user_id
+  cross join lateral (select case when p.foto is null then null else left(md5(p.foto), 12) end as v) f
+  where m.box_id = p_box
+    and (m.user_id = auth.uid() or (miembro and (m.rol <> 'pendiente' or coach)));
+  return j;
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -6465,7 +6490,7 @@ begin
     'public.pagos_historial(uuid, uuid)', 'public.pagos_antiguos(uuid)', 'public.pagos_borrar_antiguo(uuid, uuid)', 'public.pago_estado(date)', 'public.tarifa_franjas_ok(jsonb)',
     'public.plus_estado()', 'public.plus_admin_activar(boolean)', 'public.plus_admin_precios(numeric, numeric)', 'public.plus_admin_lista()', 'public.plus_admin_dar(text, date, text)', 'public.plus_admin_quitar(text)',
     'public.peticion_enviar(text, text, text, text, text)', 'public.mis_peticiones()', 'public.admin_peticiones()', 'public.admin_peticion_atendida(bigint, boolean)', 'public.admin_peticion_borrar(bigint)',
-    'public.resumen_ano(uuid, integer)'
+    'public.resumen_ano(uuid, integer)', 'public.perfiles_box2(uuid, jsonb)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';
