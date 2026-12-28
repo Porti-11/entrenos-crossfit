@@ -826,7 +826,8 @@
     return d;
   }
 
-  function openDetail(ex) {
+  // ruta: la progresión que vienes siguiendo (al pulsar «Más fácil», «Más difícil» o un paso): sale la primera
+  function openDetail(ex, ruta) {
     stopAnim(); anim.ex = null; anim.speed = 1;
     var stage = null;
     var star = h('button', { class: 'x ex-star', type: 'button', 'aria-pressed': isFav(ex.id) ? 'true' : 'false', 'aria-label': isFav(ex.id) ? 'Quitar de favoritos' : 'Añadir a favoritos', text: isFav(ex.id) ? '★' : '☆' });
@@ -909,21 +910,36 @@
       kids.push(h('div', { class: 'nodraw' }, 'Todavía no tiene dibujo. Pídele a Claude que dibuje «' + ex.n + '» y aparecerá aquí.'));
     }
     kids.push(musEl(ex));
-    // progresión: de más fácil a más difícil, con el escalado
-    exFams(ex).slice(0, 3).forEach(function (f) {
+    // progresión: de más fácil a más difícil, con el escalado. Si vienes siguiendo una, sale la primera
+    // y en el siguiente ejercicio sigue saliendo esa: así no se pierde la ruta aunque el ejercicio esté en varias
+    var fams = exFams(ex), ri = -1;
+    fams.forEach(function (f, k) { if (f.id === ruta) ri = k; });
+    if (ri > 0) fams = [fams[ri]].concat(fams.filter(function (f, k) { return k !== ri; }));
+    var progHead = function (f) {
+      var i = f.s.indexOf(ex.id);
+      return h('div', { class: 'ex-prog-h' }, [h('b', { text: 'Progresión · ' + f.n }), h('span', { class: 'muted small', text: 'Paso ' + (i + 1) + ' de ' + f.s.length })]);
+    };
+    var progBody = function (f) {
       var i = f.s.indexOf(ex.id), prev = i > 0 ? exById(f.s[i - 1]) : null, next = i < f.s.length - 1 ? exById(f.s[i + 1]) : null;
-      kids.push(h('section', { class: 'ex-prog', 'aria-label': 'Progresión: ' + f.n }, [
-        h('div', { class: 'ex-prog-h' }, [h('b', { text: 'Progresión · ' + f.n }), h('span', { class: 'muted small', text: 'Paso ' + (i + 1) + ' de ' + f.s.length })]),
+      return [
         h('ol', { class: 'ex-lad' }, f.s.map(function (id, k) {
           var e2 = exById(id); if (!e2) return null;
-          return h('li', { class: k === i ? 'on' : '' }, k === i ? h('span', { class: 'ex-step', 'aria-current': 'step', text: e2.n }) : h('button', { class: 'ex-step', type: 'button', text: e2.n, onclick: function () { openDetail(e2); } }));
+          return h('li', { class: k === i ? 'on' : '' }, k === i ? h('span', { class: 'ex-step', 'aria-current': 'step', text: e2.n }) : h('button', { class: 'ex-step', type: 'button', text: e2.n, onclick: function () { openDetail(e2, f.id); } }));
         })),
         prev || next ? h('div', { class: 'ex-pn' }, [
-          prev ? h('button', { class: 'btn sm', type: 'button', onclick: function () { openDetail(prev); } }, [h('span', { text: '‹ Más fácil' }), h('i', { text: prev.n })]) : h('span'),
-          next ? h('button', { class: 'btn sm', type: 'button', onclick: function () { openDetail(next); } }, [h('span', { text: 'Más difícil ›' }), h('i', { text: next.n })]) : null]) : null,
+          prev ? h('button', { class: 'btn sm', type: 'button', onclick: function () { openDetail(prev, f.id); } }, [h('span', { text: '‹ Más fácil' }), h('i', { text: prev.n })]) : h('span'),
+          next ? h('button', { class: 'btn sm', type: 'button', onclick: function () { openDetail(next, f.id); } }, [h('span', { text: 'Más difícil ›' }), h('i', { text: next.n })]) : null]) : null,
         f.esc ? h('p', { class: 'ex-esc' }, [h('b', { text: 'Escalado: ' }), f.esc]) : null
-      ]));
-    });
+      ];
+    };
+    var progCard = function (f) { return h('section', { class: 'ex-prog', 'aria-label': 'Progresión: ' + f.n }, [progHead(f)].concat(progBody(f))); };
+    if (fams.length) kids.push(progCard(fams[0]));
+    if (fams.length > 1) {
+      // las demás progresiones del ejercicio, detrás de un botón: la tuya no se pierde de vista
+      var otras = h('div', { class: 'ex-prog-otras', hidden: true, tabindex: '-1' }, fams.slice(1).map(progCard));
+      var vb = h('button', { class: 'btn sm ex-prog-ver', type: 'button', text: fams.length === 2 ? 'Ver la otra progresión de ' + ex.n : 'Ver las otras ' + (fams.length - 1) + ' progresiones de ' + ex.n, onclick: function () { otras.hidden = false; vb.remove(); otras.focus({ preventScroll: true }); } });
+      kids.push(vb, otras);
+    }
     if (ex.mat) kids.push(h('p', { class: 'ex-mat' }, [h('b', { text: 'Material: ' }), ex.mat]));
     if (ex.tip || ex.nv) kids.push(h('details', { class: 'ex-info' }, [h('summary', { text: 'Información' }), h('dl', null, [
       ex.nv ? h('div', null, [h('dt', { text: 'Nivel' }), h('dd', null, h('span', { class: 'ex-nv nv' + ex.nv, text: NV[ex.nv] }))]) : null,
@@ -6858,6 +6874,7 @@
     { g: 'Ejercicios', q: '¿Puedo ver los músculos en un cuerpo de mujer?', a: CLOUD ? 'Sí: en Mi perfil, en «Mis datos», pon que eres mujer y en «Músculos que participan» verás un cuerpo de mujer. Si no lo pones, sale un cuerpo de hombre.' : 'Con cuenta, sí: si en Mi perfil pones que eres mujer, verás un cuerpo de mujer. Sin cuenta sale un cuerpo de hombre.' },
     { g: 'Ejercicios', q: '¿Qué significa «2 vistas»?', a: 'Que ese ejercicio se puede ver desde dos sitios: de lado, de frente o desde arriba. Ábrelo y, encima del dibujo, pulsa la vista que quieras; para volver, pulsa la otra.' },
     { g: 'Ejercicios', q: '¿Por qué algunos dibujos no se mueven?', a: 'Porque en esos ejercicios se aguanta una postura sin moverse: planchas, palancas, planche, banderas, colgados y estiramientos. Ábrelo y pulsa «Cómo se llega» (o toca el dibujo): verás cómo se llega a esa postura y, debajo, los pasos uno a uno.' },
+    { g: 'Ejercicios', q: '¿Para qué sirven «Más fácil» y «Más difícil»?', a: 'Al abrir un ejercicio, debajo del dibujo ves su progresión: los pasos de más fácil a más difícil, con el escalado. Pulsa «Más fácil», «Más difícil» o cualquier paso y vas a ese ejercicio. La progresión que vas siguiendo sale siempre la primera, aunque el ejercicio esté en varias. Las demás las ves con «Ver las otras progresiones».' },
     { g: 'Ejercicios', q: '¿Cómo marco un ejercicio como favorito?', a: 'En Ejercicios, toca la ☆ de su tarjeta. Te sale arriba, en «Mis favoritos».' },
     { g: 'Ejercicios', q: '¿Puedo añadir un ejercicio que no está?', a: CLOUD ? 'Sí: en Ejercicios pulsa «+ Añadir». Se guarda en tu lista sin dibujo y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos en la campana y ya te sale dibujado.' : 'Sí: en Ejercicios pulsa «+ Añadir». Se guarda en tu lista, sin dibujo.' },
     { g: 'Ejercicios', r: ['coach', 'libre'], q: '¿Y si escribo en un entreno un ejercicio que no está?', a: CLOUD ? 'Se guarda tal cual lo escribes y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos y en tus entrenos ya sale dibujado.' : 'Se guarda tal cual lo escribes, sin dibujo.' },

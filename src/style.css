@@ -3357,3 +3357,6 @@ div.pln-now{cursor:default}
 }
 :root.dark{--op-ic:16%;--op-bd:55%;--op-bg:10%}
 @media (prefers-color-scheme:dark){:root:not(.light){--op-ic:16%;--op-bd:55%;--op-bg:10%}}
+/* progresiones: la que sigues y, detrás de un botón, las demás del ejercicio */
+.ex-prog-ver{width:100%;margin:2px 0 10px}
+.ex-prog-otras:focus{outline:none}
