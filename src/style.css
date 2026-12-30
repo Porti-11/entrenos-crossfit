@@ -2360,7 +2360,31 @@ div.mb-sede{cursor:default}
 .lg-links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px}
 .lg-links .lnk{font-size:14px}
 .lg-sh .lg-body{margin-top:4px}
-.lg-gate .lg-fold .lg-body{max-height:40vh}
+/* Lo primero al entrar: las tres pestañas, la edad y aceptar */
+.lg-gate{max-width:640px;margin-left:auto;margin-right:auto}
+.lg-gt{font:800 28px/1.05 var(--disp);letter-spacing:.02em;text-transform:uppercase;margin:2px 0 0}
+.lg-step{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.lg-sh2{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.lg-n{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--acc);color:var(--accink);font:800 15px/1 var(--disp)}
+.lg-cnt{margin-left:auto;font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap}
+.lg-cnt.ok{color:var(--tf-ok)}
+.seg.lg-tabs{margin-top:12px}
+.lg-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 6px;font-size:14px}
+.lg-tabs .lg-ic{display:inline-flex}
+.lg-tabs .lg-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lg-tabs button.seen .lg-ic svg{stroke:var(--tf-ok)}
+.lg-tabs button.seen .lg-ic svg circle{fill:color-mix(in srgb,var(--tf-ok) 14%,transparent)}
+.lg-tabs button.seen[aria-pressed=true] .lg-ic svg{stroke:currentColor}
+.lg-tabs button.seen[aria-pressed=true] .lg-ic svg circle{fill:none}
+.lg-pan{margin-top:10px;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:2px 14px 12px;max-height:46vh;overflow:auto;scroll-margin:12px}
+.lg-pan .lg-pt{font:700 19px/1.15 var(--disp);letter-spacing:.02em;text-transform:uppercase;margin:12px 0 0}
+.lg-pan .lg-h:first-of-type{margin-top:12px}
+.lg-ph{margin:12px 0 2px;text-align:center}
+.lg-step .lg-chk{margin-top:10px}
+.lg-chk.off{opacity:.45}
+.lg-hint{margin:6px 0 0 32px}
+.btn.off{opacity:.45}
+.lg-out{display:block;margin:16px auto 0;font-size:14px}
 .pf-del{display:block;margin-top:14px;color:var(--danger);font-size:14px}
 .lg-box{border-color:var(--tf-warn)}
 /* ---------- Administrador: Contabilidad (como una hoja de cálculo) ---------- */

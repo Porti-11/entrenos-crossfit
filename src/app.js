@@ -1284,14 +1284,14 @@
       img.src = src;
     });
   }
-  function topbar() {
+  function topbar(min) {  // min: solo el logo y el modo claro u oscuro (mientras faltan por aceptar los textos legales)
     var dark = themeNow() === 'dark';
-    var me = CLOUD && nbOn() ? myPerfil() : null;
+    var me = CLOUD && nbOn() && !min ? myPerfil() : null;
     var adm = me && admMode();
     var bb = boxThemeBox(), idt = bb && (bb.logo || bb.color1);
     var brand = idt ? h('div', { class: 'brand bxb' }, [boxLogoEl(bb, 'sm', bb.color1), h('div', { class: 'bxb-t' }, [h('span', { class: 'bxb-n', text: bb.nombre }), h('span', { class: 'bxb-s', text: 'con Wodia' })])]) : h('div', { class: 'brand', html: brandHTML() });
-    return h('header', { class: 'top' }, [brand, h('div', { class: 'tops' }, [chip(),
-      adm ? null : h('button', { class: 'thm', type: 'button', 'aria-label': 'Cronómetro', title: 'Cronómetro', onclick: openTimerSetup, html: ICON.timer }),
+    return h('header', { class: 'top' }, [brand, h('div', { class: 'tops' }, [min ? null : chip(),
+      adm || min ? null : h('button', { class: 'thm', type: 'button', 'aria-label': 'Cronómetro', title: 'Cronómetro', onclick: openTimerSetup, html: ICON.timer }),
       h('button', { class: 'thm', type: 'button', 'aria-label': dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', title: dark ? 'Modo claro' : 'Modo oscuro', onclick: toggleTheme, html: dark ? ICON.sun : ICON.moon }),
       me ? chatBtn() : null,
       me ? bellBtn() : null,
@@ -2457,6 +2457,7 @@
   window.addEventListener('orientationchange', function () { setTimeout(function () { vpMax = window.innerHeight; }, 400); });
   var rzT = 0;
   window.addEventListener('resize', function () { clearTimeout(rzT); rzT = setTimeout(markOverflow, 150); });
+  function bootEl() { return h('div', { class: 'boot-load', role: 'status' }, [h('span', { class: 'boot-spin', 'aria-hidden': 'true' }), h('p', { class: 'muted', text: 'Preparando tu Wodia…' })]); }
   function render() {
     if (S.view === 'edit') return;
     boxTheme();
@@ -2467,7 +2468,14 @@
     if (CLOUD && !nbOn()) { app.appendChild(h('main', null, viewLogin())); scrTo(0); return; }
     if (roleUnknown()) {
       if (!BX.loading) boxLoad();
-      app.appendChild(h('main', null, h('div', { class: 'boot-load', role: 'status' }, [h('span', { class: 'boot-spin', 'aria-hidden': 'true' }), h('p', { class: 'muted', text: 'Preparando tu Wodia…' })])));
+      app.appendChild(h('main', null, bootEl()));
+      return;
+    }
+    var lgu = lgUser();  // los textos legales van antes que todo lo demás
+    if (lgu !== 'ok') {
+      app.textContent = ''; app.classList.remove('in-chat', 'in-conta'); app.appendChild(topbar(true));
+      app.appendChild(h('main', null, lgu === 'cargando' ? bootEl() : lgGatePage()));
+      scrTo(sy);
       return;
     }
     var adm = admMode();
@@ -3892,7 +3900,7 @@
     return wrap;
   }
   /* ---------- Textos legales (aviso, privacidad, condiciones y contrato para boxes). Apagados hasta que estén revisados ---------- */
-  var LG = { on: !!(window.WODIA_LEGAL_ON && window.WODIA_LEGAL && window.WODIA_LEGAL.docs), st: null, busy: false, gate: false };
+  var LG = { on: !!(window.WODIA_LEGAL_ON && window.WODIA_LEGAL && window.WODIA_LEGAL.docs), st: null, busy: false, wait: false, fallo: null, gp: null };
   var LG_NAMES = { aviso: 'Aviso legal', privacidad: 'Privacidad', condiciones: 'Términos y condiciones', contrato: 'Contrato para boxes' };
   function lgVer() { return (window.WODIA_LEGAL || {}).ver || ''; }
   function lgDoc(k) { return ((window.WODIA_LEGAL || {}).docs || {})[k] || null; }
@@ -3928,49 +3936,99 @@
   function lgKey() { var bid = BX.cur && boxIn() ? BX.cur.id : ''; return nbUser().id + '|' + bid; }
   function lgTick() {
     if (!LG.on || !CLOUD || !nbOn() || admMode()) return;
-    if (!LG.st || LG.st.k !== lgKey()) { lgLoad(); return; }
-    lgCheck();
+    if (!LG.st || LG.st.k !== lgKey()) lgLoad();
   }
   function lgLoad() {
     if (LG.busy) return;
     var k = lgKey(), bid = k.split('|')[1] || null;
     LG.busy = true;
     nbRpc('legal_estado', { p_box: bid }).then(function (j) {
-      LG.busy = false; var had = LG.st && LG.st.k === k;
+      LG.busy = false; LG.fallo = null; var had = LG.st && LG.st.k === k, w = LG.wait; LG.wait = false;
       LG.st = Object.assign({ k: k, box_id: bid }, j || {});
-      if (!had && boxCoach() && S.view === 'box') rerender(true);
-      lgCheck();
-    }, function () { LG.busy = false; });
+      if (w || lgUser() === 'falta') render();
+      else if (!had && boxCoach() && S.view === 'box') rerender(true);
+    }, function () {
+      LG.busy = false; LG.fallo = nbOn() ? nbUser().id : null;
+      if (LG.wait) { LG.wait = false; render(); }
+    });
   }
-  function lgCheck() {
-    if (!LG.st || LG.st.usuario === lgVer() || LG.gate) return;
-    // ¿la aceptó al crear la cuenta en este aparato? Se guarda ahora, sin volver a preguntar
-    var pre = null; try { pre = JSON.parse(localStorage.getItem('cf_legal_alta') || 'null'); } catch (e) {}
-    if (pre && pre.e === (nbUser().email || '').toLowerCase() && pre.v === lgVer()) {
-      LG.gate = true;
-      nbRpc('aceptar_textos', { p_version: lgVer() }).then(function () { LG.gate = false; LG.st.usuario = lgVer(); try { localStorage.removeItem('cf_legal_alta'); } catch (e) {} }, function () { LG.gate = false; });
-      return;
+  /* Lo primero al entrar: abrir los tres textos, confirmar la edad y aceptar. Sin eso no se ve nada más de la app.
+     Lo aceptado se guarda en la cuenta y también en el móvil, para no esperar a internet cada vez que se entra. */
+  function lgLocKey() { return 'cf_legal_ok_' + (CLOUD && nbOn() ? nbUser().id : 'local'); }
+  function lgLocVer() { try { return localStorage.getItem(lgLocKey()) || ''; } catch (e) { return ''; } }
+  function lgLocSet() { try { localStorage.setItem(lgLocKey(), lgVer()); } catch (e) {} }
+  // 'ok': ya los aceptó · 'falta': tiene que aceptarlos para seguir · 'cargando': aún no sabemos si los aceptó
+  function lgUser() {
+    if (!LG.on || (CLOUD && (!nbOn() || admMode()))) return 'ok';
+    if (lgLocVer() === lgVer()) return 'ok';
+    if (!CLOUD) return 'falta';
+    var uid = nbUser().id, st = LG.st && LG.st.k.split('|')[0] === uid ? LG.st : null;
+    if (st) { if (st.usuario === lgVer()) { lgLocSet(); return 'ok'; } return 'falta'; }
+    if (LG.fallo === uid) return 'ok';  // sin internet no se bloquea: se vuelve a mirar al volver
+    lgLoad(); LG.wait = true;
+    return 'cargando';
+  }
+  function lgGatePage() {
+    var uid = CLOUD && nbOn() ? nbUser().id : 'local';
+    if (!LG.gp || LG.gp.u !== uid) LG.gp = { u: uid, vis: {}, tab: '' };
+    var G = LG.gp, keys = ['condiciones', 'privacidad', 'aviso'], short = { condiciones: 'Términos', privacidad: 'Privacidad', aviso: 'Aviso legal' };
+    var upd = CLOUD ? !!(LG.st && LG.st.usuario) : !!lgLocVer();
+    var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.4l3 3 6-6.4"/></svg>';
+    var RING = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/></svg>';
+    function allVis() { return keys.every(function (k) { return G.vis[k]; }); }
+    function num(n) { return h('span', { class: 'lg-n', text: String(n) }); }
+    var cnt = h('span', { class: 'lg-cnt' }), pan = h('div', { class: 'lg-pan' });
+    var tabBtns = keys.map(function (k) {
+      var b = h('button', { type: 'button', 'data-k': k, onclick: function () { G.tab = k; G.vis[k] = 1; paint(); pan.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, [h('span', { class: 'lg-ic' }), h('span', { text: short[k] })]);
+      return b;
+    });
+    var cb = h('input', { type: 'checkbox', 'aria-label': 'Tengo 14 años o más' });
+    cb.onclick = function (ev) { if (!allVis()) { ev.preventDefault(); toast('Antes abre las tres pestañas'); } };
+    cb.onchange = paint;
+    var hint = h('p', { class: 'muted small lg-hint', text: 'Se activa cuando hayas abierto las tres pestañas.' });
+    var ok = h('button', { class: 'btn pri wide', type: 'button', text: 'Aceptar y entrar' });
+    var chk = h('label', { class: 'lg-chk' }, [cb, h('span', { text: 'Tengo 14 años o más' })]);
+    var s2 = h('div', { class: 'lg-step' }, [h('div', { class: 'lg-sh2' }, [num(2), h('span', { text: 'Confirma tu edad' })]), chk, hint]);
+    var s3 = h('div', { class: 'lg-step' }, [h('div', { class: 'lg-sh2' }, [num(3), h('span', { text: 'Acepta' })]),
+      h('p', { class: 'muted small', style: 'margin:6px 0 10px', text: 'Al pulsar, aceptas los términos y condiciones y el aviso legal, y confirmas que has leído la política de privacidad.' }), ok]);
+    function paint() {
+      var n = keys.filter(function (k) { return G.vis[k]; }).length, all = n === keys.length;
+      cnt.textContent = n + ' de 3'; cnt.classList.toggle('ok', all);
+      tabBtns.forEach(function (b) {
+        var k = b.getAttribute('data-k'), seen = !!G.vis[k];
+        b.setAttribute('aria-pressed', G.tab === k ? 'true' : 'false');
+        b.classList.toggle('seen', seen);
+        b.firstChild.innerHTML = seen ? TICK : RING;
+        b.setAttribute('aria-label', short[k] + (seen ? ', abierto' : ', sin abrir'));
+      });
+      var d = G.tab && lgDoc(G.tab);
+      if (pan.getAttribute('data-k') !== G.tab) {
+        pan.setAttribute('data-k', G.tab); pan.textContent = '';
+        if (d) { pan.appendChild(h('h3', { class: 'lg-pt', text: d.t })); pan.appendChild(lgBody(d)); pan.scrollTop = 0; }
+        else pan.appendChild(h('p', { class: 'muted lg-ph', text: 'Toca cada pestaña para abrir su texto.' }));
+      }
+      if (!all && cb.checked) cb.checked = false;
+      chk.classList.toggle('off', !all); hint.hidden = all;
+      ok.classList.toggle('off', !(all && cb.checked)); ok.setAttribute('aria-disabled', all && cb.checked ? 'false' : 'true');
     }
-    if (modalEl) return;  // espera a que se cierre lo que haya abierto
-    lgGate();
-  }
-  function lgGate() {
-    LG.gate = true;
-    var cb = h('input', { type: 'checkbox', 'aria-label': 'Tengo 14 años o más y acepto' }), ok = h('button', { class: 'btn pri wide', type: 'button', text: 'Aceptar y seguir' });
     ok.onclick = function () {
-      if (!cb.checked) { toast('Marca la casilla para aceptar'); return; }
+      if (!allVis()) { toast('Antes abre las tres pestañas'); return; }
+      if (!cb.checked) { toast('Marca que tienes 14 años o más'); return; }
+      function fin() { lgLocSet(); LG.gp = null; toast('Gracias ✓'); render(); scrTo(0); }
+      if (!CLOUD) { fin(); return; }
       busy(ok, 'Guardando…');
-      nbRpc('aceptar_textos', { p_version: lgVer() }).then(function () { LG.st.usuario = lgVer(); LG.gate = false; closeModal(); toast('Gracias ✓'); render(); }, function (e) { unbusy(ok); toast(nbMsg(e)); });
+      nbRpc('aceptar_textos', { p_version: lgVer() }).then(function () { if (LG.st) LG.st.usuario = lgVer(); fin(); }, function (e) { unbusy(ok); toast(nbMsg(e)); });
     };
-    openModal(h('div', { class: 'sheet lg-gate' }, [
-      h('h3', { text: 'Textos legales' }),
-      h('p', { class: 'muted', text: LG.st.usuario ? 'Hemos actualizado los textos legales de Wodia. Para seguir, léelos y acéptalos.' : 'Para seguir usando Wodia, lee y acepta sus textos legales.' }),
-      lgFold('condiciones'), lgFold('privacidad'), lgFold('aviso'),
-      h('label', { class: 'lg-chk' }, [cb, h('span', { text: 'Tengo 14 años o más y acepto los términos y condiciones y la política de privacidad.' })]),
-      h('div', { style: 'margin-top:12px' }, ok),
-      h('button', { class: 'lnk', type: 'button', style: 'margin-top:12px', text: 'Ahora no: cerrar sesión', onclick: function () { LG.gate = false; closeModal(); nbLogout(); } })
-    ]));
-    modalGuard = function () { return true; };  // no se cierra tocando fuera ni con Escape
+    var card = h('div', { class: 'card lg-gate' }, [
+      h('h2', { class: 'lg-gt', text: upd ? 'Textos legales nuevos' : 'Antes de empezar' }),
+      h('p', { class: 'muted', style: 'margin:4px 0 0', text: upd ? 'Hemos cambiado los textos legales de Wodia. Para seguir, ábrelos, confirma tu edad y acéptalos.' : 'Para usar Wodia, abre sus tres textos legales, confirma tu edad y acéptalos.' }),
+      h('div', { class: 'lg-step' }, [h('div', { class: 'lg-sh2' }, [num(1), h('span', { text: 'Abre las tres pestañas' }), cnt]),
+        h('div', { class: 'seg seg-w lg-tabs', role: 'group', 'aria-label': 'Textos legales' }, tabBtns), pan]),
+      s2, s3,
+      CLOUD ? h('button', { class: 'lnk lg-out', type: 'button', text: 'Cerrar sesión', onclick: function () { LG.gp = null; nbLogout(); } }) : null
+    ]);
+    paint();
+    return h('div', { class: 'view' }, card);
   }
   // El box: un coach acepta el contrato con los datos del box. Hasta entonces, a sus coaches les sale el aviso.
   function lgBoxPending() { return LG.on && boxCoach() && BX.cur && LG.st && LG.st.box_id === BX.cur.id && LG.st.box !== lgVer(); }
@@ -4006,7 +4064,7 @@
   }
   function legalCard() {
     return h('div', { class: 'card pf-legal' }, [h('h3', { class: 'bx-h3', text: 'Textos legales' }),
-      h('p', { class: 'muted small', style: 'margin:0 0 6px', text: 'Versión del ' + fmtDate(lgVer()) + (LG.st && LG.st.usuario === lgVer() ? '. Los aceptaste.' : '.') }),
+      h('p', { class: 'muted small', style: 'margin:0 0 6px', text: 'Versión del ' + fmtDate(lgVer()) + (lgLocVer() === lgVer() || (LG.st && LG.st.usuario === lgVer()) ? '. Los aceptaste.' : '.') }),
       lgLinks(['condiciones', 'privacidad', 'aviso'].concat(boxCoach() ? ['contrato'] : []))]);
   }
   // Borrar la propia cuenta: se escribe BORRAR. Quien es el único coach de su box tiene que pasarlo antes a otro coach.
@@ -5952,16 +6010,16 @@
   }
   // La primera vez que alguien entra (o cambia de tipo de cuenta) le sale solo. Las pruebas automáticas no lo ven salvo que lo pidan.
   function tutMaybe() {
-    if (PJ.solo || modalEl || S.view === 'edit' || ltDirty()) return;
+    if (PJ.solo || modalEl || S.view === 'edit' || ltDirty() || lgUser() !== 'ok') return;
     if (cuShow()) return;
     if (esfMaybe()) return;
     if (loMaybe()) return;
     try { if (navigator.webdriver && localStorage.getItem('cf_tut_test') !== '1') return; } catch (e) { return; }
     var r = tutRole();
     if (!r) return;
-    if (!tutSeen(r)) { setTimeout(function () { if (!modalEl && S.view !== 'edit' && tutRole() === r && !tutSeen(r)) openTutorial(r); }, 700); return; }
+    if (!tutSeen(r)) { setTimeout(function () { if (!modalEl && S.view !== 'edit' && lgUser() === 'ok' && tutRole() === r && !tutSeen(r)) openTutorial(r); }, 700); return; }
     // ya vio el tutorial: lo nuevo, una sola vez (el administrador no)
-    if (r !== 'admin' && novCards(r).length) setTimeout(function () { if (!modalEl && S.view !== 'edit' && tutRole() === r && novCards(r).length) openTutorial(r, { cards: novCards(r), fin: '¡Entendido!', nov: 1 }); }, 700);
+    if (r !== 'admin' && novCards(r).length) setTimeout(function () { if (!modalEl && S.view !== 'edit' && lgUser() === 'ok' && tutRole() === r && novCards(r).length) openTutorial(r, { cards: novCards(r), fin: '¡Entendido!', nov: 1 }); }, 700);
   }
   // Con cuenta, la copia de seguridad vive en Mi perfil (no tiene pestaña propia)
   function copiaCard() {
@@ -6887,6 +6945,7 @@
     { g: 'Tu cuenta', q: '¿Wodia me felicita por mi cumpleaños?', a: 'Sí, si pones tu fecha de nacimiento en Mi perfil › «Mis datos». Ese día, al abrir la app, te sale una felicitación de Wodia y de tu box, y te llega un aviso al móvil si tienes los avisos activados. La fecha solo la ves tú: tus coaches solo saben que ese día es tu cumpleaños.' },
     { g: 'Tu cuenta', q: '¿Cómo cambio mi contraseña?', a: 'En Mi perfil, en «Cuenta», pulsa «Cambiar contraseña».' },
     { g: 'Tu cuenta', q: '¿Cómo borro mi cuenta?', a: 'En Mi perfil, en «Cuenta», pulsa «Borrar mi cuenta» y escribe BORRAR. Se borra todo lo tuyo y no se puede deshacer: si quieres guardar tus entrenos, descarga antes tu copia de seguridad. Si eres el único coach de tu box, antes haz coach a otra persona.' },
+    { g: 'Tu cuenta', on: function () { return LG.on; }, q: '¿Por qué tengo que aceptar los textos legales al entrar?', a: 'Porque es lo primero para usar Wodia. Abre las tres pestañas (términos y condiciones, privacidad y aviso legal), marca que tienes 14 años o más y pulsa «Aceptar y entrar». Hasta que no lo hagas no puedes seguir. Si algún día los cambiamos, te los volvemos a pedir.' },
     { g: 'Tu cuenta', on: function () { return LG.on; }, q: '¿Dónde están los términos y condiciones y la privacidad?', a: 'En Mi perfil, en «Textos legales». Ahí también ves la versión que aceptaste.' },
     { g: 'Tu cuenta', q: 'He olvidado mi contraseña', a: 'En la pantalla de entrar, pulsa «¿Has olvidado la contraseña?» y te mandamos un correo para poner una nueva.' },
     { g: 'Tu cuenta', r: ['alumno'], q: '¿Dónde está la copia de seguridad?', a: 'En Mi perfil, en «Copia de seguridad». Lo tuyo ya se guarda en tu cuenta de Wodia; la copia es por si quieres tenerlo también en tu móvil.' },
@@ -14796,12 +14855,11 @@
       ]));
     } else if (st === 'signup') {
       var m2 = mailInput(), p2 = pwInput('Elige una contraseña', 'new-password'), b2 = h('button', { class: 'btn pri wide', type: 'button', text: 'Crear cuenta' });
-      var lgc = LG.on ? h('input', { type: 'checkbox', 'aria-label': 'Tengo 14 años o más y acepto las condiciones y la privacidad' }) : null;
+      var lgc = LG.on ? h('input', { type: 'checkbox', 'aria-label': 'Tengo 14 años o más' }) : null;  // los textos legales se aceptan después, al entrar
       b2.onclick = function () {
         var e = okMail(m2); if (!e) return;
         if (p2.inp.value.length < 8) { p2.inp.focus(); toast('La contraseña tiene que tener al menos 8 caracteres'); return; }
-        if (lgc && !lgc.checked) { toast('Para crear la cuenta, marca que tienes 14 años o más y aceptas las condiciones'); return; }
-        if (lgc) { try { localStorage.setItem('cf_legal_alta', JSON.stringify({ e: e, v: lgVer() })); } catch (x) {} }
+        if (lgc && !lgc.checked) { toast('Para crear la cuenta, marca que tienes 14 años o más'); return; }
         busy(b2, 'Creando…');
         nbSignUp(e, p2.inp.value).then(function (r) {
           if (r === 'dentro') { toast('¡Cuenta creada! ✓'); render(); return; }
@@ -14812,7 +14870,7 @@
       onEnter(p2.inp, b2);
       card.appendChild(h('label', { class: 'f', style: 'margin-top:12px' }, ['Tu correo', m2]));
       card.appendChild(p2.el);
-      if (lgc) card.appendChild(h('label', { class: 'lg-chk' }, [lgc, h('span', null, ['Tengo 14 años o más y acepto los ', h('button', { class: 'lnk', type: 'button', text: 'términos y condiciones', onclick: function (ev) { ev.preventDefault(); lgOpen('condiciones'); } }), ' y la ', h('button', { class: 'lnk', type: 'button', text: 'política de privacidad', onclick: function (ev) { ev.preventDefault(); lgOpen('privacidad'); } }), '.'])]));
+      if (lgc) card.appendChild(h('label', { class: 'lg-chk' }, [lgc, h('span', { text: 'Tengo 14 años o más' })]));
       card.appendChild(h('div', { style: 'margin-top:12px' }, b2));
       card.appendChild(h('p', { class: 'muted small', style: 'margin-top:8px', text: 'Te mandaremos un correo para confirmar que es tuyo. Puedes abrirlo en cualquier aparato; después ya entras con tu correo y tu contraseña.' }));
     } else if (st === 'forgot') {

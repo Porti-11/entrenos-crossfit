@@ -1,6 +1,6 @@
-/* Textos legales de Wodia (versión 2026-12-23). Se generan con tools/legal_md2js.py desde el documento «Textos legales». */
+/* Textos legales de Wodia (versión 2026-12-30). Se generan con tools/legal_md2js.py desde el documento «Textos legales». */
 window.WODIA_LEGAL = {
-"ver": "2026-12-23",
+"ver": "2026-12-30",
 "docs": {
 "aviso": {
 "t": "Aviso legal",
@@ -37,7 +37,7 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
-"Regula el acceso y el uso de la web y la app de Wodia. Al usar Wodia aceptas este aviso, junto con los términos y condiciones y la política de privacidad."
+"Regula el acceso y el uso de la web y la app de Wodia. Al usar Wodia aceptas este aviso y los términos y condiciones. La política de privacidad te explica qué hacemos con tus datos."
 ],
 [
 "h",
@@ -90,159 +90,337 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
-"Wodia usa tus datos para que la app funcione, para tu box si entrenas en uno y para mejorar la app. No los vende ni los usa para publicidad."
+"Esta política explica qué datos personales trata Wodia, para qué, con qué base legal, cuánto tiempo los guarda, quién los ve y qué derechos tienes. Cumple el Reglamento General de Protección de Datos (Reglamento (UE) 2016/679, «RGPD»), la Ley Orgánica 3/2018, de Protección de Datos Personales y garantía de los derechos digitales («LOPDGDD»), y la Ley 34/2002, de servicios de la sociedad de la información («LSSI»)."
 ],
 [
 "h",
-"Quién es responsable de tus datos"
+"En resumen"
 ],
 [
-"ul",
+"tb",
 [
-"<b>Wodia</b> (Álvaro Portillo López, NIF [NIF], [correo de contacto]) es responsable de los datos de tu cuenta y de tu uso personal de la app: perfil, diario, marcas, logros, objetivos, a quién sigues y quién te sigue, avisos, Wodia Plus y lo que nos escribas.",
-"<b>Tu box</b>, si entrenas en uno, es responsable de los datos que usa para llevar sus clases y su relación contigo: reservas, asistencia, esfuerzo en las clases, ranking, retos del box, tarifa, pagos, chats y programación. Wodia los trata por encargo del box, con un contrato que lo regula (artículo 28 del RGPD).",
-"Wodia no tiene delegado de protección de datos porque la ley no se lo exige. Para cualquier duda, escribe a [correo de contacto]."
+[
+"Pregunta",
+"En pocas palabras"
+],
+[
+"¿Quién es responsable?",
+"Wodia, de tu cuenta y de tu uso personal de la app. Si entrenas en un box, tu box es responsable de los datos del box, y Wodia los trata por encargo suyo."
+],
+[
+"¿Para qué?",
+"Para que la app funcione, para llevar tu box, para avisarte, para atenderte, para que la app sea segura y para mejorarla."
+],
+[
+"¿Qué no hacemos?",
+"No vendemos tus datos, no los usamos para publicidad y no te pedimos datos de salud."
+],
+[
+"¿Quién los ve?",
+"Quien tú elijas y, si entrenas en un box, tus compañeros y tus coaches, como se explica en el apartado 6. Además, los proveedores que hacen funcionar Wodia."
+],
+[
+"¿Salen de la Unión Europea?",
+"Tus datos se guardan en la Unión Europea. Algunos proveedores están en EE. UU., siempre con las garantías que exige el RGPD."
+],
+[
+"¿Qué derechos tienes?",
+"Ver, corregir, borrar y llevarte tus datos, limitar su uso y oponerte a algunos usos. Muchas cosas las haces tú desde tu perfil."
+]
 ]
 ],
 [
 "h",
-"Qué datos usamos"
+"1. Quién es el responsable de tus datos"
+],
+[
+"p",
+"En Wodia hay dos responsables, según de qué datos se trate:"
+],
+[
+"ul",
+[
+"<b>Wodia</b> es responsable de los datos de tu cuenta y de tu uso personal de la app: perfil, diario, marcas, logros, objetivos, planes, amigos, avisos, Wodia Plus y lo que nos escribas.",
+"<b>Tu box</b>, si entrenas en uno, es responsable de los datos que usa para llevar sus clases y su relación contigo: reservas, asistencia, ranking, retos, tarifa, matrícula, pagos, chats, programación y seguimiento. Wodia los trata solo por encargo del box y con un contrato que lo regula (artículo 28 del RGPD). Sobre esos datos te tiene que informar tu box, y también puedes dirigirte a él."
+]
+],
+[
+"p",
+"Si usas Wodia por libre, sin box, Wodia es el único responsable de tus datos, y lo que esta política dice del box no te afecta."
+],
+[
+"p",
+"Datos de Wodia:"
+],
+[
+"ul",
+[
+"Titular: Álvaro Portillo López [o la sociedad, si se crea]",
+"NIF: [NIF]",
+"Domicilio: [dirección]",
+"Correo para temas de privacidad: [correo de privacidad]"
+]
+],
+[
+"p",
+"Wodia no tiene delegado de protección de datos porque la ley no se lo exige (artículo 37 del RGPD y artículo 34 de la LOPDGDD). Para cualquier duda sobre tus datos, escríbenos al correo de arriba."
+],
+[
+"h",
+"2. Qué datos tratamos, para qué y con qué base legal"
+],
+[
+"p",
+"Cada uso de tus datos tiene un fin concreto y una base legal del artículo 6 del RGPD. Son estos:"
+],
+[
+"p",
+"<b>Finalidad 1 · Crear tu cuenta y que puedas entrar</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> darte de alta, que entres con tu correo y tu contraseña desde cualquier aparato, recuperar la contraseña y mantener tu perfil.",
+"<b>Base legal:</b> el contrato que aceptas antes de empezar a usar la app, es decir, los términos y condiciones (artículo 6.1.b del RGPD).",
+"<b>Datos:</b> correo, contraseña, nombre, apellidos y, si quieres, foto, sexo y fecha de nacimiento. Para crear la cuenta solo hacen falta el correo, el nombre y la contraseña. La contraseña se guarda cifrada: nadie puede leerla, tampoco Wodia.",
+"<b>Por qué el sexo y la fecha de nacimiento:</b> el sexo sirve para separar el ranking, para los kilos de los logros de levantamientos y para el cuerpo de «Músculos que participan» (puedes elegir «Prefiero no decirlo»). La fecha de nacimiento, solo para felicitarte el día de tu cumpleaños.",
+"<b>Lo que aceptaste:</b> guardamos qué versión de los textos legales aceptaste y cuándo, y que confirmaste tener 14 años o más, para poder demostrarlo. Base legal: interés legítimo de Wodia en poder probarlo (artículo 6.1.f del RGPD)."
+]
+],
+[
+"p",
+"<b>Finalidad 2 · Tu diario y tu progreso</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> guardar tus entrenos y enseñarte tu progreso: diario, notas, resultados, marcas, benchmarks, logros, objetivos personales, planes de varias semanas, resumen del año, esfuerzo (del 1 al 10) y carga por semanas. También para que descargues tu copia de seguridad.",
+"<b>Base legal:</b> contrato (artículo 6.1.b del RGPD).",
+"<b>Datos:</b> lo que apuntas y lo que la app calcula con ello, como los logros, la carga o el resumen del año.",
+"<b>Datos de salud:</b> Wodia no te los pide (artículo 9 del RGPD). El esfuerzo y la carga dicen lo duro que ha sido un entreno, no cómo está tu salud. No escribas lesiones ni enfermedades en tus notas ni en los chats. Si aun así lo haces, solo lo verá quien ya puede ver esa nota o ese chat, y lo puedes borrar cuando quieras."
+]
+],
+[
+"p",
+"<b>Finalidad 3 · Seguir a otras personas</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> que busques a otras personas y les pidas seguirlas, que te sigan quienes tú aceptes, que veas sus logros y que os felicitéis.",
+"<b>Base legal:</b> contrato (artículo 6.1.b del RGPD). Son funciones que usas solo si quieres. En «Privacidad» eliges si te pueden encontrar en el buscador y si quien te sigue ve tus marcas.",
+"<b>Datos:</b> en el buscador, tu nombre, tu foto, tu box, cuántos logros tienes y cuánta gente te sigue. Para quien te sigue, además, tu perfil, tus logros, tus retos conseguidos y tus marcas, si no las ocultas. También a quién sigues, quién te sigue, las peticiones y las felicitaciones."
+]
+],
+[
+"p",
+"<b>Finalidad 4 · Tu relación con tu box (por encargo del box)</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> que tu box lleve sus clases con Wodia: horario, reservas y listas de espera, pasar lista, entreno del día, ranking de puntos y de constancia, «¡Bien!» a los compañeros, retos del box, programación individual, anuncios y chats, tarifas, matrícula y pagos que marca el box, cambio de coach de un día, tele del box y tarta del cumpleaños. También el apartado «Llevan tiempo sin venir» y el informe del mes que recibe la cuenta del box por correo.",
+"<b>Quién decide:</b> tu box, que es el responsable. Wodia solo sigue sus instrucciones.",
+"<b>Base legal:</b> la que tenga tu box. Normalmente, el contrato que tienes con él (artículo 6.1.b del RGPD).",
+"<b>Datos:</b> tu nombre, tu foto y si eres alumno o coach. Tus reservas, tu asistencia, tus resultados, tus puntos, tu esfuerzo y tu carga. Los retos que consigues. Tu tarifa, tu matrícula, tus pagos y sus importes. Tus mensajes, tu programación individual y, si pusiste tu fecha de nacimiento, el día de tu cumpleaños (no la fecha). También la fecha en que entraste o saliste del box.",
+"<b>Cálculos sencillos:</b> con reglas sencillas, la app calcula quién lleva dos semanas o más sin venir, quién viene la mitad o menos que el mes anterior («alumnos en riesgo») y a quién le sube mucho la carga. Solo sirven para que tu coach se interese por ti. No deciden nada sobre ti de forma automática (artículo 22 del RGPD).",
+"<b>Retos de kilos:</b> para saber si has conseguido un reto de kilos, Wodia mira tu mejor marca de ese ejercicio. Al box solo le dice si lo has conseguido, no tu marca."
+]
+],
+[
+"p",
+"<b>Finalidad 5 · Avisarte</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> enviarte avisos en la app (la campana), por correo y al móvil. Por ejemplo: reservas y plazas libres, recordatorios de clase, mensajes, logros, avisos de tu box o el aviso antes de borrar entrenos del plan gratis.",
+"<b>Base legal:</b> contrato (artículo 6.1.b del RGPD). Al móvil, solo si das permiso en tu navegador o en tu móvil. Puedes quitarlo cuando quieras.",
+"<b>Datos:</b> tu correo, la suscripción de tu navegador para recibir notificaciones, los avisos que quieres y los que te hemos enviado.",
+"<b>Publicidad:</b> no te enviamos publicidad. Si algún día quisiéramos mandarte novedades o promociones por correo, te pediríamos permiso antes (artículo 21 de la LSSI)."
+]
+],
+[
+"p",
+"<b>Finalidad 6 · Wodia Plus y pagos [cuando se pueda pagar en la app]</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> darte Wodia Plus, cobrarlo y hacer las facturas. Si tu box lo activa, también que pagues sus cuotas desde la app. En ese caso, el responsable de esos pagos es tu box y el dinero va directo a él.",
+"<b>Base legal:</b> contrato (artículo 6.1.b del RGPD) y obligación legal, para las facturas y los impuestos (artículo 6.1.c del RGPD).",
+"<b>Datos:</b> tu plan, sus fechas, los importes y si has pagado. Los datos de tu tarjeta o de tu cuenta del banco los trata directamente el proveedor de pagos. Wodia no los ve ni los guarda."
+]
+],
+[
+"p",
+"<b>Finalidad 7 · Atenderte</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> responder tus dudas, revisar los ejercicios que propones y las peticiones para que tu box use Wodia, y atender los avisos de contenido ilegal o que no cumple las normas.",
+"<b>Base legal:</b> contrato para tus dudas sobre Wodia (artículo 6.1.b del RGPD). Interés legítimo en atender lo que nos propones (artículo 6.1.f del RGPD). Obligación legal para los avisos de contenido ilegal (artículo 6.1.c del RGPD y artículos 16 y 17 del Reglamento (UE) 2022/2065, de Servicios Digitales).",
+"<b>Datos:</b> lo que nos escribes y los datos de tu cuenta. En las peticiones de box, el nombre del box, su ciudad y el contacto que nos des."
+]
+],
+[
+"p",
+"<b>Finalidad 8 · Saber cuánto se usa Wodia y mejorarla</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> contar cuánta gente usa la app y qué interesa en Tribu, para decidir qué mejorar.",
+"<b>Base legal:</b> interés legítimo de Wodia en mejorar la app (artículo 6.1.f del RGPD). Puedes oponerte escribiéndonos.",
+"<b>Datos:</b> solo la fecha de los días en que usas la app (no la hora ni lo que haces) y cuántas veces abres cada tienda o competición de Tribu. No usamos herramientas de análisis de otras empresas."
+]
+],
+[
+"p",
+"<b>Finalidad 9 · Seguridad</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> que la app funcione y sea segura, evitar abusos y entradas sin permiso, y arreglar fallos.",
+"<b>Base legal:</b> interés legítimo de Wodia y de sus usuarios en que la app sea segura (artículo 6.1.f del RGPD), y el deber de proteger los datos (artículo 32 del RGPD).",
+"<b>Datos:</b> dirección IP, datos del navegador y registros técnicos de los servidores."
+]
+],
+[
+"p",
+"<b>Finalidad 10 · Cumplir la ley y defender nuestros derechos</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> cumplir lo que nos pida la ley y responder a reclamaciones o defendernos de ellas.",
+"<b>Base legal:</b> obligación legal (artículo 6.1.c del RGPD) e interés legítimo en defendernos (artículo 6.1.f del RGPD).",
+"<b>Datos:</b> los que hagan falta en cada caso."
+]
+],
+[
+"p",
+"Cuando usamos el interés legítimo, hemos comprobado que no pesa más que tus derechos. Si quieres saber cómo lo hemos valorado, pídenoslo en [correo de privacidad]."
+],
+[
+"h",
+"3. Datos de otras personas"
+],
+[
+"p",
+"Si nos das datos de otra persona, garantizas que puedes hacerlo y que esa persona lo sabe. Por ejemplo, si invitas a alguien a tu box con su correo, si hablas de alguien en un chat o si subes una foto en la que sale otra persona. Tú respondes de que esos datos sean correctos."
+],
+[
+"p",
+"Si eres coach o llevas la cuenta de un box, los datos que apuntas de tus alumnos (asistencia, pagos, programación) los tratas en nombre de tu box, que es su responsable. No des de alta a menores de 14 años."
+],
+[
+"h",
+"4. De dónde salen tus datos"
+],
+[
+"ul",
+[
+"<b>De ti:</b> lo que pones al crear la cuenta y lo que apuntas en la app.",
+"<b>De tu box y de tus coaches:</b> las invitaciones, la asistencia, la tarifa, los pagos, la programación individual, los retos y los cambios de coach.",
+"<b>De otras personas que usan Wodia:</b> las peticiones para seguirte, las felicitaciones, los «¡Bien!» y los mensajes.",
+"<b>De la propia app:</b> lo que calcula con lo que apuntas, como los logros, la carga, el ranking, el resumen del año o los alumnos en riesgo.",
+"<b>Del uso de la app:</b> la dirección IP y los datos del navegador."
+]
+],
+[
+"p",
+"Wodia no compra datos ni los saca de otras fuentes."
+],
+[
+"h",
+"5. Cuánto tiempo guardamos tus datos"
 ],
 [
 "tb",
 [
 [
 "Datos",
-"Qué incluyen"
-],
-[
-"Cuenta",
-"Tu correo y tu contraseña. La contraseña se guarda cifrada: nadie puede leerla, tampoco Wodia."
-],
-[
-"Perfil",
-"Nombre, apellidos, foto o logo, sexo (puedes elegir «Prefiero no decirlo») y, si quieres, tu fecha de nacimiento. El sexo sirve para separar el ranking, para los kilos de los logros de levantamientos y para el cuerpo de «Músculos que participan». La fecha de nacimiento, para felicitarte el día de tu cumpleaños."
-],
-[
-"Diario y marcas",
-"Tus entrenos, resultados, marcas y notas. Cómo te has sentido en cada entreno o clase (tu esfuerzo, del 1 al 10) y tu carga por semanas. Tus logros, tus objetivos personales y tu resumen del año, que la app calcula con lo que apuntas."
-],
-[
-"Box",
-"Tu box, si eres alumno o coach, reservas, listas de espera, asistencia, tu esfuerzo en cada clase, resultados de los entrenos del box, puntos del ranking, retos del box que consigues, tarifa, pagos que marca tu coach, programación individual y mensajes de los chats del box."
-],
-[
-"Amigos",
-"A quién sigues, quién te sigue, las peticiones para seguir y las felicitaciones que das y recibes. Tus opciones de «Privacidad»."
-],
-[
-"Avisos",
-"Qué avisos quieres, por dónde te llegan (correo o móvil) y los avisos que recibes."
-],
-[
-"Uso de la app",
-"Los días en que usas la app (solo la fecha) y cuántas veces abres cada tienda o competición de Tribu."
-],
-[
-"Lo que nos escribes",
-"Dudas, ejercicios que propones y peticiones para que tu box use Wodia (nombre del box, ciudad y el contacto que nos des)."
-],
-[
-"Datos técnicos",
-"La dirección IP y los datos del navegador que llegan a los servidores cuando usas la app."
-]
-]
-],
-[
-"p",
-"Wodia no pide datos de salud. Tu esfuerzo y tu carga dicen lo duro que ha sido un entreno, no cómo está tu salud. Evita escribir lesiones o enfermedades en tus notas o en los chats."
-],
-[
-"h",
-"Para qué los usamos"
-],
-[
-"tb",
-[
-[
-"Para qué",
-"Base legal",
 "Cuánto tiempo"
 ],
 [
-"Crear tu cuenta y que la app funcione: perfil, diario, marcas, logros, objetivos, resumen del año y avisos",
-"Contrato (los términos y condiciones)",
+"Cuenta, perfil, diario, marcas, logros, objetivos, planes, amigos y dudas",
+"Mientras tengas la cuenta. Si la borras, los borramos en un máximo de 30 días"
+],
+[
+"Entrenos del plan gratis (por libre y sin Wodia Plus)",
+"Se borran a los 30 días. Te avisamos antes para que los descargues o te pases a Plus. Con Wodia Plus, o si entrenas en un box que usa Wodia, se guardan todos"
+],
+[
+"Datos del box",
+"Mientras sigas en el box y el box use Wodia. Si sales, se quitan tus resultados de su ranking y el box deja de ver tus reservas, tu asistencia, tu programación y tus chats con él. El box guarda el registro de tus pagos, con tu nombre, para sus cuentas: lo puede borrar cuando quiera y se borra si borras tu cuenta. También guarda la fecha en que entraste o saliste, para sus cifras de altas y bajas"
+],
+[
+"Avisos de la campana",
+"60 días"
+],
+[
+"Correos de aviso pendientes de envío",
+"30 días"
+],
+[
+"Borradores de entrenos",
+"Entre 30 y 60 días sin tocarlos"
+],
+[
+"Días en que usas la app",
+"400 días"
+],
+[
+"Visitas a las tiendas y competiciones de Tribu",
 "Mientras tengas la cuenta"
 ],
 [
-"Que puedas seguir a otros y que te sigan: tu perfil, tus logros y tus marcas para quien tú aceptes, el buscador y los avisos de logros",
-"Contrato. Lo usas solo si quieres, y lo cambias en «Privacidad»",
-"Mientras tengas la cuenta. Si dejas de seguir a alguien o le quitas, se borra al momento"
+"Qué textos legales aceptaste y cuándo",
+"Mientras tengas la cuenta. Después se guardan sin nada que te identifique"
 ],
 [
-"Llevar tu relación con el box, por encargo del box",
-"La que tenga tu box, normalmente su contrato contigo",
-"Mientras sigas en el box y el box use Wodia"
+"Facturas de Wodia Plus",
+"6 años (artículo 30 del Código de Comercio)"
 ],
 [
-"Enviarte avisos por correo o al móvil",
-"Contrato. Al móvil, solo si das permiso en el navegador",
-"Hasta que los quites en «Avisos»"
+"Registros técnicos de los servidores",
+"Unos días"
 ],
 [
-"Darte Wodia Plus y cobrarlo",
-"Contrato y obligación legal",
-"Mientras lo tengas. Las facturas, el tiempo que exige la ley (6 años)"
-],
-[
-"Responder tus dudas y peticiones",
-"Interés legítimo en atenderte",
-"Mientras tengas la cuenta"
-],
-[
-"Saber cuánta gente usa la app y qué interesa en Tribu, para mejorarla",
-"Interés legítimo",
-"Días de uso: 400 días. Visitas a Tribu: mientras tengas la cuenta"
-],
-[
-"Mantener la app segura y evitar abusos",
-"Interés legítimo",
-"Los registros técnicos, unos días"
-],
-[
-"Cumplir la ley y atender reclamaciones",
-"Obligación legal",
-"Lo que marque la ley"
+"Copias de seguridad de los servidores [cuando las haya]",
+"Se sustituyen solas al cabo de [7] días"
 ]
 ]
 ],
 [
 "p",
-"Si usas Wodia por libre y sin Wodia Plus, ves tus entrenos de los últimos 7 días y los de hace más de 30 días se borran. Te avisamos antes. Con Wodia Plus, o si entrenas en un box que usa Wodia, se guarda todo."
-],
-[
-"p",
-"Si borras tu cuenta, borramos tus datos en un máximo de 30 días. Las copias de seguridad de los servidores se borran solas poco después. Si sales de un box, se quitan tus resultados de su ranking y el box deja de ver tus reservas, tu asistencia, tu programación individual y tus chats con él. Lo que sí guarda es el registro de tus pagos, con tu nombre, por si vuelves o lo necesita para sus cuentas. El box puede borrarlo cuando quiera, y se borra si borras tu cuenta."
-],
-[
-"p",
-"Para crear la cuenta necesitamos tu correo y tu nombre; lo demás es opcional. Wodia no toma decisiones automáticas que te afecten de forma importante. Los logros, los retos de clases o de kilos y el aviso de carga los calcula la app sola con lo que apuntas, pero solo sirven para animarte y para que tu coach te cuide, no deciden nada sobre ti."
+"Cuando ya no necesitamos unos datos, pero la ley nos obliga a guardarlos o pueden hacer falta para una reclamación, los bloqueamos. Es decir, los apartamos y solo podrían verlos los jueces, la Agencia Española de Protección de Datos u otras autoridades que los pidan, durante el tiempo que marque la ley (artículo 32 de la LOPDGDD). Pasado ese tiempo, los borramos."
 ],
 [
 "h",
-"Quién más ve tus datos"
+"6. Quién ve tus datos dentro de Wodia"
 ],
 [
 "ul",
 [
-"<b>Tus compañeros de box</b> ven tu nombre con la inicial del apellido, tu foto, tus resultados en el ranking de puntos, lo que escribes en los chats del box, a qué clases vas y tus puntos en el ranking de constancia (cuántas clases, tus semanas seguidas y cuántas marcas nuevas, nunca cuáles ni el peso). Esto último lo puedes ocultar en «Privacidad». El box puede poner el ranking de puntos en la tele del box.",
-"<b>Tus coaches</b> ven además tus apellidos, tus reservas, tu asistencia, tu progreso, tu esfuerzo en cada clase y tu carga por semanas, tu tarifa y tus pagos, y qué retos del box has conseguido. El día de tu cumpleaños, si has puesto tu fecha de nacimiento, ven una tarta junto a tu nombre (no ven la fecha). Pueden recibir un aviso si llevas un tiempo sin venir, si tu carga sube mucho o si consigues un reto.",
-"<b>Si tu box crea un reto de kilos</b>, Wodia mira tu mejor marca de ese ejercicio para saber si lo has conseguido. El box solo ve que lo has conseguido, no tu marca.",
-"<b>Quien te sigue</b> (solo si tú aceptas) ve tu perfil con tus logros, tus retos conseguidos y tus marcas personales, y recibe un aviso cuando consigues un logro o un reto. Las marcas las puedes ocultar en «Privacidad». No ve tus entrenos, tus objetivos ni tu esfuerzo.",
-"<b>Cualquiera con cuenta en Wodia</b> puede encontrarte por tu nombre para pedirte seguirte y ve tu nombre, tu foto, tu box, cuántos logros tienes y cuánta gente te sigue. Si no quieres salir en el buscador, en «Privacidad» elige «No»: tus compañeros de box te seguirán viendo.",
-"<b>Wodia</b> solo entra en tus datos cuando hace falta para atenderte, resolver un problema técnico o cumplir la ley.",
-"<b>Los proveedores</b> que hacen funcionar Wodia, con contrato y solo para eso:"
+"<b>Tus compañeros de box</b> ven tu nombre con la inicial del apellido, tu foto, tus resultados en el ranking de puntos, lo que escribes en los chats del box, a qué clases vas y tus puntos en el ranking de constancia (cuántas clases, tus semanas seguidas y cuántas marcas nuevas, nunca cuáles ni el peso). Que salgas en las clases y en el ranking de constancia lo puedes quitar en «Privacidad». Tu box puede poner el ranking en la tele del box.",
+"<b>Tus coaches</b> ven además tus apellidos, tus reservas, tu asistencia, tu progreso, tu esfuerzo y tu carga, tu tarifa, tu matrícula y tus pagos, y los retos del box que consigues. El día de tu cumpleaños, si pusiste tu fecha de nacimiento, ven una tarta junto a tu nombre (no ven la fecha). Pueden recibir un aviso si llevas un tiempo sin venir, si tu carga sube mucho o si consigues un reto.",
+"<b>La cuenta del box</b> recibe cada mes un informe por correo con las altas y bajas, la asistencia, los ingresos marcados en la app, las clases más llenas y los alumnos en riesgo.",
+"<b>Quien te sigue</b> (solo si tú aceptas) ve tu perfil, tus logros, tus retos conseguidos y tus marcas personales, y recibe un aviso cuando consigues un logro o un reto. Las marcas las puedes ocultar en «Privacidad». No ve tus entrenos, tus objetivos ni tu esfuerzo.",
+"<b>Cualquiera con cuenta en Wodia</b> puede encontrarte en el buscador para pedirte seguirte. Ve tu nombre, tu foto, tu box, cuántos logros tienes y cuánta gente te sigue. Si no quieres salir, en «Privacidad» elige «No».",
+"<b>Wodia</b> solo entra en tus datos cuando hace falta para atenderte, para resolver un problema técnico o para cumplir la ley."
 ]
+],
+[
+"h",
+"7. A quién damos tus datos"
+],
+[
+"p",
+"<b>Proveedores que hacen funcionar Wodia.</b> Tratan los datos por encargo de Wodia, con un contrato (artículo 28 del RGPD) y solo para dar su servicio:"
 ],
 [
 "tb",
@@ -253,9 +431,9 @@ window.WODIA_LEGAL = {
 "Dónde están los datos"
 ],
 [
-"Supabase",
-"Base de datos y cuentas",
-"En la Unión Europea (Irlanda). Si se accede desde EE. UU. o Singapur, es con las cláusulas contractuales tipo de la Comisión Europea"
+"Supabase, Inc.",
+"Base de datos, cuentas y fotos",
+"En la Unión Europea (Irlanda). Su personal puede entrar desde fuera para soporte y mantenimiento, con cláusulas contractuales tipo"
 ],
 [
 "Brevo (Sendinblue SAS, Francia)",
@@ -263,59 +441,101 @@ window.WODIA_LEGAL = {
 "En la Unión Europea"
 ],
 [
-"GitHub, Inc.",
-"Alojar los archivos de la app. No guarda tus datos de cuenta, pero ve tu IP al cargar la app",
-"EE. UU., con las garantías que pide el RGPD"
+"GitHub, Inc. (hoy) o Cloudflare, Inc. (cuando la app pase a su dominio propio)",
+"Alojar los archivos de la app. No guardan tus datos de cuenta, pero ven tu dirección IP al cargar la app",
+"EE. UU. GitHub, con cláusulas contractuales tipo. Cloudflare, adherida al Marco de Privacidad de Datos UE-EE. UU. y con cláusulas contractuales tipo"
 ],
 [
 "Google, Apple o Mozilla",
 "Hacer llegar las notificaciones al móvil, solo si las activas",
-"Puede ser fuera de la UE. El contenido del aviso va cifrado"
+"Puede ser fuera de la Unión Europea. El contenido del aviso va cifrado"
 ],
 [
-"[Proveedor de pagos]",
-"Cobrar Wodia Plus, cuando se pueda pagar en la app. Wodia no ve ni guarda tu tarjeta",
-"[por confirmar]"
+"Stripe [cuando se pueda pagar en la app]",
+"Cobrar Wodia Plus y, si tu box lo activa, sus cuotas",
+"Stripe Payments Europe (Irlanda), con posibles envíos a Stripe, Inc. (EE. UU.), adherida al Marco de Privacidad de Datos UE-EE. UU."
 ]
 ]
 ],
 [
 "p",
-"Wodia no vende tus datos ni los cede para publicidad. Solo los da a las autoridades si la ley lo obliga."
-],
-[
-"h",
-"Menores"
+"<b>Tu box</b>, si entrenas en uno, ve los datos que explica el apartado 6. Es responsable de ellos."
 ],
 [
 "p",
-"Wodia es para mayores de 14 años. Si tienes menos, no puedes crear una cuenta. Si sabemos que una cuenta es de un menor de 14 años, la borraremos. Los boxes no deben dar de alta en Wodia a alumnos menores de 14 años."
-],
-[
-"h",
-"Tus derechos"
+"<b>Autoridades.</b> Damos datos a jueces, a la Agencia Española de Protección de Datos o a otras autoridades solo cuando la ley nos obliga."
 ],
 [
 "p",
-"Puedes pedir en cualquier momento:"
+"<b>Si cambia el titular.</b> Si Wodia pasa a una sociedad o a otra empresa que siga dando el servicio, tus datos pasarán a ella para que puedas seguir usando la app. Te avisaremos antes."
+],
+[
+"p",
+"Wodia no vende tus datos ni los cede para publicidad."
+],
+[
+"h",
+"8. Datos fuera de la Unión Europea"
+],
+[
+"p",
+"Tus datos se guardan en la Unión Europea. Algunos proveedores del apartado 7 están en EE. UU. o pueden entrar desde fuera para dar su servicio. En esos casos, se hace siempre con una de estas garantías del RGPD:"
 ],
 [
 "ul",
 [
-"Ver qué datos tuyos tenemos (acceso).",
-"Corregirlos (rectificación).",
-"Borrarlos (supresión).",
-"Que dejemos de usarlos para algo concreto (oposición) o que los guardemos sin usarlos (limitación).",
-"Llevártelos en un archivo (portabilidad)."
+"<b>Una decisión de adecuación</b> de la Comisión Europea (artículo 45 del RGPD). Para EE. UU., la del Marco de Privacidad de Datos UE-EE. UU. (Decisión (UE) 2023/1795), solo con las empresas adheridas.",
+"<b>Cláusulas contractuales tipo</b> aprobadas por la Comisión Europea (Decisión (UE) 2021/914), con las medidas de seguridad que hagan falta (artículo 46 del RGPD)."
 ]
 ],
 [
 "p",
-"Muchas cosas las haces tú desde tu perfil: cambiar tus datos en «Mis datos»; en «Privacidad», ocultar tu nombre en las clases y en el ranking de constancia, salir o no en el buscador y elegir si quien te sigue ve tus marcas; quitar avisos en «Avisos»; dejar de seguir a alguien o quitar a un seguidor desde su perfil; descargar tus entrenos en «Copia de seguridad» y borrar tu cuenta en «Cuenta»."
+"Si quieres más información o una copia de estas garantías, escríbenos a [correo de privacidad]."
+],
+[
+"h",
+"9. Menores"
 ],
 [
 "p",
-"Para lo demás, escribe a [correo de contacto] desde el correo de tu cuenta. Te respondemos en menos de un mes. Si son datos de tu box, también puedes pedírselo al box; si nos llega a nosotros, se lo pasamos."
+"Wodia es para mayores de 14 años. Desde esa edad puedes dar tu consentimiento tú solo (artículo 7 de la LOPDGDD). Al crear la cuenta, y otra vez al aceptar los textos legales, confirmas que tienes 14 años o más. Si sabemos que una cuenta es de un menor de 14 años, la borramos. Sus padres o tutores pueden pedírnoslo en [correo de privacidad]. Los boxes no deben dar de alta en Wodia a menores de 14 años."
+],
+[
+"p",
+"Si la ley cambia la edad mínima, adaptaremos Wodia y te avisaremos."
+],
+[
+"h",
+"10. Tus derechos"
+],
+[
+"p",
+"Puedes pedir en cualquier momento, gratis:"
+],
+[
+"ul",
+[
+"<b>Acceso:</b> ver qué datos tuyos tenemos y cómo los usamos.",
+"<b>Rectificación:</b> corregirlos si están mal.",
+"<b>Supresión:</b> que los borremos.",
+"<b>Oposición:</b> que dejemos de usarlos para algo concreto, sobre todo lo que hacemos por interés legítimo.",
+"<b>Limitación:</b> que los guardemos sin usarlos mientras se revisa algo.",
+"<b>Portabilidad:</b> llevártelos en un archivo.",
+"<b>Retirar un permiso</b> que nos hayas dado, como las notificaciones al móvil. Lo que hicimos antes con ese permiso sigue siendo válido.",
+"<b>No ser objeto de decisiones automáticas</b> que te afecten de forma importante. Wodia no toma ninguna decisión así."
+]
+],
+[
+"p",
+"Muchas cosas las haces tú desde tu perfil. En «Mis datos» cambias tus datos. En «Privacidad» eliges si sales en las clases, en el ranking de constancia y en el buscador, y si quien te sigue ve tus marcas. En «Avisos» quitas los avisos. Desde su perfil dejas de seguir a alguien o quitas a un seguidor. En «Copia de seguridad» descargas tus entrenos, y en «Cuenta» la borras."
+],
+[
+"p",
+"Para lo demás, escríbenos a [correo de privacidad] desde el correo de tu cuenta, o por carta a [dirección]. Si no podemos saber que eres tú, te pediremos algún dato para comprobarlo. Te respondemos en un mes como máximo. Si la petición es muy complicada, puede alargarse dos meses más y te avisaremos (artículo 12.3 del RGPD)."
+],
+[
+"p",
+"Si son datos de tu box, puedes pedírselo a tu box. Si nos llega a nosotros, se lo pasamos y le ayudamos a responderte."
 ],
 [
 "p",
@@ -323,47 +543,50 @@ window.WODIA_LEGAL = {
 ],
 [
 "h",
-"Seguridad"
+"11. Seguridad"
 ],
 [
 "ul",
 [
 "La conexión con Wodia va cifrada.",
 "Las contraseñas se guardan cifradas.",
-"La base de datos solo deja ver a cada persona lo que le toca: lo suyo, lo de su box si es coach y lo que otra persona deja ver a quien la sigue."
+"La base de datos solo deja ver a cada persona lo que le toca: lo suyo, lo de su box si es coach y lo que otra persona deja ver a quien la sigue.",
+"Solo el titular de Wodia, y quien trabaje con él con deber de secreto, puede entrar en los datos, y solo cuando hace falta.",
+"Se hacen copias de seguridad de la base de datos [cuando pase al plan de pago de Supabase]."
 ]
 ],
 [
 "p",
-"Si hubiera una brecha de seguridad que te afecte, te avisaremos, y también a la AEPD cuando la ley lo pida."
+"Si hubiera una brecha de seguridad que pusiera en riesgo tus datos, avisaríamos a la Agencia Española de Protección de Datos en 72 horas y, si el riesgo es alto, también a ti (artículos 33 y 34 del RGPD). Si afecta a datos de un box, avisamos también al box."
 ],
 [
 "h",
-"Cookies y datos guardados en tu móvil"
+"12. Cookies y datos guardados en tu aparato"
 ],
 [
 "p",
-"Wodia no usa cookies de publicidad ni de análisis. Solo guarda en tu navegador lo necesario para funcionar:"
+"Wodia no usa cookies de publicidad ni de análisis, ni herramientas de seguimiento de otras empresas. Solo guarda en tu navegador lo necesario para funcionar:"
 ],
 [
 "ul",
 [
 "La sesión iniciada y las cuentas que usas en ese aparato.",
 "Tus preferencias, como el tema claro u oscuro.",
-"Los archivos de la app y una copia de tus datos, para que funcione sin conexión."
+"Los archivos de la app y una copia de tus datos, para que funcione sin conexión y gaste menos datos.",
+"Las fotos de perfil de tus compañeros de box, para no descargarlas cada vez. Se borran al cerrar la sesión."
 ]
 ],
 [
 "p",
-"Son datos técnicos que no necesitan tu permiso (artículo 22.2 de la LSSI). Si los borras desde el navegador, se cerrará tu sesión."
+"Son datos técnicos necesarios para darte el servicio que pides, así que no necesitan tu permiso (artículo 22.2 de la LSSI). Si los borras desde el navegador, se cerrará tu sesión."
 ],
 [
 "h",
-"Cambios en esta política"
+"13. Cambios en esta política"
 ],
 [
 "p",
-"Si cambiamos algo importante, te avisaremos en la app antes de que se aplique."
+"Si cambiamos algo importante, te avisaremos en la app antes de que se aplique. Si el cambio necesita tu permiso, te lo pediremos."
 ]
 ]
 },
@@ -376,7 +599,7 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
-"Estos términos y condiciones son el contrato entre tú y Wodia cuando usas la app. Explican qué te da Wodia, qué puedes y qué no puedes hacer, cuánto cuesta Wodia Plus y qué derechos tienes. Léelos con calma: al crear tu cuenta los aceptas."
+"Estos términos y condiciones son el contrato entre tú y Wodia cuando usas la app. Explican qué te da Wodia, qué puedes y qué no puedes hacer, cuánto cuesta Wodia Plus y qué derechos tienes. Léelos con calma. La primera vez que entras en la app te pedimos que abras estos términos, la política de privacidad y el aviso legal, que confirmes que tienes 14 años o más y que aceptes. Sin aceptarlos no se puede usar Wodia."
 ],
 [
 "h",
@@ -579,7 +802,7 @@ window.WODIA_LEGAL = {
 "ul",
 [
 "Wodia puede mejorar o cambiar sus funciones. Si un cambio te perjudica de forma importante, te avisamos al menos 30 días antes y, si tienes Wodia Plus, puedes cancelarlo y te devolvemos la parte que no hayas usado.",
-"Si cambian estos términos en algo importante, te avisamos en la app al menos 30 días antes. Si no estás de acuerdo, puedes borrar tu cuenta o cancelar Wodia Plus antes de que se apliquen.",
+"Si cambian estos términos en algo importante, te avisamos en la app al menos 30 días antes. Si no estás de acuerdo, puedes borrar tu cuenta o cancelar Wodia Plus antes de que se apliquen. Cuando se apliquen, la app te pedirá que los aceptes para seguir usándola.",
 "Si Wodia deja de funcionar, te avisamos al menos 30 días antes para que descargues tus entrenos. Si tienes Wodia Plus pagado, te devolvemos la parte que no hayas usado."
 ]
 ],
@@ -798,7 +1021,7 @@ window.WODIA_LEGAL = {
 ],
 [
 "Alumnos y coaches del box",
-"Nombre, apellidos, foto y si son alumno o coach. Altas y bajas, reservas, listas de espera, asistencia, resultados y ranking (de puntos y de constancia), progreso, esfuerzo en cada clase y carga por semanas, el día del cumpleaños (solo si el alumno puso su fecha de nacimiento), retos del box y quién los consigue, programación individual y avisos de alumnos que no vienen o que cargan mucho. Tarifa, pagos marcados e importes. Anuncios, mensajes de los chats del box y el mensaje del resumen del año."
+"Nombre, apellidos, foto y si son alumno o coach. Altas y bajas (con su fecha), reservas, listas de espera, asistencia, resultados y ranking (de puntos y de constancia), «¡Bien!» entre compañeros, progreso, esfuerzo en cada clase y carga por semanas, el día del cumpleaños (solo si el alumno puso su fecha de nacimiento), retos del box y quién los consigue, programación individual, cambios de coach de un día y avisos de alumnos que no vienen o que cargan mucho. Tarifa, matrícula, pagos marcados e importes. Anuncios, mensajes de los chats del box y el mensaje del resumen del año. El informe del mes que recibe la cuenta del box (altas y bajas, asistencia, ingresos marcados, clases más llenas y alumnos en riesgo)."
 ],
 [
 "Personas invitadas",
@@ -835,9 +1058,9 @@ window.WODIA_LEGAL = {
 "Dónde"
 ],
 [
-"Supabase",
-"Base de datos y cuentas",
-"Unión Europea (Irlanda). Accesos desde EE. UU. o Singapur con cláusulas contractuales tipo"
+"Supabase, Inc.",
+"Base de datos, cuentas y fotos",
+"Unión Europea (Irlanda). Su personal puede entrar desde fuera para soporte y mantenimiento, con cláusulas contractuales tipo"
 ],
 [
 "Brevo (Sendinblue SAS)",
@@ -845,9 +1068,19 @@ window.WODIA_LEGAL = {
 "Unión Europea"
 ],
 [
+"GitHub, Inc. (hoy) o Cloudflare, Inc. (cuando la app pase a su dominio propio)",
+"Alojar los archivos de la app. Ven la dirección IP al cargarla",
+"EE. UU. GitHub, con cláusulas contractuales tipo. Cloudflare, adherida al Marco de Privacidad de Datos UE-EE. UU. y con cláusulas contractuales tipo"
+],
+[
 "Google, Apple o Mozilla",
 "Notificaciones al móvil, solo si el usuario las activa",
 "Puede ser fuera de la UE; el aviso va cifrado"
+],
+[
+"Stripe [cuando el box cobre desde la app]",
+"Cobrar las cuotas del box",
+"Stripe Payments Europe (Irlanda), con posibles envíos a Stripe, Inc. (EE. UU.), adherida al Marco de Privacidad de Datos UE-EE. UU."
 ]
 ]
 ],
