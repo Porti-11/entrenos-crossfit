@@ -5859,6 +5859,606 @@ end $$;
 revoke execute on function public.logro_frase(text, integer, boolean) from public, anon, authenticated;
 revoke execute on function public.logro_frase2(text, integer, boolean, jsonb) from public, anon, authenticated;
 
+-- ---------- 60. Benchmarks (Fran, Grace, Murph…): lo que cada uno apunta en su diario se guarda también aparte (col «benchmarks»), para que no se borre con los entrenos viejos. Solo los ve la propia persona ----------
+alter table public.entrenos drop constraint if exists entrenos_col_check;
+alter table public.entrenos add constraint entrenos_col_check check (col in ('sesiones', 'ejercicios', 'marcas', 'favoritos', 'logros', 'objetivos', 'benchmarks'));
+
+-- ---------- 61. «¡Bien!» a los compañeros: un aplauso al resultado de otro en la pizarra del día ----------
+-- Lo dan los alumnos y los coaches del box. Al otro le llega un aviso: se juntan en uno («Marta y 3 más») y al móvil, como mucho uno cada hora.
+-- Quitarlo y volverlo a dar no manda otro aviso. Quién te lo ha dado solo lo ves tú.
+create table if not exists public.aplausos (
+  box_id  uuid not null,
+  wod_id  text not null,
+  bloque  smallint not null check (bloque between 0 and 19),
+  a       uuid not null references auth.users(id) on delete cascade,
+  de      uuid not null references auth.users(id) on delete cascade,
+  quitado boolean not null default false,
+  creado  timestamptz not null default now(),
+  primary key (box_id, wod_id, bloque, a, de),
+  foreign key (box_id, wod_id) references public.wods (box_id, id) on delete cascade,
+  check (a <> de)
+);
+create index if not exists aplausos_a on public.aplausos (a, creado desc);
+alter table public.aplausos enable row level security;
+revoke all on public.aplausos from anon, authenticated;
+-- el aviso de cada resultado: cuál es en la campana y cuándo fue el último al móvil
+create table if not exists public.aplausos_aviso (
+  box_id uuid not null,
+  wod_id text not null,
+  bloque smallint not null,
+  a      uuid not null references auth.users(id) on delete cascade,
+  notif  bigint,
+  push   timestamptz,
+  primary key (box_id, wod_id, bloque, a),
+  foreign key (box_id, wod_id) references public.wods (box_id, id) on delete cascade
+);
+alter table public.aplausos_aviso enable row level security;
+revoke all on public.aplausos_aviso from anon, authenticated;
+
+create or replace function public.aplauso_dar(p_box uuid, p_wod text, p_bloque integer, p_user uuid, p_si boolean) returns integer
+language plpgsql security definer set search_path = public as $$
+declare yo uuid := auth.uid(); n integer; nuevo boolean := false; v text; nom text; tit text; txt text; fch date; coach boolean;
+  av public.aplausos_aviso%rowtype; nid bigint; purl text; ptok text; subs jsonb; manda boolean;
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  if p_user is null or p_user = yo or p_bloque is null or p_bloque < 0 or p_bloque > 19 then raise exception 'no_permitido'; end if;
+  if not public.es_miembro(p_box) then raise exception 'no_permitido'; end if;
+  select r.valor into v from public.resultados r where r.box_id = p_box and r.wod_id = p_wod and r.bloque = p_bloque and r.user_id = p_user;
+  if v is null then raise exception 'sin_resultado'; end if;
+  if coalesce(p_si, false) then
+    insert into public.aplausos as x (box_id, wod_id, bloque, a, de) values (p_box, p_wod, p_bloque, p_user, yo)
+      on conflict (box_id, wod_id, bloque, a, de) do update set quitado = false
+      returning (x.xmax = 0) into nuevo;
+  else
+    update public.aplausos set quitado = true where box_id = p_box and wod_id = p_wod and bloque = p_bloque and a = p_user and de = yo;
+  end if;
+  select count(*) into n from public.aplausos where box_id = p_box and wod_id = p_wod and bloque = p_bloque and a = p_user and not quitado;
+  if nuevo then
+    select coalesce(nullif(trim(w.sesion->'bloques'->p_bloque->>'nombre'), ''), nullif(trim(w.sesion->>'titulo'), ''), 'WOD'), w.fecha into tit, fch
+      from public.wods w where w.box_id = p_box and w.id = p_wod;
+    coach := exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = yo and m.rol = 'coach');
+    nom := public.am_nombre(yo);
+    txt := case when n > 1 then nom || ' y ' || (n - 1) || ' más te han dado un ¡bien! por tu ' || v || '.'
+                else nom || case when coach then ', tu coach,' else '' end || ' te ha dado un ¡bien! por tu ' || v || '.' end;
+    tit := left('¡Bien! por tu ' || coalesce(tit, 'WOD'), 120);
+    insert into public.aplausos_aviso (box_id, wod_id, bloque, a) values (p_box, p_wod, p_bloque, p_user) on conflict do nothing;
+    select * into av from public.aplausos_aviso where box_id = p_box and wod_id = p_wod and bloque = p_bloque and a = p_user for update;
+    if av.notif is not null and exists (select 1 from public.notificaciones where id = av.notif and user_id = p_user) then
+      update public.notificaciones set titulo = tit, texto = txt, creado = now(), leida = false, de_user = yo where id = av.notif;
+      nid := av.notif;
+    else
+      insert into public.notificaciones (user_id, tipo, titulo, texto, fecha, de_user) values (p_user, 'aplauso', tit, txt, fch, yo) returning id into nid;
+    end if;
+    manda := av.push is null or av.push < now() - interval '1 hour';
+    update public.aplausos_aviso set notif = nid, push = case when manda then now() else push end
+      where box_id = p_box and wod_id = p_wod and bloque = p_bloque and a = p_user;
+    if manda then
+      select decrypted_secret into purl from vault.decrypted_secrets where name = 'push_url' limit 1;
+      select decrypted_secret into ptok from vault.decrypted_secrets where name = 'push_token' limit 1;
+      select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)) into subs from public.push_subs s where s.user_id = p_user;
+      if purl is not null and ptok is not null and subs is not null then
+        begin
+          perform net.http_post(url := purl,
+            body := jsonb_build_object('subs', subs, 'title', tit, 'body', txt, 'url', './', 'tag', 'aplauso-' || left(md5(p_box::text || p_wod || p_bloque), 16)),
+            headers := jsonb_build_object('x-wodia', ptok, 'Content-Type', 'application/json'));
+        exception when others then null;
+        end;
+      end if;
+    end if;
+  end if;
+  return n;
+end $$;
+
+-- Los aplausos de un WOD: cuántos tiene cada resultado, si le has dado tú y, en los tuyos, quién
+create or replace function public.aplausos_wod(p_box uuid, p_wod text) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare yo uuid := auth.uid();
+begin
+  if yo is null then raise exception 'sin_sesion'; end if;
+  if not public.es_miembro(p_box) then return '[]'::json; end if;
+  return coalesce((select json_agg(json_build_object('b', x.bloque, 'u', x.a, 'n', x.n, 'yo', x.mio,
+      'quien', case when x.a = yo then (select json_agg(json_build_object('u', p.de, 'c', p.creado, 'nombre', public.am_nombre(p.de),
+          'coach', exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = p.de and m.rol = 'coach')) order by p.creado desc)
+        from public.aplausos p where p.box_id = p_box and p.wod_id = p_wod and p.bloque = x.bloque and p.a = yo and not p.quitado) end))
+    from (select q.bloque, q.a, count(*)::int as n, bool_or(q.de = yo) as mio from public.aplausos q
+          where q.box_id = p_box and q.wod_id = p_wod and not q.quitado group by q.bloque, q.a) x), '[]'::json);
+end $$;
+revoke execute on function public.aplauso_dar(uuid, text, integer, uuid, boolean) from public, anon;
+revoke execute on function public.aplausos_wod(uuid, text) from public, anon;
+grant execute on function public.aplauso_dar(uuid, text, integer, uuid, boolean) to authenticated;
+grant execute on function public.aplausos_wod(uuid, text) to authenticated;
+
+-- ---------- 62. Alumnos que no vienen: apartado «Llevan tiempo sin venir» en la campana de los coaches ----------
+-- Sale en la app (sin aviso al móvil): quién lleva 2 semanas o más sin venir, si alguien del box ya le ha escrito,
+-- quién está de vacaciones (se le vuelve a avisar 2 semanas después) y el mensaje que le dejamos preparado.
+-- Sustituye al aviso de los lunes («Alumnos que no vienen»).
+create table if not exists public.inactivos_vac (
+  box_id  uuid not null references public.boxes(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  hasta   date not null,                                   -- ese día se le vuelve a avisar si sigue sin venir
+  por     uuid references auth.users(id) on delete set null,
+  creado  timestamptz not null default now(),
+  primary key (box_id, user_id)
+);
+create table if not exists public.inactivos_msg (
+  box_id   uuid primary key references public.boxes(id) on delete cascade,
+  texto    text not null check (char_length(texto) between 1 and 1000),
+  por      uuid references auth.users(id) on delete set null,
+  cambiado timestamptz not null default now()
+);
+alter table public.inactivos_vac enable row level security;
+alter table public.inactivos_msg enable row level security;
+revoke all on public.inactivos_vac from anon, authenticated;
+revoke all on public.inactivos_msg from anon, authenticated;
+-- Ya no hay aviso de los lunes: ahora es el apartado de la campana
+create or replace function public.inactivos_avisar(p_ahora timestamptz default now()) returns integer
+language plpgsql security definer set search_path = public as $$
+begin
+  return 0;
+end $$;
+revoke execute on function public.inactivos_avisar(timestamptz) from public, anon, authenticated;
+-- La lista para el coach: desde cuándo sale (aviso), vacaciones y el último mensaje del box desde entonces
+create or replace function public.sin_venir(p_box uuid) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare hoy date := (now() at time zone 'Europe/Madrid')::date;
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  return json_build_object(
+    'lista', (select coalesce(json_agg(json_build_object('user_id', y.user_id, 'nombre', y.nombre, 'ultima', y.ultima, 'desde', y.desde, 'proxima', y.proxima,
+        'aviso', y.aviso, 'vac', y.vac, 'env', y.env, 'por', y.por) order by y.ultima nulls first, y.nombre), '[]'::json)
+      from (
+        select x.*, m2.creado as env, m2.nombre as por
+          from (
+            select i.user_id, i.nombre, i.ultima, i.desde, i.proxima,
+                   case when v.ok and hoy < v.hasta then v.hasta end as vac,
+                   case when v.ok and hoy >= v.hasta then greatest(v.hasta, coalesce(i.ultima, i.desde) + 14) else coalesce(i.ultima, i.desde) + 14 end as aviso
+              from public.inactivos_box(p_box) i
+              left join lateral (select iv.hasta, (i.ultima is null or i.ultima < (iv.creado at time zone 'Europe/Madrid')::date) as ok
+                                   from public.inactivos_vac iv where iv.box_id = p_box and iv.user_id = i.user_id) v on true
+          ) x
+          left join lateral (
+            select cm.creado, cm.nombre from public.chats c join public.chat_mensajes cm on cm.chat_id = c.id
+             where c.box_id = p_box and c.alumno = x.user_id and cm.de_box and cm.borrado is null
+               and (cm.creado at time zone 'Europe/Madrid')::date >= x.aviso
+             order by cm.id desc limit 1) m2 on true
+      ) y),
+    'msg', (select t.texto from public.inactivos_msg t where t.box_id = p_box));
+end $$;
+-- «Está de vacaciones»: no se le avisa hasta dentro de 2 semanas (si vuelve antes, se quita solo). p_si = false lo quita.
+create or replace function public.sin_venir_vac(p_box uuid, p_user uuid, p_si boolean) returns date
+language plpgsql security definer set search_path = public as $$
+declare hoy date := (now() at time zone 'Europe/Madrid')::date; h date;
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if not exists (select 1 from public.miembros m where m.box_id = p_box and m.user_id = p_user and m.rol = 'alumno') then raise exception 'alumno_no_valido'; end if;
+  if not coalesce(p_si, false) then
+    delete from public.inactivos_vac where box_id = p_box and user_id = p_user;
+    return null;
+  end if;
+  h := hoy + 14;
+  insert into public.inactivos_vac (box_id, user_id, hasta, por) values (p_box, p_user, h, auth.uid())
+    on conflict (box_id, user_id) do update set hasta = excluded.hasta, por = excluded.por, creado = now();
+  return h;
+end $$;
+-- Cambiar el mensaje preparado del box (cualquier coach). Vacío = volver al nuestro.
+create or replace function public.sin_venir_msg(p_box uuid, p_texto text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v text := btrim(coalesce(p_texto, ''), E' \t\r\n');
+begin
+  if not public.es_coach(p_box) then raise exception 'solo_coach'; end if;
+  if char_length(v) > 1000 then raise exception 'mensaje_largo'; end if;
+  if v = '' then
+    delete from public.inactivos_msg where box_id = p_box;
+  else
+    insert into public.inactivos_msg (box_id, texto, por) values (p_box, v, auth.uid())
+      on conflict (box_id) do update set texto = excluded.texto, por = excluded.por, cambiado = now();
+  end if;
+end $$;
+revoke execute on function public.sin_venir(uuid) from public, anon;
+revoke execute on function public.sin_venir_vac(uuid, uuid, boolean) from public, anon;
+revoke execute on function public.sin_venir_msg(uuid, text) from public, anon;
+grant execute on function public.sin_venir(uuid) to authenticated;
+grant execute on function public.sin_venir_vac(uuid, uuid, boolean) to authenticated;
+grant execute on function public.sin_venir_msg(uuid, text) to authenticated;
+
+-- ---------- 63. Informe del mes por correo para la cuenta del box ----------
+-- El día 1 (desde las 9:00, hora de Madrid) a la cuenta del box le llega el resumen del mes anterior:
+-- altas, bajas, asistencia, ingresos (pagos marcados en la app), clases más llenas y alumnos en riesgo.
+-- Solo a la cuenta del box; se quita en Mi perfil › Avisos. La tarea programada está en informe_activar.sql.
+alter table public.ajustes add column if not exists informe_mes boolean not null default true;
+create table if not exists public.informes_mes (
+  box_id   uuid not null references public.boxes(id) on delete cascade,
+  mes      date not null,                                  -- día 1 del mes del informe
+  user_id  uuid references auth.users(id) on delete set null,
+  enviado  timestamptz not null default now(),
+  peticion bigint,
+  error    text,
+  primary key (box_id, mes)
+);
+alter table public.informes_mes enable row level security;
+revoke all on public.informes_mes from anon, authenticated;
+-- Números de un mes (p_ini = día 1). Solo cuenta a quien sigue en el box.
+create or replace function public.informe_datos(p_box uuid, p_ini date) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with fin as (select (p_ini + interval '1 month')::date as d),
+  alu as (select m.user_id from public.miembros m where m.box_id = p_box and m.rol = 'alumno'),
+  asi as (select e.user_id from public.asist_efectiva(p_box, p_ini) e where e.fecha < (select d from fin) and e.user_id in (select user_id from alu)),
+  pg as (select count(*) as n, coalesce(sum(p.importe), 0) as t from public.pagos p
+          where p.box_id = p_box and p.importe is not null
+            and (p.creado at time zone 'Europe/Madrid')::date >= p_ini and (p.creado at time zone 'Europe/Madrid')::date < (select d from fin))
+  select jsonb_build_object(
+    'altas', (select count(*) from public.miembros m where m.box_id = p_box and m.rol = 'alumno'
+               and (m.creado at time zone 'Europe/Madrid')::date >= p_ini and (m.creado at time zone 'Europe/Madrid')::date < (select d from fin)),
+    'bajas', (select count(*) from public.box_bajas b where b.box_id = p_box and b.rol = 'alumno'
+               and (b.fecha at time zone 'Europe/Madrid')::date >= p_ini and (b.fecha at time zone 'Europe/Madrid')::date < (select d from fin)),
+    'asist', (select count(*) from asi),
+    'pagos', (select n from pg),
+    'ingresos', (select t from pg))
+$$;
+-- Flecha y color para comparar con el mes anterior
+create or replace function public.informe_cambio(cur numeric, prev numeric, pct boolean, bueno_subir boolean, prev_txt text) returns text
+language sql immutable as $$
+  select case
+    when cur = prev then '<span style="color:#9b9ba1;font-weight:700">= igual (' || prev_txt || ')</span>'
+    when pct and prev = 0 then '<span style="color:#9b9ba1;font-weight:700">(' || prev_txt || ')</span>'
+    else '<span style="color:' || case when (cur > prev) = bueno_subir then '#4cc27f' else '#e0605a' end || ';font-weight:700">'
+      || case when cur > prev then '↑ ' else '↓ ' end
+      || case when pct then round(abs(cur - prev) * 100 / prev)::text || '%'
+              else abs(cur - prev)::text || case when cur > prev then ' más' else ' menos' end end
+      || ' (' || prev_txt || ')</span>' end
+$$;
+create or replace function public.informe_num(n numeric) returns text
+language sql immutable as $$ select replace(to_char(round(n), 'FM999,999,990'), ',', '.') $$;
+-- El correo del informe de un box para el mes que empieza en p_ini
+create or replace function public.informe_html(p_box uuid, p_ini date) returns text
+language plpgsql stable security definer set search_path = public as $$
+declare
+  meses text[] := array['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  dias text[] := array['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+  hoy date := (now() at time zone 'Europe/Madrid')::date;
+  fin date := (p_ini + interval '1 month')::date;
+  ant date := (p_ini - interval '1 month')::date;
+  mes text := meses[extract(month from p_ini)::int]; mant text := meses[extract(month from ant)::int];
+  bx text; a jsonb; b jsonb; nalu int; ult int := extract(day from (fin - 1))::int;
+  celda text := 'background:#16181b;border:1px solid #2e3136;border-radius:12px;padding:12px 14px';
+  lab text := 'font-size:12px;color:#9b9ba1;text-transform:uppercase;letter-spacing:.08em;font-weight:700';
+  big text := 'font-size:30px;font-weight:800;color:#f1efe9;margin-top:4px';
+  tit text := 'font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#f1efe9;margin:0 0 10px;border-left:4px solid #ff6a2b;padding-left:10px';
+  nota text := 'font-size:13px;line-height:1.5;color:#9b9ba1;margin:0 0 20px';
+  ing boolean; clases text := ''; esperas int; riesgo text := ''; nr int; v record; sedes int; h text;
+begin
+  select x.nombre into bx from public.boxes x where x.id = p_box;
+  a := public.informe_datos(p_box, p_ini); b := public.informe_datos(p_box, ant);
+  select count(*) into nalu from public.miembros m where m.box_id = p_box and m.rol = 'alumno';
+  ing := (a->>'pagos')::int > 0 or (b->>'pagos')::int > 0;
+  select count(*) into sedes from public.sedes s where s.box_id = p_box;
+  -- clases más llenas: de media, sobre sus plazas (las que se dieron al menos 2 veces en el mes)
+  for v in
+    with cl as (select r.clase_id, r.fecha, count(*) filter (where r.estado = 'plaza') as pl
+                  from public.reservas r where r.box_id = p_box and r.fecha >= p_ini and r.fecha < fin group by r.clase_id, r.fecha)
+    select h2.dia, h2.inicio, public.tipo_nombre(p_box, h2.disc) as tipo, h2.nombre, s.nombre as sede,
+           least(100, round(100.0 * sum(cl.pl) / (count(*) * h2.plazas)))::int as pct
+      from cl join public.horario h2 on h2.id = cl.clase_id left join public.sedes s on s.id = h2.sede_id
+     where h2.box_id = p_box and coalesce(h2.plazas, 0) > 0
+     group by h2.id, s.nombre having count(*) >= 2
+     order by pct desc, count(*) desc limit 3
+  loop
+    clases := clases || '<div style="margin:0 0 8px"><div style="font-size:15px;color:#f1efe9;font-weight:700">'
+      || dias[v.dia] || ' ' || to_char(v.inicio, 'FMHH24:MI') || ' · ' || public.wodia_html(coalesce(nullif(btrim(v.nombre), ''), v.tipo))
+      || case when sedes > 1 and v.sede is not null then ' · ' || public.wodia_html(v.sede) else '' end
+      || ' <span style="float:right;color:#ff6a2b">' || v.pct || '%</span></div>'
+      || '<div style="height:8px;background:#2e3136;border-radius:4px;margin-top:6px"><div style="width:' || greatest(v.pct, 2) || '%;height:8px;background:#ff6a2b;border-radius:4px"></div></div></div>';
+  end loop;
+  select count(*) into esperas from (select distinct r.clase_id, r.fecha from public.reservas r
+    where r.box_id = p_box and r.estado = 'espera' and r.fecha >= p_ini and r.fecha < fin) z;
+  -- en riesgo: 2 semanas o más sin venir (sin clase reservada ni de vacaciones) y los que han venido la mitad o menos que el mes anterior
+  nr := 0;
+  for v in
+    with sv as (
+      select i.user_id, i.nombre, hoy - coalesce(i.ultima, i.desde) as dias from public.inactivos_box(p_box) i
+       where i.proxima is null
+         and not exists (select 1 from public.inactivos_vac iv where iv.box_id = p_box and iv.user_id = i.user_id and hoy < iv.hasta
+                           and (i.ultima is null or i.ultima < (iv.creado at time zone 'Europe/Madrid')::date))),
+    cnt as (select e.user_id, count(*) filter (where e.fecha >= p_ini) as c, count(*) filter (where e.fecha < p_ini) as p
+              from public.asist_efectiva(p_box, ant) e where e.fecha < fin group by e.user_id),
+    baja as (select m.user_id, m.nombre, c.c, c.p from cnt c join public.miembros m on m.box_id = p_box and m.user_id = c.user_id and m.rol = 'alumno'
+              where c.p >= 4 and c.c * 2 <= c.p and c.user_id not in (select user_id from sv))
+    select 1 as k, sv.nombre, sv.dias as orden, 'Lleva ' || sv.dias || ' días sin venir' as txt from sv
+    union all
+    select 2, baja.nombre, baja.p - baja.c, case when baja.c = 0 then 'No ha venido en ' || mes else 'Ha venido ' || baja.c || case when baja.c = 1 then ' vez' else ' veces' end end || ' (en ' || mant || ', ' || baja.p || ')' from baja
+    order by 1, 3 desc, 2
+  loop
+    nr := nr + 1;
+    if nr <= 8 then
+      riesgo := riesgo || '<div style="padding:10px 0;border-top:' || case when nr = 1 then '0' else '1px solid #2e3136' end || '"><b style="font-size:15px;color:#f1efe9">'
+        || public.wodia_html(v.nombre) || '</b><div style="font-size:13px;color:#9b9ba1">' || v.txt || '</div></div>';
+    end if;
+  end loop;
+  if nr > 8 then riesgo := riesgo || '<div style="padding:10px 0;border-top:1px solid #2e3136;font-size:13px;color:#9b9ba1">Y ' || (nr - 8) || ' más: los ves en Wodia, en la campana › «Llevan tiempo sin venir».</div>'; end if;
+
+  h := '<div style="background:#16181b;padding:28px 12px;font-family:-apple-system,BlinkMacSystemFont,''Segoe UI'',Roboto,Helvetica,Arial,sans-serif;color:#f1efe9">'
+    || '<div style="max-width:480px;margin:0 auto">'
+    || '<div style="margin:0 0 16px"><img src="https://porti-11.github.io/entrenos-crossfit/icons/icon-192.png" width="40" height="40" alt="" style="border-radius:10px;vertical-align:middle">'
+    || '<span style="font-weight:800;letter-spacing:.08em;font-size:20px;vertical-align:middle;margin-left:10px;color:#f1efe9">WODIA</span></div>'
+    || '<div style="background:#1f2125;border:1px solid #2e3136;border-radius:16px;padding:24px 20px">'
+    || '<div style="font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ff6a2b;margin:0 0 6px">Informe de ' || mes || '</div>'
+    || '<div style="font-size:26px;line-height:1.1;font-weight:800;letter-spacing:.02em;text-transform:uppercase;margin:0 0 10px;color:#f1efe9">Tu mes en ' || public.wodia_html(bx) || '</div>'
+    || '<p style="font-size:15px;line-height:1.55;margin:0 0 18px;color:#d9d6cf">Hola, así ha ido el box del 1 al ' || ult || ' de ' || mes || '. Entre paréntesis, cómo fue ' || mant || '.</p>'
+    || '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:separate;border-spacing:8px;margin:0 -8px 10px"><tr>'
+    || '<td style="' || celda || ';width:50%"><div style="' || lab || '">Altas</div><div style="' || big || '">' || (a->>'altas') || '</div><div style="font-size:13px">'
+    || public.informe_cambio((a->>'altas')::numeric, (b->>'altas')::numeric, false, true, b->>'altas') || '</div></td>'
+    || '<td style="' || celda || ';width:50%"><div style="' || lab || '">Bajas</div><div style="' || big || '">' || (a->>'bajas') || '</div><div style="font-size:13px">'
+    || public.informe_cambio((a->>'bajas')::numeric, (b->>'bajas')::numeric, false, false, b->>'bajas') || '</div></td></tr><tr>'
+    || '<td style="' || celda || '"' || case when ing then '' else ' colspan="2"' end || '><div style="' || lab || '">Asistencia</div><div style="' || big || '">' || public.informe_num((a->>'asist')::numeric)
+    || '</div><div style="font-size:13px;color:#9b9ba1">clases · ' || public.informe_cambio((a->>'asist')::numeric, (b->>'asist')::numeric, true, true, public.informe_num((b->>'asist')::numeric)) || '</div></td>'
+    || case when ing then '<td style="' || celda || '"><div style="' || lab || '">Ingresos</div><div style="' || big || '">' || public.informe_num((a->>'ingresos')::numeric) || ' €</div>'
+         || '<div style="font-size:13px;color:#9b9ba1">cobrados · ' || public.informe_cambio(round((a->>'ingresos')::numeric), round((b->>'ingresos')::numeric), true, true, public.informe_num((b->>'ingresos')::numeric) || ' €') || '</div></td>' else '' end
+    || '</tr></table>'
+    || '<p style="' || nota || '">' || nalu || case when nalu = 1 then ' alumno' else ' alumnos' end || ' en el box a ' || ult || ' de ' || mes || '.'
+    || case when nalu > 0 and (a->>'asist')::int > 0 then ' De media, cada uno vino ' || replace(to_char(round((a->>'asist')::numeric / nalu, 1), 'FM990.0'), '.', ',') || ' veces.' else '' end
+    || case when ing then '' else ' Si marcáis los pagos en la app, aquí verás también los ingresos.' end || '</p>'
+    || case when clases <> '' then '<div style="' || tit || '">Las clases más llenas</div>' || clases
+         || '<p style="' || nota || '">Cuánto se llenaron de media, sobre sus plazas.'
+         || case when esperas = 1 then ' 1 vez hubo lista de espera.' when esperas > 1 then ' ' || esperas || ' veces hubo lista de espera.' else '' end || '</p>' else '' end
+    || '<div style="' || tit || '">Alumnos en riesgo' || case when nr > 0 then ' (' || nr || ')' else '' end || '</div>'
+    || case when nr > 0 then '<div style="background:#16181b;border:1px solid #2e3136;border-radius:12px;padding:4px 14px;margin:0 0 8px">' || riesgo || '</div>'
+         || '<p style="' || nota || '">Los que llevan 2 semanas o más sin venir y los que han venido la mitad o menos que el mes anterior.</p>'
+       else '<p style="' || nota || '">Nadie en riesgo: todos siguen viniendo. 💪</p>' end
+    || '<p style="text-align:center;margin:0 0 6px"><a href="https://porti-11.github.io/entrenos-crossfit/" style="display:inline-block;background:#ff6a2b;color:#1a0e07;text-decoration:none;font-weight:800;font-size:16px;padding:14px 26px;border-radius:12px">Abrir Wodia</a></p>'
+    || '</div>'
+    || '<p style="text-align:center;font-size:12px;line-height:1.5;color:#6f6f75;margin:16px 0 0">Te llega porque esta es la cuenta de ' || public.wodia_html(bx) || ' en Wodia. Puedes dejar de recibirlo en Wodia → Mi perfil → Avisos.</p>'
+    || '</div></div>';
+  return h;
+end $$;
+-- Manda los informes (la tarea programada lo llama cada 30 minutos; solo hace algo del día 1 a las 9:00 al día 3)
+create or replace function public.informes_enviar(p_ahora timestamptz default now()) returns integer
+language plpgsql security definer set search_path = public as $$
+declare
+  loc timestamp := p_ahora at time zone 'Europe/Madrid'; hoy date := loc::date; v_mes date; k text; snd text; b record; html text; req bigint; n int := 0;
+  meses text[] := array['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+begin
+  if extract(day from hoy) > 3 or (extract(day from hoy) = 1 and loc::time < time '09:00') then return 0; end if;
+  v_mes := (date_trunc('month', hoy) - interval '1 month')::date;
+  select decrypted_secret into k from vault.decrypted_secrets where name = 'brevo_api_key' limit 1;
+  select decrypted_secret into snd from vault.decrypted_secrets where name = 'brevo_remitente' limit 1;
+  if k is null or snd is null then return 0; end if;
+  for b in
+    select distinct on (x.id) x.id, x.nombre, m.user_id, u.email
+      from public.boxes x
+      join public.miembros m on m.box_id = x.id and m.rol = 'coach'
+      join public.perfiles p on p.user_id = m.user_id and p.cuenta_box
+      join auth.users u on u.id = m.user_id
+     where not x.pausado and coalesce(u.email, '') <> ''
+       and coalesce((select a.informe_mes from public.ajustes a where a.user_id = m.user_id), true)
+       and not exists (select 1 from public.informes_mes i where i.box_id = x.id and i.mes = v_mes)
+       and exists (select 1 from public.miembros a2 where a2.box_id = x.id and a2.rol = 'alumno')
+     order by x.id, m.creado
+  loop
+    insert into public.informes_mes (box_id, mes, user_id) values (b.id, v_mes, b.user_id) on conflict do nothing;
+    if not found then continue; end if;
+    begin
+      html := public.informe_html(b.id, v_mes);
+      select net.http_post(
+        url := 'https://api.brevo.com/v3/smtp/email',
+        body := jsonb_build_object('sender', jsonb_build_object('name', 'Wodia', 'email', snd), 'to', jsonb_build_array(jsonb_build_object('email', b.email)),
+                                   'subject', 'Tu informe de ' || meses[extract(month from v_mes)::int] || ' · ' || b.nombre, 'htmlContent', html),
+        headers := jsonb_build_object('api-key', k, 'Content-Type', 'application/json', 'Accept', 'application/json')
+      ) into req;
+      update public.informes_mes set peticion = req where box_id = b.id and mes = v_mes;
+      n := n + 1;
+    exception when others then
+      update public.informes_mes set error = left(sqlerrm, 300) where box_id = b.id and mes = v_mes;
+    end;
+  end loop;
+  return n;
+end $$;
+revoke execute on function public.informe_datos(uuid, date) from public, anon, authenticated;
+revoke execute on function public.informe_cambio(numeric, numeric, boolean, boolean, text) from public, anon, authenticated;
+revoke execute on function public.informe_num(numeric) from public, anon, authenticated;
+revoke execute on function public.informe_html(uuid, date) from public, anon, authenticated;
+revoke execute on function public.informes_enviar(timestamptz) from public, anon, authenticated;
+
+-- ---------- 64. Planes de varias semanas (para quien entrena por libre) ----------
+-- Los escribe Wodia (el administrador). Quien entrena por libre con cuenta empieza uno, elige qué días entrena
+-- y los entrenos se apuntan en su diario. Con Wodia Plus encendido: uno gratis y los demás con Plus.
+create table if not exists public.planes (
+  id         uuid primary key default gen_random_uuid(),
+  titulo     text not null check (char_length(titulo) between 1 and 60),
+  texto      text not null default '' check (char_length(texto) <= 1000),          -- para quién es y qué consigues
+  categoria  text not null default 'crossfit' check (char_length(categoria) between 1 and 30),
+  nivel      text not null default 'empezar' check (nivel in ('empezar', 'experiencia', 'todos')),
+  semanas    smallint not null check (semanas between 1 and 26),
+  dias       smallint not null check (dias between 1 and 7),                        -- entrenos por semana
+  minutos    text not null default '' check (char_length(minutos) <= 20),
+  material   text not null default '' check (char_length(material) <= 400),
+  fases      jsonb not null default '[]'::jsonb check (jsonb_typeof(fases) = 'array' and jsonb_array_length(fases) <= 12),  -- [{s: '1-2', t, d}]
+  orden      smallint not null default 0,
+  publicado  boolean not null default false,
+  creado     timestamptz not null default now(),
+  actualizado timestamptz not null default now()
+);
+create table if not exists public.plan_sesiones (
+  plan_id uuid not null references public.planes(id) on delete cascade,
+  semana  smallint not null check (semana between 1 and 26),
+  dia     smallint not null check (dia between 1 and 7),
+  sesion  jsonb not null check (jsonb_typeof(sesion) = 'object' and octet_length(sesion::text) < 60000),
+  primary key (plan_id, semana, dia)
+);
+-- el plan de cada persona: cuándo empezó, qué días entrena y si es su plan gratis
+create table if not exists public.planes_usuario (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  plan_id uuid not null references public.planes(id) on delete cascade,
+  inicio  date not null,
+  dias    smallint[] not null check (cardinality(dias) between 1 and 7 and dias <@ array[1,2,3,4,5,6,7]::smallint[]),
+  estado  text not null default 'activo' check (estado in ('activo', 'acabado', 'dejado')),
+  gratis  boolean not null default false,
+  creado  timestamptz not null default now(),
+  primary key (user_id, plan_id)
+);
+alter table public.planes enable row level security;
+alter table public.plan_sesiones enable row level security;
+alter table public.planes_usuario enable row level security;
+revoke all on public.planes from anon, authenticated;
+revoke all on public.plan_sesiones from anon, authenticated;
+revoke all on public.planes_usuario from anon, authenticated;
+-- ¿tiene Plus de verdad? (sin contar el box)
+create or replace function public.plan_plus(u uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.plus p where p.user_id = u and (p.hasta is null or p.hasta >= current_date))
+$$;
+-- ¿entrena por libre? (no es coach ni alumno de ningún box)
+create or replace function public.plan_libre(u uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select not exists (select 1 from public.miembros m where m.user_id = u and m.rol in ('coach', 'alumno'))
+$$;
+create or replace function public.plan_meta(p public.planes) returns jsonb
+language sql stable set search_path = public as $$
+  select jsonb_build_object('id', p.id, 'titulo', p.titulo, 'texto', p.texto, 'categoria', p.categoria, 'nivel', p.nivel, 'semanas', p.semanas,
+    'dias', p.dias, 'minutos', p.minutos, 'material', p.material, 'fases', p.fases, 'orden', p.orden, 'publicado', p.publicado,
+    'n', (select count(*) from public.plan_sesiones s where s.plan_id = p.id))
+$$;
+-- La lista: planes publicados (el administrador ve todos), los míos y si me queda el gratis
+create or replace function public.planes_ver() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare u uuid := auth.uid(); adm boolean := public.es_admin();
+begin
+  if u is null then raise exception 'sin_sesion'; end if;
+  return jsonb_build_object(
+    'planes', (select coalesce(jsonb_agg(public.plan_meta(p) order by p.orden, p.titulo), '[]'::jsonb) from public.planes p where p.publicado or adm),
+    'mios', (select coalesce(jsonb_agg(jsonb_build_object('plan_id', x.plan_id, 'inicio', x.inicio, 'dias', x.dias, 'estado', x.estado, 'gratis', x.gratis)), '[]'::jsonb)
+               from public.planes_usuario x where x.user_id = u),
+    'plus', public.plan_plus(u), 'activo', public.plus_activo(), 'libre', public.plan_libre(u),
+    'gratis', (select x.plan_id from public.planes_usuario x where x.user_id = u and x.gratis limit 1));
+end $$;
+-- Empezar un plan: devuelve sus entrenos en orden para apuntarlos en el diario
+create or replace function public.plan_empezar(p_plan uuid, p_inicio date, p_dias smallint[]) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid(); p public.planes; gr uuid; es_gratis boolean := false; hoy date := (now() at time zone 'Europe/Madrid')::date;
+begin
+  if u is null then raise exception 'sin_sesion'; end if;
+  select * into p from public.planes where id = p_plan;
+  if p.id is null or not (p.publicado or public.es_admin()) then raise exception 'plan_no_existe'; end if;
+  if not public.plan_libre(u) and not public.es_admin() then raise exception 'solo_libre'; end if;
+  if p_inicio is null or p_inicio < hoy - 1 or p_inicio > hoy + 60 then raise exception 'fecha_no_valida'; end if;
+  if p_dias is null or cardinality(p_dias) <> p.dias or not (p_dias <@ array[1,2,3,4,5,6,7]::smallint[])
+     or (select count(distinct d) from unnest(p_dias) d) <> p.dias then raise exception 'dias_no_validos'; end if;
+  if exists (select 1 from public.planes_usuario x where x.user_id = u and x.estado = 'activo' and x.plan_id <> p_plan) then raise exception 'otro_plan'; end if;
+  if public.plus_activo() and not public.plan_plus(u) and not public.es_admin() then
+    select x.plan_id into gr from public.planes_usuario x where x.user_id = u and x.gratis limit 1;
+    if gr is not null and gr <> p_plan then raise exception 'plan_plus'; end if;
+    es_gratis := true;
+  end if;
+  insert into public.planes_usuario (user_id, plan_id, inicio, dias, estado, gratis) values (u, p_plan, p_inicio, p_dias, 'activo', es_gratis)
+    on conflict (user_id, plan_id) do update set inicio = excluded.inicio, dias = excluded.dias, estado = 'activo', gratis = public.planes_usuario.gratis or excluded.gratis, creado = now();
+  return jsonb_build_object('plan', public.plan_meta(p), 'gratis', es_gratis,
+    'sesiones', (select coalesce(jsonb_agg(jsonb_build_object('s', s.semana, 'd', s.dia, 'sesion', s.sesion) order by s.semana, s.dia), '[]'::jsonb)
+                   from public.plan_sesiones s where s.plan_id = p_plan));
+end $$;
+-- Dejar o acabar un plan
+create or replace function public.plan_estado(p_plan uuid, p_estado text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  if p_estado not in ('acabado', 'dejado') then raise exception 'estado_no_valido'; end if;
+  update public.planes_usuario set estado = p_estado where user_id = auth.uid() and plan_id = p_plan;
+end $$;
+-- Administrador: ver un plan con todos sus entrenos, guardarlo, guardar un entreno y borrar
+create or replace function public.plan_admin_ver(p_plan uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare p public.planes;
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  select * into p from public.planes where id = p_plan;
+  if p.id is null then raise exception 'plan_no_existe'; end if;
+  return jsonb_build_object('plan', public.plan_meta(p),
+    'sesiones', (select coalesce(jsonb_agg(jsonb_build_object('s', s.semana, 'd', s.dia, 'sesion', s.sesion) order by s.semana, s.dia), '[]'::jsonb)
+                   from public.plan_sesiones s where s.plan_id = p_plan),
+    'siguen', (select count(*) from public.planes_usuario x where x.plan_id = p_plan and x.estado = 'activo'));
+end $$;
+create or replace function public.plan_admin_guardar(p jsonb) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare i uuid := nullif(p->>'id', '')::uuid;
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  if i is null then
+    insert into public.planes (titulo, texto, categoria, nivel, semanas, dias, minutos, material, fases, orden, publicado)
+    values (btrim(p->>'titulo'), coalesce(p->>'texto', ''), coalesce(nullif(p->>'categoria', ''), 'crossfit'), coalesce(nullif(p->>'nivel', ''), 'empezar'),
+            (p->>'semanas')::smallint, (p->>'dias')::smallint, coalesce(p->>'minutos', ''), coalesce(p->>'material', ''), coalesce(p->'fases', '[]'::jsonb),
+            coalesce((p->>'orden')::smallint, 0), coalesce((p->>'publicado')::boolean, false))
+    returning id into i;
+  else
+    update public.planes set titulo = btrim(p->>'titulo'), texto = coalesce(p->>'texto', ''), categoria = coalesce(nullif(p->>'categoria', ''), 'crossfit'),
+      nivel = coalesce(nullif(p->>'nivel', ''), 'empezar'), semanas = (p->>'semanas')::smallint, dias = (p->>'dias')::smallint, minutos = coalesce(p->>'minutos', ''),
+      material = coalesce(p->>'material', ''), fases = coalesce(p->'fases', '[]'::jsonb), orden = coalesce((p->>'orden')::smallint, 0),
+      publicado = coalesce((p->>'publicado')::boolean, false), actualizado = now()
+     where id = i;
+    if not found then raise exception 'plan_no_existe'; end if;
+    -- si cambian las semanas o los días, se quitan los entrenos que ya no caben
+    delete from public.plan_sesiones s where s.plan_id = i and (s.semana > (p->>'semanas')::int or s.dia > (p->>'dias')::int);
+  end if;
+  return i;
+end $$;
+create or replace function public.plan_admin_sesion(p_plan uuid, p_semana smallint, p_dia smallint, p_sesion jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  if p_sesion is null then
+    delete from public.plan_sesiones where plan_id = p_plan and semana = p_semana and dia = p_dia;
+  else
+    insert into public.plan_sesiones (plan_id, semana, dia, sesion) values (p_plan, p_semana, p_dia, p_sesion)
+      on conflict (plan_id, semana, dia) do update set sesion = excluded.sesion;
+  end if;
+  update public.planes set actualizado = now() where id = p_plan;
+end $$;
+create or replace function public.plan_admin_borrar(p_plan uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'solo_admin'; end if;
+  delete from public.planes where id = p_plan;
+end $$;
+revoke execute on function public.plan_plus(uuid) from public, anon, authenticated;
+revoke execute on function public.plan_libre(uuid) from public, anon, authenticated;
+revoke execute on function public.plan_meta(public.planes) from public, anon, authenticated;
+revoke execute on function public.planes_ver() from public, anon;
+revoke execute on function public.plan_empezar(uuid, date, smallint[]) from public, anon;
+revoke execute on function public.plan_estado(uuid, text) from public, anon;
+revoke execute on function public.plan_admin_ver(uuid) from public, anon;
+revoke execute on function public.plan_admin_guardar(jsonb) from public, anon;
+revoke execute on function public.plan_admin_sesion(uuid, smallint, smallint, jsonb) from public, anon;
+revoke execute on function public.plan_admin_borrar(uuid) from public, anon;
+grant execute on function public.planes_ver() to authenticated;
+grant execute on function public.plan_empezar(uuid, date, smallint[]) to authenticated;
+grant execute on function public.plan_estado(uuid, text) to authenticated;
+grant execute on function public.plan_admin_ver(uuid) to authenticated;
+grant execute on function public.plan_admin_guardar(jsonb) to authenticated;
+grant execute on function public.plan_admin_sesion(uuid, smallint, smallint, jsonb) to authenticated;
+grant execute on function public.plan_admin_borrar(uuid) to authenticated;
+
+-- ---------- 65. Menos datos: las fotos de los compañeros solo se mandan si el móvil no las tiene ya ----------
+-- El móvil guarda las fotos que ya ha visto y manda en p_tengo { "user_id": "versión" }.
+-- La versión son 12 letras del md5 de la foto: si coincide, la foto no se vuelve a mandar.
+-- perfiles_box sigue igual para quien tenga una versión antigua de la app.
+create or replace function public.perfiles_box2(p_box uuid, p_tengo jsonb default '{}'::jsonb) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare j json; coach boolean := public.es_coach(p_box); miembro boolean := public.es_miembro(p_box);
+begin
+  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  if p_tengo is null or jsonb_typeof(p_tengo) <> 'object' then p_tengo := '{}'::jsonb; end if;
+  select coalesce(json_agg(json_build_object(
+      'user_id', m.user_id, 'rol', m.rol,
+      'nombre', coalesce(nullif(trim(p.nombre), ''), m.nombre),
+      'inicial', upper(left(trim(coalesce(p.apellidos, '')), 1)),
+      'apellidos', case when coach or m.user_id = auth.uid() then coalesce(p.apellidos, '') else null end,
+      'sexo', coalesce(p.sexo, ''),
+      'fv', f.v,
+      'foto', case when f.v is not null and (p_tengo ->> m.user_id::text) = f.v then null else p.foto end)), '[]'::json) into j
+  from public.miembros m left join public.perfiles p on p.user_id = m.user_id
+  cross join lateral (select case when p.foto is null then null else left(md5(p.foto), 12) end as v) f
+  where m.box_id = p_box
+    and (m.user_id = auth.uid() or (miembro and (m.rol <> 'pendiente' or coach)));
+  return j;
+end $$;
+
 -- ---------- 6. Solo las personas con sesión iniciada pueden usar las acciones ----------
 do $$
 declare f text;
@@ -5890,7 +6490,7 @@ begin
     'public.pagos_historial(uuid, uuid)', 'public.pagos_antiguos(uuid)', 'public.pagos_borrar_antiguo(uuid, uuid)', 'public.pago_estado(date)', 'public.tarifa_franjas_ok(jsonb)',
     'public.plus_estado()', 'public.plus_admin_activar(boolean)', 'public.plus_admin_precios(numeric, numeric)', 'public.plus_admin_lista()', 'public.plus_admin_dar(text, date, text)', 'public.plus_admin_quitar(text)',
     'public.peticion_enviar(text, text, text, text, text)', 'public.mis_peticiones()', 'public.admin_peticiones()', 'public.admin_peticion_atendida(bigint, boolean)', 'public.admin_peticion_borrar(bigint)',
-    'public.resumen_ano(uuid, integer)'
+    'public.resumen_ano(uuid, integer)', 'public.perfiles_box2(uuid, jsonb)'
   ] loop
     execute 'revoke execute on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';

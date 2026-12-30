@@ -355,7 +355,7 @@
     var bl = Array.isArray(d.bloques) ? d.bloques.slice(0, 20) : [];
     return {
       id: id, fecha: /^\d{4}-\d{2}-\d{2}$/.test(d.fecha || '') ? d.fecha : todayStr(), titulo: str(d.titulo, 80), disc: discOk(d.disc), dx: dxOk(d.disc, d.dx), notas: str(d.notas, 2000), horas: cleanHoras(d.horas != null ? d.horas : d.hora),
-      creado: toNum(d.creado, 0), mod: toNum(d.mod, 0), esf: esfOk(d.esf),
+      creado: toNum(d.creado, 0), mod: toNum(d.mod, 0), esf: esfOk(d.esf), pl: pnMetaOk(d.pl),
       bloques: bl.map(function (b) {
         b = b && typeof b === 'object' ? b : {};
         var ex = Array.isArray(b.ejercicios) ? b.ejercicios.slice(0, 60) : [];
@@ -390,7 +390,7 @@
     };
   }
   function serialize(s) {
-    return { fecha: s.fecha, disc: discOk(s.disc), dx: dxOk(s.disc, s.dx), horas: cleanHoras(s.horas), titulo: s.titulo, notas: s.notas, creado: s.creado, mod: s.mod, esf: esfOk(s.esf) || undefined, bloques: s.bloques };
+    return { fecha: s.fecha, disc: discOk(s.disc), dx: dxOk(s.disc, s.dx), horas: cleanHoras(s.horas), titulo: s.titulo, notas: s.notas, creado: s.creado, mod: s.mod, esf: esfOk(s.esf) || undefined, pl: s.pl || undefined, bloques: s.bloques };
   }
   function totalMin(s) { return s.bloques.reduce(function (a, b) { return a + (toNum(b.min, 0) || 0); }, 0); }
   function nEx(s) { return s.bloques.reduce(function (a, b) { return a + b.ejercicios.length; }, 0); }
@@ -826,7 +826,8 @@
     return d;
   }
 
-  function openDetail(ex) {
+  // ruta: la progresión que vienes siguiendo (al pulsar «Más fácil», «Más difícil» o un paso): sale la primera
+  function openDetail(ex, ruta) {
     stopAnim(); anim.ex = null; anim.speed = 1;
     var stage = null;
     var star = h('button', { class: 'x ex-star', type: 'button', 'aria-pressed': isFav(ex.id) ? 'true' : 'false', 'aria-label': isFav(ex.id) ? 'Quitar de favoritos' : 'Añadir a favoritos', text: isFav(ex.id) ? '★' : '☆' });
@@ -909,21 +910,36 @@
       kids.push(h('div', { class: 'nodraw' }, 'Todavía no tiene dibujo. Pídele a Claude que dibuje «' + ex.n + '» y aparecerá aquí.'));
     }
     kids.push(musEl(ex));
-    // progresión: de más fácil a más difícil, con el escalado
-    exFams(ex).slice(0, 3).forEach(function (f) {
+    // progresión: de más fácil a más difícil, con el escalado. Si vienes siguiendo una, sale la primera
+    // y en el siguiente ejercicio sigue saliendo esa: así no se pierde la ruta aunque el ejercicio esté en varias
+    var fams = exFams(ex), ri = -1;
+    fams.forEach(function (f, k) { if (f.id === ruta) ri = k; });
+    if (ri > 0) fams = [fams[ri]].concat(fams.filter(function (f, k) { return k !== ri; }));
+    var progHead = function (f) {
+      var i = f.s.indexOf(ex.id);
+      return h('div', { class: 'ex-prog-h' }, [h('b', { text: 'Progresión · ' + f.n }), h('span', { class: 'muted small', text: 'Paso ' + (i + 1) + ' de ' + f.s.length })]);
+    };
+    var progBody = function (f) {
       var i = f.s.indexOf(ex.id), prev = i > 0 ? exById(f.s[i - 1]) : null, next = i < f.s.length - 1 ? exById(f.s[i + 1]) : null;
-      kids.push(h('section', { class: 'ex-prog', 'aria-label': 'Progresión: ' + f.n }, [
-        h('div', { class: 'ex-prog-h' }, [h('b', { text: 'Progresión · ' + f.n }), h('span', { class: 'muted small', text: 'Paso ' + (i + 1) + ' de ' + f.s.length })]),
+      return [
         h('ol', { class: 'ex-lad' }, f.s.map(function (id, k) {
           var e2 = exById(id); if (!e2) return null;
-          return h('li', { class: k === i ? 'on' : '' }, k === i ? h('span', { class: 'ex-step', 'aria-current': 'step', text: e2.n }) : h('button', { class: 'ex-step', type: 'button', text: e2.n, onclick: function () { openDetail(e2); } }));
+          return h('li', { class: k === i ? 'on' : '' }, k === i ? h('span', { class: 'ex-step', 'aria-current': 'step', text: e2.n }) : h('button', { class: 'ex-step', type: 'button', text: e2.n, onclick: function () { openDetail(e2, f.id); } }));
         })),
         prev || next ? h('div', { class: 'ex-pn' }, [
-          prev ? h('button', { class: 'btn sm', type: 'button', onclick: function () { openDetail(prev); } }, [h('span', { text: '‹ Más fácil' }), h('i', { text: prev.n })]) : h('span'),
-          next ? h('button', { class: 'btn sm', type: 'button', onclick: function () { openDetail(next); } }, [h('span', { text: 'Más difícil ›' }), h('i', { text: next.n })]) : null]) : null,
+          prev ? h('button', { class: 'btn sm', type: 'button', onclick: function () { openDetail(prev, f.id); } }, [h('span', { text: '‹ Más fácil' }), h('i', { text: prev.n })]) : h('span'),
+          next ? h('button', { class: 'btn sm', type: 'button', onclick: function () { openDetail(next, f.id); } }, [h('span', { text: 'Más difícil ›' }), h('i', { text: next.n })]) : null]) : null,
         f.esc ? h('p', { class: 'ex-esc' }, [h('b', { text: 'Escalado: ' }), f.esc]) : null
-      ]));
-    });
+      ];
+    };
+    var progCard = function (f) { return h('section', { class: 'ex-prog', 'aria-label': 'Progresión: ' + f.n }, [progHead(f)].concat(progBody(f))); };
+    if (fams.length) kids.push(progCard(fams[0]));
+    if (fams.length > 1) {
+      // las demás progresiones del ejercicio, detrás de un botón: la tuya no se pierde de vista
+      var otras = h('div', { class: 'ex-prog-otras', hidden: true, tabindex: '-1' }, fams.slice(1).map(progCard));
+      var vb = h('button', { class: 'btn sm ex-prog-ver', type: 'button', text: fams.length === 2 ? 'Ver la otra progresión de ' + ex.n : 'Ver las otras ' + (fams.length - 1) + ' progresiones de ' + ex.n, onclick: function () { otras.hidden = false; vb.remove(); otras.focus({ preventScroll: true }); } });
+      kids.push(vb, otras);
+    }
     if (ex.mat) kids.push(h('p', { class: 'ex-mat' }, [h('b', { text: 'Material: ' }), ex.mat]));
     if (ex.tip || ex.nv) kids.push(h('details', { class: 'ex-info' }, [h('summary', { text: 'Información' }), h('dl', null, [
       ex.nv ? h('div', null, [h('dt', { text: 'Nivel' }), h('dd', null, h('span', { class: 'ex-nv nv' + ex.nv, text: NV[ex.nv] }))]) : null,
@@ -1000,18 +1016,19 @@
     })();
   }
   function isIndId(id) { return String(id || '').indexOf('in-') === 0; }  // copia de un entreno individual: se guarda en el box, nunca en el diario
-  function queueSave(ses) { if (ses._bx || isIndId(ses.id)) return; Q[ses.id] = serialize(ses); drain(); }  // _bx: borrador del box (se guarda en el box, no en el diario)
-  function flushSave(ses) { if (ses._bx || isIndId(ses.id)) return Promise.resolve(); return new Promise(function (res, rej) { waiters.push([res, rej]); queueSave(ses); }); }
+  function queueSave(ses) { if (ses._bx || ses._pl || isIndId(ses.id)) return; Q[ses.id] = serialize(ses); drain(); }  // _bx: borrador del box (se guarda en el box, no en el diario)
+  function flushSave(ses) { if (ses._bx || ses._pl || isIndId(ses.id)) return Promise.resolve(); return new Promise(function (res, rej) { waiters.push([res, rej]); queueSave(ses); }); }
   /* Botón «Guardar sesión»: guarda al momento, avisa y vuelve (el guardado automático sigue funcionando) */
   function saveSession() {
     var s = S.editing; if (!s) return;
     if (S.bxEd) { bxPublish(); return; }
+    if (S.plEd) { if (S.timer) { clearTimeout(S.timer); S.timer = 0; } pnAdmGuardar().then(function () { toast('Entreno guardado en el plan ✓'); backFromEditor(); }, function () {}); return; }
     // por libre: antes de guardar, cómo se ha sentido (una vez; si dice «Ahora no», se guarda sin más)
     if (esfLibre() && !esfOk(s.esf) && !s._esfP && s.fecha <= todayStr()) { s._esfP = true; esfAskLibre(s, saveSession); return; }
     if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
     S.touched = true; s.mod = Date.now(); setStatus('Guardando…');
     var btn = $('#savebtn'); if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
-    flushSave(s).then(function () { toast('Sesión guardada ✓'); backFromEditor(); checkNewRm(s); ejAvisarSes(s, 'entreno'); if (boxCoach() && BX.pubNext === s.id && !BX.pub[s.id]) { BX.pubNext = null; boxPublish(s, false); } }, function () {
+    flushSave(s).then(function () { toast('Sesión guardada ✓'); backFromEditor(); checkNewRm(s); ejAvisarSes(s, 'entreno'); setTimeout(function () { bmSync(); bmTrasDiario(s); }, 400); if (boxCoach() && BX.pubNext === s.id && !BX.pub[s.id]) { BX.pubNext = null; boxPublish(s, false); } }, function () {
       if (btn) { btn.disabled = false; btn.textContent = 'Guardar sesión'; }
       toast('No se pudo guardar. Revisa la conexión y vuelve a pulsar «Guardar sesión».');
     });
@@ -1019,6 +1036,7 @@
   function touch() {
     if (!S.editing) return;
     if (S.bxEd) { S.touched = true; setStatus('Guardando borrador…'); clearTimeout(S.bxT); S.bxT = setTimeout(function () { S.bxT = 0; bxSave().catch(function () {}); }, 900); return; }
+    if (S.plEd) { S.touched = true; setStatus('Guardando en el plan…'); clearTimeout(S.timer); S.timer = setTimeout(function () { S.timer = 0; pnAdmGuardar().catch(function () {}); }, 900); return; }
     S.touched = true; S.editing.mod = Date.now(); setStatus('Guardando…');
     var ses = S.editing; clearTimeout(S.timer);
     S.timer = setTimeout(function () { S.timer = 0; queueSave(ses); }, 700);
@@ -1044,12 +1062,15 @@
     pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>',
     phone: '<svg viewBox="0 0 24 24"><path d="M5 4h3.5l1.6 4.2-2.2 1.4a11 11 0 0 0 6.5 6.5l1.4-2.2L20 15.5V19a1.8 1.8 0 0 1-2 1.8A16 16 0 0 1 3.2 6 1.8 1.8 0 0 1 5 4z"/></svg>',
     chat: '<svg viewBox="0 0 24 24"><path d="M4 19.5l1.3-3.9A8 8 0 1 1 8.6 19z"/><path d="M9 10.5h6M9 13.5h4"/></svg>',
+    sinvenir: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6 1.2 0 2.3.3 3.2.9"/><circle cx="17.5" cy="16.5" r="4.5"/><path d="M17.5 14.3v2.4l1.6 1"/></svg>',
     cam: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".6"/></svg>',
     tiktok: '<svg viewBox="0 0 24 24"><path d="M13.5 3.5v11.2a3.3 3.3 0 1 1-3.3-3.3"/><path d="M13.5 3.5c.4 2.6 2.4 4.6 5 4.8"/></svg>',
     facebook: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M15.5 8H14a2 2 0 0 0-2 2v10.5M9.5 13.5h5.5"/></svg>',
     youtube: '<svg viewBox="0 0 24 24"><rect x="2.8" y="5.8" width="18.4" height="12.4" rx="4"/><path d="M10.3 9.4l4.4 2.6-4.4 2.6z"/></svg>',
     globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.4 5.3 3.4 8.5s-1 6.1-3.4 8.5c-2.4-2.4-3.4-5.3-3.4-8.5s1-6.1 3.4-8.5z"/></svg>',
     diario: '<svg viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a1.5 1.5 0 0 0 1.5 1.5H19V18M9 7.5h6M9 11h4"/></svg>',
+    fuego: '<svg viewBox="0 0 24 24"><path d="M12 21c-3.6 0-6.3-2.6-6.3-6.1 0-2.6 1.4-4.5 2.9-6 .3 1.8 1.1 3 2.4 3.6-.4-3.3 1-6.2 3.6-8.5.4 2.6 1.6 4.4 3 6 1.2 1.4 1.9 3 1.9 4.9 0 3.5-3 6.1-6.5 6.1z"/><path d="M12 21c-1.6 0-2.8-1.2-2.8-2.8 0-1.5 1-2.5 2.1-3.4.2 1 .8 1.6 1.6 1.9.1-1 .5-1.8 1.2-2.4.6 1 1 2 1 3.1 0 2-1.4 3.6-3.1 3.6z"/></svg>',
+    dado: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="8.8" cy="8.8" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.2" cy="15.2" r="1.3" fill="currentColor" stroke="none"/></svg>',
     cal: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2"/></svg>',
     sunrise: '<svg viewBox="0 0 24 24"><path d="M3 18h18M6 21h12M7 18a5 5 0 0 1 10 0"/><path d="M12 3v6M9.5 5.5 12 3l2.5 2.5M4.6 11.6l1.4 1.4M19.4 11.6 18 13"/></svg>',
     sunset: '<svg viewBox="0 0 24 24"><path d="M3 18h18M6 21h12M7 18a5 5 0 0 1 10 0"/><path d="M12 3v6M9.5 6.5 12 9l2.5-2.5M4.6 11.6l1.4 1.4M19.4 11.6 18 13"/></svg>',
@@ -1279,6 +1300,8 @@
   function tabs() {
     var adm = CLOUD && admMode();
     var cur = S.view === 'day' ? S.dayRet : S.view === 'admin' && !adm ? 'box' : S.view === 'chat' ? S.chatRet : S.view === 'prog' ? (PG.ret || 'box') : S.view;
+    if (cur === 'planes' || cur === 'plan') cur = S.pnRet || 'hoy';
+    if (cur === 'aplanes' || cur === 'aplan' || (cur === 'edit' && S.plEd)) cur = 'ex';
     if (cur === 'ses' || cur === 'mes') cur = 'diario';
     function tb(id, label) {
       return h('button', { type: 'button', 'data-tab': id, 'aria-current': cur === id ? 'true' : 'false', onclick: function () { if (S.view !== id && ltGuard(function () { var b = document.querySelector('nav.tabs button[data-tab="' + id + '"]'); if (b) b.click(); })) return; if (id === 'compes' && S.view !== 'compes') cpEnter(); if (id === 'conta' && S.view !== 'conta' && !Object.keys(CT.dirty).length && !CT.saving) CT.filas = null; if (ADM_TABS[id] && S.view !== id) { if (Date.now() - (BX.admAt || 0) > 60000) admForget(); if (id === 'abox') { BX.admOpen = {}; BX.admQ = ''; } if (id === 'acta') { BX.actQ = ''; BX.actMore = false; } if (id === 'adudas') BX.duF = ''; if (id === 'anuevos') BX.ejF = ''; } if (id === 'diario') id = diarioVista() === 'mes' ? 'mes' : 'ses'; if (S.view !== id) { var stu = stuMode(); if (stu && id === 'hoy') { BX.date = todayStr(); BX.tab = 'dia'; BX.stripStart = null; } S.view = id; render(); scrTo(0); if (id === 'box' || (stu && id === 'hoy')) boxRefresh(); } }, html: (id === 'compes' ? ICON.tribu : ICON[id]) + '<span>' + label + '</span>' + (id === 'compes' && CP.nuevas ? '<b class="tab-n" aria-hidden="true">' + (CP.nuevas > 9 ? '9+' : CP.nuevas) + '</b>' : '') + (id === 'adudas' && admDudN() ? '<b class="tab-n" aria-hidden="true">' + (admDudN() > 9 ? '9+' : admDudN()) + '</b>' : '') + (id === 'anuevos' && admEjN() ? '<b class="tab-n" aria-hidden="true">' + (admEjN() > 9 ? '9+' : admEjN()) + '</b>' : '') + (id === 'abox' && admPetN() ? '<b class="tab-n" aria-hidden="true">' + (admPetN() > 9 ? '9+' : admPetN()) + '</b>' : '') + (id === 'miem' && boxCoach() && boxPending().length ? '<b class="tab-n" aria-hidden="true">' + (boxPending().length > 9 ? '9+' : boxPending().length) + '</b>' : '') });
@@ -1378,6 +1401,9 @@
           row('Entrenos guardados', '30 días', 'Siempre'),
           row('Marcas y porcentajes', 'Sí', 'Sí'),
           row('Objetivos personales', 'No', 'Sí'),
+          azOn() ? row('WOD al azar', 'No', 'Sí') : null,
+          azOn() ? row('Calentamiento recomendado', 'No', 'Sí') : null,
+          row('Evolución en benchmarks', '3 veces de cada uno', 'Siempre'),
           row('Ejercicios con dibujo', 'Sí', 'Sí'),
           row('Cronómetro', 'Sí', 'Sí')
         ])
@@ -1592,7 +1618,7 @@
   function diarioHead(wrap, v) {
     wrap.appendChild(h('div', { class: 'bar', style: 'margin-top:18px' }, [
       h('h2', { class: 'h grow', style: 'margin:0', text: 'Mi diario' }),
-      h('button', { class: 'btn pri', type: 'button', text: '+ Nueva sesión', onclick: function () { openEditor(newSession(), true); } })
+      h('button', { class: 'btn pri', type: 'button', text: '+ Nueva sesión', onclick: pnNueva })
     ]));
     wrap.appendChild(h('div', { class: 'seg seg-w cal-seg', role: 'group', 'aria-label': 'Ver por semana o por mes', style: 'margin-top:12px' }, [['semana', 'Semana'], ['mes', 'Mes']].map(function (o) {
       return h('button', { type: 'button', 'aria-pressed': v === o[0] ? 'true' : 'false', text: o[1], onclick: function () { if (v !== o[0]) { diarioSet(o[0]); S.view = o[0] === 'mes' ? 'mes' : 'ses'; render(); scrTo(0); } } });
@@ -1927,6 +1953,9 @@
       h('h2', { class: 'h grow', style: 'margin:0', text: 'Ejercicios' }),
       h('button', { class: 'btn', type: 'button', text: '+ Añadir', onclick: function () { openAddEx(''); } })
     ]));
+    // el administrador gestiona aquí los planes de varias semanas
+    if (CLOUD && admMode()) wrap.appendChild(h('button', { class: 'pln-op', type: 'button', style: 'margin:0 0 14px', onclick: pulsa(goAdmPlanes) }, [h('span', { class: 'ic', 'aria-hidden': 'true', html: ICON.cal }),
+      h('span', null, [h('b', { text: 'Planes' }), h('span', { text: 'Los planes de varias semanas para quien entrena por libre: créalos, escribe sus entrenos y publícalos.' })]), h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]));
     wrap.appendChild(h('div', { class: 'search' }, [q, catsEl]));
     wrap.appendChild(favEl);
     wrap.appendChild(topEl);
@@ -1938,7 +1967,7 @@
   function buildBackup() {
     return JSON.stringify({
       app: 'crossfit-entrenos', version: 1, exportado: new Date().toISOString(),
-      sesiones: S.sessions, ejercicios: S.custom, marcas: Object.keys(S.marcas).map(function (k) { return S.marcas[k]; }), favoritos: Object.keys(S.favs || {}), logros: loDocs(), objetivos: OB.docs || {}
+      sesiones: S.sessions, ejercicios: S.custom, marcas: Object.keys(S.marcas).map(function (k) { return S.marcas[k]; }), favoritos: Object.keys(S.favs || {}), logros: loDocs(), objetivos: OB.docs || {}, benchmarks: BM.docs || {}
     }, null, 1);
   }
   function restore(text) {
@@ -1964,6 +1993,10 @@
       // objetivos: los que no tenga ya
       var ob = o.objetivos && typeof o.objetivos === 'object' && !Array.isArray(o.objetivos) ? o.objetivos : {}, mob = OB.docs || {};
       Object.keys(ob).slice(0, 100).forEach(function (id) { if (!okId(id) || mob[id]) return; var n = obNorm(id, ob[id]); if (n.tipo && n.titulo.length >= 2) jobs.push(['objetivos', id, obDoc(n)]); });
+      // benchmarks: los que no tenga ya
+      var bk = o.benchmarks && typeof o.benchmarks === 'object' && !Array.isArray(o.benchmarks) ? o.benchmarks : {}, mbk = BM.docs || {};
+      Object.keys(bk).slice(0, 2000).forEach(function (id) { var d = bk[id]; if (!okId(id) || mbk[id] || !d || typeof d !== 'object' || !bmById(d.bm) || !loDia(d.f)) return;
+        jobs.push(['benchmarks', id, { bm: d.bm, f: d.f, v: str(d.v, 40), m: PUNT[d.m] ? d.m : 'reps', tp: TCFG[d.tp] ? d.tp : '', w: cleanWod(d.w), s: str(d.s, 120), i: toNum(d.i, 0) }]); });
       var done = 0;
       (function next() {
         if (!jobs.length) { toast('Copia restaurada (' + done + ')'); return; }
@@ -2045,10 +2078,12 @@
     // un entreno ya publicado en el box se cambia como borrador del box (los alumnos ven el de antes hasta publicar)
     if (ses && !ses._bx && CLOUD && boxCoach() && BX.pub && BX.pub[ses.id]) { bxEditWod(ses.id, ses); return; }
     if (!ses || !ses._bx) S.bxEd = null;
+    if (!ses || !ses._pl) S.plEd = null;
     if (S.view !== 'edit') S.editRet = S.view; S.editing = ses; S.touched = false; S.isNew = !!isNew; S.view = 'edit'; drawEditor(); scrTo(0); }
   function backFromEditor() {
     var r = S.editRet || 'ses';
     S.bxEd = null; if (S.bxT) { clearTimeout(S.bxT); S.bxT = 0; }
+    S.plEd = null;
     if (r === 'day' && S.editing) S.day = S.editing.fecha;
     S.editing = null; S.view = r; render(); scrTo(0);
   }
@@ -2062,6 +2097,10 @@
         if (S.bxEd === e0) backFromEditor();
       }, function () {});
       return;
+    }
+    if (S.plEd) {
+      if (S.timer) { clearTimeout(S.timer); S.timer = 0; pnAdmGuardar().then(backFromEditor, function () {}); return; }
+      backFromEditor(); return;
     }
     if (S.timer) { clearTimeout(S.timer); S.timer = 0; if (S.editing && S.touched) queueSave(S.editing); }
     if (S.editing && plLocked(S.editing)) toast('Guardado. Es de hace más de una semana, así que queda bloqueado: con Wodia Plus lo ves.');
@@ -2265,6 +2304,7 @@
     var min = h('input', { class: 'i mn', type: 'number', inputmode: 'decimal', min: '0', step: 'any', value: b.min === '' ? '' : String(b.min), placeholder: 'min', 'aria-label': 'Minutos del bloque',
       oninput: function () { b.min = this.value === '' ? '' : Math.max(0, toNum(this.value, 0)); refreshTotal(); touch(); } });
     var exs = h('div', { class: 'exs' }, b.ejercicios.map(function (_, ei) { return exEl(bi, ei); }));
+    if (crOn() && crEsCal(b)) exs.insertBefore(crBtn(bi), exs.firstChild);
     exs.appendChild(h('button', { class: 'btn sm addex', type: 'button', text: '+ Ejercicio', onclick: function () {
       b.ejercicios.push({ nombre: '', tiempo: '', series: '', reps: '', peso: '', descanso: '', minuto: '', notas: '' }); recalc(b); touch(); drawEditor(bi + '-' + (b.ejercicios.length - 1));
     } }));
@@ -2276,7 +2316,7 @@
           var go = function () { s.bloques.splice(bi, 1); touch(); drawEditor(); };
           if (b.ejercicios.length) ask({ title: 'Quitar bloque', text: 'Se quitará «' + (b.nombre || 'Bloque') + '» con sus ' + b.ejercicios.length + ' ejercicios.', ok: 'Quitar', danger: true }).then(function (ok) { if (ok) go(); }); else go();
         } })
-      ])]), typeRow(b, min), exs, resRow(b)
+      ])]), bmEdBadge(s, b), typeRow(b, min), exs, resRow(b)
     ]);
   }
   function discPicker(s) {
@@ -2326,9 +2366,9 @@
       if (focusLast) { var l = hrsBox.querySelectorAll('input'); if (l.length) l[l.length - 1].focus(); }
     }
     paintHrs();
-    var chips = h('div', { class: 'chips' }, QUICK.map(function (n) {
+    var chips = h('div', { class: 'chips' }, [h('button', { class: 'chipbtn bmk-add', type: 'button', onclick: function () { bmPick(function (B) { var nb = bmBlock(B); recalc(nb); s.bloques.push(nb); touch(); drawEditor(); }); } }, [h('span', { class: 'bmk-bs', 'aria-hidden': 'true', html: ICON.star }), '+ Benchmark'])].concat(QUICK.map(function (n) {
       return h('button', { class: 'chipbtn', type: 'button', text: '+ ' + n, onclick: function () { s.bloques.push(newBlock(n === 'Otro' ? '' : n)); touch(); drawEditor(); } });
-    }));
+    })));
     var e = S.bxEd, dr = e ? drGet(e.id) : null, me = nbOn() ? nbUser().id : '', ban = null;
     if (e) {
       ban = e.kind === 'aj' ? ['Entreno de ' + memName(e.alumno), 'Solo cambia el suyo, y sigue viendo el de antes hasta que pulses «Guardar cambios». Se guarda solo como borrador mientras escribes.']
@@ -2337,8 +2377,8 @@
         : ['Borrador del box', 'Se guarda solo mientras escribes y lo ven los demás coaches. Los alumnos no lo verán hasta que pulses «Publicar».'];
       if (dr && dr.editor && dr.editor !== me) ban[1] += ' Último en editarlo: ' + memName(dr.editor) + ', ' + agoText(dr.actualizado) + '.';
     }
-    var noDate = !!(e && e.kind !== 'box');
-    var stTxt = e ? (S.touched ? 'Borrador guardado' : dr ? 'Borrador' : e.pub ? 'Sin cambios' : 'Nuevo') : (S.touched ? 'Guardado' : (S.isNew ? 'Nueva sesión' : 'Sin cambios'));
+    var noDate = !!(e && e.kind !== 'box') || !!S.plEd;
+    var stTxt = S.plEd ? S.plEd.titulo + ' · Semana ' + S.plEd.s + ' · Día ' + S.plEd.d : e ? (S.touched ? 'Borrador guardado' : dr ? 'Borrador' : e.pub ? 'Sin cambios' : 'Nuevo') : (S.touched ? 'Guardado' : (S.isNew ? 'Nueva sesión' : 'Sin cambios'));
     var pubTxt = e ? (e.kind === 'aj' ? 'Guardar cambios' : e.kind === 'ind' ? 'Enviar a alumnos' : e.pub ? 'Publicar cambios' : 'Publicar') : 'Guardar sesión';
     app.appendChild(h('main', null, [
       h('div', { class: 'ed-top' }, [h('button', { class: 'btn sm', type: 'button', text: '← Volver', onclick: closeEditor }), h('span', { class: 'status', id: 'st', text: stTxt })]),
@@ -2346,13 +2386,14 @@
       title,
       discPicker(s),
       noDate ? h('div', { class: 'meta' }, [h('div', { class: 'total' }, [h('b', { id: 'tot', text: String(totalMin(s)) }), 'minutos de entreno'])]) : h('div', { class: 'meta' }, [h('label', { class: 'f', style: 'flex:1' }, ['Fecha', date]), h('div', { class: 'total' }, [h('b', { id: 'tot', text: String(totalMin(s)) }), 'minutos de entreno'])]),
-      noDate ? null : h('div', { class: 'f hrsg', role: 'group', 'aria-label': 'Clases' }, [h('span', { text: 'Clases (inicio y fin)' }), hrsBox, h('span', { class: 'hint', text: 'Si varias clases hacen este mismo entreno, añade aquí todas.' })]),
+      noDate || tutRole() === 'libre' ? null : h('div', { class: 'f hrsg', role: 'group', 'aria-label': 'Clases' }, [h('span', { text: 'Clases (inicio y fin)' }), hrsBox, h('span', { class: 'hint', text: 'Si varias clases hacen este mismo entreno, añade aquí todas.' })]),
       blocks, chips,
       !e && esfLibre() ? esfEdRow(s) : null,
       h('label', { class: 'f', style: 'margin-top:18px' }, ['Notas', notes]),
-      e ? h('div', { class: 'edfoot' }, [h('button', { class: 'btn danger', type: 'button', text: e.pub || e.kind === 'aj' ? 'Descartar cambios' : 'Descartar borrador', onclick: bxDiscard })]) : h('div', { class: 'edfoot' }, [
+      e ? h('div', { class: 'edfoot' }, [h('button', { class: 'btn danger', type: 'button', text: e.pub || e.kind === 'aj' ? 'Descartar cambios' : 'Descartar borrador', onclick: bxDiscard })])
+      : S.plEd ? h('div', { class: 'edfoot' }, [h('button', { class: 'btn danger', type: 'button', text: 'Vaciar este día del plan', onclick: pnAdmQuitar })]) : h('div', { class: 'edfoot' }, [
         h('button', { class: 'btn', type: 'button', text: 'Duplicar sesión', onclick: function () {
-          var c = JSON.parse(JSON.stringify(s)); c.id = uid(); c.fecha = todayStr(); c.creado = Date.now(); c.mod = Date.now(); c.titulo = c.titulo ? c.titulo : '';
+          var c = JSON.parse(JSON.stringify(s)); delete c.pl; c.id = uid(); c.fecha = todayStr(); c.creado = Date.now(); c.mod = Date.now(); c.titulo = c.titulo ? c.titulo : '';
           if (S.timer) { clearTimeout(S.timer); S.timer = 0; if (S.touched) queueSave(s); }
           S.editing = c; S.touched = true; S.isNew = false; queueSave(c); drawEditor(); scrTo(0); toast('Sesión duplicada con la fecha de hoy');
         } }),
@@ -2361,7 +2402,7 @@
           ask({ title: 'Borrar sesión', text: 'Se borrará esta sesión y no se puede deshacer.' + (inBox ? ' También se quitará de ' + BX.cur.nombre + ', con los resultados que hayan apuntado.' : ''), ok: 'Borrar', danger: true }).then(function (ok) {
             if (!ok) return;
             if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
-            delete Q[s.id];
+            delete Q[s.id]; bmQuitarSes(s.id);
             var wb = inBox ? boxDropWod({ id: s.id, fecha: BX.pub[s.id] || s.fecha }) : Promise.resolve();
             Store.del('sesiones', s.id).then(function () { return wb; }).then(function () { toast(inBox ? 'Sesión borrada y quitada del box' : 'Sesión borrada'); if (inBox) render(); }, function (e) { toast(inBox ? nbMsg(e) : 'No se pudo borrar'); });
             backFromEditor();
@@ -2440,7 +2481,7 @@
     if (S.view === 'guia' && !(CLOUD && tutRole() === 'coach')) S.view = 'perfil';
     if (!adm && /^(ses|mes|day|rm)$/.test(S.view) && cuentaBox()) S.view = 'hoy';  // la cuenta del box no tiene diario ni marcas
     if (S.view === 'miem' && (adm || !cuentaBox())) S.view = 'box';  // «Miembros» es de la cuenta del box
-    var v = S.view === 'miem' && CLOUD ? viewMiembros() : S.view === 'logros' ? viewLogros() : S.view === 'amigo' && CLOUD ? viewAmigo() : S.view === 'guia' ? viewGuia() : S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'rank' && CLOUD ? viewRank() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'plus' && CLOUD ? viewPlus() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'conta' && CLOUD ? viewConta() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
+    var v = S.view === 'miem' && CLOUD ? viewMiembros() : S.view === 'logros' ? viewLogros() : S.view === 'amigo' && CLOUD ? viewAmigo() : S.view === 'guia' ? viewGuia() : S.view === 'faq' && CLOUD ? viewFaq() : S.view === 'prog' && CLOUD ? viewProg() : S.view === 'rank' && CLOUD ? viewRank() : S.view === 'compes' && CLOUD ? viewCompes() : S.view === 'chat' && CLOUD ? viewChat() : S.view === 'avisos' && CLOUD ? viewAvisos() : S.view === 'sinvenir' && CLOUD ? viewSinVenir() : S.view === 'planes' && CLOUD ? viewPlanes() : S.view === 'plan' && CLOUD ? viewPlan() : S.view === 'aplanes' && CLOUD ? viewAdmPlanes() : S.view === 'aplan' && CLOUD ? viewAdmPlan() : stu && S.view === 'hoy' ? viewStu('dia') : stu && S.view === 'cal' ? viewStu('cal') : S.view === 'perfil' && CLOUD ? viewPerfil() : S.view === 'plus' && CLOUD ? viewPlus() : S.view === 'admin' && CLOUD ? viewAdmin() : S.view === 'abox' && CLOUD ? viewAdmBoxes() : S.view === 'acta' && CLOUD ? viewAdmCuentas() : S.view === 'conta' && CLOUD ? viewConta() : S.view === 'adudas' && CLOUD ? viewAdmDudas() : S.view === 'anuevos' && CLOUD ? viewAdmNuevos() : S.view === 'box' && CLOUD ? viewBox() : S.view === 'rm' ? viewRm() : S.view === 'hoy' ? viewHoy() : S.view === 'ex' ? viewEx() : S.view === 'cp' ? viewCp() : S.view === 'mes' ? viewMes() : S.view === 'day' ? viewDay() : viewSes();
     var conv = chInConv();
     app.appendChild(h('main', null, conv ? v : [h('div', { class: 'dz-bg', 'aria-hidden': 'true' }, [h('i'), dzLogo()]), v]));
     app.classList.toggle('in-chat', conv);
@@ -3225,7 +3266,7 @@
   function repeatLast() {
     var today = todayStr(), src = lastSessionBefore(today);
     if (!src) { openEditor(newSession(today), true); return; }
-    var c = JSON.parse(JSON.stringify(src));
+    var c = JSON.parse(JSON.stringify(src)); delete c.pl;
     c.id = uid(); c.fecha = today; c.creado = Date.now(); c.mod = Date.now();
     c.bloques.forEach(function (b) { b.res = ''; });
     S.lastDisc = c.disc;
@@ -3238,19 +3279,21 @@
     c.bloques[bi].res = String(value || '').slice(0, 80); c.mod = Date.now();
     flushSave(c).then(function () { toast('Resultado guardado ✓'); checkNewRm(c); }, function () { toast('No se pudo guardar el resultado'); });
   }
-  function hsRows(b) {
+  function hsRows(b, onEx) {  // onEx: qué hacer al pulsar un ejercicio (si no, se abre su ficha)
     return b.ejercicios.filter(function (e) { return e.nombre.trim(); }).map(function (e) {
       var ex = findEx(e.nombre), pic = h('span', { class: 'hs-fig tiny', html: hasPic(ex) ? thumbHTML(ex) : '' }), det = exDetail(e, b);
       if (hasPic(ex)) liveAdd(pic, ex);
       var lines = [];
       exSets(e).forEach(function (x) { var d = exDetail(x, b), m = forMe(x, b); if (d) lines.push(h('span', { text: d })); if (m) lines.push(h('span', { class: 'for-me', text: m })); });
       var inner = [pic, h('span', { class: 'hs-ex' }, [h('b', { text: ex ? ex.n : e.nombre })].concat(lines, [e.notas ? h('em', { text: e.notas }) : null]))];
-      return ex ? h('button', { class: 'hs-row', type: 'button', onclick: function () { openDetail(ex); } }, inner) : h('div', { class: 'hs-row' }, inner);
+      return ex ? h('button', { class: 'hs-row', type: 'button', onclick: function () { (onEx || openDetail)(ex); } }, inner) : h('div', { class: 'hs-row' }, inner);
     });
   }
   function hoySession(s) {
     var kids = [h('div', { class: 'hs-top' }, [discChip(s.disc), h('div', { class: 'hrs' }, s.horas.map(function (x) { return h('span', { text: fmtH(x) }); }))])];
     if (s.titulo) kids.push(h('div', { class: 'hs-t', text: s.titulo }));
+    // las notas de la sesión, arriba: son lo primero que hay que leer antes de empezar
+    if (s.notas && String(s.notas).trim()) kids.push(h('p', { class: 'hs-note', text: String(s.notas).trim() }));
     s.bloques.forEach(function (b, bi) {
       var rows = hsRows(b);
       if (!rows.length) return;
@@ -3261,7 +3304,7 @@
         res = h('div', { class: 'hs-res' }, [h('label', { class: 'f' }, [cfg.res[0], inp]), h('button', { class: 'btn sm', type: 'button', text: 'Guardar', onclick: function () { saveResult(s, bi, inp.value); } })]);
       }
       kids.push(h('div', { class: 'hs-b' }, [
-        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre || 'Bloque' }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null, tmBtn(s, bi)])
+        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre || 'Bloque' }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, bmOf(b) ? h('span', { class: 'ttag bmk-tag', text: '★ Benchmark' }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null, tmBtn(s, bi)])
       ].concat(rows, [res])));
     });
     kids.push(h('div', { class: 'hs-act' }, [
@@ -3367,7 +3410,7 @@
     }
     // 2) entreno de hoy
     main.appendChild(h('div', { class: 'hoy-sec' }, [h('h3', { text: coach ? 'En tu diario hoy' : list.length > 1 ? 'Entrenos de hoy' : 'Entreno de hoy' })]));
-    if (list.length) { var op = wodNow(today, list.map(function (s) { return { s: s }; })).map(function (x) { return x.s; }); list.forEach(function (s) { main.appendChild(foldCard(hoySession(s), s, 'h:' + today + ':' + s.id, op.indexOf(s) >= 0)); }); }
+    if (list.length) { var op = wodNow(today, list.map(function (s) { return { s: s }; })).map(function (x) { return x.s; }); list.forEach(function (s) { if (s.pl) main.appendChild(pnBanEl(s)); main.appendChild(foldCard(hoySession(s), s, 'h:' + today + ':' + s.id, op.indexOf(s) >= 0)); if (s.pl) main.appendChild(pnAccEl(s)); }); }
     else {
       var last = lastSessionBefore(today);
       main.appendChild(h('div', { class: 'hoy-empty' }, [
@@ -3379,6 +3422,7 @@
       ]));
     }
     if (list.length) main.appendChild(h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: '+ Añadir otro entreno hoy', onclick: function () { openEditor(newSession(today), true); } }));
+    if (!list.some(function (s) { return s.pl; })) { var pnh = pnHoyEl(); if (pnh) main.appendChild(pnh); }
     // 3) la semana  4) datos
     side.appendChild(h('div', { class: 'hoy-sec' }, [h('h3', { text: 'Esta semana' }), h('button', { class: 'lnk', type: 'button', text: 'Ver completa', onclick: function () { S.view = 'ses'; render(); scrTo(0); } })]));
     side.appendChild(weekStrip(today));
@@ -3405,7 +3449,7 @@
   /* ---------- Box conectado: cuenta, diario en la nube, WOD del box y ranking (Supabase) ---------- */
   var CLOUD = window.CF_APP && window.WODIA_CLOUD && window.WODIA_CLOUD.url && window.WODIA_CLOUD.key ? window.WODIA_CLOUD : null;
   var NB = { s: null, pend: {}, err: '', flushT: 0, flushing: false, pulling: false, lastPull: 0, applying: false };
-  var NB_COLS = { sesiones: 1, ejercicios: 1, marcas: 1, favoritos: 1, logros: 1, objetivos: 1 };
+  var NB_COLS = { sesiones: 1, ejercicios: 1, marcas: 1, favoritos: 1, logros: 1, objetivos: 1, benchmarks: 1 };
   var NB_MSG = {
     fila_no_existe: 'Esa fila ya no existe: la han borrado desde otro aparato. Pulsa ↻ para actualizar.', fila_muy_larga: 'Hay demasiado texto en esa fila. Acorta las notas.',
     color_no_valido: 'Ese color no es válido. Elige otro.', logo_no_valido: 'Ese logo no se puede usar. Prueba con otra imagen (PNG o JPG).',
@@ -3480,7 +3524,8 @@
     Object.keys(NB_COLS).forEach(function (c) { localWrite(c, {}); localNotify(c); });
     NB.applying = false;
     NB.pend = {}; nbSavePend(); NB.err = ''; NB.lastPull = 0;
-    try { localStorage.removeItem('cf_nube_linked'); localStorage.removeItem('cf_box'); localStorage.removeItem('cf_perfil'); localStorage.removeItem('cf_alumno'); } catch (e) {}
+    try { localStorage.removeItem('cf_nube_linked'); localStorage.removeItem('cf_nube_ver'); localStorage.removeItem('cf_box'); localStorage.removeItem('cf_perfil'); localStorage.removeItem('cf_alumno'); } catch (e) {}
+    ftClear();
     NB.perfil = null; NB.ajustes = null; NB.notif = null; NB.dudas = null; NB.push = undefined; NB.anUid = null; NB.anSkip = null; BX.reset();
     CP.list = null; CP.stats = null; CP.nuevas = 0; CP.cart = {}; CP.q = ''; CP.f = 'todas'; TD.list = null; TD.stats = null;
   }
@@ -4066,7 +4111,7 @@
       return CLOUD && nbOn() ? [{ ico: 'abox', t: 'Novedad: los boxes añaden a sus coachs', p: 'Los coachs de cada box ya pueden añadir a otros coachs con su correo. Cada vez que lo hagan te llega un aviso a la campana y al móvil. Quitar a un coach sigue siendo cosa tuya, en «Boxes».' }] : [];
     } },
     { k: 'retos', roles: ['coach'], cards: function () {
-      return CLOUD && nbOn() ? [{ ico: 'medalla', t: 'Nuevo: retos del box', p: 'En Box › «Retos» crea retos para tus alumnos: venir a unas clases, levantar unos kilos, uno que marcan ellos o uno que das tú. Les llega un aviso y quien lo consigue se lleva un parche con los colores de tu box. Si el box tiene cuenta del box, los crea esa cuenta.',
+      return CLOUD && nbOn() ? [{ ico: 'medalla', t: 'Nuevo: retos del box', p: 'En Box › «Retos» crea retos para tus alumnos: venir a unas clases, levantar unos kilos, uno que marcan ellos o uno que das tú. Les llega un aviso y quien lo consigue se lleva un banderín con los colores de tu box. Si el box tiene cuenta del box, los crea esa cuenta.',
         btn: ['Ver los retos', function () { closeModal(); guBox('retos')(); }] }] : [];
     } },
     { k: 'cuenta-box', roles: ['coach'], cards: function () {
@@ -4076,6 +4121,35 @@
     } },
     { k: 'amigos', roles: ['coach', 'alumno', 'libre'], cards: function () {
       return CLOUD && nbOn() && !cuentaBox() ? [{ ico: 'user', t: 'Nuevo: sigue a tus compañeros', p: 'En Tribu › «Amigos» busca a tus compañeros o a quien quieras y pide seguirles. Si aceptan, ves su perfil con sus logros y sus marcas, y te avisamos cuando consigan un logro para que les felicites.', btn: ['Ver amigos', function () { closeModal(); amAbrir(); }] }] : [];
+    } },
+    { k: 'planes', roles: ['libre'], cards: function () {
+      var d = pnOn() ? pnData() : null;
+      return d && (d.planes || []).length ? [{ ico: 'cal', t: 'Nuevo: planes de entrenamiento', p: 'Semanas de entrenos ya preparados, como «Tu primer Hyrox» o «Fuerza para principiantes». En Mi diario pulsa «+ Nueva sesión» › «Seguir un plan», elige qué días entrenas y cada día te sale en «Hoy» el que toca.' + (d.activo && !d.plus ? ' Uno es gratis.' : ''),
+        btn: ['Ver los planes', function () { closeModal(); goPlanes(); }] }] : [];
+    } },
+    { k: 'wod-azar', roles: ['libre'], cards: function () {
+      return azOn() ? [{ ico: 'dado', t: 'Nuevo: WOD al azar', p: '¿No sabes qué entrenar? En Mi diario pulsa «+ Nueva sesión» › «WOD al azar». Dinos cuántos minutos tienes, qué material, tu nivel y el tipo de WOD, y te montamos calentamiento y WOD (y fuerza, si tienes 45 o 60 minutos). Si no te gusta un ejercicio, lo cambias con ↻.' + (azLock() ? ' Es parte de Wodia Plus.' : ''),
+        btn: [azLock() ? 'Ver Wodia Plus' : 'Probarlo', function () { closeModal(); if (azLock()) openPlus(); else azForm(); }] }] : [];
+    } },
+    { k: 'cal-rec', roles: ['libre'], cards: function () {
+      return azOn() ? [{ ico: 'fuego', t: 'Nuevo: calentamiento recomendado', p: 'Al montar tu sesión, pon primero la fuerza y el WOD. Luego, en el bloque «Calentamiento», pulsa «Calentamiento recomendado»: miramos tus ejercicios y te proponemos 5, 8 o 10 minutos de movilidad para las zonas que vas a trabajar (tobillos, cadera, hombros…). El WOD al azar también lo trae ya.' + (azLock() ? ' Es parte de Wodia Plus.' : '') }] : [];
+    } },
+    { k: 'informe-mes', roles: ['coach'], cards: function () {
+      return CLOUD && nbOn() && cuentaBox() ? [{ ico: 'doc', t: 'Nuevo: el informe del mes', p: 'El día 1 de cada mes te llega por correo cómo ha ido el box: altas, bajas, asistencia, ingresos, las clases más llenas y los alumnos en riesgo, comparado con el mes anterior. Solo le llega a esta cuenta del box. Lo puedes quitar en Mi perfil › Avisos.' }] : [];
+    } },
+    { k: 'sin-venir', roles: ['coach'], cards: function () {
+      return CLOUD && nbOn() ? [{ ico: 'sinvenir', t: 'Nuevo: quién lleva tiempo sin venir', p: 'En la campana, arriba del todo, te sale quién lleva 2 semanas sin venir. Pulsa «Mandar mensaje»: te lo dejamos escrito y al enviarlo seguís por el chat. Si sabes que está de vacaciones, pulsa «Vacaciones» y te volvemos a avisar en 2 semanas. Ya no hay aviso de los lunes.' }] : [];
+    } },
+    { k: 'aplausos', roles: ['coach', 'alumno'], cards: function () {
+      if (!CLOUD || !nbOn()) return [];
+      return [tutRole() === 'coach' ? { ico: 'aplauso', t: 'Nuevo: el «¡Bien!»', p: 'En el ranking de cada entreno, al lado del resultado de cada alumno, tienes «¡Bien!». Tócalo para animarle: le llega un aviso. Sus compañeros también se lo pueden dar.' }
+        : { ico: 'aplauso', t: 'Nuevo: dale un «¡Bien!»', p: 'En el ranking de cada entreno, al lado del resultado de tus compañeros, tienes «¡Bien!». Tócalo para animarles: les llega un aviso. En tu resultado ves cuántos te han dado y quién.' }];
+    } },
+    { k: 'benchmarks', roles: ['coach', 'alumno', 'libre'], cards: function () {
+      var r = tutRole();
+      if (r === 'coach') return [{ ico: 'star', t: 'Nuevo: benchmarks', p: 'Al escribir el entreno, pulsa «★ + Benchmark» y elige Fran, Grace, Murph… Se añade con sus ejercicios, repeticiones y pesos. Tus alumnos verán su último resultado y cuánto han mejorado, y tú lo ves en su «Progreso».' }];
+      if (r === 'alumno') return [{ ico: 'star', t: 'Nuevo: tus benchmarks', p: 'Cuando toque Fran, Grace, Murph… verás tu último resultado y tu mejor, para saber qué tienes que batir. En Marcas, «Mis benchmarks», ves cuánto has mejorado.' }];
+      return [{ ico: 'star', t: 'Nuevo: tus benchmarks', p: 'En tu entreno, pulsa «★ + Benchmark» y elige Fran, Grace, Murph… Apunta tu resultado y la próxima vez verás si has mejorado. En Marcas, «Mis benchmarks», ves tu evolución.' + (plOn() ? ' Las 3 primeras veces de cada uno son gratis; después, con Wodia Plus.' : '') }];
     } },
     { k: 'logros', roles: ['alumno', 'libre'], cards: function () {
       return [{ ico: 'medalla', t: 'Nuevo: tus logros', p: 'Consigue parches por tus entrenos, tus semanas seguidas, tus récords, tus kilos en cada levantamiento y cada habilidad nueva: tu primer Bar Muscle-up, tu primer Handstand Hold… Están en Marcas' + (CLOUD && nbOn() ? ' y en tu perfil' : '') + ', y los puedes compartir en tus stories.', btn: ['Ver mis logros', function () { closeModal(); loAbrir('hoy'); }] }];
@@ -4201,7 +4275,8 @@
         { brand: 1, t: 'Bienvenido a Wodia', p: 'Aquí tienes los entrenos de ' + box + ', tus clases y tu progreso. Te enseñamos lo básico en un minuto.' },
         { ico: 'hoy', t: 'Hoy', p: 'El entreno del día y las clases que hay. Toca una clase para apuntarte; si está llena, entras en la lista de espera y te avisamos si queda sitio.' },
         { ico: 'cal', t: 'Calendario', p: 'Los entrenos y las clases de cualquier día. Reserva con antelación y bórrate si al final no puedes ir.' },
-        { ico: 'rm', t: 'Resultados y ranking', p: 'Después de entrenar apunta tu resultado: cada entreno te da hasta 100 puntos para el ranking del box, y venir a clase suma en el de constancia. Lo ves en Mi box. En Marcas guardas tus pesos máximos (1RM) y la app te calcula los kilos de cada porcentaje.' },
+        { ico: 'rm', t: 'Resultados y ranking', p: 'Después de entrenar apunta tu resultado: cada entreno te da hasta 100 puntos para el ranking del box, y venir a clase suma en el de constancia. Lo ves en Mi box. En el ranking de cada entreno, dale un «¡Bien!» a tus compañeros: les llega un aviso. En Marcas guardas tus pesos máximos (1RM) y la app te calcula los kilos de cada porcentaje.' },
+        { ico: 'star', t: 'Benchmarks', p: 'Cuando toque Fran, Grace, Murph…, encima de «Tu resultado» verás tu último resultado y tu mejor, para saber qué tienes que batir. Al guardarlo te decimos si has mejorado. En Marcas, «Mis benchmarks», ves la gráfica de cada uno.' },
         { ico: 'esf', t: '¿Cómo te has sentido?', p: 'Al acabar cada clase te llega un aviso para puntuar tu esfuerzo del 1 al 10. Tienes hasta el final del día siguiente. Lo ve tu coach y le ayuda a ajustar los entrenos.' },
         { ico: 'medalla', t: 'Tus logros', p: 'Parches por tus entrenos, tus semanas seguidas, tus récords, tus kilos en cada levantamiento, cada habilidad nueva y los retos de tu box. Los ves en Marcas' + (on ? ' y en tu perfil' : '') + ', y los puedes compartir.' + (on ? ' En Tribu › «Amigos» puedes seguir a otros y ver los suyos.' : '') },
         EJ,
@@ -4213,10 +4288,11 @@
       coach: [
         { brand: 1, t: cbx ? 'Bienvenido, ' + box : 'Bienvenido, coach', p: 'Desde aquí publicas los entrenos de ' + box + ', llevas las clases y hablas con tus alumnos. Te lo enseñamos en un minuto.' },
         { ico: 'box', t: 'Box', p: 'Escribe el entreno de cada día: se queda en borrador hasta que lo publicas. Aquí también montas el horario de clases (puedes crear tus propios tipos de clase, cada uno con su color) aceptas a los alumnos que piden entrar con el código del box y, en «Miembros», añades a otros coachs con su correo. Con «Colores del box» pones tu logo y tus colores.' },
-        { ico: 'hoy', t: 'Hoy y pasar lista', p: 'Las clases del día y quién va a cada una. Desde una hora antes de la clase puedes pasar lista y guardarla con un botón.' },
+        { ico: 'star', t: 'Benchmarks', p: 'Al escribir el entreno, pulsa «★ + Benchmark» y elige Fran, Grace, Murph… Se añade con sus ejercicios, repeticiones y pesos. Tus alumnos verán su último resultado y su mejor, y tú, su gráfica en su «Progreso».' },
+        { ico: 'hoy', t: 'Hoy y pasar lista', p: 'Las clases del día y quién va a cada una. Desde una hora antes de la clase puedes pasar lista y guardarla con un botón. En el ranking de cada entreno, dale un «¡Bien!» a tus alumnos: les llega un aviso.' },
         { ico: 'mega', t: 'Anuncios y chat', p: 'Manda anuncios a todo el box, al momento o programados, y contesta a tus alumnos por el chat. La campana te avisa de lo que tienes pendiente.' },
-        { ico: 'medalla', t: 'Retos del box', p: 'En Box › «Retos» creas retos para tus alumnos: venir a unas clases, levantar unos kilos, uno que marcan ellos o uno que das tú. Quien lo consigue se lleva un parche con los colores de tu box. Si el box tiene cuenta del box, los crea esa cuenta.' },
-        { ico: 'tv', t: 'Seguimiento y tele', p: 'Ves la asistencia y el progreso de cada alumno, y te avisamos de quién lleva tiempo sin venir. Con «Proyectar» pones el entreno (o solo una parte, o el reloj del WOD) en la tele del box, en una tele concreta o en todas a la vez, y sigues usando la app.', x: 'Si la tele va con cable al ordenador: pulsa la tecla de Windows + P y elige «Extender» (en Mac, que no esté en «Duplicar»). Si no, la tele copia lo que ves en el ordenador.' },
+        { ico: 'medalla', t: 'Retos del box', p: 'En Box › «Retos» creas retos para tus alumnos: venir a unas clases, levantar unos kilos, uno que marcan ellos o uno que das tú. Quien lo consigue se lleva un banderín con los colores de tu box. Si el box tiene cuenta del box, los crea esa cuenta.' },
+        { ico: 'tv', t: 'Seguimiento y tele', p: 'Ves la asistencia y el progreso de cada alumno, y en la campana te sale quién lleva tiempo sin venir, con un mensaje ya escrito para mandarle. Con «Proyectar» pones el entreno (o solo una parte, o el reloj del WOD) en la tele del box, en una tele concreta o en todas a la vez, y sigues usando la app.', x: 'Si la tele va con cable al ordenador: pulsa la tecla de Windows + P y elige «Extender» (en Mac, que no esté en «Duplicar»). Si no, la tele copia lo que ves en el ordenador.' },
         { ico: 'esf', t: 'El esfuerzo de cada clase', p: 'Al acabar cada clase, tus alumnos puntúan su esfuerzo del 1 al 10. En Hoy y en Box › «Día» ves la media de la clase y la nota de cada uno. En su «Progreso», su carga por semanas, y te avisamos si alguien sube demasiado de golpe.' },
         { ico: 'card', t: 'Tarifas y pagos', p: 'En Box, «Tarifas»: crea tus cuotas al mes y tus bonos de clases (también días sueltos), asígnalos a tus alumnos y marca quién ha pagado.' },
         sedesOn() ? { ico: 'pin', t: 'Tus sedes', p: 'En Box, «Horario», cada clase es de una sede y arriba eliges cuál ver. El entreno del día es el mismo en todas. Si en Hoy coinciden dos clases, arriba de «Asistencia» eliges la sede.' } : null,
@@ -4232,9 +4308,13 @@
         { brand: 1, t: 'Bienvenido a Wodia', p: 'Tu diario de entrenos: apuntas lo que haces, ves cómo mejoras y aprendes cada ejercicio. Te lo enseñamos en un minuto.' },
         { ico: 'diario', t: 'Mi diario', p: 'Apunta cada entreno por bloques: calentamiento, fuerza, WOD… Elige el tipo (AMRAP, EMOM, For Time, series…) y la app calcula los minutos y guarda tu resultado. Cada bloque, también el calentamiento, tiene su cronómetro.' },
         { ico: 'hoy', t: 'Hoy', p: 'El entreno que te toca hoy y cómo llevas la semana.' },
+        on ? { ico: 'cal', t: 'Planes', p: 'Al pulsar «+ Nueva sesión» puedes seguir un plan de varias semanas (Hyrox, fuerza, tu primer Pull-up…): eliges qué días entrenas y cada día te sale en «Hoy» el entreno que toca.' } : null,
+        azOn() ? { ico: 'fuego', t: 'Calentamiento recomendado', p: 'Cuando montes tu sesión, pon la fuerza y el WOD y pulsa «Calentamiento recomendado» en el bloque «Calentamiento»: te proponemos movilidad para las zonas que vas a trabajar.' + (azLock() ? ' Es parte de Wodia Plus.' : '') } : null,
+        azOn() ? { ico: 'dado', t: 'WOD al azar', p: '¿No sabes qué entrenar? En «+ Nueva sesión» › «WOD al azar» dices cuántos minutos tienes y qué material, y te montamos el entreno con calentamiento. Entre bloques te dejamos unos minutos para preparar el material y descansar.' + (azLock() ? ' Es parte de Wodia Plus.' : '') } : null,
         { ico: 'esf', t: 'Tu carga', p: 'Al guardar un entreno, puntúa del 1 al 10 cómo te has sentido. En Mi diario ves tu carga por semanas y te avisamos si subes demasiado de golpe.' },
         EJ,
         { ico: 'rm', t: 'Marcas', p: 'Guarda tus pesos máximos (1RM) y mira cómo suben. La app te calcula los kilos de cada porcentaje para tus entrenos.' },
+        { ico: 'star', t: 'Benchmarks', p: 'En tu entreno, pulsa «★ + Benchmark» y elige Fran, Grace, Murph… Apunta tu resultado y la próxima vez verás si has mejorado. En Marcas, «Mis benchmarks», ves tu gráfica.' + (plOn() ? ' Las 3 primeras veces de cada uno son gratis; después, con Wodia Plus.' : '') },
         { ico: 'medalla', t: 'Mis objetivos', p: 'En Marcas, «Mis objetivos»: ponte uno (unos kilos, unas repeticiones, algo que marcas tú o entrenar unos días), mira cómo avanzas y lo celebramos cuando lo consigas, con su parche. Solo los ves tú.' + (plOn() ? ' Es parte de Wodia Plus.' : '') },
         { ico: 'medalla', t: 'Tus logros', p: 'Parches por tus entrenos, tus semanas seguidas, tus récords, tus kilos en cada levantamiento y cada habilidad nueva. Los ves en Marcas' + (on ? ' y en tu perfil' : '') + ', y los puedes compartir.' + (on ? ' En Tribu › «Amigos» puedes seguir a otros y ver los suyos.' : '') },
         on ? { ico: 'box', t: '¿Tu box usa Wodia?', p: 'En Box pon el código que te den en tu gimnasio y verás sus entrenos, sus clases y podrás reservar. Si todavía no lo usa, pulsa «Quiero Wodia en mi box» y nos lo cuentas.' } : null,
@@ -4737,27 +4817,135 @@
       return s.replace('<svg ', '<svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + hh + '" style="--fig:' + col + ';--far:' + col + ';--eq:' + eq + ';--eqf:none;--gr:transparent" ');
     } catch (er) { return ''; }
   }
-  function loPatch(x, cls) {
-    if (x.R || x.O) return rePatch(x, cls);
-    var k = ++LO.k, l = x.lvl, A = 'var(--acc)', af = loArcFont(x.arc);
-    var fill = l === 0 ? 'none' : l === 1 ? 'var(--card)' : l === 2 ? A : '#1b1c1e';
-    var ring = l === 0 ? 'var(--line)' : l === 2 ? 'color-mix(in srgb,var(--acc) 80%,#000)' : A;
-    var stitch = l === 0 ? 'var(--line)' : l === 2 ? '#fff' : A;
-    var core = l === 0 ? 'none' : l === 2 ? '#fff' : A;
-    var txt = l === 0 ? 'var(--mute)' : l === 1 ? 'var(--ink)' : l === 2 ? '#fff' : '#e9e5dd';
-    var mid = l === 0 ? 'var(--mute)' : l === 2 ? A : '#fff';
-    var s = '<svg viewBox="0 0 120 120" class="lo-p' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' +
-      '<defs><path id="lo-a' + k + '" d="M 20.5 60 A 39.5 39.5 0 0 1 99.5 60"/><path id="lo-b' + k + '" d="M 20 62 A 40 40 0 0 0 100 62"/></defs>' +
-      '<circle cx="60" cy="60" r="56" fill="' + fill + '" stroke="' + ring + '" stroke-width="3"/>' +
-      '<circle cx="60" cy="60" r="51" fill="none" stroke="' + stitch + '" stroke-width="1.6" stroke-dasharray="3 3"/>' +
-      '<circle cx="60" cy="60" r="31" fill="' + core + '"' + (l === 0 ? ' stroke="var(--line)" stroke-width="2"' : '') + '/>' +
-      '<text class="lo-at" fill="' + txt + '" style="font-size:' + af[0] + 'px;letter-spacing:' + af[1] + 'px"><textPath href="#lo-a' + k + '" startOffset="50%" text-anchor="middle">' + rsE(x.arc) + '</textPath></text>' +
-      '<text class="lo-at" fill="' + txt + '"><textPath href="#lo-b' + k + '" startOffset="50%" text-anchor="middle">★ WODIA ★</textPath></text>';
-    if (x.fig) s += loFigSvg(x.fig, x.fr, 36, 36, 48, 48, mid, l === 2 ? '#1b1c1e' : mid);
-    else s += '<text x="60" y="' + (x.num.length > 3 ? 69 : 71) + '" text-anchor="middle" class="lo-n" fill="' + mid + '" style="font-size:' + (x.num.length > 3 ? 22 : 28) + 'px">' + rsE(x.num) + '</text>';
-    if (l === 0 && x.prog > 0) { var C = 2 * Math.PI * 56; s += '<circle cx="60" cy="60" r="56" fill="none" stroke="' + A + '" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="' + (C * x.prog).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 60 60)"/>'; }
+  /* --- los diseños de los logros ---
+     Niveles: insignia hexagonal que crece (1 sola, 2 con alas, 3 con alas doradas y corona).
+     Habilidades: rombo. Retos del box y objetivos: banderín con sus colores.
+     loDis(x, P) devuelve la lista de piezas; loDisSvg las pinta en la app y loDisCanvas en la imagen para compartir. */
+  var LO_D = '#1b1c1e', LO_CR = '#f3eee7', LO_G1 = '#f8dc8f', LO_G2 = '#c48d2a';
+  function loF(v) { return (Math.round(v * 100) / 100).toString(); }
+  function loPol(cx, cy, r, a) { return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
+  function loHexD(cx, cy, r) { var p = ''; for (var i = 0; i < 6; i++) { var q = loPol(cx, cy, r, -Math.PI / 2 + i * Math.PI / 3); p += (i ? 'L' : 'M') + loF(q[0]) + ' ' + loF(q[1]); } return p + 'Z'; }
+  function loStarD(cx, cy, r) { var p = ''; for (var i = 0; i < 10; i++) { var q = loPol(cx, cy, i % 2 ? r * 0.45 : r, -Math.PI / 2 + i * Math.PI / 5); p += (i ? 'L' : 'M') + loF(q[0]) + ' ' + loF(q[1]); } return p + 'Z'; }
+  function loRRD(x, y, w, hh, r) { return 'M' + (x + r) + ' ' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + r) + 'V' + (y + hh - r) + 'Q' + (x + w) + ' ' + (y + hh) + ' ' + (x + w - r) + ' ' + (y + hh) + 'H' + (x + r) + 'Q' + x + ' ' + (y + hh) + ' ' + x + ' ' + (y + hh - r) + 'V' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Z'; }
+  function loLeafD(bx, by, tx, ty, w) {
+    var mx = (bx + tx) / 2, my = (by + ty) / 2, L = Math.hypot(tx - bx, ty - by), nx = -(ty - by) / L * w, ny = (tx - bx) / L * w;
+    return 'M' + loF(bx) + ' ' + loF(by) + 'Q' + loF(mx + nx) + ' ' + loF(my + ny) + ' ' + loF(tx) + ' ' + loF(ty) + 'Q' + loF(mx - nx) + ' ' + loF(my - ny) + ' ' + loF(bx) + ' ' + loF(by) + 'Z';
+  }
+  // Las plumas de un ala (y su reflejo al otro lado)
+  function loAla(o, n, len, c1, c2) {
+    for (var i = 0; i < n; i++) {
+      var by = 46 + i * 7.5, tl = len - i * 4.2, an = -0.55 + i * 0.22, tx = 30 - tl * Math.cos(an), ty = by + tl * Math.sin(an);
+      o.push({ d: loLeafD(30, by, tx, ty, 3.4), f: i % 2 ? c2 : c1 }, { d: loLeafD(90, by, 120 - tx, ty, -3.4), f: i % 2 ? c2 : c1 });
+    }
+  }
+  // Tamaño de letra para que un texto quepa en un ancho
+  function loFit(t, w, base, ls) { var n = Math.max(1, String(t).length); return Math.max(4.6, Math.min(base, (w / n - ls) / 0.52)); }
+  function loLin(t, max) { var w = String(t).split(/\s+/), o = [], c = ''; w.forEach(function (p) { var n = c ? c + ' ' + p : p; if (c && n.length > max) { o.push(c); c = p; } else c = n; }); if (c) o.push(c); return o.length > 2 ? [o[0], o.slice(1).join(' ')] : o; }
+  function loPlaca(o, x, y, w, t, f, ink) { var ls = t.length > 14 ? 0.4 : 1; o.push({ d: loRRD(x, y, w, 14, 2), f: f }, { t: t, x: 60, y: y + 10.6, fs: loFit(t, w - 6, 8.6, ls), ls: ls, f: ink }); }
+  function loDis(x, P) {
+    var o = [], on, R = x.R || x.O;
+    if (R) {
+      var C = reCol(R); on = x.ok;
+      var cc = on ? C.c : 'none', ln = on ? C.ring : P.line, ink = on ? C.ink : P.mute, top = reBoxTxt(R), body = 'M24 9L96 9L96 112L60 96L24 112Z';
+      o.push({ d: 'M18 8L102 8', s: ln, w: 4, cap: 1 }, { d: body, f: cc, s: ln, w: 2.4 }, { d: 'M29 14L91 14L91 104L60 90.5L29 104Z', s: on ? C.ink : P.line, w: 1, dash: [3, 2.5] });
+      var tl = top.length > 12 ? 0.8 : 1.4; o.push({ t: top, x: 60, y: 26, fs: loFit(top, 60, 6.6, tl), ls: tl, f: ink });
+      o.push({ c: [60, 48, 17], f: on ? C.ink : 'none', s: on ? null : P.line, w: 2 });
+      var ls = loLin(x.arc, 12), fs = Math.min.apply(null, ls.map(function (t) { return loFit(t, 60, 9, 0.8); }));
+      ls.forEach(function (t, i) { o.push({ t: t, x: 60, y: ls.length > 1 ? 75 + i * 10 : 79, fs: fs, ls: 0.8, f: ink }); });
+      o.push({ core: [60, 48, 17], col: on ? C.c : P.mute, eq: on ? C.eq : P.mute });
+      if (!on && x.prog > 0) o.push({ prog: body, s: C.c, w: 3.4, v: x.prog });
+      return o;
+    }
+    if (x.H) {
+      on = x.lvl > 0;
+      var A = on ? P.A : 'none', ink2 = on ? '#ffffff' : P.mute, rom = 'M60 5L113 58L60 111L7 58Z';
+      o.push({ d: rom, f: on ? LO_D : 'none', s: on ? P.A : P.line, w: 3 }, { d: 'M60 12L106 58L60 104L14 58Z', s: on ? LO_CR : P.line, w: 0.9 });
+      o.push({ d: 'M60 17L63 22L60 27L57 22Z', f: on ? P.A : P.line }, { t: 'WODIA', x: 60, y: 35, fs: 6, ls: 2.2, f: on ? LO_CR : P.mute });
+      o.push({ c: [60, 58, 20], f: A, s: on ? null : P.line, w: 2 });
+      if (on) loPlaca(o, 10, 81, 100, x.arc, P.A, ink2); else { o.push({ d: loRRD(10, 81, 100, 14, 2), s: P.line, w: 1.4 }); o.push({ t: x.arc, x: 60, y: 91.6, fs: loFit(x.arc, 94, 8.6, 0.4), ls: 0.4, f: P.mute }); }
+      o.push({ d: 'M60 99L62.5 103L60 107L57.5 103Z', f: on ? P.A : P.line });
+      o.push({ core: [60, 58, 20], col: on ? '#ffffff' : P.mute, eq: on ? LO_D : P.mute });
+      return o;
+    }
+    var l = x.lvl;
+    if (!l) {
+      var hx = loHexD(60, 58, 46);
+      o.push({ d: hx, s: P.line, w: 2.4 }, { d: loHexD(60, 58, 41.5), s: P.line, w: 1.1, dash: [3, 2.5] }, { t: 'WODIA', x: 60, y: 31, fs: 6.2, ls: 2.2, f: P.mute });
+      o.push({ c: [60, 55, 18], s: P.line, w: 2 }, { d: loRRD(20, 79, 80, 14, 2), s: P.line, w: 1.4 });
+      o.push({ t: x.arc, x: 60, y: 89.6, fs: loFit(x.arc, 74, 8.6, 0.4), ls: 0.4, f: P.mute }, { core: [60, 55, 18], col: P.mute, eq: P.mute });
+      if (x.prog > 0) o.push({ prog: hx, s: P.A, w: 3, v: x.prog });
+      return o;
+    }
+    if (l === 1) {
+      o.push({ d: loHexD(60, 58, 46), f: LO_D, s: P.A, w: 3 }, { d: loHexD(60, 58, 41.5), s: P.A, w: 1.1, dash: [3, 2.5] }, { t: 'WODIA', x: 60, y: 31, fs: 6.2, ls: 2.2, f: LO_CR });
+      o.push({ c: [60, 55, 18], f: P.A }); loPlaca(o, 20, 79, 80, x.arc, P.A, '#ffffff'); o.push({ core: [60, 55, 18], col: '#ffffff', eq: LO_D });
+      return o;
+    }
+    if (l === 2) {
+      loAla(o, 3, 26, P.A, P.AD);
+      o.push({ d: loHexD(60, 58, 44), f: LO_D, s: P.A, w: 3 }, { d: loHexD(60, 58, 39.5), s: LO_CR, w: 0.9 }, { t: 'WODIA', x: 60, y: 33.5, fs: 6, ls: 2.2, f: LO_CR });
+      o.push({ c: [60, 56, 18], f: P.A, s: LO_CR, w: 1.2 }); loPlaca(o, 20, 80, 80, x.arc, P.A, '#ffffff'); o.push({ core: [60, 56, 18], col: '#ffffff', eq: LO_D });
+      return o;
+    }
+    loAla(o, 5, 32, P.G, P.A);
+    o.push({ d: 'M44 20L46 8L53 14L60 4L67 14L74 8L76 20Z', f: P.G, s: LO_D, w: 0.8 });
+    o.push({ d: loHexD(60, 58, 42), f: LO_D, s: P.G, w: 3.2 }, { d: loHexD(60, 58, 37.5), s: P.A, w: 1.2, dash: [3, 2.5] });
+    o.push({ d: loStarD(48, 30, 2.8), f: P.A }, { d: loStarD(60, 27, 3.6), f: P.A }, { d: loStarD(72, 30, 2.8), f: P.A });
+    o.push({ c: [60, 52, 18], f: P.A, s: P.G, w: 2 }, { t: 'WODIA', x: 60, y: 80.5, fs: 6.4, ls: 2.4, f: LO_CR });
+    var y = 84, rr = 179.33, lr = x.arc.length > 16 ? 0.5 : 1.1;
+    o.push({ d: 'M16 ' + (y + 3) + 'L3 ' + (y + 5) + 'L8 ' + (y + 11) + 'L3 ' + (y + 18) + 'L18 ' + (y + 16) + 'Z', f: P.AD }, { d: 'M104 ' + (y + 3) + 'L117 ' + (y + 5) + 'L112 ' + (y + 11) + 'L117 ' + (y + 18) + 'L102 ' + (y + 16) + 'Z', f: P.AD });
+    o.push({ d: 'M12 ' + y + 'Q60 ' + (y + 12) + ' 108 ' + y + 'L108 ' + (y + 14) + 'Q60 ' + (y + 26) + ' 12 ' + (y + 14) + 'Z', f: P.A });
+    o.push({ ta: x.arc, cx: 60, cy: y + 16.4 - rr, r: rr, fs: loFit(x.arc, 86, 8.6, lr), ls: lr, f: '#ffffff' });
+    o.push({ core: [60, 52, 18], col: '#ffffff', eq: LO_D });
+    return o;
+  }
+  function loCentro(x) { return x.fig ? null : String(x.num || ''); }
+  function loDisSvg(x, cls) {
+    var k = ++LO.k, gid = 'lo-g' + k, P = { A: 'var(--acc)', AD: 'color-mix(in srgb,var(--acc) 72%,#000)', G: 'url(#' + gid + ')', line: 'var(--line)', mute: 'var(--mute)' };
+    var s = '<svg viewBox="0 0 120 120" class="lo-p' + (x.R || x.O ? ' rto-p' : '') + (cls ? ' ' + cls : '') + '" aria-hidden="true"><defs><linearGradient id="' + gid + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="120" y2="120">' +
+      [LO_G1, LO_G2, LO_G1, LO_G2, LO_G1].map(function (c, i) { return '<stop offset="' + i / 4 + '" stop-color="' + c + '"/>'; }).join('') + '</linearGradient></defs>';
+    loDis(x, P).forEach(function (p, i) {
+      var st = (p.f ? ' fill="' + p.f + '"' : ' fill="none"') + (p.s ? ' stroke="' + p.s + '" stroke-width="' + p.w + '" stroke-linejoin="round"' + (p.cap ? ' stroke-linecap="round"' : '') + (p.dash ? ' stroke-dasharray="' + p.dash.join(' ') + '"' : '') : '');
+      if (p.d) s += '<path d="' + p.d + '"' + st + '/>';
+      else if (p.c) s += '<circle cx="' + p.c[0] + '" cy="' + p.c[1] + '" r="' + p.c[2] + '"' + st + '/>';
+      else if (p.t != null) s += '<text class="lo-at" x="' + p.x + '" y="' + p.y + '" text-anchor="middle" fill="' + p.f + '" style="font-size:' + loF(p.fs) + 'px;letter-spacing:' + p.ls + 'px">' + rsE(p.t) + '</text>';
+      else if (p.ta != null) {
+        var id = 'lo-r' + k + '-' + i, dx = 52, dy = Math.sqrt(p.r * p.r - dx * dx);
+        s += '<defs><path id="' + id + '" d="M' + loF(p.cx - dx) + ' ' + loF(p.cy + dy) + 'A' + p.r + ' ' + p.r + ' 0 0 0 ' + loF(p.cx + dx) + ' ' + loF(p.cy + dy) + '"/></defs><text class="lo-at" fill="' + p.f + '" style="font-size:' + loF(p.fs) + 'px;letter-spacing:' + p.ls + 'px"><textPath href="#' + id + '" startOffset="50%" text-anchor="middle">' + rsE(p.ta) + '</textPath></text>';
+      } else if (p.core) {
+        var c = p.core, n = loCentro(x);
+        if (n == null) { var w = c[2] * 1.62; s += loFigSvg(x.fig, x.fr, loF(c[0] - w / 2), loF(c[1] - w / 2), loF(w), loF(w), p.col, p.eq); }
+        else if (n) { var fs = (n.length > 3 ? 22 : 28) * c[2] / 30; s += '<text x="' + c[0] + '" y="' + loF(c[1] + fs * 0.36) + '" text-anchor="middle" class="lo-n" fill="' + p.col + '" style="font-size:' + loF(fs) + 'px">' + rsE(n) + '</text>'; }
+      } else if (p.prog) s += '<path d="' + p.prog + '" pathLength="100" fill="none" stroke="' + p.s + '" stroke-width="' + p.w + '" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="' + loF(p.v * 100) + ' 100"/>';
+    });
     return s + '</svg>';
   }
+  function loDisCanvas(g, cx, cy, size, x, fig, A) {
+    if (!/^#[0-9a-f]{6}$/i.test(A || '')) A = '#e8540f';
+    var gr = g.createLinearGradient(0, 0, 120, 120); [LO_G1, LO_G2, LO_G1, LO_G2, LO_G1].forEach(function (c, i) { gr.addColorStop(i / 4, c); });
+    var P = { A: A, AD: reDark(A, 0.72), G: gr, line: '#d8d2c6', mute: '#8a857c' }, k = size / 120;
+    g.save(); g.translate(cx, cy); g.scale(k, k); g.translate(-60, -60); g.lineJoin = 'round';
+    loDis(x, P).forEach(function (p) {
+      if (p.d || p.c) {
+        var pa; if (p.d) pa = new Path2D(p.d); else { pa = new Path2D(); pa.arc(p.c[0], p.c[1], p.c[2], 0, Math.PI * 2); }
+        if (p.f && p.f !== 'none') { g.fillStyle = p.f; g.fill(pa); }
+        if (p.s) { g.strokeStyle = p.s; g.lineWidth = p.w; g.lineCap = p.cap ? 'round' : 'butt'; g.setLineDash(p.dash || []); g.stroke(pa); g.setLineDash([]); }
+      } else if (p.t != null) {
+        g.fillStyle = p.f; g.font = '700 ' + p.fs + 'px "Barlow Condensed", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+        var ch = String(p.t).split(''), ws = ch.map(function (c) { return g.measureText(c).width; }), tot = ws.reduce(function (a, v) { return a + v; }, 0) + p.ls * (ch.length - 1), xx = p.x - tot / 2;
+        ch.forEach(function (c, i) { g.fillText(c, xx, p.y); xx += ws[i] + p.ls; });
+      } else if (p.ta != null) { g.save(); g.fillStyle = p.f; g.translate(p.cx, p.cy); rsArcText(g, p.ta, p.r, false, p.fs, p.ls); g.restore(); }
+      else if (p.core) {
+        var c = p.core, n = loCentro(x);
+        if (n == null) { if (fig) { var w = c[2] * 1.62; g.drawImage(fig, c[0] - w / 2, c[1] - w / 2, w, w); } }
+        else if (n) { var fs = (n.length > 3 ? 22 : 28) * c[2] / 30; g.fillStyle = p.col; g.font = '700 ' + fs + 'px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(n, c[0], c[1] + fs * 0.36); }
+      }
+    });
+    g.restore();
+  }
+  // Colores del dibujo del ejercicio en la imagen para compartir
+  function loFigCol(x) { if (x.R || x.O) { var C = reCol(x.R || x.O); return [C.c, C.eq]; } return ['#ffffff', LO_D]; }
+  function loPatch(x, cls) { return loDisSvg(x, cls); }
 
   /* --- las pantallas --- */
   function loTile(x) {
@@ -4839,8 +5027,33 @@
       }
     }
     if (x.ok) body.push(h('div', { class: 'bar lo-bar' }, [h('button', { class: 'btn pri grow', type: 'button', text: 'Compartir', onclick: function (ev) { loCompartir(x, ev.currentTarget); } }),
-      x.H ? h('button', { class: 'btn ghost', type: 'button', text: 'Quitar', onclick: function () { loQuitar(x); } }) : null]));
+      x.H ? h('button', { class: 'btn ghost', type: 'button', text: 'Quitar', onclick: function () { loQuitar(x); } })
+        : x.L ? h('button', { class: 'btn ghost', type: 'button', text: loMarcasL(x.L) ? 'Lo apunté mal' : 'Hay un error', onclick: function () { loRevisar(x); } }) : null]));
     openModal(h('div', { class: 'sheet lo-sheet' }, body));
+  }
+  // Un aviso con un solo botón
+  function loInfo(t, p) { openModal(h('div', { class: 'sheet' }, [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+    h('h3', { text: t }), h('p', { class: 'muted', text: p }), h('div', { class: 'bar', style: 'margin-top:14px' }, [h('button', { class: 'btn pri grow', type: 'button', text: 'Entendido', onclick: function () { closeModal(); } })])])); }
+  // Los que salen de «Marcas» (récords, kilos y levantamientos); los otros, de las clases y el diario
+  function loMarcasL(L) { return !!L.kg || L.id === 'kilos' || L.id === 'records'; }
+  // Si se equivocó (una marca mal apuntada, una asistencia que no era…): se vuelve a contar con lo que tiene ahora y, si le toca menos, se corrige
+  function loRevisar(x) {
+    var L = x.L, d = loDocs()[x.k] || {};
+    if (!loListo() || (!loMarcasL(L) && LO.boxFail)) { toast('No se han podido cargar tus clases. Inténtalo con conexión.'); return; }
+    var v = loValor(L), tv = loTv(L, d), n = 0, cur = x.lvl; tv.forEach(function (t) { if (v >= t) n++; });
+    var enBox = loEnBox(), como = L.kg || L.id === 'kilos' ? 'Tu mejor marca de ' + (L.kg ? L.t : 'cualquier ejercicio') + ' en «Marcas» es de ' + fmtKg(v) + ' kg.'
+      : L.id === 'records' ? 'Cuentan las veces que has mejorado una marca en «Marcas»: llevas ' + plural(v, 'récord', 'récords') + '.'
+      : L.id === 'box' ? 'Cuenta desde el día en que entraste en tu box: llevas ' + plural(v, 'año', 'años') + '.'
+      : (enBox ? 'Cuentan las clases a las que has ido (las que marca tu coach al pasar lista) y los entrenos de tu diario' : 'Cuentan los entrenos de tu diario') + ': ' + (L.id === 'racha' ? 'tu mejor racha es de ' + plural(v, 'semana', 'semanas') : 'llevas ' + plural(v, 'entreno', 'entrenos')) + '.';
+    var arr = loMarcasL(L) ? 'Si una marca está mal, corrígela o bórrala en «Marcas» y vuelve aquí.'
+      : L.id === 'box' ? 'Si la fecha no es la buena, pídele a tu box que la corrija.'
+      : enBox ? 'Si alguna está mal, pídele a tu coach que corrija la asistencia o borra el entreno de tu diario, y vuelve aquí.' : 'Si sobra alguno, bórralo de tu diario y vuelve aquí.';
+    if (n >= cur) { loInfo('Te corresponde', como + ' Con eso te corresponde el nivel ' + cur + '. ' + arr); return; }
+    ask({ title: 'Corregir «' + x.t + '»', text: como + ' ' + (n ? 'Con eso te corresponde el nivel ' + n + ', no el ' + cur + '. Se queda en el nivel ' + n + '.' : 'Con eso no te corresponde todavía. Se quita de tus logros.') + ' Cuando lo consigas de verdad, te saldrá otra vez.', ok: 'Corregir' }).then(function (ok) {
+      if (!ok) return;
+      var f = Array.isArray(d.f) ? d.f.slice(0, n) : [], doc = { n: n, f: f }; if (d.t) doc.t = d.t;
+      (n ? Store.set('logros', x.k, doc) : Store.del('logros', x.k)).then(function () { toast('Corregido'); render(); }, function () { toast('No se pudo corregir'); });
+    });
   }
   // Para coachs y la cuenta del box: cómo se consigue, con sus tres niveles
   function loDetalleCat(x) {
@@ -4895,40 +5108,7 @@
     return rsImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s));
   }
   function loAcc() { try { return getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || '#e8540f'; } catch (e) { return '#e8540f'; } }
-  function loPatchCanvas(g, cx, cy, size, x, fig, A) {
-    if (x.R || x.O) { rePatchCanvas(g, cx, cy, size, x, fig); return; }
-    var l = x.lvl, k = size / 120;
-    g.save(); g.translate(cx, cy); g.scale(k, k);
-    g.beginPath(); g.arc(0, 0, 56, 0, Math.PI * 2);
-    if (l) { g.fillStyle = l === 1 ? '#ffffff' : l === 2 ? A : '#1b1c1e'; g.fill(); }
-    g.lineWidth = 3; g.strokeStyle = l ? A : '#d8d2c6'; g.stroke();
-    if (l === 2) { g.globalAlpha = 0.22; g.strokeStyle = '#000'; g.stroke(); g.globalAlpha = 1; }
-    g.setLineDash([3, 3]); g.lineWidth = 1.6; g.strokeStyle = l === 2 ? '#fff' : l ? A : '#d8d2c6'; g.beginPath(); g.arc(0, 0, 51, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
-    if (l) { g.fillStyle = l === 2 ? '#fff' : A; g.beginPath(); g.arc(0, 0, 31, 0, Math.PI * 2); g.fill(); }
-    var af = loArcFont(x.arc);
-    g.fillStyle = l === 1 ? '#1b1c1e' : l === 2 ? '#fff' : '#e9e5dd';
-    rsArcText(g, x.arc, 39.5, true, af[0], af[1]);
-    rsArcText(g, '★ WODIA ★', 46.5, false, 10.5, 1.8);
-    if (fig) g.drawImage(fig, -24, -24, 48, 48);
-    else {
-      var big = x.num.length > 3;
-      g.fillStyle = l === 2 ? A : '#fff'; g.font = '700 ' + (big ? 22 : 28) + 'px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-      g.fillText(x.num, 0, big ? 9 : 11);
-    }
-    g.restore();
-  }
-  function rePatchCanvas(g, cx, cy, size, x, fig) {
-    var P = x.R || x.O, C = reCol(P), k = size / 120;
-    g.save(); g.translate(cx, cy); g.scale(k, k);
-    g.beginPath(); g.arc(0, 0, 56, 0, Math.PI * 2); g.fillStyle = C.c; g.fill(); g.lineWidth = 3; g.strokeStyle = C.ring; g.stroke();
-    g.setLineDash([3, 3]); g.lineWidth = 1.6; g.strokeStyle = C.ink; g.beginPath(); g.arc(0, 0, 51, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
-    g.fillStyle = C.ink; g.beginPath(); g.arc(0, 0, 31, 0, Math.PI * 2); g.fill();
-    var af = loArcFont(x.arc), bn = reBoxTxt(P), bf = loArcFont(bn);
-    g.fillStyle = C.ink; rsArcText(g, x.arc, 39.5, true, af[0], af[1]); rsArcText(g, bn, 46.5, false, Math.min(9.6, bf[0]), Math.min(1.4, bf[1]));
-    if (fig) g.drawImage(fig, -24, -24, 48, 48);
-    else if (x.num) { var big = x.num.length > 3; g.fillStyle = C.c; g.font = '700 ' + (big ? 22 : 28) + 'px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(x.num, 0, big ? 9 : 11); }
-    g.restore();
-  }
+  function loPatchCanvas(g, cx, cy, size, x, fig, A) { loDisCanvas(g, cx, cy, size, x, fig, A); }
   function loLineas(g, txt, max) {
     var w = String(txt).split(/\s+/), out = [], cur = '';
     w.forEach(function (p) { var t = cur ? cur + ' ' + p : p; if (cur && g.measureText(t).width > max) { out.push(cur); cur = p; } else cur = t; });
@@ -4965,8 +5145,8 @@
     var A = loAcc();
     rsFonts().then(function () {
       var b = rsBox();
-      var RC = x.R || x.O ? reCol(x.R || x.O) : null;
-      return Promise.all([RC ? loFigImg(x, RC.c, RC.eq) : loFigImg(x, x.lvl === 2 ? A : '#ffffff', x.lvl === 2 ? '#1b1c1e' : '#ffffff'), b ? rsLogoImg({ box: b }).catch(function () { return null; }) : null]);
+      var FC = loFigCol(x);
+      return Promise.all([loFigImg(x, FC[0], FC[1]), b ? rsLogoImg({ box: b }).catch(function () { return null; }) : null]);
     }).then(function (r) { return rsBlob(loPoster(x, r[0], r[1], A)); }).then(function (blob) {
       if (btn) unbusy(btn);
       var name = 'wodia-logro.png', file = null;
@@ -5023,21 +5203,7 @@
   function reDark(c, k) { var n = parseInt(c.slice(1), 16); return '#' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(function (v) { return ('0' + Math.round(v * k).toString(16)).slice(-2); }).join(''); }
   function reCol(R) { var c = reHex(R.c1) || '#ff6a2b', ink = R.ink || cInk(c); return { c: c, ink: ink, ring: reHex(R.c2) || reDark(c, 0.78), eq: ink === '#ffffff' ? '#1b1c1e' : '#ffffff' }; }
   function reBoxTxt(R) { var t = String(R.box || 'Tu box').toUpperCase(); return t.length > 22 ? t.slice(0, 21).trim() + '…' : t; }
-  function rePatch(x, cls) {
-    var k = ++LO.k, on = x.ok, P = x.R || x.O, C = reCol(P), af = loArcFont(x.arc), bn = reBoxTxt(P), bf = loArcFont(bn);
-    var txt = on ? C.ink : 'var(--mute)', mid = on ? C.c : 'var(--mute)';
-    var s = '<svg viewBox="0 0 120 120" class="lo-p rto-p' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' +
-      '<defs><path id="lo-a' + k + '" d="M 20.5 60 A 39.5 39.5 0 0 1 99.5 60"/><path id="lo-b' + k + '" d="M 20 62 A 40 40 0 0 0 100 62"/></defs>' +
-      '<circle cx="60" cy="60" r="56" fill="' + (on ? C.c : 'none') + '" stroke="' + (on ? C.ring : 'var(--line)') + '" stroke-width="3"/>' +
-      '<circle cx="60" cy="60" r="51" fill="none" stroke="' + (on ? C.ink : 'var(--line)') + '" stroke-width="1.6" stroke-dasharray="3 3"/>' +
-      '<circle cx="60" cy="60" r="31" fill="' + (on ? C.ink : 'none') + '"' + (on ? '' : ' stroke="var(--line)" stroke-width="2"') + '/>' +
-      '<text class="lo-at" fill="' + txt + '" style="font-size:' + af[0] + 'px;letter-spacing:' + af[1] + 'px"><textPath href="#lo-a' + k + '" startOffset="50%" text-anchor="middle">' + rsE(x.arc) + '</textPath></text>' +
-      '<text class="lo-at" fill="' + txt + '" style="font-size:' + Math.min(9.6, bf[0]) + 'px;letter-spacing:' + Math.min(1.4, bf[1]) + 'px"><textPath href="#lo-b' + k + '" startOffset="50%" text-anchor="middle">' + rsE(bn) + '</textPath></text>';
-    if (x.fig) s += loFigSvg(x.fig, x.fr, 36, 36, 48, 48, mid, on ? C.eq : mid);
-    else if (x.num) s += '<text x="60" y="' + (x.num.length > 3 ? 69 : 71) + '" text-anchor="middle" class="lo-n" fill="' + mid + '" style="font-size:' + (x.num.length > 3 ? 22 : 28) + 'px">' + rsE(x.num) + '</text>';
-    if (!on && x.prog > 0) { var Cc = 2 * Math.PI * 56; s += '<circle cx="60" cy="60" r="56" fill="none" stroke="' + C.c + '" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="' + (Cc * x.prog).toFixed(1) + ' ' + Cc.toFixed(1) + '" transform="rotate(-90 60 60)"/>'; }
-    return s + '</svg>';
-  }
+  function rePatch(x, cls) { return loDisSvg(x, cls); }
   function reComo(R) {
     if (R.tipo === 'clases') return 'Ven a ' + R.n + ' clases entre el ' + reF(R.desde) + ' y el ' + reF(R.hasta) + '. Cuentan las clases a las que vienes (si tu coach no pasa lista, cuenta tu reserva).';
     if (R.tipo === 'kg') return 'Levanta ' + fmtKg(+R.kg || 0) + ' kg en ' + (R.ej_nom || 'el ejercicio') + '. Cuenta tu mejor marca de «Marcas».';
@@ -5128,7 +5294,7 @@
     if (!D) { reBoxLoad(); wrap.appendChild(h('div', { class: 'empty', text: 'Cargando los retos…' })); return; }
     var hoy = todayStr(), act = D.list.filter(function (r) { return !r.hasta || r.hasta >= hoy; }), fin = D.list.filter(function (r) { return r.hasta && r.hasta < hoy; });
     wrap.appendChild(h('div', { class: 'card rto-top' }, [h('h3', { class: 'bx-h3', text: 'Retos del box' }),
-      h('p', { class: 'muted', style: 'margin:0 0 12px', text: 'Retos para tus alumnos: venir a unas clases, levantar unos kilos, uno que marcan ellos o uno que das tú. Cada reto da un parche con los colores de tu box, y les llega un aviso cuando lo creas.' }),
+      h('p', { class: 'muted', style: 'margin:0 0 12px', text: 'Retos para tus alumnos: venir a unas clases, levantar unos kilos, uno que marcan ellos o uno que das tú. Cada reto da un banderín con los colores de tu box, y les llega un aviso cuando lo creas.' }),
       D.puede ? h('button', { class: 'btn pri', type: 'button', text: '+ Nuevo reto', onclick: function () { reNuevo(); } })
         : h('p', { class: 'muted small', style: 'margin:0', text: 'Los retos los crea la cuenta del box. Tú ves quién los consigue.' }),
       D.err ? h('p', { class: 'muted small', style: 'margin:10px 0 0', text: D.err }) : null]));
@@ -5246,7 +5412,7 @@
       h('div', { class: 'rto-f' }, [h('span', { class: 'rto-l', text: 'Tipo de reto' }), seg([['clases', 'Venir a clases'], ['kg', 'Levantar kilos'], ['marca', 'Lo marca el alumno'], ['dado', 'Lo da el box']], F.tipo, function (v) {
         F.tipo = v; if (F.cen === 'num' && (v === 'marca' || v === 'dado')) F.cen = 'letras'; if (v === 'clases') F.sin = false; reNuevo(F);
       }), h('p', { class: 'muted small', style: 'margin:6px 0 0', text: expl[F.tipo] })]),
-      h('label', { class: 'f rto-f' }, [h('span', { class: 'rto-l' }, ['Nombre del reto ', cnt]), ti, h('span', { class: 'hint', text: 'Sale arriba en el parche.' })])];
+      h('label', { class: 'f rto-f' }, [h('span', { class: 'rto-l' }, ['Nombre del reto ', cnt]), ti, h('span', { class: 'hint', text: 'Sale en el banderín, debajo del centro.' })])];
     if (F.tipo === 'clases') kids.push(h('label', { class: 'f rto-f' }, [h('span', { class: 'rto-l', text: '¿A cuántas clases tienen que venir?' }),
       h('input', { class: 'i', type: 'number', inputmode: 'numeric', min: '1', max: '500', value: F.n, oninput: function () { F.n = this.value; prev(); } })]));
     if (F.tipo === 'kg') {
@@ -5411,6 +5577,7 @@
       }
       if (o.tipo === 'marca') body.push(h('button', { class: 'btn pri wide lo-ok', type: 'button', text: '¡Lo he conseguido!', onclick: function () { obCumplido(o); } }));
     }
+    if (o.hecho) body.push(h('button', { class: 'btn ghost wide obj-no', type: 'button', text: 'No lo he conseguido', onclick: function () { obDeshacer(o); } }));
     body.push(h('div', { class: 'bar lo-bar rto-bar' }, [
       o.hecho ? h('button', { class: 'btn pri', type: 'button', text: 'Compartir', onclick: function (ev) { loCompartir(x, ev.currentTarget); } }) : h('button', { class: 'btn', type: 'button', text: 'Cambiar', onclick: function () { obNuevo(Object.assign({ edit: 1 }, obForm(o))); } }),
       h('button', { class: 'btn danger', type: 'button', text: 'Borrar', onclick: function () {
@@ -5419,6 +5586,19 @@
         });
       } })]));
     openModal(h('div', { class: 'sheet lo-sheet' }, body));
+  }
+  // Lo marcó por error: vuelve a estar en marcha. En los que cuentan solos, antes hay que corregir lo apuntado
+  function obDeshacer(o) {
+    if ((o.tipo === 'kg' || o.tipo === 'dias') && obValor(o) >= o.meta) {
+      loInfo('Lo tienes cumplido', o.tipo === 'kg' ? 'Tu mejor marca de ' + (o.ej_nom || 'ese ejercicio') + ' en «Marcas» es de ' + fmtKg(obValor(o)) + ' kg. Si está mal, corrígela o bórrala en «Marcas» y vuelve aquí.'
+        : 'Llevas ' + plural(obValor(o), 'día', 'días') + ' con un entreno en tu diario entre esas fechas. Si sobra alguno, bórralo de tu diario y vuelve aquí.');
+      return;
+    }
+    ask({ title: 'No lo he conseguido', text: 'El objetivo vuelve a estar en marcha y se quita su banderín de tus logros.' + (o.tipo === 'reps' ? ' Después apunta tu mejor número de verdad.' : ''), ok: 'Volver a ponerlo en marcha' }).then(function (ok) {
+      if (!ok) return;
+      o.hecho = ''; if (o.tipo === 'reps') o.mejor = 0;
+      obGuardar(o).then(function () { toast('Vuelve a estar en marcha'); closeModal(); render(); obDetalle(o.id); }, function () { toast('No se pudo guardar'); });
+    });
   }
   function obForm(o) {
     return { id: o.id, tipo: o.tipo, titulo: o.titulo, ej: o.ej, ej_nom: o.ej_nom, meta: o.meta ? String(o.meta).replace('.', ',') : '', mejor: o.mejor ? String(o.mejor) : '', cen: o.cen, letras: o.letras,
@@ -5442,7 +5622,7 @@
       h('div', { class: 'rto-f' }, [h('span', { class: 'rto-l', text: 'Tipo de objetivo' }), seg([['kg', 'Kilos'], ['reps', 'Repeticiones'], ['marca', 'Lo marco yo'], ['dias', 'Constancia']], F.tipo, function (v) {
         F.tipo = v; if (F.cen === 'num' && v === 'marca') F.cen = 'letras'; if (v === 'dias') { F.sin = false; if (!F.hasta) F.hasta = addDays(F.desde || hoy, 30); } obNuevo(F);
       }), h('p', { class: 'muted small', style: 'margin:6px 0 0', text: expl[F.tipo] })]),
-      h('label', { class: 'f rto-f' }, [h('span', { class: 'rto-l' }, ['Nombre del objetivo ', cnt]), ti, h('span', { class: 'hint', text: 'Sale arriba en el parche.' })])];
+      h('label', { class: 'f rto-f' }, [h('span', { class: 'rto-l' }, ['Nombre del objetivo ', cnt]), ti, h('span', { class: 'hint', text: 'Sale en el banderín, debajo del centro.' })])];
     if (F.tipo === 'kg' || F.tipo === 'reps') {
       kids.push(h('div', { class: 'rto-f' }, [h('span', { class: 'rto-l', text: 'Ejercicio' }), h('button', { class: 'btn rto-ej', type: 'button', text: F.ej_nom || 'Elegir ejercicio', onclick: function () {
         reEjPick('Elegir ejercicio', function (ex) { F.ej = ex.id; F.ej_nom = ex.n; obNuevo(F); }, vuelve);
@@ -5892,7 +6072,7 @@
         'Añade los ejercicios de la biblioteca (más de 400, con su dibujo) y pon las repeticiones, el peso o un % del 1RM.',
         'En «Clases (inicio y fin)» añade todas las clases que hacen ese mismo entreno.',
         'Si aún no lo quieres publicar, pulsa «Guardar borrador». En la clase saldrá «Borrador · seguir» para seguir otro rato.'],
-      trucos: ['Se guarda solo mientras escribes. Los demás coaches lo ven y saben quién lo editó el último.', 'En Box › «Calendario», «Copiar la semana anterior» repite los entrenos de la semana pasada en los mismos días y horas.'],
+      trucos: ['Se guarda solo mientras escribes. Los demás coaches lo ven y saben quién lo editó el último.', 'Para un benchmark (Fran, Grace, Murph…), pulsa «★ + Benchmark»: se añade con sus ejercicios, repeticiones y pesos. Tus alumnos verán su último resultado y su mejor, y cuánto han mejorado.', 'En Box › «Calendario», «Copiar la semana anterior» repite los entrenos de la semana pasada en los mismos días y horas.'],
       ir: [['Box › Día', guBox('dia')], ['Box › Calendario', guBox('cal')]] },
     { id: 'publicar', g: 2, ico: 'send', t: 'Publicar el entreno', sub: 'Cuándo lo ven tus alumnos',
       para: 'Tus alumnos solo ven el entreno cuando lo publicas, y desde el día antes de su clase.',
@@ -5915,7 +6095,7 @@
       pasos: ['Cada alumno apunta su resultado en el entreno del box, en RX o en Escalado.',
         'Tú lo ves debajo de cada entreno, en Box › «Día»: el ranking del box, con RX y Escalado por separado.',
         'Para ver la evolución de un alumno, pulsa «Progreso» al lado de su nombre en «Miembros».'],
-      trucos: ['Anima a tus alumnos a completar su perfil con su nombre y una foto: así se ven bien en el ranking.', 'Si han puesto si son mujer u hombre en su perfil, el ranking se puede ver por separado.', 'Al lado de cada resultado salen los puntos que da para el ranking del box.'],
+      trucos: ['Anima a tus alumnos a completar su perfil con su nombre y una foto: así se ven bien en el ranking.', 'Si han puesto si son mujer u hombre en su perfil, el ranking se puede ver por separado.', 'Al lado de cada resultado salen los puntos que da para el ranking del box.', 'Toca «¡Bien!» al lado del resultado de un alumno para animarle: le llega un aviso. Sus compañeros también se los pueden dar.'],
       ir: [['Box › Día', guBox('dia')]] },
     { id: 'ranking', g: 2, ico: 'rm', t: 'El ranking del box', sub: 'Puntos y constancia por semana, mes o temporada',
       para: 'Hay dos rankings. Puntos: cada entreno da hasta 100 según el puesto y cuántos lo hacen. Constancia: clases, rachas y marcas nuevas, para que cualquiera pueda ir arriba.',
@@ -5955,11 +6135,11 @@
         'La campana de arriba te avisa de lo que tienes pendiente.'],
       trucos: ['Tu diario es solo tuyo: tus alumnos solo ven lo que publicas en Box.'],
       ir: [['Chat', function () { chOpen(); }]], on: function () { return chOn(); } },
-    { id: 'retos', g: 4, ico: 'medalla', t: 'Retos del box', sub: 'Un parche con los colores de tu box',
-      para: 'Retos para motivar a tus alumnos: venir a unas clases, llegar a unos kilos, hacer el Murph o ser el mejor compañero del mes. Quien lo consigue se lleva un parche con los colores de tu box.',
+    { id: 'retos', g: 4, ico: 'medalla', t: 'Retos del box', sub: 'Un banderín con los colores de tu box',
+      para: 'Retos para motivar a tus alumnos: venir a unas clases, llegar a unos kilos, hacer el Murph o ser el mejor compañero del mes. Quien lo consigue se lleva un banderín con los colores de tu box.',
       pasos: ['Ve a Box › «Retos» y pulsa «+ Nuevo reto».',
         'Elige el tipo: «Venir a clases» y «Levantar kilos» se consiguen solos; «Lo marca el alumno» lo marca cada uno; «Lo da el box» se lo das tú a quien quieras.',
-        'Ponle nombre (sale arriba en el parche) y elige lo que va en el centro: el número, unas letras o el dibujo de un ejercicio. El parche se ve mientras lo rellenas.',
+        'Ponle nombre (sale en el banderín, debajo del centro) y elige lo que va en el centro: el número, unas letras o el dibujo de un ejercicio. El banderín se ve mientras lo rellenas.',
         'Pon cuándo empieza y, si quieres, cuándo termina (el de clases siempre lleva fecha de fin).',
         'Pulsa «Crear reto». A todos tus alumnos les llega un aviso.'],
       trucos: ['Toca un reto para ver quién lo ha conseguido, darlo (en los que da el box), cambiar la fecha de fin o quitarlo.',
@@ -5969,11 +6149,13 @@
       ir: [['Box › Retos', guBox('retos')]] },
     { id: 'seguimiento', g: 4, ico: 'eye', t: 'Seguimiento de tus alumnos', sub: 'Su progreso y quién lleva tiempo sin venir',
       para: 'Ves cómo va cada alumno y te enteras a tiempo de quién ha dejado de venir.',
-      pasos: ['En Box › «Miembros», pulsa «Progreso» al lado de un alumno: su asistencia, sus marcas, sus resultados y los WOD que ha repetido.',
-        'Si alguien lleva más de 2 semanas sin venir, en Box › «Día» te sale una tarjeta con quién es. Tócala para verlos a todos.',
-        'Desde ahí pulsa «Escribirle» para mandarle un mensaje, o «Progreso».'],
-      trucos: ['Además, los lunes te mandamos un aviso con quién lleva tiempo sin venir. Un mensaje a tiempo ayuda a que no se vayan.'],
-      ir: [['Box › Miembros', guBox('dia', guMiembros)]] },
+      pasos: ['En Box › «Miembros», pulsa «Progreso» al lado de un alumno: su asistencia, sus marcas, sus resultados, sus benchmarks (Fran, Murph…) con su gráfica y los WOD que ha repetido.',
+        'Si alguien lleva 2 semanas sin venir, te sale arriba del todo en la campana, en «Llevan tiempo sin venir» (y en una tarjeta en Box › «Día»). Al abrir la app te avisamos con una ventanita y, si no has mirado la campana, se mueve.',
+        'Pulsa «Mandar mensaje»: te lo dejamos escrito, lo puedes cambiar y al enviarlo seguís hablando por el chat.',
+        'Si sabes que está de vacaciones, pulsa «Vacaciones» y no te volvemos a avisar hasta dentro de 2 semanas. Si vuelve antes a clase, se quita solo.'],
+      trucos: ['Cuando un coach le escribe, a los demás les sale «Mensaje enviado», para no escribirle dos veces.',
+        'El mensaje preparado lo puede cambiar cualquier coach con «Cambiar el mensaje». Donde pongas {nombre} sale el nombre de cada alumno.'],
+      ir: [['Llevan tiempo sin venir', function () { goInact(); }], ['Box › Miembros', guBox('dia', guMiembros)]] },
     { id: 'esfuerzo', g: 4, ico: 'esf', t: 'Esfuerzo y carga', sub: 'Lo dura que ha sido cada clase y quién entrena demasiado',
       para: 'Al acabar cada clase, tus alumnos puntúan su esfuerzo del 1 al 10. Así sabes lo dura que ha sido la clase para ellos y te enteras a tiempo de quién está entrenando demasiado.',
       pasos: ['No tienes que hacer nada: al acabar la clase, a cada alumno que fue le llega un aviso para puntuarla. Tiene hasta el final del día siguiente.',
@@ -6226,11 +6408,11 @@
     seguimiento: [[
       gdBox(),
       gdBx('Día', 'Pulsa «Día».'),
-      { el: gdQ('#app main .in-card'), next: 1, t: 'Esta tarjeta te dice quién lleva más de 2 semanas sin venir. Desde ella los ves y les puedes escribir.', falta: 'Ahora nadie lleva más de 2 semanas sin venir. Cuando pase, te saldrá aquí arriba una tarjeta.' },
+      { el: gdQ('#app main .in-card'), next: 1, t: 'Esta tarjeta te dice quién lleva más de 2 semanas sin venir. Tócala para verlos y mandarles el mensaje que te dejamos escrito.', falta: 'Ahora nadie lleva más de 2 semanas sin venir. Cuando pase, te saldrá aquí arriba una tarjeta.' },
       gdMiem(),
       { el: gdQ('.bx-mems button', 'Progreso'), tap: 1, t: 'Pulsa «Progreso» al lado de un alumno.', falta: 'Cuando tengas alumnos, al lado de cada uno tendrás «Progreso».' },
-      { el: gdQ('#app main .pg-hn'), next: 1, t: 'Aquí ves su asistencia, sus marcas, sus resultados y los WOD que ha repetido.', falta: 'En «Progreso» verás su asistencia, sus marcas, sus resultados y los WOD que ha repetido.' }],
-      '¡Listo! Los lunes te mandamos además un aviso con quién lleva tiempo sin venir.'],
+      { el: gdQ('#app main .pg-hn'), next: 1, t: 'Aquí ves su asistencia, sus marcas, sus resultados, sus benchmarks (Fran, Murph…) con su gráfica y los WOD que ha repetido.', falta: 'En «Progreso» verás su asistencia, sus marcas, sus resultados, sus benchmarks con su gráfica y los WOD que ha repetido.' }],
+      '¡Listo! Quien lleve 2 semanas sin venir te saldrá también arriba en la campana, en «Llevan tiempo sin venir».'],
     esfuerzo: [[
       gdBox(),
       gdBx('Día', 'Pulsa «Día».'),
@@ -6566,6 +6748,15 @@
   // r: a quién le sale (alumno, coach, libre); sin r, a todos
   function faqA(x) { return typeof x.a === 'function' ? x.a() : x.a; }
   var FAQ = [
+    { g: 'Planes', r: ['libre'], on: pnFaqOn, q: '¿Qué son los planes?', a: 'Semanas de entrenos ya preparados por Wodia, como «Tu primer Hyrox» o «Fuerza para principiantes». En Mi diario pulsa «+ Nueva sesión» › «Seguir un plan» (o la tarjeta de «Hoy»), elige uno, cuándo empiezas y qué días entrenas. Cada entreno te sale en «Hoy» el día que toca y queda apuntado en tu diario, con los kilos calculados con tus marcas.' },
+    { g: 'Planes', r: ['libre'], on: pnFaqOn, q: '¿Y si un día no puedo entrenar?', a: 'En «Hoy», debajo del entreno del plan, pulsa «Lo hago mañana»: pasa a mañana y el resto del plan se mueve un día. Cuando acabes un entreno, pulsa «✓ Hecho» y verás cuántos llevas.' },
+    { g: 'Planes', r: ['libre'], on: pnFaqOn, q: '¿Puedo dejar un plan o seguir dos a la vez?', a: 'Solo puedes seguir un plan a la vez. Para cambiar, abre tu plan y pulsa «Dejar el plan»: se quitan de tu diario los entrenos que no has hecho y los que hiciste se quedan. Puedes volver a empezarlo cuando quieras.' },
+    { g: 'Planes', r: ['libre'], on: function () { return pnFaqOn() && plOn(); }, q: '¿Los planes son gratis?', a: 'Uno es gratis: el que tú elijas, y lo puedes hacer entero (y repetirlo). Para seguir los demás necesitas Wodia Plus.' },
+    { g: 'Calentamiento recomendado', r: ['libre'], on: azOn, q: '¿Qué es el calentamiento recomendado?', a: function () { return 'Un calentamiento pensado para tu entreno. Al montar tu sesión, pon primero los ejercicios de la fuerza y del WOD. Luego, en el bloque «Calentamiento», pulsa «Calentamiento recomendado»: miramos esos ejercicios, vemos qué zonas vas a trabajar (tobillos, cadera, espalda alta, hombros…) y te proponemos movilidad para ellas. Eliges 5, 8 o 10 minutos, y con «Otra propuesta» te cambiamos los ejercicios. Al pulsar «Ponerlo en mi calentamiento» queda en tu sesión y lo puedes cambiar a mano.' + (azLock() ? ' Es parte de Wodia Plus.' : ''); } },
+    { g: 'Calentamiento recomendado', r: ['libre'], on: azOn, q: '¿Por qué me dice «Primero monta tu entreno»?', a: 'Porque el calentamiento se prepara a partir de los ejercicios de la fuerza y del WOD. Si todavía no has puesto ninguno, no sabemos qué zonas vas a trabajar. Ponlos y vuelve a pulsar «Calentamiento recomendado».' },
+    { g: 'WOD al azar', r: ['libre'], on: azOn, q: '¿Qué es el WOD al azar?', a: function () { return 'Un entreno montado al momento con tu material. En Mi diario pulsa «+ Nueva sesión» › «WOD al azar», elige los minutos (de 10 a 60), el material que tienes, tu nivel y el tipo de WOD (o «Sorpréndeme»), y pulsa «Montar mi WOD». Te sale el WOD con un calentamiento para las zonas que vas a trabajar; con 45 o 60 minutos, también un bloque de fuerza. Si no te gusta un ejercicio, pulsa ↻ y te ponemos otro. Con «Lo hago hoy» queda en tu diario de hoy, y con «Editarlo antes» lo cambias a tu gusto.' + (azLock() ? ' Es parte de Wodia Plus.' : ''); } },
+    { g: 'WOD al azar', r: ['libre'], on: azOn, q: '¿Cuenta el tiempo de preparar el material?', a: 'Sí. De los minutos que eliges, te dejamos entre bloques de 1 a 3 minutos para preparar el material y descansar, y en la nota de arriba te decimos qué tienes que tener preparado antes de empezar.' },
+    { g: 'WOD al azar', r: ['libre'], on: azOn, q: '¿Qué peso uso?', a: 'Al lado de cada ejercicio te ponemos un peso según tu nivel (el primero es para hombre y el segundo para mujer). Es orientativo: si no puedes mantener un buen ritmo, baja. En la fuerza con barra te ponemos el % de tu máximo: si tienes tu marca guardada en Marcas, la app te calcula los kilos.' },
     { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Qué es Wodia Plus?', a: function () { return 'Con Wodia Plus se guarda todo tu historial de entrenos, sin límite. Sin Plus ves los entrenos de los últimos 7 días: los de hace más de una semana quedan bloqueados y a los 30 días se borran. Antes te avisamos en Mi diario y por correo.' + (PL.precio || PL.anual ? ' Cuesta ' + plPrecios(false) + '.' : ''); } },
     { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Por qué no veo mis entrenos antiguos?', a: 'Porque son de hace más de una semana y están bloqueados. Con Wodia Plus los vuelves a ver todos. Si entrenas en un box que usa Wodia, únete a él en Box y lo tienes incluido.' },
     { g: 'Wodia Plus', r: ['libre'], on: plOn, q: '¿Puedo guardar mis entrenos antes de que se borren?', a: 'Sí: en Mi perfil, en «Copia de seguridad», pulsa «Descargar copia» y te llevas todos tus entrenos, también los bloqueados.' },
@@ -6581,6 +6772,8 @@
     { g: 'Clases y reservas', r: ['alumno'], on: function () { return !!tfMine(); }, q: '¿Dónde veo mi tarifa y cuándo pago?', a: 'En tu perfil (toca tu foto, arriba a la derecha), en «Mi tarifa»: lo que incluye, lo que llevas reservado y tu próximo pago. Cuando vence, te sale un aviso y tienes 7 días para pagar en tu box. Si tienes un bono, ahí ves cuántas clases te quedan.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Dónde veo el entreno de mañana?', a: 'En Hoy, toca el día en la tira de arriba, o entra en Calendario. Si pone que no está publicado, tu coach todavía no lo ha subido.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Cómo apunto mi resultado?', a: 'Abre el entreno del día, rellena tu resultado en el WOD y pulsa «Guardar resultado». Tu coach lo ve y sales en el ranking del box.' },
+    { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Qué es el «¡Bien!» del ranking?', a: 'En el ranking de cada entreno, al lado del resultado de tus compañeros tienes «¡Bien!». Tócalo para animarle: le llega un aviso. Si te equivocas, vuelve a tocarlo y se quita. En tu resultado ves cuántos te han dado; tócalo para ver quién. Si te dan varios, te llega un solo aviso que se va sumando.' },
+    { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Qué son los benchmarks?', a: 'Entrenos famosos que siempre son iguales, como Fran, Grace, Cindy o Murph, y que se repiten para ver si mejoras. Cuando tu coach pone uno, sale con «★ Benchmark» y, encima de «Tu resultado», tu último resultado y tu mejor. Al guardarlo te decimos si has mejorado. En Marcas, «Mis benchmarks», ves la gráfica de cada uno.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Cómo funciona el ranking del box?', a: 'En Mi box ves tu puesto y, con «Ver el ranking», el ranking entero. Hay dos. Puntos: cada entreno te da hasta 100 según tu puesto y cuántos lo habéis hecho (RX y Escalado, y chicas y chicos, van por separado). Constancia: 1 punto por clase (como mucho 5 por semana), +2 por cada semana de racha y +3 por cada marca personal nueva. Puedes verlo por semana, mes o temporada. En «¿Cómo se puntúa?» tienes las reglas.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Por qué no salgo en el ranking de puntos?', a: 'Tienes que apuntar tu resultado en el entreno del box, en sus casillas. Si lo hiciste en Escalado, sales en el ranking de Escalado.' },
     { g: 'Entrenos y resultados', r: ['alumno'], q: '¿Los demás ven mis marcas en el ranking?', a: 'No. En el ranking de constancia solo cuenta cuántas marcas personales nuevas has apuntado, no cuáles ni el peso. Si no quieres salir en el ranking de constancia de tus compañeros, en Mi perfil, en «Privacidad», elige «No» en «quién va».' },
@@ -6592,6 +6785,8 @@
     { g: 'Tu box', r: ['alumno'], q: '¿Por qué la app tiene otros colores?', a: 'Porque tu box ha puesto sus colores y su logo. Los ves mientras estás en tu box; si sales, vuelven los de Wodia (naranja y negro, con su logo de fondo).' },
     { g: 'Tu box', r: ['alumno'], q: '¿Cómo salgo de mi box o me cambio a otro?', a: 'En Mi box, abajo del todo, pulsa «Salir del box». Se quitan tus resultados de su ranking y el box deja de ver tus reservas y tu asistencia; lo que sí guarda es el registro de tus pagos, por si vuelves o lo necesita para sus cuentas. Para entrar en otro, pide su código y ponlo en Box.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo publico el entreno del día?', a: 'En Box elige el día y escribe el entreno. Se guarda solo como borrador (lo ven los demás coaches, no los alumnos) hasta que pulses «Publicar».' },
+    { g: 'Entrenos del box', r: ['coach'], q: '¿Puedo animar a mis alumnos por su resultado?', a: 'Sí. En el ranking de cada entreno (en Hoy o en Box › «Día»), al lado del resultado de cada alumno tienes «¡Bien!». Al tocarlo le llega un aviso. Sus compañeros también se los pueden dar, y si le dan varios, se juntan en un solo aviso.' },
+    { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo pongo un benchmark (Fran, Murph…)?', a: 'Al escribir el entreno, pulsa «★ + Benchmark» (arriba de los botones para añadir bloques) y elige uno de Las chicas, Héroes u Open. Se añade como bloque con sus ejercicios, repeticiones y pesos, y lo puedes cambiar. También vale si escribes tú el bloque con su nombre. Tus alumnos verán su último resultado y su mejor, y tú ves su gráfica en el «Progreso» de cada uno.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Y si cambio un entreno ya publicado?', a: 'Los alumnos siguen viendo el de antes hasta que pulses «Publicar cambios».' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Qué pasa si se me olvida publicar?', a: 'A las 21:00 te avisamos si el entreno de mañana sigue en borrador o tiene cambios sin publicar.' },
     { g: 'Entrenos del box', r: ['coach'], q: '¿Cómo pongo el mensaje del resumen del año?', a: 'Desde el 29 de noviembre te sale en Hoy la tarjeta «Resumen del año». Pulsa «Escribir el mensaje»: es el mismo para todos tus alumnos y sale en la carta del box, al final de su resumen, con la firma de los coaches del box. Con «Ver un ejemplo» ves cómo lo verán. Los alumnos lo ven del 1 de diciembre al 15 de enero.' },
@@ -6625,7 +6820,9 @@
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo crear mis propios tipos de clase?', a: 'Sí. En Box › «Horario», en «Tipos de clase», pulsa «+ Nuevo tipo de clase», ponle nombre y color y pulsa «Crear». También al añadir una clase, en «Tipo de clase» › «+ Nuevo tipo de clase…». Los que más usa tu box salen primero.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Puedo cambiar el tipo de una clase solo un día?', a: 'Sí: en Box › «Día», en esa clase, pulsa «Cambiar» en la línea de su tipo y elige otro. Solo cambia ese día; el horario sigue igual. Para volver, elige «Como en el horario».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Qué pasa si borro un tipo de clase?', a: 'Si ninguna clase lo usa, se borra y ya. Si alguna lo usa, eliges desde qué día deja de usarse y qué tipo pasan a ser esas clases. Hasta ese día todo sigue igual y lo que ya pasó no cambia.' },
-    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé quién lleva tiempo sin venir?', a: 'Si alguien lleva más de 2 semanas sin venir, en Box › «Día» te sale una tarjeta: tócala para ver quién es, escribirle o ver su progreso. Además, los lunes te mandamos un aviso.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo sé quién lleva tiempo sin venir?', a: 'Cuando alguien lleva 2 semanas sin venir, te sale arriba del todo en la campana, en «Llevan tiempo sin venir», y en una tarjeta en Box › «Día». Al abrir la app te avisamos con una ventanita y, si no has mirado la campana, se mueve. No te llega aviso al móvil. Quien tiene una clase reservada no cuenta como pendiente.' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo le escribo a alguien que no viene?', a: 'En la campana › «Llevan tiempo sin venir», pulsa «Mandar mensaje». Te lo dejamos escrito: cámbialo si quieres y envíalo; se abre vuestro chat para seguir hablando. A los demás coaches les sale «Mensaje enviado», para no escribirle dos veces. Cualquier coach puede cambiar el mensaje preparado con «Cambiar el mensaje».' },
+    { g: 'Clases y alumnos', r: ['coach'], q: '¿Y si sé que un alumno está de vacaciones?', a: 'En «Llevan tiempo sin venir», pulsa «Vacaciones» al lado de su nombre: no te volvemos a avisar hasta dentro de 2 semanas, y lo ven todos los coaches. Si vuelve antes a clase, se quita solo. Si te equivocas, pulsa «Ya no está de vacaciones».' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo añado a otro coach?', a: 'En Box, abre «Miembros» (abajo del todo; en la cuenta del box, es la pestaña «Miembros» de abajo) y pulsa «+ Añadir coach». Escribe su correo: cuando entre en Wodia con ese correo, será coach de tu box. Si ya es alumno, pasa a coach al momento. Mientras no entre, lo ves en «Coachs que aún no han entrado» y lo puedes cancelar.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo quito a un coach?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», y lo quitamos nosotros.' },
     { g: 'Clases y alumnos', r: ['coach'], q: '¿Cómo funcionan las tarifas?', a: 'En Box, pestaña «Tarifas», crea las tarifas de tu box con su precio al mes y lo que incluyen: días, franjas horarias y número de clases por semana o por mes. También puedes hacer bonos de clases y días sueltos: al crear la tarifa elige «Bono de clases». Luego, en «Alumnos y pagos», asigna una a cada alumno con su fecha de pago (o, si es un bono, cárgaselo cuando pague). Quien no tenga tarifa puede reservar todo, como siempre. Para encontrar rápido a un alumno, escribe su nombre en el buscador de «Alumnos y pagos»: también busca en «Antiguos alumnos». Y para ver solo a los de una tarifa, elígela en «Tarifa», debajo de los filtros.' },
@@ -6642,15 +6839,17 @@
     { g: 'Logros', r: ['libre'], q: '¿Cómo me pongo un objetivo?', a: 'En Marcas › «Mis objetivos», pulsa «+ Nuevo». Elige el tipo: unos kilos en un ejercicio (avanza solo con tu mejor marca), unas repeticiones (apuntas tu mejor número cada vez que lo mejores), algo que marcas tú (tu primer Bar Muscle-up…) o entrenar unos días entre dos fechas (cuentan los días que apuntas un entreno). Puedes ponerle fecha, si quieres.' },
     { g: 'Logros', r: ['libre'], q: '¿Quién ve mis objetivos?', a: 'Solo tú. Cuando cumples uno, te llevas su parche en «Mis logros», pero no sale en tu perfil para quien te sigue.' },
     { g: 'Logros', r: ['libre'], q: '¿Los objetivos son de Wodia Plus?', a: 'Sí, son para quien entrena por libre con Wodia Plus. Si te quedas sin Plus, tus objetivos siguen guardados y los recuperas al volver.' , on: function () { return plOn(); } },
+    { g: 'Tu diario', r: ['libre'], q: '¿Cómo apunto un benchmark (Fran, Murph…)?', a: function () { return 'En tu entreno, pulsa «★ + Benchmark» y elige uno: se añade con sus ejercicios, repeticiones y pesos. Apunta tu resultado en el bloque y la próxima vez verás tu último y tu mejor. En Marcas, «Mis benchmarks», ves la gráfica de cada uno.' + (plOn() ? ' Las 3 primeras veces de cada benchmark son gratis; después, con Wodia Plus. Lo que apuntas se guarda siempre.' : ''); } },
     { g: 'Tu diario', r: ['libre'], q: '¿Qué es «Tu carga»?', a: 'Al guardar un entreno, puntúa del 1 al 10 cómo te has sentido (también puedes ponerlo o cambiarlo dentro del entreno). En Mi diario ves tu carga por semanas: tu esfuerzo por los minutos de cada entreno. Si en los últimos 7 días subes más de un 50 % sobre tu media de las 4 semanas anteriores, te avisamos.' },
-    { g: 'Logros', q: '¿Qué son los logros?', a: 'Parches que consigues por tu constancia (entrenos, semanas seguidas entrenando y años en el box), por tu fuerza (récords y tu marca más alta), por tus kilos en cada levantamiento y por cada habilidad nueva. Los de constancia, fuerza y levantamientos tienen 3 niveles. Los ves en Marcas y en tu perfil, en «Logros». Los ves tú y quien te sigue en Wodia.' },
+    { g: 'Logros', q: '¿Qué son los logros?', a: 'Parches que consigues por tu constancia (entrenos, semanas seguidas entrenando y años en el box), por tu fuerza (récords y tu marca más alta), por tus kilos en cada levantamiento y por cada habilidad nueva. Los de constancia, fuerza y levantamientos tienen 3 niveles, y cada nivel tiene su diseño: una insignia, luego con alas y, en el nivel 3, con alas doradas y corona. Las habilidades tienen forma de rombo, y los retos del box y tus objetivos, de banderín. Los ves en Marcas y en tu perfil, en «Logros». Los ves tú y quien te sigue en Wodia.' },
     { g: 'Logros', q: '¿Qué cuenta como un entreno?', a: 'Cada clase del box a la que vienes (si el coach te marca «No vino», no cuenta) y cada entreno de tu diario, hasta hoy. Si un día vas a clase y además apuntas otro entreno, cuentan los dos.' },
     { g: 'Logros', q: '¿Cómo consigo los logros de levantamientos?', a: 'Salen solos con tu mejor marca (1RM) en «Marcas» de Back Squat, Deadlift, Bench Press, Strict Press, Front Squat, Clean, Snatch, Clean & Jerk, Thruster y Overhead Squat. En el Clean y el Snatch también cuentan el Power Clean y el Power Snatch. El CrossFit Total suma tus mejores marcas de Back Squat, Strict Press y Deadlift.' },
     { g: 'Logros', q: '¿Por qué los kilos son distintos para hombre y mujer?', a: 'Para que los niveles de los levantamientos sean igual de difíciles para todos. Se usan los kilos de lo que pongas en Mi perfil › «Mis datos», en «Sexo». Si no lo pones, salen los de hombre. Los logros que ya tienes no se pierden si lo cambias.' },
-    { g: 'Logros', r: ['alumno'], q: '¿Qué son los retos del box?', a: 'Retos que crea tu box: venir a unas clases entre dos fechas, llegar a unos kilos en un ejercicio, uno que marcas tú o uno que te da el box. Cada uno tiene su parche con los colores de tu box. Los ves arriba en «Mis logros» y en Mi box. Cuando tu box crea uno, te llega un aviso.' },
+    { g: 'Logros', r: ['alumno'], q: '¿Qué son los retos del box?', a: 'Retos que crea tu box: venir a unas clases entre dos fechas, llegar a unos kilos en un ejercicio, uno que marcas tú o uno que te da el box. Cada uno tiene su banderín con los colores de tu box. Los ves arriba en «Mis logros» y en Mi box. Cuando tu box crea uno, te llega un aviso.' },
     { g: 'Logros', r: ['alumno'], q: '¿Cómo consigo un reto?', a: 'Los de clases y los de kilos salen solos: cuentan las clases a las que vienes y tu mejor marca de «Marcas». Los que marcas tú, ábrelos y pulsa «¡Lo he conseguido!». Los que da el box, te los da tu box. El que consigas es tuyo aunque el reto termine, y quien te sigue lo ve en tu perfil.' },
     { g: 'Logros', r: ['coach'], q: '¿Cómo creo un reto para mis alumnos?', a: 'En Box › «Retos», pulsa «+ Nuevo reto». Elige el tipo (venir a clases, levantar kilos, lo marca el alumno o lo da el box), ponle nombre, elige lo que va en el centro del parche (un número, letras o el dibujo de un ejercicio) y las fechas. A todos tus alumnos les llega un aviso. Si el box tiene cuenta del box, los retos los crea esa cuenta.' },
-    { g: 'Logros', r: ['coach'], q: '¿Cómo se hace el parche de un reto?', a: 'Lo hace la app sola: arriba, el nombre del reto; en el centro, el número, las letras o el dibujo que elijas; abajo, el nombre de tu box; y todo con los colores de tu box. Lo ves mientras creas el reto.' },
+    { g: 'Logros', r: ['alumno', 'libre'], q: '¿Y si me sale un logro por error?', a: 'Se puede corregir. Habilidades y retos que marcas tú: ábrelo y pulsa «Quitar». Objetivos: pulsa «No lo he conseguido» y vuelve a estar en marcha. Los que salen solos (entrenos, racha, récords, kilos y levantamientos): corrige primero lo que estaba mal (la marca en «Marcas», el entreno de tu diario o, si es una clase, pide a tu coach que corrija la asistencia), abre el logro y pulsa «Lo apunté mal» o «Hay un error». Se vuelve a contar y se queda en el nivel que te toca.' },
+    { g: 'Logros', r: ['coach'], q: '¿Cómo se hace el banderín de un reto?', a: 'Lo hace la app sola: arriba, el nombre de tu box; en el centro, el número, las letras o el dibujo que elijas; debajo, el nombre del reto; y todo con los colores de tu box. Lo ves mientras creas el reto.' },
     { g: 'Logros', r: ['coach'], q: '¿Cómo sé quién ha conseguido un reto?', a: 'En Box › «Retos», toca el reto: sale la lista con la fecha de cada uno. Además, cada vez que alguien lo consigue llega un aviso a la campana de la cuenta del box (o de los coachs, si el box no tiene cuenta). En los que da el box no llega aviso, porque los das tú.' },
     { g: 'Logros', r: ['coach'], q: '¿Puedo cambiar la fecha de un reto o quitarlo?', a: 'Sí: ábrelo en Box › «Retos» y pulsa «Cambiar la fecha de fin» o «Quitar reto». Quien ya lo consiguió conserva su parche.' },
     { g: 'Logros', q: '¿Cómo marco una habilidad, como mi primer Bar Muscle-up?', a: 'Las habilidades las marcas tú. En «Mis logros», toca la que hayas conseguido, elige el día y pulsa «¡Lo he conseguido!». Si te equivocas, ábrela y pulsa «Quitar».' },
@@ -6675,11 +6874,13 @@
     { g: 'Ejercicios', q: '¿Puedo ver los músculos en un cuerpo de mujer?', a: CLOUD ? 'Sí: en Mi perfil, en «Mis datos», pon que eres mujer y en «Músculos que participan» verás un cuerpo de mujer. Si no lo pones, sale un cuerpo de hombre.' : 'Con cuenta, sí: si en Mi perfil pones que eres mujer, verás un cuerpo de mujer. Sin cuenta sale un cuerpo de hombre.' },
     { g: 'Ejercicios', q: '¿Qué significa «2 vistas»?', a: 'Que ese ejercicio se puede ver desde dos sitios: de lado, de frente o desde arriba. Ábrelo y, encima del dibujo, pulsa la vista que quieras; para volver, pulsa la otra.' },
     { g: 'Ejercicios', q: '¿Por qué algunos dibujos no se mueven?', a: 'Porque en esos ejercicios se aguanta una postura sin moverse: planchas, palancas, planche, banderas, colgados y estiramientos. Ábrelo y pulsa «Cómo se llega» (o toca el dibujo): verás cómo se llega a esa postura y, debajo, los pasos uno a uno.' },
+    { g: 'Ejercicios', q: '¿Para qué sirven «Más fácil» y «Más difícil»?', a: 'Al abrir un ejercicio, debajo del dibujo ves su progresión: los pasos de más fácil a más difícil, con el escalado. Pulsa «Más fácil», «Más difícil» o cualquier paso y vas a ese ejercicio. La progresión que vas siguiendo sale siempre la primera, aunque el ejercicio esté en varias. Las demás las ves con «Ver las otras progresiones».' },
     { g: 'Ejercicios', q: '¿Cómo marco un ejercicio como favorito?', a: 'En Ejercicios, toca la ☆ de su tarjeta. Te sale arriba, en «Mis favoritos».' },
     { g: 'Ejercicios', q: '¿Puedo añadir un ejercicio que no está?', a: CLOUD ? 'Sí: en Ejercicios pulsa «+ Añadir». Se guarda en tu lista sin dibujo y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos en la campana y ya te sale dibujado.' : 'Sí: en Ejercicios pulsa «+ Añadir». Se guarda en tu lista, sin dibujo.' },
     { g: 'Ejercicios', r: ['coach', 'libre'], q: '¿Y si escribo en un entreno un ejercicio que no está?', a: CLOUD ? 'Se guarda tal cual lo escribes y nos llega para revisarlo. Si lo añadimos a Wodia con su dibujo, te avisamos y en tus entrenos ya sale dibujado.' : 'Se guarda tal cual lo escribes, sin dibujo.' },
     { g: 'Ejercicios', q: '¿Por qué un ejercicio pone «sin dibujo»?', a: CLOUD ? 'Porque lo ha creado alguien y todavía no está en Wodia. Si lo añadimos con su dibujo, te avisamos en la campana.' : 'Porque lo has creado tú y no está en la lista de Wodia.' },
     { g: 'Tu cuenta', r: ['coach'], q: '¿Qué es la cuenta del box?', a: 'Una cuenta que no es de una persona, sino del box (por ejemplo, la que usáis en la tele). Márcala en Mi perfil › «Mis datos», en «Esta cuenta es» › «Del box», y pulsa «Guardar». No tiene diario, ni marcas, ni logros, nadie la puede seguir, y el botón de la tele sale al final de «Hoy». Lo del box (entrenos, horario, lista…) funciona igual. Además, solo esa cuenta cambia los datos, los colores y el logo del box. Cada box tiene una sola, y no puede serlo un coach que añadió el propio box con «+ Añadir coach». Si no te sale la opción, escríbenos aquí abajo y la marcamos nosotros.' },
+    { g: 'Tu cuenta', r: ['coach'], q: '¿Qué es el informe del mes?', a: 'El día 1 de cada mes, a la cuenta del box le llega por correo cómo ha ido el mes anterior, comparado con el de antes: altas, bajas, asistencia, ingresos (los pagos que marcáis en la app), las clases más llenas y los alumnos en riesgo (los que llevan 2 semanas o más sin venir y los que han venido la mitad o menos). Solo le llega a la cuenta del box: si tu box no la tiene marcada, no le llega a nadie. Se quita en Mi perfil › Avisos.' },
     { g: 'Tu cuenta', r: ['coach'], q: '¿Por qué no puedo cambiar los colores o los datos del box?', a: 'Porque tu box tiene marcada su cuenta del box: los datos (nombre, código, dirección, redes, normas), los colores y el logo solo los cambia esa cuenta. Mientras un box no la marque, los puede cambiar cualquiera de sus coachs.' },
     { g: 'Tu cuenta', q: '¿Cómo cambio mi nombre o mi foto?', a: 'En Mi perfil, toca «Mis datos». Cuando termines, pulsa «Guardar».' },
     { g: 'Tu cuenta', q: '¿Puedo poner un logo en vez de una foto?', a: 'Sí, por ejemplo el logo de tu box. En Mi perfil, en «Mis datos», pulsa «Poner foto» (o «Cambiar foto») y elige el logo: si tiene el fondo transparente, la app lo pone como «Logo» y se ve entero, con su forma, en vez de recortado en un círculo. Puedes cambiar entre «Foto» y «Logo» antes de guardar.' },
@@ -6690,6 +6891,7 @@
     { g: 'Tu cuenta', q: 'He olvidado mi contraseña', a: 'En la pantalla de entrar, pulsa «¿Has olvidado la contraseña?» y te mandamos un correo para poner una nueva.' },
     { g: 'Tu cuenta', r: ['alumno'], q: '¿Dónde está la copia de seguridad?', a: 'En Mi perfil, en «Copia de seguridad». Lo tuyo ya se guarda en tu cuenta de Wodia; la copia es por si quieres tenerlo también en tu móvil.' },
     { g: 'Tu cuenta', q: 'Si cambio de móvil, ¿pierdo mis cosas?', a: 'No. Todo se guarda en tu cuenta: entra con tu correo en el móvil nuevo y lo tendrás igual.' },
+    { g: 'Tu cuenta', q: '¿Wodia gasta muchos datos del móvil?', a: 'Muy pocos. La app se queda guardada en tu móvil y, al abrirla, solo se baja lo que ha cambiado: tus entrenos nuevos o cambiados y las fotos nuevas de tus compañeros. Las fotos que ya has visto se quedan en tu móvil.' },
     { g: 'Tu cuenta', q: '¿Puedo tener varias cuentas en el mismo móvil?', a: 'Sí: en Mi perfil, en «Cuentas en este aparato», pulsa «+ Añadir otra cuenta». Pasas de una a otra sin cerrar sesión.' },
     { g: 'Tu cuenta', q: '¿Cómo borro mi cuenta?', a: 'Escríbenos aquí abajo, en «¿No encuentras tu duda?», y la borramos con todos tus datos.' },
     { g: 'La app', q: '¿Cómo pongo Wodia en el móvil como una app?', a: 'Abre Wodia en el navegador y añádela a la pantalla de inicio. En iPhone: Compartir → «Añadir a pantalla de inicio». En Android: menú ⋮ → «Instalar aplicación».' },
@@ -6990,7 +7192,7 @@
       NB.applying = true;
       Object.keys(NB_COLS).forEach(function (c) { localWrite(c, {}); localNotify(c); });
       NB.applying = false; NB.pend = {}; nbSavePend();
-      try { localStorage.removeItem('cf_box'); } catch (e) {}
+      try { localStorage.removeItem('cf_box'); localStorage.removeItem('cf_nube_ver'); } catch (e) {}
       linked = '';
     }
     if (!linked) {
@@ -7021,7 +7223,7 @@
         nbClearLocal();
         acctDel(me.id);
         NB.s = null; nbSaveSes();
-        BX.step = 'login'; if (S.view === 'perfil' || S.view === 'avisos') S.view = 'hoy';
+        BX.step = 'login'; if (S.view === 'perfil' || S.view === 'avisos' || S.view === 'sinvenir' || S.view === 'planes' || S.view === 'plan') S.view = 'hoy';
         toast('Sesión cerrada');
         if (others.length) switchAccount(others[0].id); else render();
       });
@@ -7062,12 +7264,58 @@
     for (var i = 0; i < ka.length; i++) if (!Object.prototype.hasOwnProperty.call(b, ka[i]) || !same(a[ka[i]], b[ka[i]])) return false;
     return true;
   }
+  /* Para gastar pocos datos: el aparato apunta cuándo cambió por última vez cada entreno (cf_nube_ver).
+     Al volver a la app se pide solo esa lista, que pesa muy poco, y se bajan enteros solo los que han cambiado.
+     Una vez a la semana se baja todo, por si acaso. */
+  var NB_FULL = 7 * 864e5;
+  function nbVerRead() { try { var o = JSON.parse(localStorage.getItem('cf_nube_ver') || 'null'); return o && typeof o === 'object' && o.v && typeof o.v === 'object' ? o : null; } catch (e) { return null; } }
+  function nbVerWrite(o) { try { if (o) localStorage.setItem('cf_nube_ver', JSON.stringify(o)); else localStorage.removeItem('cf_nube_ver'); } catch (e) {} }
+  function nbPullRows() {
+    var uid = nbUser().id, vo = nbVerRead();
+    function full() {
+      return nbSelectAll('entrenos', 'select=col,id,data,actualizado&order=col,id').then(function (rows) {
+        var v = {};
+        rows.forEach(function (r) { v[r.col + '/' + r.id] = r.actualizado || ''; });
+        return { rows: rows, ver: { u: uid, full: Date.now(), v: v } };
+      });
+    }
+    if (!vo || vo.u !== uid || !(Date.now() - toNum(vo.full, 0) < NB_FULL)) return full();
+    return nbSelectAll('entrenos', 'select=col,id,actualizado&order=col,id').then(function (list) {
+      var loc = {}, need = {}, n = 0, jobs = [];
+      Object.keys(NB_COLS).forEach(function (c) { loc[c] = localRead(c); });
+      list.forEach(function (r) {
+        var k = r.col + '/' + r.id, d = loc[r.col] && loc[r.col][r.id];
+        if (!NB_COLS[r.col] || NB.pend[k]) return;
+        if (vo.v[k] !== (r.actualizado || '') || !d || typeof d !== 'object') { (need[r.col] = need[r.col] || []).push(r.id); n++; }
+      });
+      if (n > 300 || n > list.length / 2 + 20) return full();
+      Object.keys(need).forEach(function (c) {
+        for (var i = 0; i < need[c].length; i += 40) (function (ids) {
+          jobs.push(nbSelect('entrenos', 'select=col,id,data,actualizado&col=eq.' + qv(c) + '&id=in.(' + ids.map(function (x) { return qv('"' + x + '"'); }).join(',') + ')'));
+        })(need[c].slice(i, i + 40));
+      });
+      return Promise.all(jobs).then(function (res) {
+        var got = {}, rows = [], v = {};
+        res.forEach(function (rs) { (rs || []).forEach(function (r) { got[r.col + '/' + r.id] = r; }); });
+        list.forEach(function (r) {
+          var k = r.col + '/' + r.id, g = got[k], d = loc[r.col] && loc[r.col][r.id];
+          if (g) { rows.push(g); v[k] = g.actualizado || ''; return; }
+          if (d && typeof d === 'object') rows.push({ col: r.col, id: r.id, data: d });
+          // si se pidió y no llegó, sin fecha: se vuelve a pedir la próxima vez
+          if (!(need[r.col] && need[r.col].indexOf(r.id) >= 0)) v[k] = r.actualizado || '';
+        });
+        return { rows: rows, ver: { u: uid, full: vo.full, v: v } };
+      });
+    });
+  }
   function nbPull(force) {
     if (!nbOn() || NB.pulling) return Promise.resolve();
     if (nbLinked() !== nbUser().id) return nbLink();
     if (!force && Date.now() - NB.lastPull < 30000) return Promise.resolve();
     NB.pulling = true;
-    return nbFlush().then(function () { return nbSelectAll('entrenos', 'select=col,id,data&order=col,id'); }).then(function (rows) {
+    var ver = null;
+    return nbFlush().then(nbPullRows).then(function (res) {
+      var rows = res.rows; ver = res.ver;
       NB.pulling = false; NB.lastPull = Date.now();
       var by = {};
       Object.keys(NB_COLS).forEach(function (c) { by[c] = {}; });
@@ -7079,6 +7327,7 @@
         if (!same(localRead(c), o)) { localWrite(c, o); localNotify(c); }
       });
       NB.applying = false; NB.pullUid = nbUser().id;
+      if (ver && ver.u === NB.pullUid) nbVerWrite(ver);
       refreshSync(); plLoad();
     }, function (e) { NB.pulling = false; NB.applying = false; NB.err = nbMsg(e); refreshSync(); });
   }
@@ -7093,7 +7342,7 @@
 
   /* ---------- el box ---------- */
   var BX = { boxes: [], cur: null, mem: [], me: null, wods: {}, res: {}, pub: {}, date: '', loaded: false, loading: false, err: '', step: 'mail', email: '', sentAt: 0, draft: {}, rx: {}, poll: 0, hor: [], weeks: {}, tab: 'dia', wk: '', mes: '', resv: {}, resvLd: {}, rsOpen: {} };
-  BX.reset = function () { BX.retos = null; BX.retosLd = ''; BX.hf = null; BX.tipos = []; BX.ct = {}; discRegBox([]); BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; BX.tf = null; BX.tfs = null; BX.tfF = 'todos'; BX.tfQ = ''; BX.sedes = []; BX.sedeF = null; BX.teles = []; BX.inv = null; BX.pdb = null; };
+  BX.reset = function () { BX.retos = null; BX.retosLd = ''; BX.hf = null; BX.tipos = []; BX.ct = {}; discRegBox([]); BX.resv = {}; BX.resvLd = {}; BX.rsOpen = {}; BX.hor = []; BX.weeks = {}; BX.tab = 'dia'; BX.wk = ''; BX.mes = ''; BX.perf = {}; BX.admin = false; BX.mine = {}; BX.adm = null; BX.admRes = null; BX.admCt = null; BX.admAt = 0; BX.admLd = false; BX.admErr = ''; BX.actQ = ''; BX.actF = 'todas'; BX.actMore = false; BX.admAltMore = false; BX.admQ = ''; BX.admOpen = {}; BX.admDu = null; BX.duF = ''; BX.boxes = []; BX.cur = null; BX.mem = []; BX.me = null; BX.wods = {}; BX.res = {}; BX.pub = {}; BX.loaded = false; BX.loading = false; BX.err = ''; BX.draft = {}; BX.rx = {}; BX.an = null; BX.anDraft = null; BX.mb = null; BX.fold = {}; BX.rkOpen = {}; BX.ind = null; BX.indF = 'pend'; BX.indMore = false; BX.dr = null; BX.rf = {}; BX.inact = null; BX.svMsg = null; BX.tf = null; BX.tfs = null; BX.tfF = 'todos'; BX.tfQ = ''; BX.sedes = []; BX.sedeF = null; BX.teles = []; BX.inv = null; BX.pdb = null; };
   /* ---------- Alumno de un box: solo ve lo que publica su box ---------- */
   function stuCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_alumno') === u.id; } catch (e) { return false; } }
   // Coach en algún box: los logros son para los alumnos. Antes de cargar los boxes, lo que se recordó en este móvil
@@ -7156,7 +7405,7 @@
       if (BX.cur.pausado) { BX.mem = []; BX.me = { rol: 'pausa' }; return; }
       if (BX.mine[BX.cur.id] === 'pendiente') { BX.mem = []; BX.me = { rol: 'pendiente' }; return; }
       return boxLoadCur();
-    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); chSum(); cpCheck(); inactLoad(); cuBoxLoad(); esfLoad(); cargaLoad(); loBoxLoad(); anAfterBox(); pdbLoad(); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); anAfterBox(); });
+    }).then(function () { BX.loading = false; BX.loaded = true; BX.err = ''; stuRemember(); rerender(true); chSum(); cpCheck(); inactLoad().then(svPopSoon); cuBoxLoad(); esfLoad(); cargaLoad(); loBoxLoad(); anAfterBox(); pdbLoad(); }, function (e) { BX.loading = false; BX.err = nbMsg(e); rerender(true); anAfterBox(); });
   }
   function anAfterBox() { if (NB.anWait) { NB.anWait = false; setTimeout(anCheck, 300); } }
   function tiposLoad(id) { return nbSelect('tipos_clase', 'select=id,clave,nombre,color,hasta,creado&box_id=eq.' + id + '&order=creado'); }
@@ -7177,9 +7426,75 @@
       return boxLoadPerf().then(function () { return boxLoadDay(BX.date || todayStr()); });
     });
   }
+  /* Fotos de los compañeros: se guardan en el aparato (IndexedDB «wodia-fotos») y el servidor solo manda
+     las nuevas o las que han cambiado (perfiles_box2). Si la base de datos aún no lo tiene, se usa perfiles_box como siempre. */
+  var FT = { db: null, old: false };
+  function ftWait(p, ms, def) { return Promise.race([p, new Promise(function (r) { setTimeout(function () { r(def); }, ms); })]); }
+  function ftDb() {
+    if (FT.db) return FT.db;
+    FT.db = ftWait(new Promise(function (res) {
+      try {
+        if (!window.indexedDB) { res(null); return; }
+        var rq = indexedDB.open('wodia-fotos', 1);
+        rq.onupgradeneeded = function () { try { rq.result.createObjectStore('f'); } catch (e) {} };
+        rq.onsuccess = function () { res(rq.result); };
+        rq.onerror = rq.onblocked = function () { res(null); };
+      } catch (e) { res(null); }
+    }), 2000, null);
+    return FT.db;
+  }
+  function ftGet(ids) {
+    return ftWait(ftDb().then(function (db) {
+      if (!db || !ids.length) return {};
+      return new Promise(function (res) {
+        var out = {}, n = ids.length;
+        try {
+          var st = db.transaction('f', 'readonly').objectStore('f');
+          ids.forEach(function (id) {
+            var rq = st.get(id);
+            rq.onsuccess = function () { var x = rq.result; if (x && typeof x.v === 'string' && typeof x.d === 'string') out[id] = x; if (!--n) res(out); };
+            rq.onerror = function () { if (!--n) res(out); };
+          });
+        } catch (e) { res(out); }
+      });
+    }), 2000, {}).catch(function () { return {}; });
+  }
+  function ftSave(put, del) {
+    if (!put.length && !del.length) return;
+    ftDb().then(function (db) {
+      if (!db) return;
+      try {
+        var st = db.transaction('f', 'readwrite').objectStore('f');
+        put.forEach(function (x) { st.put({ v: x[1], d: x[2] }, x[0]); });
+        del.forEach(function (id) { st.delete(id); });
+      } catch (e) {}
+    });
+  }
+  function ftClear() { ftDb().then(function (db) { if (db) try { db.transaction('f', 'readwrite').objectStore('f').clear(); } catch (e) {} }); }
   function boxLoadPerf() {
     if (!BX.cur) return Promise.resolve();
-    return nbRpc('perfiles_box', { p_box: BX.cur.id }).then(function (j) { BX.perf = {}; (Array.isArray(j) ? j : []).forEach(function (x) { BX.perf[x.user_id] = x; }); }, function () {});
+    var box = BX.cur.id;
+    function put(j) { BX.perf = {}; (Array.isArray(j) ? j : []).forEach(function (x) { BX.perf[x.user_id] = x; }); }
+    function old() { return nbRpc('perfiles_box', { p_box: box }).then(put, function () {}); }
+    if (FT.old) return old();
+    var ids = (BX.mem || []).map(function (m) { return m.user_id; }).filter(Boolean);
+    return ftGet(ids).then(function (have) {
+      var tengo = {};
+      Object.keys(have).forEach(function (id) { tengo[id] = have[id].v; });
+      return nbRpc('perfiles_box2', { p_box: box, p_tengo: tengo }).then(function (j) {
+        var nuevas = [], fuera = [];
+        (Array.isArray(j) ? j : []).forEach(function (x) {
+          var h0 = have[x.user_id];
+          if (x.foto && x.fv) nuevas.push([x.user_id, x.fv, x.foto]);
+          else if (!x.foto && x.fv && h0 && h0.v === x.fv) x.foto = h0.d;
+          else if (!x.fv && h0) fuera.push(x.user_id);
+        });
+        ftSave(nuevas, fuera); put(j);
+      }, function (e) {
+        // la base de datos todavía no tiene perfiles_box2
+        if (e && (e.status === 404 || /perfiles_box2|PGRST202|schema cache/i.test(e.message || ''))) { FT.old = true; return old(); }
+      });
+    });
   }
   function boxLoadDay(d, keepDate) {  // keepDate: cargar ese día sin cambiar el día que se está viendo
     if (!keepDate) BX.date = d;
@@ -7197,6 +7512,7 @@
     return nbSelect('resultados', 'select=*&box_id=eq.' + BX.cur.id + '&wod_id=in.(' + ids + ')&order=actualizado').then(function (rs) {
       list.forEach(function (w) { BX.res[w.id] = []; });
       rs.forEach(function (r) { (BX.res[r.wod_id] = BX.res[r.wod_id] || []).push(r); });
+      apLoad(list.filter(function (w) { return (BX.res[w.id] || []).length; }));
       // alguien nuevo en el ranking: se recarga la lista de miembros
       var known = {}; BX.mem.forEach(function (m) { known[m.user_id] = 1; });
       if (rs.some(function (r) { return !known[r.user_id]; })) return nbSelect('miembros', 'select=*&box_id=eq.' + BX.cur.id + '&order=nombre').then(function (m) { BX.mem = m; return boxLoadPerf(); });
@@ -7325,6 +7641,7 @@
     job.then(function () { return boxLoadRes([w]); }).then(function () {
       delete BX.draft[key]; delete BX.rx[key]; if (BX.rf) delete BX.rf[key];
       toast(valor ? 'Resultado guardado ✓' : 'Resultado quitado');
+      bmTrasBox(w, bi, valor, rx, det);
       // si ya tenías este WOD en tu diario, también se apunta allí
       var cp = findSes(boxCopyId(w));
       if (cp && cp.bloques[bi]) { var c = JSON.parse(JSON.stringify(cp)); c.bloques[bi].res = valor ? resText({ valor: valor, rx: !!rx }) : ''; c.mod = Date.now(); flushSave(c); }
@@ -7532,8 +7849,8 @@
     });
     return out;
   }
-  function rankEl(b, rows) {
-    var me = nbUser().id, pts = wodPts(b, rows);
+  function rankEl(b, rows, w, bi) {
+    var me = nbUser().id, pts = wodPts(b, rows), apl = !!w && apOn();
     var hasSex = rows.some(function (r) { var p = memPerf(r.user_id); return p && p.sexo; });
     var sx = hasSex ? (BX.sexo || 'all') : 'all';
     var shown = sx === 'all' ? rows : rows.filter(function (r) { var p = memPerf(r.user_id); return p && p.sexo === sx; });
@@ -7541,7 +7858,11 @@
       if (!list.length) return null;
       return h('div', { class: 'rk-g' }, [h('div', { class: 'rk-h', text: lab + ' · ' + list.length })].concat(rankList(b, list).map(function (x) {
         return h('div', { class: 'rk-r' + (x.r.user_id === me ? ' me' : '') + (x.pos === 1 ? ' is-top' : '') }, [
-          h('span', { class: 'rk-p', text: x.pos ? String(x.pos) : '–' }), memAvatar(x.r.user_id), h('span', { class: 'rk-n', text: memName(x.r.user_id) + (x.r.user_id === me ? ' (tú)' : '') }), pts[x.r.user_id] != null ? h('span', { class: 'rk-pt', title: 'Puntos para el ranking del box', text: pts[x.r.user_id] + ' pts' }) : null, h('b', { class: 'rk-v', text: x.r.valor })
+          h('span', { class: 'rk-p', text: x.pos ? String(x.pos) : '–' }), memAvatar(x.r.user_id),
+          apl ? h('span', { class: 'rk-nw' }, [h('span', { class: 'rk-n', text: memName(x.r.user_id) + (x.r.user_id === me ? ' (tú)' : '') }), pts[x.r.user_id] != null ? h('span', { class: 'rk-pt2', title: 'Puntos para el ranking del box', text: pts[x.r.user_id] + ' pts' }) : null])
+            : h('span', { class: 'rk-n', text: memName(x.r.user_id) + (x.r.user_id === me ? ' (tú)' : '') }),
+          !apl && pts[x.r.user_id] != null ? h('span', { class: 'rk-pt', title: 'Puntos para el ranking del box', text: pts[x.r.user_id] + ' pts' }) : null, h('b', { class: 'rk-v', text: x.r.valor }),
+          apl ? apBtn(w, bi, x.r) : null
         ]);
       })));
     }
@@ -7550,7 +7871,8 @@
       return h('button', { type: 'button', 'aria-pressed': sx === o[0] ? 'true' : 'false', text: o[1], onclick: function () { BX.sexo = o[0]; render(); } });
     })) : null;
     var body = shown.length ? h('div', { class: 'rk' }, [group('RX', shown.filter(function (r) { return r.rx; })), group('Escalado', shown.filter(function (r) { return !r.rx; }))]) : h('p', { class: 'rk-empty', text: 'Nadie en este grupo todavía.' });
-    return h('div', { class: 'rk-w' }, [filt, body]);
+    var hint = apl && rows.some(function (r) { return r.user_id !== me; }) ? h('p', { class: 'ap-hint', text: boxCoach() ? 'Dale un «¡Bien!» a tus alumnos: les llega un aviso.' : 'Dale un «¡Bien!» a tus compañeros: les llega un aviso.' }) : null;
+    return h('div', { class: 'rk-w' }, [filt, hint, body]);
   }
   // Ranking plegado: botón «Ver ranking (n)» que abre y cierra la lista (se recuerda)
   function rankFold(w, b, bi, rows) {
@@ -7560,7 +7882,55 @@
     if (mine) { var g = rankList(b, rows.filter(function (r) { return r.rx === mine.rx; })).filter(function (x) { return x.r.user_id === me; })[0]; if (g && g.pos) pos = ' · vas ' + g.pos + '.º' + (mine.rx ? '' : ' en escalado'); }
     var bt = h('button', { class: 'rk-tg', type: 'button', 'aria-expanded': open ? 'true' : 'false', onclick: function () { BX.rkOpen[key] = !open; rerender(true); } }, [
       h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.rm }), h('span', { class: 'rk-tl', text: (open ? 'Ocultar ranking' : 'Ver ranking') + ' (' + rows.length + ')' + pos }), h('span', { class: 'rk-ch', 'aria-hidden': 'true', text: '›' })]);
-    return h('div', { class: 'rk-fold' + (open ? ' open' : '') }, [bt, open ? rankEl(b, rows) : null]);
+    return h('div', { class: 'rk-fold' + (open ? ' open' : '') }, [bt, open ? rankEl(b, rows, w, bi) : null]);
+  }
+  /* ---------- «¡Bien!»: aplaudir el resultado de un compañero en la pizarra del día ----------
+     Lo dan los alumnos y los coaches. Al otro le llega un aviso (el servidor los junta y al móvil manda como mucho uno cada hora).
+     En el tuyo ves cuántos te han dado y, al tocarlo, quién. */
+  ICON.aplauso = '<svg viewBox="0 0 24 24"><path d="M7.2 12.6 4.6 10a1.4 1.4 0 0 1 2-2l3.2 3.2"/><path d="M8.3 9.6 6.6 7.9a1.4 1.4 0 0 1 2-2l4 4"/><path d="M10.6 7.9 9.8 7.1a1.4 1.4 0 0 1 2-2l4.3 4.3c1.9 1.9 2 5 .1 6.9l-1 1c-2 2-5.2 2-7.2 0L4.4 13.7a1.4 1.4 0 0 1 2-2l2.4 2.4"/><path d="M17.6 4.8l.9-1.6M19.6 7.2l1.7-.6M15.3 3.6l-.1-1.6"/></svg>';
+  function apOn() { return CLOUD && nbOn() && BX.cur && BX.me && (BX.me.rol === 'alumno' || BX.me.rol === 'coach'); }
+  function apLoad(list) {
+    if (!apOn() || !list || !list.length) return;
+    var bid = BX.cur.id; BX.apl = BX.apl || {};
+    list.forEach(function (w) {
+      nbRpc('aplausos_wod', { p_box: bid, p_wod: w.id }).then(function (r) {
+        if (!BX.cur || BX.cur.id !== bid) return;
+        var M = {}; (r || []).forEach(function (x) { M[x.b + '|' + x.u] = { n: x.n || 0, yo: !!x.yo, quien: x.quien || null }; });
+        var antes = JSON.stringify(BX.apl[w.id] || {}); BX.apl[w.id] = M;
+        if (JSON.stringify(M) !== antes) rerender(true);
+      }, function () {});
+    });
+  }
+  function apDe(w, bi, u) { return ((BX.apl || {})[w.id] || {})[bi + '|' + u] || null; }
+  function apBtn(w, bi, r) {
+    if (!w || !apOn()) return null;
+    var me = nbUser().id, A = apDe(w, bi, r.user_id) || { n: 0, yo: false };
+    if (r.user_id === me) return A.n ? h('button', { class: 'ap-b mio', type: 'button', 'aria-label': 'Te han dado ' + plural(A.n, '«¡Bien!»', '«¡Bien!»') + '. Ver quién', onclick: function () { apQuien(w, bi, r); } },
+      [h('span', { class: 'ap-i', 'aria-hidden': 'true', html: ICON.aplauso }), h('span', { class: 'ap-n', text: String(A.n) })]) : null;
+    return h('button', { class: 'ap-b', type: 'button', 'aria-pressed': A.yo ? 'true' : 'false', 'aria-label': (A.yo ? 'Quitar tu «¡Bien!» a ' : 'Dar un «¡Bien!» a ') + memName(r.user_id), onclick: function () { apDar(w, bi, r, !A.yo); } },
+      [h('span', { class: 'ap-i', 'aria-hidden': 'true', html: ICON.aplauso }), h('span', { text: '¡Bien!' }), A.n ? h('span', { class: 'ap-n', text: String(A.n) }) : null]);
+  }
+  function apDar(w, bi, r, si) {
+    BX.apl = BX.apl || {};
+    var M = (BX.apl[w.id] = BX.apl[w.id] || {}), k = bi + '|' + r.user_id, A = M[k] || { n: 0, yo: false }, prev = { n: A.n, yo: A.yo, quien: A.quien };
+    A.yo = si; A.n = Math.max(0, A.n + (si ? 1 : -1)); M[k] = A; rerender(true);
+    if (si && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+    nbRpc('aplauso_dar', { p_box: BX.cur.id, p_wod: w.id, p_bloque: bi, p_user: r.user_id, p_si: si }).then(function (n) {
+      if (typeof n === 'number' && M[k] === A) { A.n = n; rerender(true); }
+      if (si) toast('¡Bien! enviado a ' + memName(r.user_id));
+    }, function (e) { M[k] = prev; rerender(true); toast(nbMsg(e)); });
+  }
+  // Quién te ha dado un «¡Bien!»
+  function apQuien(w, bi, r) {
+    var A = apDe(w, bi, r.user_id); if (!A || !A.n) return;
+    var b = (w.s && w.s.bloques && w.s.bloques[bi]) || {}, L = A.quien || [];
+    openModal(h('div', { class: 'sheet ap-sheet' }, [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: '¡Bien! a tu ' + (b.nombre || 'resultado') }),
+      h('div', { class: 'ap-big' }, [h('span', { class: 'ap-i', 'aria-hidden': 'true', html: ICON.aplauso }), h('b', { text: String(A.n) })]),
+      h('p', { class: 'muted', style: 'text-align:center;margin:0 0 10px', text: 'Tu ' + r.valor + (w.fecha === todayStr() ? ' de hoy' : '') + '. ' + (A.n === 1 ? 'Te ha dado un «¡Bien!»:' : 'Te han dado un «¡Bien!»:') })]
+      .concat(L.map(function (q) {
+        return h('div', { class: 'ap-li' }, [memAvatar(q.u, 'sm'), h('span', { class: 't' }, [h('b', { text: (memName(q.u) !== 'Antiguo miembro' ? memName(q.u) : q.nombre) + (q.coach ? ' · coach' : '') }), h('span', { class: 's', text: agoText(q.c) })])]);
+      }))));
   }
   /* ---------- Ranking del box: puntos por entreno y constancia, por semana, mes o temporada ---------- */
   var RK = { modo: 'puntos', per: 'mes', off: 0, rx: true, sx: null, ret: null };
@@ -7808,6 +8178,7 @@
     };
     form.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') save.click(); });
     return h('div', { class: 'bx-res' }, [
+      bmBoxEl(w, b, bi),
       h('div', { class: 'rf-top' }, [h('span', { class: 'rf-t', text: mine ? 'Tu resultado ✓ ' + mine.valor : 'Tu resultado' }), h('span', { class: 'rf-how', text: 'Se puntúa por ' + PUNT[m][0].toLowerCase() })]),
       form, err,
       h('div', { class: 'rf-bar' }, [h('div', { class: 'seg', role: 'group', 'aria-label': 'Cómo lo hiciste' }, [segRx, segSc]), save]),
@@ -7828,7 +8199,7 @@
       var rows = hsRows(b); if (!rows.length) return;
       var cfg = TCFG[b.tipo || ''] || TCFG[''], line = b.tipo ? tipoLine(b) : '';
       kids.push(h('div', { class: 'hs-b' }, [
-        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre || 'Bloque' }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null, b.tipo && !lite ? boxTmBtn(w, bi) : null])
+        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre || 'Bloque' }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, bmOf(b) ? h('span', { class: 'ttag bmk-tag', text: '★ Benchmark' }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null, b.tipo && !lite ? boxTmBtn(w, bi) : null])
       ].concat(rows, [cfg.res && b.tipo && !lite ? (opt && opt.res ? opt.res(b, bi) : conRanking(b) ? boxResEl(w, b, bi) : null) : null])));
     });
     if (s.notas) kids.push(h('p', { class: 'bx-notes', text: s.notas }));
@@ -7976,7 +8347,7 @@
     if (!NB.ajLoading) {
       NB.ajLoading = true;
       // (si la base aún no tiene «oculto_clases», se pide sin ella y no se ofrece la opción de privacidad)
-      nbSelect('ajustes', 'select=aviso_plaza,recordatorio_h,por_correo' + (NB.privOld ? '' : ',oculto_clases') + (NB.amOld ? '' : ',buscable,aviso_amigos,marcas_seguidores') + '&user_id=eq.' + u.id).catch(function (e) {
+      nbSelect('ajustes', 'select=aviso_plaza,recordatorio_h,por_correo' + (NB.privOld ? '' : ',oculto_clases') + (NB.amOld ? '' : ',buscable,aviso_amigos,marcas_seguidores,informe_mes') + '&user_id=eq.' + u.id).catch(function (e) {
         if (NB.amOld || !e || e.status !== 400) throw e;
         NB.amOld = true; return nbSelect('ajustes', 'select=aviso_plaza,recordatorio_h,por_correo' + (NB.privOld ? '' : ',oculto_clases') + '&user_id=eq.' + u.id);
       }).catch(function (e) {
@@ -8066,10 +8437,10 @@
   }
   function bellBtn() {
     if (!NB.notif || NB.notif.uid !== nbUser().id) { nfLoad(); if (NB.push === undefined) pushCheck(); }
-    var n = nfUnread();
-    return h('button', { class: 'thm bell' + (S.view === 'avisos' ? ' on' : ''), type: 'button', 'aria-label': n ? 'Avisos: ' + plural(n, 'nuevo', 'nuevos') : 'Avisos', title: 'Avisos', onclick: function () {
+    var sv = svNuevos('b').length, n = nfUnread() + sv;
+    return h('button', { class: 'thm bell' + (S.view === 'avisos' ? ' on' : '') + (sv ? ' sv-mv' : ''), type: 'button', 'aria-label': n ? 'Avisos: ' + plural(n, 'nuevo', 'nuevos') : 'Avisos', title: 'Avisos', onclick: function () {
       if (S.view !== 'avisos') S.avisosRet = S.view;
-      S.view = 'avisos'; render(); scrTo(0); nfLoad(); nfRead();
+      svMark('b'); S.view = 'avisos'; render(); scrTo(0); nfLoad(); nfRead();
     } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.bell }), n ? h('b', { class: 'bell-n', text: n > 9 ? '9+' : String(n) }) : null]);
   }
   function agoText(ts) {
@@ -8083,8 +8454,9 @@
     wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Avisos' }),
       h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: function () { S.view = S.avisosRet && S.avisosRet !== 'avisos' ? S.avisosRet : 'hoy'; render(); scrTo(0); } })]));
     var nf = NB.notif && NB.notif.uid === nbUser().id ? NB.notif : null;
-    if (!nf) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
-    if (!nf.list.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Aquí te saldrán los anuncios de tu box, los entrenos que te envíe tu coach, cuando consigas plaza al salir de la lista de espera y los recordatorios de tus clases.' })]));
+    var sec = svSecEl(); if (sec) { wrap.appendChild(sec); if (nf && nf.list.length) wrap.appendChild(h('span', { class: 'sv-k', text: 'Avisos' })); }
+    if (!nf) { if (!sec) wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
+    if (!nf.list.length) { if (!sec) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Aquí te saldrán los anuncios de tu box, los entrenos que te envíe tu coach, cuando consigas plaza al salir de la lista de espera y los recordatorios de tus clases.' })])); }
     else wrap.appendChild(h('div', { class: 'card nf-list' }, nf.list.map(function (x) {
       var an = x.tipo === 'anuncio' || x.tipo === 'borrador';
       return h('button', { class: 'nf' + (x.leida ? '' : ' new') + (an ? ' anuncio' : ''), type: 'button', onclick: function () {
@@ -8108,7 +8480,7 @@
         else if (x.tipo === 'plus') { if (CLOUD) openPlus(); }
         else if (x.fecha) goDay(x.fecha);
       } }, [
-        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : x.tipo === 'duda' || x.tipo === 'duda_resp' ? ICON.adudas : x.tipo === 'ej_nuevo' ? ICON.anuevos : x.tipo === 'peticion' || x.tipo === 'coach_nuevo' ? ICON.abox : x.tipo === 'ej_listo' ? ICON.ex : x.tipo === 'logro_amigo' || x.tipo === 'felicitacion' || x.tipo === 'reto_nuevo' || x.tipo === 'reto_hecho' ? ICON.medalla : x.tipo === 'seguir' || x.tipo === 'seguir_ok' ? ICON.user : ICON.bell }),
+        h('span', { class: 'nf-ic ' + x.tipo, 'aria-hidden': 'true', html: an ? ICON.mega : x.tipo === 'individual' ? ICON.send : x.tipo === 'entreno_borrador' ? ICON.diario : x.tipo === 'duda' || x.tipo === 'duda_resp' ? ICON.adudas : x.tipo === 'ej_nuevo' ? ICON.anuevos : x.tipo === 'peticion' || x.tipo === 'coach_nuevo' ? ICON.abox : x.tipo === 'ej_listo' ? ICON.ex : x.tipo === 'logro_amigo' || x.tipo === 'felicitacion' || x.tipo === 'reto_nuevo' || x.tipo === 'reto_hecho' ? ICON.medalla : x.tipo === 'seguir' || x.tipo === 'seguir_ok' ? ICON.user : x.tipo === 'aplauso' ? ICON.aplauso : x.tipo === 'inactivos' ? ICON.sinvenir : ICON.bell }),
         h('span', { class: 'nf-m' }, [h('b', { text: x.titulo }), h('span', { text: x.texto }), h('i', { text: agoText(x.creado) })])]);
     })));
     wrap.appendChild(h('button', { class: 'btn ghost wide', type: 'button', style: 'margin-top:10px', text: 'Elegir cómo me llegan los avisos', onclick: function () { openPerfil('avisos'); } }));
@@ -8410,7 +8782,7 @@
     Object.assign(NB.ajustes, patch); render();
     var row = { aviso_plaza: NB.ajustes.aviso_plaza, recordatorio_h: NB.ajustes.recordatorio_h, por_correo: NB.ajustes.por_correo !== false };
     if (!NB.privOld) row.oculto_clases = NB.ajustes.oculto_clases === true;
-    if (!NB.amOld) { row.buscable = NB.ajustes.buscable !== false; row.aviso_amigos = NB.ajustes.aviso_amigos !== false; row.marcas_seguidores = NB.ajustes.marcas_seguidores !== false; }
+    if (!NB.amOld) { row.buscable = NB.ajustes.buscable !== false; row.aviso_amigos = NB.ajustes.aviso_amigos !== false; row.marcas_seguidores = NB.ajustes.marcas_seguidores !== false; row.informe_mes = NB.ajustes.informe_mes !== false; }
     nbUpsert('ajustes', [row]).then(function () { toast('Guardado ✓'); }, function (e) { NB.ajustes = prev; render(); toast(nbMsg(e)); });
   }
   function ajYesNo(label, on, set) {
@@ -8452,6 +8824,8 @@
       kids.push(h('label', { class: 'f av-when' }, ['¿Cuánto antes?', sel]));
     }
     if (!NB.amOld && amOn()) kids.push(yesNo('Avisarme cuando alguien a quien sigo consiga un logro', aj.aviso_amigos !== false, function (v) { save({ aviso_amigos: v }); }));
+    if (!NB.amOld && cuentaBox()) kids.push(yesNo('Informe del mes por correo: altas, bajas, asistencia, ingresos, clases más llenas y alumnos en riesgo', aj.informe_mes !== false, function (v) { save({ informe_mes: v }); }),
+      h('p', { class: 'muted small av-inf', text: 'Te llega el día 1 a ' + (u.email || 'tu correo') + ', con el mes que acaba de terminar. Solo lo recibe la cuenta del box.' }));
     kids.push(h('div', { class: 'rk-h av-sec', text: 'Cómo te llegan' }));
     kids.push(pushRow());
     kids.push(yesNo('Por correo, si no tienes las notificaciones activadas (' + (u.email || 'tu correo') + ')', aj.por_correo !== false, function (v) { save({ por_correo: v }); }));
@@ -11361,48 +11735,1128 @@
     ]));
     modalGuard = function () { return ltGuard(function () {}); };
   }
-  /* ---------- Alumnos que llevan 2 semanas o más sin venir (coach) ---------- */
+  /* ---------- Alumnos que llevan 2 semanas o más sin venir (coach) ----------
+     Apartado «Llevan tiempo sin venir» en la campana (sin aviso al móvil): ventanita al abrir la app si hay alguien nuevo
+     y la campana se mueve hasta que la abres. Desde ahí se les manda el mensaje preparado, que abre el chat. */
+  var SV_DEF = '¡Hola {nombre}! 👋 Hace un par de semanas que no te vemos por el box. ¿Va todo bien? Si necesitas cambiar de horario o cualquier cosa, dínoslo. ¡Te esperamos en clase! 💪';
+  var SV = { pop: {} };
   function inactLoad() {
     if (!boxCoach() || !BX.cur) return Promise.resolve();
     var id = BX.cur.id;
-    return nbRpc('inactivos', { p_box: id }).then(function (r) { if (BX.cur && BX.cur.id === id) { BX.inact = r || []; if (S.view === 'box') rerender(false); } }, function () {});
+    return nbRpc('sin_venir', { p_box: id }).then(function (r) {
+      if (!BX.cur || BX.cur.id !== id) return;
+      BX.inact = (r && r.lista) || []; BX.svMsg = (r && r.msg) || null;
+      if (S.view === 'box' || S.view === 'avisos' || S.view === 'sinvenir') rerender(false); else svBell();
+    }, function () {});
+  }
+  function svKey(x) { return x.user_id + '|' + x.aviso; }
+  // los que hay que escribir: ni de vacaciones, ni ya escritos, ni con clase reservada
+  function svPend() { return boxCoach() && BX.inact ? BX.inact.filter(function (x) { return !x.vac && !x.env && !x.proxima; }) : []; }
+  function svSeen() {
+    var all = {}; try { all = JSON.parse(localStorage.getItem('cf_sv') || '{}') || {}; } catch (e) { all = {}; }
+    var k = BX.cur ? BX.cur.id : '-'; all[k] = all[k] || {}; return { all: all, me: all[k] };
+  }
+  // 'b' = ya ha abierto la campana · 'p' = ya le salió la ventanita
+  function svNuevos(kind) { var s = svSeen().me[kind] || {}; return svPend().filter(function (x) { return !s[svKey(x)]; }); }
+  function svMark(kind) {
+    if (!boxCoach() || !BX.inact) return;
+    var st = svSeen(), o = {}; svPend().forEach(function (x) { o[svKey(x)] = 1; });
+    st.me[kind] = o; try { localStorage.setItem('cf_sv', JSON.stringify(st.all)); } catch (e) {}
+  }
+  // el número y el movimiento de la campana, sin volver a pintar la pantalla
+  function svBell() {
+    var b = document.querySelector('.bell'); if (!b) return;
+    var sv = svNuevos('b').length, n = nfUnread() + sv, el = b.querySelector('.bell-n');
+    b.classList.toggle('sv-mv', !!sv);
+    if (!n) { if (el) el.remove(); }
+    else { if (!el) { el = h('b', { class: 'bell-n' }); b.appendChild(el); } el.textContent = n > 9 ? '9+' : String(n); }
+    b.setAttribute('aria-label', n ? 'Avisos: ' + plural(n, 'nuevo', 'nuevos') : 'Avisos');
+  }
+  function svFirst(x) { return ((rsName(x.user_id) || x.nombre || '').split(' ')[0]) || 'alumno'; }
+  function svNames(L) { var a = L.map(function (x) { return rsName(x.user_id) || x.nombre; }); return a.length <= 1 ? a.join('') : a.length <= 3 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a.slice(0, 2).join(', ') + ' y ' + (a.length - 2) + ' más'; }
+  function svFecha(f) { return DL[wd(f)].toLowerCase() + ' ' + dayNum(f) + ' ' + MN[monIdx(f)].slice(0, 3).toLowerCase(); }
+  function svDias(x) { var f = x.ultima || x.desde; return Math.round((Date.parse(todayStr() + 'T12:00:00') - Date.parse(f + 'T12:00:00')) / 864e5); }
+  // Apartado de la campana
+  function svSecEl() {
+    if (!boxCoach() || !BX.inact || !BX.inact.length) return null;
+    var P = svPend(), sub;
+    if (P.length) sub = svNames(P) + ' · Toca para escribirles';
+    else sub = 'Ya les habéis escrito o están de vacaciones · Toca para verlos';
+    return h('button', { class: 'sv-sec', type: 'button', onclick: function () { goSinVenir(); } }, [
+      h('span', { class: 'sv-ic', 'aria-hidden': 'true', html: ICON.sinvenir }),
+      h('span', { class: 'sv-m' }, [h('b', { text: 'Llevan tiempo sin venir' }), h('span', { text: sub })]),
+      P.length ? h('span', { class: 'sv-n', 'aria-label': plural(P.length, 'por escribir', 'por escribir'), text: String(P.length) }) : null,
+      h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]);
+  }
+  function goSinVenir() {
+    if (S.view !== 'sinvenir') S.svRet = S.view;
+    svMark('b'); S.view = 'sinvenir'; render(); scrTo(0); inactLoad();
+  }
+  function svOrden(x) { return x.vac ? 3 : x.proxima ? 2 : x.env ? 1 : 0; }
+  function viewSinVenir() {
+    var wrap = h('div', { class: 'bx sinvenir' });
+    var ret = S.svRet && S.svRet !== 'sinvenir' ? S.svRet : 'avisos';
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Sin venir' }),
+      h('button', { class: 'btn sm', type: 'button', text: ret === 'avisos' ? '‹ Avisos' : '‹ Volver', onclick: function () { S.view = ret; render(); scrTo(0); } })]));
+    if (!boxCoach()) { wrap.appendChild(h('div', { class: 'empty', text: 'Esto lo ven los coaches del box.' })); return wrap; }
+    wrap.appendChild(h('p', { class: 'muted small sv-intro', text: 'Alumnos que llevan 2 semanas o más sin venir a clase. Mándales el mensaje y seguís hablando por el chat.' }));
+    if (!BX.inact) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
+    var L = BX.inact.slice().sort(function (a, b) { return svOrden(a) - svOrden(b); });
+    if (!L.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Ahora mismo vienen todos. 💪' })]));
+    else wrap.appendChild(h('div', { class: 'card sv-list' }, L.map(svRow)));
+    var msg = BX.svMsg || SV_DEF;
+    wrap.appendChild(h('div', { class: 'sv-msg' }, [h('span', { class: 'k', text: 'Mensaje preparado' }), h('q', { text: '«' + msg + '»' }),
+      h('div', { class: 'bar' }, [h('button', { class: 'btn sm', type: 'button', text: 'Cambiar el mensaje', onclick: svMsgEdit })])]));
+    return wrap;
+  }
+  function svRow(x) {
+    var d = svDias(x), extra = [];
+    var sub = x.ultima ? d + ' días sin venir · última vez ' + svFecha(x.ultima) : 'No ha venido nunca · entró ' + haceDias(x.desde);
+    if (x.proxima) extra.push(h('span', { class: 'sv-ok', text: '✓ Tiene clase reservada el ' + svFecha(x.proxima) }));
+    if (x.env) extra.push(h('span', { class: 'sv-ok', text: '✓ Mensaje enviado ' + agoText(x.env) + (x.por ? ' por ' + x.por : '') }));
+    if (x.vac) extra.push(h('span', { class: 'sv-vac', text: '🏖 De vacaciones · te volvemos a avisar el ' + svFecha(x.vac) }));
+    var btns = x.vac ? [h('button', { class: 'btn sm', type: 'button', text: 'Ya no está de vacaciones', onclick: function (e) { svVacSet(x, false, e.currentTarget); } })]
+      : [x.env ? h('button', { class: 'btn sm', type: 'button', text: 'Ver el chat', onclick: function () { svChat(x); } })
+           : h('button', { class: 'btn sm' + (x.proxima ? '' : ' pri'), type: 'button', text: 'Mandar mensaje', onclick: function () { svMandar(x); } }),
+         h('button', { class: 'btn sm', type: 'button', text: '🏖 Vacaciones', onclick: function () { svVac(x); } })];
+    btns.push(h('button', { class: 'btn sm', type: 'button', text: 'Progreso', onclick: function () { progOpen(x.user_id); } }));
+    return h('div', { class: 'sv-r' }, [memAvatar(x.user_id, 'sm'),
+      h('div', { class: 'sv-rm' }, [h('b', { text: rsName(x.user_id) || x.nombre }), h('span', { text: sub })].concat(extra, [h('div', { class: 'sv-a' }, btns)]))]);
+  }
+  // Abre el chat con ese alumno
+  function svChat(x) {
+    chList().then(function () { var c = (CH.list || []).filter(function (k) { return k.alumno === x.user_id; })[0]; chGo(c ? c.id : null, x.user_id, true); }, function () { chGo(null, x.user_id, true); });
+  }
+  // «Mandar mensaje»: el mensaje preparado, se puede cambiar; al enviarlo se abre el chat
+  function svMandar(x) {
+    var nom = svFirst(x), txt = (BX.svMsg || SV_DEF).replace(/\{nombre\}/g, nom);
+    var ta = h('textarea', { class: 'i sv-ta', rows: '6', maxlength: '2000', 'aria-label': 'Mensaje para ' + nom });
+    ta.value = txt;
+    var send = h('button', { class: 'btn pri grow', type: 'button', text: 'Enviar', onclick: function () {
+      var v = ta.value.replace(/^\s+|\s+$/g, '');
+      if (!v) { toast('Escribe el mensaje'); return; }
+      if (!BX.cur) return;
+      send.disabled = true; send.textContent = 'Enviando…';
+      nbRpc('chat_enviar', { p_box: BX.cur.id, p_alumno: x.user_id, p_texto: v }).then(function (r) {
+        closeModal(); x.env = new Date().toISOString(); x.por = (BX.me && BX.me.nombre) || ''; toast('Mensaje enviado ✓');
+        chSum(); inactLoad(); chGo(r && r.chat_id, x.user_id, true);
+      }, function (e) { send.disabled = false; send.textContent = 'Enviar'; toast(nbMsg(e)); });
+    } });
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Mensaje para ' + nom }),
+      h('p', { class: 'muted', style: 'margin:-4px 0 12px', text: 'Cámbialo si quieres. Al enviarlo se abre vuestro chat para seguir hablando.' }),
+      ta,
+      h('div', { class: 'bar sv-bar' }, [h('button', { class: 'btn', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } }), send])
+    ]));
+  }
+  // «Vacaciones»: no se le avisa hasta dentro de 2 semanas
+  function svVac(x) {
+    var nom = svFirst(x), hasta = addDays(todayStr(), 14);
+    var ok = h('button', { class: 'btn pri grow', type: 'button', text: 'Sí, avísame el ' + dayNum(hasta) + ' ' + MN[monIdx(hasta)].slice(0, 3).toLowerCase(), onclick: function () { closeModal(); svVacSet(x, true); } });
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: '¿' + nom + ' está de vacaciones?' }),
+      h('p', { class: 'muted', style: 'margin:-4px 0 10px', text: 'Te volvemos a avisar dentro de 2 semanas, el ' + DL[wd(hasta)].toLowerCase() + ' ' + dayNum(hasta) + ' de ' + MN[monIdx(hasta)].toLowerCase() + ', si para entonces no ha vuelto. Si viene antes a clase, se quita solo.' }),
+      h('p', { class: 'muted small', style: 'margin:0 0 14px', text: 'Lo verán también los demás coaches.' }),
+      h('div', { class: 'bar sv-bar' }, [h('button', { class: 'btn', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } }), ok])
+    ]));
+  }
+  function svVacSet(x, si, btn) {
+    if (!BX.cur) return;
+    if (btn) btn.disabled = true;
+    nbRpc('sin_venir_vac', { p_box: BX.cur.id, p_user: x.user_id, p_si: !!si }).then(function (h2) {
+      x.vac = si ? h2 : null; toast(si ? 'Hecho: te volvemos a avisar el ' + dayNum(h2) + ' ' + MN[monIdx(h2)].slice(0, 3).toLowerCase() : 'Quitado de vacaciones');
+      rerender(false); inactLoad();
+    }, function (e) { if (btn) btn.disabled = false; toast(nbMsg(e)); });
+  }
+  // Cambiar el mensaje preparado (cualquier coach del box)
+  function svMsgEdit() {
+    var ta = h('textarea', { class: 'i sv-ta', rows: '6', maxlength: '1000', 'aria-label': 'Mensaje preparado' });
+    ta.value = BX.svMsg || SV_DEF;
+    function save(v) {
+      if (!BX.cur) return;
+      nbRpc('sin_venir_msg', { p_box: BX.cur.id, p_texto: v }).then(function () {
+        closeModal(); BX.svMsg = v && v !== SV_DEF ? v : null; toast('Mensaje guardado ✓'); rerender(false);
+      }, function (e) { toast(nbMsg(e)); });
+    }
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Mensaje para quien no viene' }),
+      h('p', { class: 'muted', style: 'margin:-4px 0 12px', text: 'Es el que os dejamos preparado cuando un alumno lleva 2 semanas sin venir. Lo ven todos los coaches del box, y antes de enviarlo siempre se puede retocar.' }),
+      ta,
+      h('p', { class: 'muted small', style: 'margin:6px 0 14px', text: 'Donde pongas {nombre} saldrá el nombre de cada alumno.' }),
+      h('div', { class: 'bar sv-bar' }, [
+        h('button', { class: 'btn', type: 'button', text: 'Volver al nuestro', onclick: function () { ta.value = SV_DEF; } }),
+        h('button', { class: 'btn pri grow', type: 'button', text: 'Guardar', onclick: function () {
+          var v = ta.value.replace(/^\s+|\s+$/g, '');
+          if (!v) { toast('Escribe el mensaje'); return; }
+          save(v === SV_DEF ? '' : v);
+        } })])
+    ]));
+  }
+  // Ventanita al abrir la app (una vez por box y sesión) si hay alguien nuevo que lleva 2 semanas sin venir
+  function svPopSoon(n) {
+    n = typeof n === 'number' ? n : 0;
+    if (!boxCoach() || !BX.cur || SV.pop[BX.cur.id]) return;
+    var vb = svSeen().me.b || {}, L = svNuevos('p').filter(function (x) { return !vb[svKey(x)]; }); if (!L.length) return;  // si ya los vio en la campana, no
+    if (modalEl || S.view === 'sinvenir' || document.querySelector('.tut-body')) { if (n < 40) setTimeout(function () { svPopSoon(n + 1); }, 1500); return; }
+    SV.pop[BX.cur.id] = 1; svMark('p');
+    var t = L.length === 1 ? (rsName(L[0].user_id) || L[0].nombre) + ' lleva 2 semanas sin venir' : L.length + ' alumnos llevan 2 semanas sin venir';
+    openModal(h('div', { class: 'sheet an-pop' }, [
+      h('div', { class: 'an-k' }, [h('span', { class: 'an-ic', 'aria-hidden': 'true', html: ICON.sinvenir }), h('span', { text: BX.cur.nombre })]),
+      h('h3', { class: 'an-tt tam-m', text: t }),
+      h('p', { class: 'an-t', text: (L.length > 1 ? svNames(L) + '. ' : '') + 'Un mensaje a tiempo ayuda a que no se vayan: ya os lo hemos dejado escrito.' }),
+      h('div', { class: 'bar sv-bar' }, [h('button', { class: 'btn', type: 'button', text: 'Ahora no', onclick: function () { closeModal(); } }),
+        h('button', { class: 'btn pri grow', type: 'button', text: L.length === 1 ? 'Verlo y escribirle' : 'Verlos y escribirles', onclick: function () { closeModal(); goSinVenir(); } })])
+    ]));
   }
   function inactCard(wrap) {
-    var L = BX.inact; if (!L || !L.length) return;
-    wrap.appendChild(h('button', { class: 'card in-card', type: 'button', onclick: inactSheet }, [
+    var L = (BX.inact || []).filter(function (x) { return !x.vac; }); if (!L.length) return;
+    wrap.appendChild(h('button', { class: 'card in-card', type: 'button', onclick: function () { goSinVenir(); } }, [
       h('span', { class: 'in-ic', 'aria-hidden': 'true', text: '!' }),
       h('span', { class: 'in-t' }, [h('b', { text: L.length === 1 ? '1 alumno lleva más de 2 semanas sin venir' : L.length + ' alumnos llevan más de 2 semanas sin venir' }),
         h('span', { class: 'muted small', text: L.slice(0, 3).map(function (x) { return rsName(x.user_id) || x.nombre; }).join(', ') + (L.length > 3 ? ' y ' + (L.length - 3) + ' más' : '') + ' · Toca para ver y escribirles' })]),
       h('span', { class: 'cp-go', 'aria-hidden': 'true', text: '›' })]));
   }
   function haceDias(f) { var n = Math.round((Date.parse(todayStr() + 'T12:00:00') - Date.parse(f + 'T12:00:00')) / 864e5); return n === 1 ? 'ayer' : 'hace ' + n + ' días'; }
-  function inactSheet() {
-    var L = BX.inact || [];
-    var rows = L.map(function (x) {
-      var cu = (CH.list || []).filter(function (c) { return c.alumno === x.user_id; })[0];
-      return h('div', { class: 'in-r' }, [
-        memAvatar(x.user_id, 'sm'),
-        h('div', { class: 'in-m' }, [h('b', { text: rsName(x.user_id) || x.nombre }),
-          h('span', { class: 'muted small', text: x.ultima ? 'Última vez: ' + haceDias(x.ultima) + ' (' + DL[wd(x.ultima)] + ' ' + dayNum(x.ultima) + ' ' + MN[monIdx(x.ultima)].slice(0, 3) + ')' : 'No ha venido nunca (entró ' + haceDias(x.desde) + ')' }),
-          x.proxima ? h('span', { class: 'in-px', text: '✓ Tiene reserva el ' + DL[wd(x.proxima)] + ' ' + dayNum(x.proxima) }) : null]),
-        h('div', { class: 'in-a' }, [
-          h('button', { class: 'btn sm pri', type: 'button', text: 'Escribirle', onclick: function () { closeModal(); chList().then(function () { var c = (CH.list || []).filter(function (k) { return k.alumno === x.user_id; })[0]; chGo(c ? c.id : (cu ? cu.id : null), x.user_id); }, function () { chGo(null, x.user_id); }); } }),
-          h('button', { class: 'btn sm', type: 'button', text: 'Progreso', onclick: function () { closeModal(); progOpen(x.user_id); } })])
-      ]);
-    });
-    openModal(h('div', { class: 'sheet in-sheet' }, [
-      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
-      h('h3', { text: 'Hace tiempo que no vienen' }),
-      h('p', { class: 'muted', style: 'margin:-4px 0 12px', text: 'Alumnos que llevan 2 semanas o más sin venir a clase. Un mensaje a tiempo ayuda a que no se vayan.' }),
-      rows.length ? h('div', { class: 'in-list' }, rows) : h('p', { class: 'muted', text: 'Ahora mismo vienen todos. 💪' })
-    ]));
-  }
+  // Desde el aviso antiguo de los lunes o la tarjeta de Box › Día
   function goInact(n) {
     if (!CLOUD || !nbOn()) return;
     if (!BX.loaded || !BX.cur) { if ((n || 0) < 15) setTimeout(function () { goInact((n || 0) + 1); }, 600); return; }
-    S.view = 'box'; BX.tab = 'dia'; render(); scrTo(0);
-    inactLoad().then(function () { inactSheet(); });
+    goSinVenir();
   }
+  /* ---------- Planes de varias semanas (quien entrena por libre, con cuenta) ----------
+     Los escribe Wodia (panel del administrador). Al empezar uno, sus entrenos se apuntan en el diario en los días elegidos,
+     con «pl» = { p: plan, r: día en que se empezó, s: semana, d: día, h: hecho }. Con Wodia Plus encendido: uno gratis. */
+  var PN = { d: null, ld: false, err: '', id: null, cat: '', adm: null, admId: null, admLd: false };
+  var PN_CAT = { hyrox: 'Hyrox', fuerza: 'Fuerza', crossfit: 'CrossFit', gimnasticos: 'Gimnásticos', carrera: 'Carrera', casa: 'En casa' };
+  var PN_NIV = { empezar: 'Para empezar', experiencia: 'Con experiencia', todos: 'Todos los niveles' };
+  var PN_DL = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  var PN_MSG = { plan_plus: 'Ya usaste tu plan gratis. Para seguir otro, hazte Wodia Plus.', otro_plan: 'Ya sigues otro plan. Déjalo antes de empezar este.', solo_libre: 'Los planes son para quien entrena por libre.', dias_no_validos: 'Elige los días que pide el plan.', fecha_no_valida: 'Elige una fecha de inicio a partir de hoy.', plan_no_existe: 'Este plan ya no está disponible.' };
+  function pnFaqOn() { return !!(CLOUD && nbOn()); }
+  function pnOn() { return !!(CLOUD && nbOn() && tutRole() === 'libre'); }
+  function pnMsg(e) { var k = e && (e.message || e.msg || ''); for (var c in PN_MSG) if (String(k).indexOf(c) >= 0) return PN_MSG[c]; return nbMsg(e); }
+  function pnMetaOk(x) {
+    return x && typeof x === 'object' && /^[0-9a-f-]{36}$/.test(x.p || '') ? { p: x.p, r: /^\d{4}-\d{2}-\d{2}$/.test(x.r || '') ? x.r : '', s: Math.max(1, toNum(x.s, 1) | 0), d: Math.max(1, toNum(x.d, 1) | 0), h: /^\d{4}-\d{2}-\d{2}$/.test(x.h || '') ? x.h : '' } : undefined;
+  }
+  function pnLoad(force) {
+    if (!CLOUD || !nbOn() || PN.ld) return Promise.resolve();
+    var u = nbUser().id;
+    if (PN.d && PN.d.uid === u && !force) return Promise.resolve();
+    PN.ld = true;
+    return nbRpc('planes_ver').then(function (r) { PN.ld = false; PN.d = r || {}; PN.d.uid = u; PN.err = ''; rerender(false); }, function (e) { PN.ld = false; PN.err = nbMsg(e); rerender(false); });
+  }
+  function pnData() { if (!CLOUD || !nbOn()) return null; if (!PN.d || PN.d.uid !== nbUser().id) { if (!PN.err) pnLoad(); return null; } return PN.d; }
+  function pnPlan(id) { var d = pnData(); return d ? (d.planes || []).filter(function (p) { return p.id === id; })[0] || null : null; }
+  function pnActivo() {
+    var d = pnData(); if (!d) return null;
+    var m = (d.mios || []).filter(function (x) { return x.estado === 'activo'; })[0]; if (!m) return null;
+    return { mio: m, plan: pnPlan(m.plan_id) || { id: m.plan_id, titulo: 'Tu plan', semanas: 0, dias: 0, fases: [] } };
+  }
+  // los entrenos de una vez que se sigue un plan, en orden
+  function pnSes(pid, r) {
+    return S.sessions.filter(function (s) { return s.pl && s.pl.p === pid && (!r || s.pl.r === r); })
+      .sort(function (a, b) { return (a.pl.s - b.pl.s) || (a.pl.d - b.pl.d) || (a.fecha < b.fecha ? -1 : 1); });
+  }
+  function pnProg(pid, r) { var L = pnSes(pid, r); return { L: L, n: L.length, h: L.filter(function (s) { return s.pl.h; }).length }; }
+  // '' = puede empezarlo · 'plus' = necesita Wodia Plus · 'otro' = sigue otro plan
+  function pnPuede(p) {
+    var d = pnData(); if (!d) return 'ld';
+    var a = pnActivo(); if (a && a.mio.plan_id !== p.id) return 'otro';
+    if (d.activo && !d.plus && d.gratis && d.gratis !== p.id) return 'plus';
+    return '';
+  }
+  function pnGratisNuevo() { var d = pnData(); return !!(d && d.activo && !d.plus && !d.gratis); }
+  function pnFechas(inicio, dias, n) {
+    var out = [], d = inicio, k = 0;
+    while (out.length < n && k < 400) { if (dias.indexOf(wd(d) + 1) >= 0) out.push(d); d = addDays(d, 1); k++; }
+    return out;
+  }
+  function pnFechaTxt(f, larga) { return DL[wd(f)] + ' ' + dayNum(f) + (larga ? ' de ' + MN[monIdx(f)] : ' ' + MN[monIdx(f)].slice(0, 3)); }
+  function pnDiasTxt(dias) { var n = dias.slice().sort().map(function (x) { return DL[x - 1]; }); return n.length > 1 ? n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1] : n.join(''); }
+  function goPlanes() { if (S.view !== 'planes' && S.view !== 'plan') S.pnRet = S.view; S.view = 'planes'; render(); scrTo(0); pnLoad(true); }
+  function pnAbrir(id) { if (S.view !== 'planes' && S.view !== 'plan') S.pnRet = S.view; PN.id = id; S.view = 'plan'; render(); scrTo(0); pnLoad(true); }
+  function pnBack() { S.view = S.pnRet && S.pnRet !== 'planes' && S.pnRet !== 'plan' ? S.pnRet : 'hoy'; render(); scrTo(0); }
+  // La tarjeta de un plan en las listas
+  function pnCard(p) {
+    var st = pnPuede(p), mio = pnActivo() && pnActivo().mio.plan_id === p.id;
+    var tag = mio ? ['Lo estás siguiendo', ''] : st === 'plus' ? ['🔒 Wodia Plus', ' lk'] : [PN_CAT[p.categoria] || p.categoria, ''];
+    return h('button', { class: 'pln-c', type: 'button', onclick: function () { pnAbrir(p.id); } }, [
+      h('span', { class: 'pln-n' + (p.orden % 2 ? ' dk' : '') }, [String(p.semanas), h('small', { text: p.semanas === 1 ? 'SEMANA' : 'SEMANAS' })]),
+      h('span', { class: 'pln-m' }, [h('b', { text: p.titulo }),
+        h('span', { text: [plural(p.dias, 'día', 'días') + ' por semana', p.minutos ? p.minutos + ' min' : '', PN_NIV[p.nivel] || ''].filter(Boolean).join(' · ') }),
+        h('span', { class: 'pln-tag' + tag[1], text: tag[0] }),
+        p.publicado === false ? h('span', { class: 'pln-tag lk', text: 'Sin publicar' }) : null]),
+      h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]);
+  }
+  // Mi plan: cómo voy
+  function pnMiEl(a, onclick) {
+    var g = pnProg(a.plan.id, a.mio.inicio), hoy = todayStr();
+    var next = g.L.filter(function (s) { return !s.pl.h && s.fecha >= hoy; })[0];
+    var sem = next ? next.pl.s : a.plan.semanas;
+    return h(onclick ? 'button' : 'div', { class: 'pln-now', type: onclick ? 'button' : null, onclick: onclick || null }, [
+      h('span', { class: 'pln-k', text: a.plan.titulo + (a.plan.semanas ? ' · Semana ' + sem + ' de ' + a.plan.semanas : '') }),
+      h('b', { text: next ? (next.fecha === hoy ? 'Hoy te toca el día ' + next.pl.d + ' de ' + a.plan.dias : 'Próximo entreno: ' + pnFechaTxt(next.fecha, true)) : g.n && g.h >= g.n ? '¡Lo has hecho entero!' : 'Te quedan entrenos sin hacer' }),
+      h('div', { class: 'pln-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(g.n || 1), 'aria-valuenow': String(g.h), 'aria-label': 'Entrenos hechos' }, h('i', { style: 'width:' + (g.n ? Math.round(100 * g.h / g.n) : 0) + '%' })),
+      h('small', { text: g.h + ' de ' + g.n + ' entrenos hechos' })]);
+  }
+  /* Lista de planes */
+  function viewPlanes() {
+    var wrap = h('div', { class: 'bx pln' });
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Planes' }), h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: pnBack })]));
+    if (!pnOn() && !admMode()) { wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: CLOUD && nbOn() ? 'Los planes son para quien entrena por libre. En tu box ya tienes los entrenos de tus coaches.' : 'Para seguir un plan necesitas una cuenta de Wodia: entra con tu correo en la pestaña Box.' })])); return wrap; }
+    var d = pnData();
+    if (!d) { wrap.appendChild(h('div', { class: 'empty', text: PN.err || 'Cargando los planes…' })); return wrap; }
+    var a = pnActivo();
+    if (a) { wrap.appendChild(h('div', { class: 'pln-sec', text: 'Tu plan' })); wrap.appendChild(pnMiEl(a, function () { pnAbrir(a.plan.id); })); }
+    if (d.activo && !d.plus) {
+      var gp = d.gratis ? pnPlan(d.gratis) : null;
+      wrap.appendChild(h('div', { class: 'pln-ban' }, d.gratis ? [h('span', { text: 'Tu plan gratis es «' + (gp ? gp.titulo : 'el que elegiste') + '». Para seguir los demás, ' }), h('button', { class: 'lnk', type: 'button', text: 'hazte Wodia Plus', onclick: function () { openPlus(); } }), '.']
+        : [h('b', { text: '🎁 Tienes un plan gratis. ' }), 'Elige el que quieras y síguelo entero. Los demás, con Wodia Plus.']));
+    }
+    var L = (d.planes || []).filter(function (p) { return !a || p.id !== a.plan.id; });
+    var cats = {}; L.forEach(function (p) { cats[p.categoria] = 1; });
+    var ks = Object.keys(cats);
+    if (ks.length > 1) wrap.appendChild(h('div', { class: 'pln-chips', role: 'group', 'aria-label': 'Tipo de plan' }, [['', 'Todos']].concat(ks.map(function (k) { return [k, PN_CAT[k] || k]; })).map(function (o) {
+      return h('button', { class: 'btn sm' + (PN.cat === o[0] ? ' pri' : ''), type: 'button', 'aria-pressed': PN.cat === o[0] ? 'true' : 'false', text: o[1], onclick: function () { PN.cat = o[0]; rerender(false); } });
+    })));
+    if (PN.cat && !cats[PN.cat]) PN.cat = '';
+    var V = L.filter(function (p) { return !PN.cat || p.categoria === PN.cat; });
+    if (a && V.length) wrap.appendChild(h('div', { class: 'pln-sec', text: 'Otros planes' }));
+    if (!V.length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: L.length ? 'No hay planes de este tipo.' : 'Muy pronto tendrás aquí los primeros planes.' })]));
+    V.forEach(function (p) { wrap.appendChild(pnCard(p)); });
+    return wrap;
+  }
+  /* Ficha de un plan */
+  function viewPlan() {
+    var wrap = h('div', { class: 'bx pln' }), p = pnPlan(PN.id), d = pnData();
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: 'Plan' }), h('button', { class: 'btn sm', type: 'button', text: '‹ Planes', onclick: function () { S.view = 'planes'; render(); scrTo(0); } })]));
+    if (!d) { wrap.appendChild(h('div', { class: 'empty', text: PN.err || 'Cargando…' })); return wrap; }
+    if (!p) { wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Este plan ya no está disponible.' })])); return wrap; }
+    var a = pnActivo(), mio = a && a.plan.id === p.id;
+    wrap.appendChild(h('div', { class: 'pln-hero' }, [h('span', { class: 'pln-k', text: [PN_CAT[p.categoria] || p.categoria, PN_NIV[p.nivel]].filter(Boolean).join(' · ') }), h('h2', { text: p.titulo }), p.texto ? h('p', { text: p.texto }) : null]));
+    if (mio) wrap.appendChild(pnMiEl(a));
+    wrap.appendChild(h('div', { class: 'pln-st' }, [
+      h('div', null, [h('b', { text: String(p.semanas) }), h('span', { text: p.semanas === 1 ? 'semana' : 'semanas' })]),
+      h('div', null, [h('b', { text: String(p.dias) }), h('span', { text: p.dias === 1 ? 'día por semana' : 'días por semana' })]),
+      h('div', null, [h('b', { text: p.minutos || '—' }), h('span', { text: 'minutos' })])]));
+    if (p.material) { wrap.appendChild(h('div', { class: 'pln-sec', text: 'Lo que necesitas' })); wrap.appendChild(h('p', { class: 'muted small pln-mat', text: p.material })); }
+    var F = Array.isArray(p.fases) ? p.fases : [];
+    if (F.length) {
+      wrap.appendChild(h('div', { class: 'pln-sec', text: 'Cómo son las semanas' }));
+      wrap.appendChild(h('div', { class: 'card pln-fases' }, F.map(function (f) {
+        return h('div', { class: 'pln-w' }, [h('i', { text: 'SEM ' + (f.s || '') }), h('div', null, [h('b', { text: f.t || '' }), f.d ? h('span', { text: f.d }) : null])]);
+      })));
+    }
+    var act = h('div', { class: 'pln-act' });
+    if (mio) {
+      act.appendChild(h('button', { class: 'btn pri wide', type: 'button', text: 'Ver mis entrenos en el diario', onclick: function () { S.view = 'ses'; render(); scrTo(0); } }));
+      act.appendChild(h('button', { class: 'btn danger wide', type: 'button', text: 'Dejar el plan', onclick: function () { pnDejar(a); } }));
+    } else if (!p.n) {
+      act.appendChild(h('p', { class: 'muted small pln-note', text: 'Este plan todavía no tiene entrenos.' }));
+    } else {
+      var st = pnPuede(p);
+      if (st === 'otro') {
+        act.appendChild(h('p', { class: 'muted small pln-note', text: 'Ya sigues «' + a.plan.titulo + '». Para empezar este, deja antes el tuyo.' }));
+        act.appendChild(h('button', { class: 'btn wide', type: 'button', text: 'Ver mi plan', onclick: function () { pnAbrir(a.plan.id); } }));
+      } else if (st === 'plus') {
+        act.appendChild(h('p', { class: 'muted small pln-note', text: 'Ya usaste tu plan gratis. Con Wodia Plus puedes seguir todos los planes.' }));
+        act.appendChild(h('button', { class: 'btn pri wide', type: 'button', text: 'Wodia Plus', onclick: function () { openPlus(); } }));
+      } else {
+        act.appendChild(h('button', { class: 'btn pri wide', type: 'button', text: 'Empezar el plan', onclick: function () { pnSheet(p); } }));
+        if (pnGratisNuevo()) act.appendChild(h('p', { class: 'muted small pln-note', text: 'Será tu plan gratis.' }));
+      }
+    }
+    wrap.appendChild(act);
+    return wrap;
+  }
+  // Elegir cuándo empieza y qué días entrena
+  function pnDefDias(n) { return ({ 1: [6], 2: [2, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6], 7: [1, 2, 3, 4, 5, 6, 7] })[n] || [1, 3, 5]; }
+  function pnSheet(p) {
+    var hoy = todayStr(), lunes = addDays(monday(hoy), 7), st = { ini: hoy, dias: pnDefDias(p.dias).slice() };
+    var seg = h('div', { class: 'seg pln-seg', role: 'group', 'aria-label': '¿Cuándo empiezas?' }), daysEl = h('div', { class: 'pln-days', role: 'group', 'aria-label': '¿Qué días entrenas?' });
+    var otro = h('input', { class: 'i', type: 'date', min: hoy, max: addDays(hoy, 60), 'aria-label': 'Otro día', hidden: true });
+    var txt = h('p', { class: 'muted small pln-sum' }), ok = h('button', { class: 'btn pri grow', type: 'button', text: 'Empezar' });
+    function paint() {
+      seg.innerHTML = '';
+      [[hoy, 'Hoy'], [lunes, 'Lunes ' + dayNum(lunes)], ['otro', 'Otro día']].forEach(function (o) {
+        var on = o[0] === 'otro' ? (st.ini !== hoy && st.ini !== lunes) || !otro.hidden : st.ini === o[0];
+        seg.appendChild(h('button', { type: 'button', 'aria-pressed': on ? 'true' : 'false', text: o[1], onclick: function () {
+          if (o[0] === 'otro') { otro.hidden = false; otro.value = st.ini; otro.focus(); } else { otro.hidden = true; st.ini = o[0]; }
+          paint();
+        } }));
+      });
+      daysEl.innerHTML = '';
+      PN_DL.forEach(function (l, i) {
+        var n = i + 1, on = st.dias.indexOf(n) >= 0;
+        daysEl.appendChild(h('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', 'aria-label': DL[i], text: l, onclick: function () {
+          if (on) st.dias = st.dias.filter(function (x) { return x !== n; }); else if (st.dias.length < p.dias) st.dias.push(n); else { st.dias.shift(); st.dias.push(n); }
+          paint();
+        } }));
+      });
+      var bien = st.dias.length === p.dias && st.ini >= hoy;
+      ok.disabled = !bien;
+      if (!bien) txt.textContent = 'Elige ' + plural(p.dias, 'día', 'días') + '.';
+      else { var f = pnFechas(st.ini, st.dias, p.n || p.semanas * p.dias); txt.textContent = pnDiasTxt(st.dias).replace(/^./, function (c) { return c.toUpperCase(); }) + '. Empiezas el ' + pnFechaTxt(f[0], true) + ' y terminas el ' + pnFechaTxt(f[f.length - 1], true) + '. Cada entreno te sale en «Hoy» el día que toca y queda apuntado en tu diario.'; }
+    }
+    otro.addEventListener('change', function () { if (/^\d{4}-\d{2}-\d{2}$/.test(otro.value)) { st.ini = otro.value < hoy ? hoy : otro.value; paint(); } });
+    ok.onclick = function () { pnEmpezar(p, st.ini, st.dias.slice().sort(), ok); };
+    paint();
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Empezar «' + p.titulo + '»' }),
+      h('div', { class: 'pln-sec', style: 'margin-top:6px', text: '¿Cuándo empiezas?' }), seg, otro,
+      h('div', { class: 'pln-sec', text: '¿Qué días entrenas? Elige ' + p.dias }), daysEl, txt,
+      h('div', { class: 'bar sv-bar' }, [h('button', { class: 'btn', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } }), ok])
+    ]));
+  }
+  function pnEmpezar(p, inicio, dias, btn) {
+    btn.disabled = true; btn.textContent = 'Preparando…';
+    nbRpc('plan_empezar', { p_plan: p.id, p_inicio: inicio, p_dias: dias }).then(function (r) {
+      var L = (r && r.sesiones) || [], fechas = pnFechas(inicio, dias, L.length), jobs = [], now = Date.now();
+      // si lo empieza otra vez, fuera los entrenos que quedaron sin hacer
+      pnSes(p.id).forEach(function (s) { if (!s.pl.h) jobs.push(Store.del('sesiones', s.id)); });
+      L.forEach(function (x, i) {
+        var id = 'pl-' + p.id.slice(0, 8) + '-' + inicio.replace(/-/g, '') + '-' + x.s + '-' + x.d;
+        var ses = normSes(id, Object.assign({}, x.sesion || {}, { fecha: fechas[i], horas: [], creado: now, mod: now, pl: { p: p.id, r: inicio, s: x.s, d: x.d, h: '' } }));
+        if (!ses.titulo) ses.titulo = p.titulo + ' · Semana ' + x.s + ' · Día ' + x.d;
+        jobs.push(Store.set('sesiones', id, serialize(ses)));
+      });
+      return Promise.all(jobs).then(function () {
+        closeModal(); toast('¡Plan empezado! ' + (fechas[0] === todayStr() ? 'Tu primer entreno es hoy.' : 'Tu primer entreno es el ' + pnFechaTxt(fechas[0], true) + '.'));
+        return pnLoad(true);
+      }).then(function () { S.view = 'hoy'; render(); scrTo(0); });
+    }).catch(function (e) { btn.disabled = false; btn.textContent = 'Empezar'; toast(pnMsg(e)); });
+  }
+  function pnDejar(a) {
+    ask({ title: 'Dejar el plan', text: 'Se quitarán de tu diario los entrenos de «' + a.plan.titulo + '» que aún no has hecho. Los que ya hiciste se quedan. Podrás empezarlo otra vez cuando quieras.', ok: 'Dejar el plan', danger: true }).then(function (ok) {
+      if (!ok) return;
+      var jobs = pnSes(a.plan.id, a.mio.inicio).filter(function (s) { return !s.pl.h; }).map(function (s) { return Store.del('sesiones', s.id); });
+      Promise.all(jobs).then(function () { return nbRpc('plan_estado', { p_plan: a.plan.id, p_estado: 'dejado' }); }).then(function () { toast('Has dejado el plan'); return pnLoad(true); }, function (e) { toast(pnMsg(e)); });
+    });
+  }
+  // En «Hoy», encima del entreno del plan
+  function pnBanEl(s) {
+    var p = pnPlan(s.pl.p) || { titulo: 'Tu plan', semanas: 0, dias: 0 }, g = pnProg(s.pl.p, s.pl.r);
+    var next = g.L.filter(function (x) { return !x.pl.h && x.fecha > s.fecha; })[0];
+    return h('button', { class: 'pln-now', type: 'button', onclick: function () { pnAbrir(s.pl.p); } }, [
+      h('span', { class: 'pln-k', text: p.titulo + (p.semanas ? ' · Semana ' + s.pl.s + ' de ' + p.semanas : '') }),
+      h('b', { text: 'Día ' + s.pl.d + (p.dias ? ' de ' + p.dias : '') + (s.pl.h ? ' · hecho ✓' : '') }),
+      h('div', { class: 'pln-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + (g.n ? Math.round(100 * g.h / g.n) : 0) + '%' })),
+      h('small', { text: g.h + ' de ' + g.n + ' entrenos hechos' + (next ? ' · próximo: ' + DL[wd(next.fecha)] : '') })]);
+  }
+  // Debajo del entreno del plan: «Hecho» y «Lo hago mañana»
+  function pnAccEl(s) {
+    if (s.pl.h) return h('div', { class: 'pln-done' }, [h('span', { text: '✓ Hecho' }), h('button', { class: 'lnk', type: 'button', text: 'Deshacer', onclick: function () { pnHecho(s, false); } })]);
+    return h('div', { class: 'pln-acts' }, [
+      h('button', { class: 'btn pri grow', type: 'button', text: '✓ Hecho', onclick: function () { pnHecho(s, true); } }),
+      h('button', { class: 'btn grow', type: 'button', text: 'Lo hago mañana', onclick: function () { pnManana(s); } })]);
+  }
+  function pnGuardar(s) { s.mod = Date.now(); return Store.set('sesiones', s.id, serialize(s)); }
+  function pnHecho(s, v) {
+    s.pl = Object.assign({}, s.pl, { h: v ? todayStr() : '' });
+    pnGuardar(s).then(function () {
+      var g = pnProg(s.pl.p, s.pl.r);
+      if (v && g.n && g.h >= g.n) { nbRpc('plan_estado', { p_plan: s.pl.p, p_estado: 'acabado' }).then(function () { pnLoad(true); }, function () {}); toast('¡Plan terminado! Enhorabuena 🎉'); }
+      else toast(v ? 'Hecho ✓ Llevas ' + g.h + ' de ' + g.n : 'Quitado el «hecho»');
+      render();
+    }, function () { toast('No se pudo guardar'); });
+  }
+  function pnManana(s) {
+    var L = pnSes(s.pl.p, s.pl.r).filter(function (x) { return !x.pl.h && x.fecha >= s.fecha; });
+    Promise.all(L.map(function (x) { x.fecha = addDays(x.fecha, 1); return pnGuardar(x); })).then(function () {
+      toast(L.length > 1 ? 'Pasa a mañana, y el resto del plan un día después' : 'Pasa a mañana'); render();
+    }, function () { toast('No se pudo mover'); });
+  }
+  // En «Hoy», si no sigue ningún plan (o el plan no tiene entreno hoy)
+  function pnHoyEl() {
+    if (!pnOn()) return null;
+    var d = pnData(); if (!d) return null;
+    var a = pnActivo();
+    if (a) return pnMiEl(a, function () { pnAbrir(a.plan.id); });
+    var L = (d.planes || []).slice(0, 2);
+    if (!L.length) return null;
+    return h('div', { class: 'card pln-hoy' }, [h('span', { class: 'pln-k', text: 'Planes de entrenamiento' }), h('h3', { text: '¿No sabes qué entrenar? Sigue un plan' }),
+      h('p', { text: 'Semanas de entrenos ya preparados. Tú solo eliges qué días entrenas y cada día te sale el que toca.' })].concat(L.map(pnCard),
+      [h('button', { class: 'btn pri wide', type: 'button', text: 'Ver todos los planes', onclick: goPlanes })]));
+  }
+  // «+ Nueva sesión» de quien entrena por libre: seguir un plan o crear la suya
+  function pnNueva() {
+    var pn = pnOn();
+    if (!pn && !azOn()) { openEditor(newSession(), true); return; }
+    if (pn) pnLoad();
+    var a = pn ? pnActivo() : null;
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Nueva sesión' }), h('p', { class: 'muted', style: 'margin:-4px 0 14px', text: '¿Cómo quieres entrenar?' }),
+      a ? pnMiEl(a, function () { closeModal(); pnAbrir(a.plan.id); }) : null,
+      !pn ? null : h('button', { class: 'pln-op hl', type: 'button', onclick: pulsa(function () { closeModal(); goPlanes(); }) }, [h('span', { class: 'ic', 'aria-hidden': 'true', html: ICON.cal }),
+        h('span', null, [h('b', { text: a ? 'Ver los planes' : 'Seguir un plan' }), h('span', { text: 'Semanas de entrenos ya preparados: Hyrox, fuerza, tu primer Pull-up… Cada día te sale el que toca.' })]), h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]),
+      azOn() ? azOpEl() : null,
+      h('button', { class: 'pln-op', type: 'button', onclick: pulsa(function () { closeModal(); openEditor(newSession(), true); }) }, [h('span', { class: 'ic dk', 'aria-hidden': 'true', html: ICON.diario }),
+        h('span', null, [h('b', { text: 'Crear mi propia sesión' }), h('span', { text: 'Escribe tu entreno con los ejercicios de la biblioteca.' })]), h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]),
+      pnGratisNuevo() ? h('p', { class: 'muted small', style: 'margin:6px 0 0;text-align:center', text: 'Tienes un plan gratis. Los demás, con Wodia Plus.' }) : null
+    ]));
+  }
+  /* ---------- Calentamiento recomendado: en el editor, dentro del bloque «Calentamiento». Mira los ejercicios de las otras partes
+     y propone movilidad para esas zonas (src/azar.js, Azar.calentar). Para quien entrena por libre; con Wodia Plus encendido, solo con Plus. ---------- */
+  // al pulsar una opción con icono, se destaca un momento (cuadrado naranja) antes de abrirla
+  function pulsa(fn) {
+    return function () {
+      var el = this;
+      if (el.classList.contains('on')) return;
+      el.classList.add('on');
+      setTimeout(function () { el.classList.remove('on'); fn.call(el); }, 170);
+    };
+  }
+  function crOn() { return azOn() && !S.bxEd && !S.plEd; }
+  function crEsCal(b) { return /^calent/.test(norm(b && b.nombre)); }
+  function crBtn(bi) {
+    var lock = azLock();
+    return h('button', { class: 'cr-btn', type: 'button', onclick: pulsa(function () { if (lock) crPlus(); else crVer(bi); }) }, [
+      h('span', { class: 'cr-ic', 'aria-hidden': 'true', html: ICON.fuego }),
+      h('span', null, [h('b', null, ['Calentamiento recomendado', lock ? h('span', { class: 'az-lock', text: '🔒 Wodia Plus' }) : null]),
+        h('small', { text: 'Te lo preparo para los ejercicios de tu fuerza y tu WOD.' })])]);
+  }
+  // con Plus encendido y sin Plus: se guarda la sesión y se va a la página de Plus
+  function crPlus() {
+    ask({ title: 'Calentamiento recomendado', text: 'Es parte de Wodia Plus. Guardamos tu sesión y te enseñamos todo lo que incluye.', ok: 'Ver Wodia Plus' }).then(function (ok) {
+      if (!ok) return;
+      if (S.timer) { clearTimeout(S.timer); S.timer = 0; if (S.editing && S.touched) queueSave(S.editing); }
+      S.editing = null; openPlus();
+    });
+  }
+  function crMin() { var m = 8; try { m = +localStorage.getItem('cf_calrec') || 8; } catch (e) {} return [5, 8, 10].indexOf(m) >= 0 ? m : 8; }
+  function crVer(bi, min, c) {
+    var s = S.editing, b = s && s.bloques[bi];
+    if (!b) return;
+    var names = [];
+    s.bloques.forEach(function (x, i) { if (i !== bi && !crEsCal(x)) x.ejercicios.forEach(function (e) { if (e.nombre && e.nombre.trim()) names.push(e.nombre.trim()); }); });
+    if (!names.length) {
+      openModal(h('div', { class: 'sheet' }, [
+        h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+        h('h3', { text: 'Primero monta tu entreno' }),
+        h('p', { class: 'muted', text: 'Pon antes los ejercicios de la fuerza y del WOD. Con ellos te recomiendo un calentamiento para las zonas que vas a trabajar.' }),
+        h('div', { class: 'bar', style: 'margin-top:14px' }, [h('button', { class: 'btn pri grow', type: 'button', text: 'Entendido', onclick: function () { closeModal(); } })])]));
+      return;
+    }
+    min = min || crMin();
+    c = c || Azar.calentar(names, min);
+    var sub = h('p', { class: 'muted small cr-sub' }), zs = h('div', { class: 'cr-zs' }), list = h('div', { class: 'cr-list hs' });
+    function lista(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1]; }
+    function pinta() {
+      var bn = c.base.map(function (n) { var ex = findEx(n); return ex ? ex.n : n; }), ver = bn.slice(0, 4);
+      sub.textContent = 'Para tu ' + (bn.length > 4 ? ver.join(', ') + ' y ' + (bn.length - 4) + ' más' : lista(ver)) + '.' + (c.material.length ? ' Prepara: ' + lista(c.material) + '.' : '');
+      zs.textContent = ''; c.zonas.forEach(function (z) { zs.appendChild(h('span', { text: z })); }); zs.hidden = !c.zonas.length;
+      list.textContent = '';
+      hsRows({ nombre: 'Calentamiento', tipo: '', wod: {}, ejercicios: c.ejercicios }, function (ex) {
+        openDetail(ex); var antes = modalEnd; modalEnd = function () { if (antes) antes(); crVer(bi, min, c); };
+      }).forEach(function (r) { list.appendChild(r); });
+    }
+    pinta();
+    function poner() {
+      var go = function () {
+        b.ejercicios = c.ejercicios.map(function (e) { return { nombre: e.nombre, tiempo: e.tiempo || '', series: '', reps: e.reps || '', peso: '', descanso: '', minuto: '', notas: e.notas || '' }; });
+        b.tipo = ''; b.wod = {}; b.min = c.min; touch(); closeModal(); drawEditor(); toast('Calentamiento puesto ✓ Lo puedes cambiar a tu gusto');
+      };
+      var llenos = b.ejercicios.filter(function (e) { return e.nombre && e.nombre.trim(); }).length;
+      if (llenos) ask({ title: 'Cambiar tu calentamiento', text: 'Se quitarán los ' + llenos + ' ejercicios que tiene ahora y se pondrán estos ' + c.ejercicios.length + '.', ok: 'Cambiar' }).then(function (ok) { if (ok) go(); else crVer(bi, min, c); });
+      else go();
+    }
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Calentamiento recomendado' }), sub, zs,
+      h('div', { class: 'pln-sec', text: '¿Cuántos minutos?' }),
+      azSeg('Minutos', [[5, '5'], [8, '8'], [10, '10']], function () { return min; }, function (v) {
+        min = v; try { localStorage.setItem('cf_calrec', String(v)); } catch (e) {}
+        c = Azar.calentar(names, min); pinta();
+      }),
+      list,
+      h('div', { class: 'bar sv-bar' }, [
+        h('button', { class: 'btn', type: 'button', onclick: function () { c = Azar.calentar(names, min); pinta(); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.dado }), 'Otra propuesta']),
+        h('button', { class: 'btn pri grow', type: 'button', text: 'Ponerlo en mi calentamiento', onclick: poner })])
+    ]));
+  }
+  /* ---------- WOD al azar: elige minutos, material, nivel y tipo, y la app monta calentamiento (+ fuerza en 45 y 60 min) + WOD.
+     Se monta en el móvil con la biblioteca de ejercicios (src/azar.js): sin servidor y sin coste. Para quien entrena por libre;
+     con Wodia Plus encendido, solo para quien tiene Plus. ---------- */
+  function azOn() { return typeof Azar !== 'undefined' && tutRole() === 'libre'; }
+  function azLock() { return plOn() && !(plMine() && (PL.plus || PL.admin)); }
+  function azOp() { var o = null; try { o = JSON.parse(localStorage.getItem('cf_azar') || 'null'); } catch (e) {} return Azar.norm(o); }
+  function azNuevo() { try { return !localStorage.getItem('cf_azar'); } catch (e) { return false; } }
+  function azGuardaOp(op) { try { localStorage.setItem('cf_azar', JSON.stringify(op)); } catch (e) {} }
+  function azOpEl() {
+    var lock = azLock();
+    return h('button', { class: 'pln-op', type: 'button', onclick: pulsa(function () { closeModal(); if (lock) openPlus(); else azForm(); }) }, [
+      h('span', { class: 'ic az-ic', 'aria-hidden': 'true', html: ICON.dado }),
+      h('span', null, [h('b', null, ['WOD al azar', lock ? h('span', { class: 'az-lock', text: '🔒 Wodia Plus' }) : azNuevo() ? h('span', { class: 'az-new', text: 'NUEVO' }) : null]),
+        h('span', { text: 'Dime cuántos minutos tienes y qué material, y te monto un WOD con calentamiento.' })]),
+      h('span', { class: 'sv-ch', 'aria-hidden': 'true', text: '›' })]);
+  }
+  function azSeg(label, L, cur, set) {
+    var wrap = h('div', { class: 'seg pln-seg', role: 'group', 'aria-label': label });
+    function pinta() { Array.prototype.forEach.call(wrap.children, function (b, i) { b.setAttribute('aria-pressed', String(L[i][0]) === String(cur()) ? 'true' : 'false'); }); }
+    L.forEach(function (o) { wrap.appendChild(h('button', { type: 'button', text: o[1], onclick: function () { set(o[0]); pinta(); } })); });
+    pinta();
+    return wrap;
+  }
+  function azForm() {
+    var op = azOp();
+    azGuardaOp(op);  // ya lo ha abierto: fuera el «Nuevo»
+    var mat = h('div', { class: 'az-mat', role: 'group', 'aria-label': 'Material' }), aviso = h('p', { class: 'az-err', role: 'alert', hidden: true });
+    function pintaMat() {
+      Array.prototype.forEach.call(mat.children, function (b, i) { var on = op.mat.indexOf(Azar.MAT[i][0]) >= 0; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    }
+    Azar.MAT.forEach(function (m) {
+      mat.appendChild(h('button', { type: 'button', text: m[1], onclick: function () {
+        var i = op.mat.indexOf(m[0]);
+        if (i >= 0) op.mat.splice(i, 1); else op.mat.push(m[0]);
+        aviso.hidden = true; pintaMat();
+      } }));
+    });
+    pintaMat();
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'WOD al azar' }),
+      h('div', { class: 'pln-sec', style: 'margin-top:6px', text: '¿Cuántos minutos tienes?' }),
+      azSeg('Minutos', Azar.MINS.map(function (m) { return [m, String(m)]; }), function () { return op.min; }, function (v) { op.min = v; }),
+      h('div', { class: 'pln-sec', text: '¿Qué material tienes?' }), mat,
+      h('p', { class: 'muted small az-hint', text: 'Se acuerda de tu material para la próxima vez.' }), aviso,
+      h('div', { class: 'pln-sec', text: 'Tu nivel' }),
+      azSeg('Nivel', Azar.NIV, function () { return op.nv; }, function (v) { op.nv = v; }),
+      h('div', { class: 'pln-sec', text: 'Tipo de WOD' }),
+      azSeg('Tipo de WOD', Azar.TIPOS, function () { return op.tipo; }, function (v) { op.tipo = v; }),
+      h('div', { class: 'bar sv-bar', style: 'margin-top:16px' }, [
+        h('button', { class: 'btn', type: 'button', text: 'Cancelar', onclick: function () { closeModal(); } }),
+        h('button', { class: 'btn pri grow', type: 'button', onclick: function () {
+          if (!op.mat.length) { aviso.textContent = 'Marca al menos un material (o «Sin material»).'; aviso.hidden = false; return; }
+          azGuardaOp(op); azVer(Azar.build(op));
+        } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.dado }), 'Montar mi WOD'])])
+    ]));
+  }
+  function azResumen(op) {
+    var m = op.mat.map(function (k) { for (var i = 0; i < Azar.MAT.length; i++) if (Azar.MAT[i][0] === k) return Azar.MAT[i][1]; return ''; }).filter(Boolean);
+    var t = m.length < 2 ? m.join('') : m.slice(0, -1).join(', ') + ' y ' + m[m.length - 1].toLowerCase();
+    if (m.length) t = t.charAt(0) + t.slice(1).toLowerCase().replace(/bikeerg/g, 'BikeErg').replace(/skierg/g, 'SkiErg').replace(/\brow\b/g, 'Row').replace(/wall ball/g, 'Wall Ball');
+    var nv = Azar.NIV.filter(function (x) { return x[0] === op.nv; })[0];
+    return op.min + ' min · ' + t + ' · ' + (nv ? nv[1] : '');
+  }
+  // la sesión tal y como se guarda en el diario (hoy)
+  function azSesion(res) {
+    var c = JSON.parse(JSON.stringify(res.ses)), n = Date.now();
+    return normSes('az-' + n.toString(36) + Math.random().toString(36).slice(2, 5), { fecha: todayStr(), disc: c.disc, titulo: c.titulo, notas: c.notas, bloques: c.bloques, horas: [], creado: n, mod: n });
+  }
+  function azCard(res, repinta) {
+    var ses = azSesion(res), kids = [h('div', { class: 'hs-top' }, [discChip(ses.disc)]), h('div', { class: 'hs-t', text: ses.titulo })];
+    if (ses.notas) kids.push(h('p', { class: 'hs-note', text: ses.notas }));
+    ses.bloques.forEach(function (b, bi) {
+      var line = b.tipo ? tipoLine(b) : '';
+      // al cerrar la ficha de un ejercicio, se vuelve a este WOD
+      var rows = hsRows(b, function (ex) { openDetail(ex); var antes = modalEnd; modalEnd = function () { if (antes) antes(); azVer(res); }; }).map(function (row, ei) {
+        return h('div', { class: 'az-row' }, [row, h('button', { class: 'az-sw', type: 'button', 'aria-label': 'Cambiar este ejercicio', title: 'Cambiar este ejercicio', text: '↻', onclick: function () {
+          if (Azar.swap(res, bi, ei)) repinta(); else toast('No hay otro que encaje con tu material');
+        } })]);
+      });
+      kids.push(h('div', { class: 'hs-b' }, [
+        h('div', { class: 'hs-bh' }, [h('span', { text: b.nombre }), b.tipo ? h('span', { class: 'ttag', text: tipoInfo(b.tipo)[1] }) : null, line ? h('span', { class: 'hs-line', text: line }) : null, b.min ? h('span', { class: 'hs-min', text: b.min + '′' }) : null])
+      ].concat(rows)));
+    });
+    return h('article', { class: 'hs az-card', style: dvar(ses.disc) }, kids);
+  }
+  function azVer(res) {
+    var host = h('div');
+    function repinta() { host.innerHTML = ''; host.appendChild(azCard(res, repinta)); }
+    repinta();
+    openModal(h('div', { class: 'sheet' }, [
+      h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Tu WOD al azar' }), h('p', { class: 'muted small az-sum', text: azResumen(res.op) }),
+      host,
+      h('p', { class: 'muted small az-hint', text: '¿No te gusta un ejercicio? Pulsa ↻ y te pongo otro.' }),
+      h('div', { class: 'bar sv-bar' }, [
+        h('button', { class: 'btn', type: 'button', onclick: function () { azVer(Azar.build(res.op)); } }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.dado }), 'Otro WOD']),
+        h('button', { class: 'btn pri grow', type: 'button', text: '✓ Lo hago hoy', onclick: function () {
+          var s = azSesion(res);
+          Store.set('sesiones', s.id, serialize(s)).then(function () {
+            closeModal(); toast('Guardado en tu diario de hoy 💪'); S.view = 'hoy'; render(); scrTo(0);
+          }, function () { toast('No se pudo guardar'); });
+        } })]),
+      h('div', { class: 'az-lnks' }, [
+        h('button', { class: 'lnk', type: 'button', text: 'Editarlo antes', onclick: function () {
+          var s = azSesion(res); closeModal(); openEditor(s, true);
+        } }),
+        h('button', { class: 'lnk', type: 'button', text: 'Cambiar opciones', onclick: function () { azForm(); } })])
+    ]));
+  }
+  /* ---------- Planes en el panel del administrador ---------- */
+  function goAdmPlanes() { S.view = 'aplanes'; render(); scrTo(0); pnLoad(true); }
+  function viewAdmPlanes() {
+    var wrap = h('div', { class: 'bx adm pln' });
+    wrap.appendChild(admHead('Planes', 'Los planes de varias semanas para quien entrena por libre. Solo se ven los publicados.'));
+    wrap.appendChild(h('div', { class: 'bar', style: 'margin:0 0 12px' }, [h('button', { class: 'btn sm', type: 'button', text: '‹ Ejercicios', onclick: function () { S.view = 'ex'; render(); scrTo(0); } }),
+      h('button', { class: 'btn sm pri', type: 'button', text: '+ Nuevo plan', onclick: function () { PN.admId = 'nuevo'; PN.adm = { plan: { titulo: '', texto: '', categoria: 'crossfit', nivel: 'empezar', semanas: 4, dias: 3, minutos: '', material: '', fases: [], orden: 0, publicado: false }, sesiones: [], siguen: 0 }; S.view = 'aplan'; render(); scrTo(0); } })]));
+    var d = pnData();
+    if (!d) { wrap.appendChild(h('div', { class: 'empty', text: PN.err || 'Cargando…' })); return wrap; }
+    if (!(d.planes || []).length) wrap.appendChild(h('div', { class: 'hoy-empty' }, [h('p', { text: 'Todavía no hay planes.' })]));
+    (d.planes || []).forEach(function (p) {
+      var b = pnCard(p); b.onclick = function () { pnAdmAbrir(p.id); };
+      var m = b.querySelector('.pln-m'); if (m) m.appendChild(h('span', { class: 'muted small', text: p.n + ' de ' + (p.semanas * p.dias) + ' entrenos escritos' }));
+      wrap.appendChild(b);
+    });
+    return wrap;
+  }
+  function pnAdmAbrir(id) {
+    PN.admId = id; PN.adm = null; PN.admLd = true; S.view = 'aplan'; render(); scrTo(0);
+    nbRpc('plan_admin_ver', { p_plan: id }).then(function (r) { if (PN.admId !== id) return; PN.adm = r; PN.admLd = false; rerender(false); }, function (e) { PN.admLd = false; toast(nbMsg(e)); rerender(false); });
+  }
+  function pnFasesTxt(F) { return (F || []).map(function (f) { return [f.s || '', f.t || '', f.d || ''].join(' | '); }).join('\n'); }
+  function pnFasesLeer(t) { return String(t || '').split('\n').map(function (l) { var x = l.split('|').map(function (y) { return y.trim(); }); return x[0] || x[1] ? { s: x[0] || '', t: x[1] || '', d: x[2] || '' } : null; }).filter(Boolean).slice(0, 12); }
+  function viewAdmPlan() {
+    var wrap = h('div', { class: 'bx adm pln' }), A = PN.adm;
+    wrap.appendChild(h('div', { class: 'ed-top', style: 'margin-top:18px' }, [h('h2', { class: 'h', style: 'margin:0', text: PN.admId === 'nuevo' ? 'Nuevo plan' : 'Plan' }),
+      h('button', { class: 'btn sm', type: 'button', text: '‹ Planes', onclick: goAdmPlanes })]));
+    if (!A) { wrap.appendChild(h('div', { class: 'empty', text: PN.admLd ? 'Cargando…' : 'No se pudo cargar el plan.' })); return wrap; }
+    var p = A.plan, F = {};
+    function inp(k, lab, type, extra) {
+      var el = type === 'area' ? h('textarea', Object.assign({ class: 'i', rows: '3' }, extra || {})) : type === 'sel' ? h('select', { class: 'i' }, Object.keys(extra).map(function (v) { return h('option', { value: v, text: extra[v] }); }))
+        : h('input', Object.assign({ class: 'i', type: type || 'text' }, extra || {}));
+      el.value = k === 'fases' ? pnFasesTxt(p.fases) : (p[k] == null ? '' : String(p[k]));
+      F[k] = el; return h('label', { class: 'f' }, [lab, el]);
+    }
+    var pub = !!p.publicado, pubSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Publicado' });
+    function paintPub() { pubSeg.innerHTML = ''; [[true, 'Publicado'], [false, 'Sin publicar']].forEach(function (o) { pubSeg.appendChild(h('button', { type: 'button', 'aria-pressed': pub === o[0] ? 'true' : 'false', text: o[1], onclick: function () { pub = o[0]; paintPub(); } })); }); }
+    paintPub();
+    var form = h('div', { class: 'card pln-form' }, [
+      inp('titulo', 'Título', 'text', { maxlength: '60', placeholder: 'Tu primer Hyrox' }),
+      inp('texto', 'Para quién es y qué consigues', 'area', { maxlength: '1000' }),
+      h('div', { class: 'pln-2' }, [inp('categoria', 'Tipo', 'sel', PN_CAT), inp('nivel', 'Nivel', 'sel', PN_NIV)]),
+      h('div', { class: 'pln-2' }, [inp('semanas', 'Semanas', 'number', { min: '1', max: '26' }), inp('dias', 'Días por semana', 'number', { min: '1', max: '7' })]),
+      h('div', { class: 'pln-2' }, [inp('minutos', 'Minutos por entreno', 'text', { maxlength: '20', placeholder: '45-60' }), inp('orden', 'Orden en la lista', 'number', { min: '0', max: '99' })]),
+      inp('material', 'Lo que necesitas', 'area', { maxlength: '400' }),
+      inp('fases', 'Cómo son las semanas (una por línea: semanas | nombre | explicación)', 'area', { rows: '5', placeholder: '1-2 | Base | Aprendes cada estación y corres suave.' }),
+      h('div', { class: 'f' }, [h('span', { text: '¿Lo ve la gente?' }), pubSeg]),
+      h('button', { class: 'btn pri wide', type: 'button', text: 'Guardar el plan', onclick: function (ev) {
+        var o = { id: PN.admId === 'nuevo' ? '' : PN.admId, titulo: F.titulo.value.trim(), texto: F.texto.value.trim(), categoria: F.categoria.value, nivel: F.nivel.value,
+          semanas: Math.min(26, Math.max(1, toNum(F.semanas.value, 1) | 0)), dias: Math.min(7, Math.max(1, toNum(F.dias.value, 1) | 0)), minutos: F.minutos.value.trim(),
+          orden: Math.max(0, toNum(F.orden.value, 0) | 0), material: F.material.value.trim(), fases: pnFasesLeer(F.fases.value), publicado: pub };
+        if (!o.titulo) { toast('Ponle un título'); return; }
+        var cut = PN.admId !== 'nuevo' && (A.sesiones || []).some(function (x) { return x.s > o.semanas || x.d > o.dias; });
+        (cut ? ask({ title: 'Quitar entrenos', text: 'Con menos semanas o días se borran los entrenos que ya no caben. ¿Seguimos?', ok: 'Guardar', danger: true }) : Promise.resolve(true)).then(function (ok) {
+          if (!ok) return;
+          var b = ev.target; b.disabled = true;
+          nbRpc('plan_admin_guardar', { p: o }).then(function (id) { toast('Plan guardado ✓'); pnLoad(true); pnAdmAbrir(id); }, function (e) { b.disabled = false; toast(nbMsg(e)); });
+        });
+      } })
+    ]);
+    wrap.appendChild(form);
+    if (PN.admId !== 'nuevo') {
+      if (A.siguen) wrap.appendChild(h('p', { class: 'muted small', style: 'margin:10px 2px 0', text: plural(A.siguen, 'persona lo está siguiendo', 'personas lo están siguiendo') + '. Lo que cambies aquí lo verán quienes lo empiecen a partir de ahora.' }));
+      wrap.appendChild(h('div', { class: 'pln-sec', text: 'Los entrenos' }));
+      var grid = h('div', { class: 'card pln-grid' });
+      for (var sm = 1; sm <= p.semanas; sm++) {
+        var row = h('div', { class: 'pln-gr' }, [h('b', { text: 'Semana ' + sm })]);
+        for (var dy = 1; dy <= p.dias; dy++) (function (sm, dy) {
+          var x = (A.sesiones || []).filter(function (z) { return z.s === sm && z.d === dy; })[0];
+          row.appendChild(h('button', { class: 'pln-gd' + (x ? ' ok' : ''), type: 'button', onclick: function () { pnAdmEditar(sm, dy); } }, [h('span', { text: 'Día ' + dy }), h('small', { text: x ? (x.sesion && x.sesion.titulo) || 'Escrito' : 'Vacío' })]));
+        })(sm, dy);
+        grid.appendChild(row);
+      }
+      wrap.appendChild(grid);
+      wrap.appendChild(h('button', { class: 'btn danger wide', type: 'button', style: 'margin-top:16px', text: 'Borrar el plan', onclick: function () {
+        ask({ title: 'Borrar el plan', text: 'Se borra «' + p.titulo + '» con todos sus entrenos. A quien lo esté siguiendo se le quedan los entrenos en su diario. No se puede deshacer.', ok: 'Borrar', danger: true }).then(function (ok) {
+          if (!ok) return;
+          nbRpc('plan_admin_borrar', { p_plan: PN.admId }).then(function () { toast('Plan borrado'); goAdmPlanes(); }, function (e) { toast(nbMsg(e)); });
+        });
+      } }));
+    }
+    return wrap;
+  }
+  // Escribir un entreno del plan con el editor de siempre (se guarda en el plan, no en el diario)
+  function pnAdmEditar(sm, dy) {
+    var A = PN.adm; if (!A) return;
+    var x = (A.sesiones || []).filter(function (z) { return z.s === sm && z.d === dy; })[0];
+    var base = x ? x.sesion : { titulo: '', disc: A.plan.categoria === 'hyrox' ? 'hyrox' : 'crossfit', bloques: ['Calentamiento', 'Fuerza', 'WOD'].map(function (n) { return newBlock(n); }) };
+    var ses = normSes('plan-' + sm + '-' + dy, Object.assign({}, base, { fecha: todayStr(), horas: [] }));
+    ses._pl = true; S.plEd = { plan: PN.admId, s: sm, d: dy, titulo: A.plan.titulo };
+    openEditor(ses, !x);
+  }
+  function pnAdmDatos(s) { var o = serialize(s); return { titulo: o.titulo, disc: o.disc, dx: o.dx, notas: o.notas, bloques: o.bloques }; }
+  function pnAdmGuardar() {
+    var e = S.plEd, s = S.editing; if (!e || !s) return Promise.resolve();
+    setStatus('Guardando en el plan…');
+    var data = pnAdmDatos(s);
+    return nbRpc('plan_admin_sesion', { p_plan: e.plan, p_semana: e.s, p_dia: e.d, p_sesion: data }).then(function () {
+      if (PN.adm && PN.admId === e.plan) { PN.adm.sesiones = (PN.adm.sesiones || []).filter(function (z) { return !(z.s === e.s && z.d === e.d); }).concat([{ s: e.s, d: e.d, sesion: data }]); }
+      if (S.plEd === e) setStatus('Guardado en el plan');
+    }, function (err) { if (S.plEd === e) setStatus('No se pudo guardar'); toast(nbMsg(err)); throw err; });
+  }
+  function pnAdmQuitar() {
+    var e = S.plEd; if (!e) return;
+    ask({ title: 'Vaciar este día', text: 'Se quita este entreno del plan (semana ' + e.s + ', día ' + e.d + ').', ok: 'Vaciar', danger: true }).then(function (ok) {
+      if (!ok) return;
+      nbRpc('plan_admin_sesion', { p_plan: e.plan, p_semana: e.s, p_dia: e.d, p_sesion: null }).then(function () {
+        if (PN.adm) PN.adm.sesiones = (PN.adm.sesiones || []).filter(function (z) { return !(z.s === e.s && z.d === e.d); });
+        if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
+        S.touched = false; toast('Día vaciado'); backFromEditor();
+      }, function (err) { toast(nbMsg(err)); });
+    });
+  }
+  /* ---------- Benchmarks: Fran, Grace, Murph… ----------
+     Un bloque es un benchmark si se llama como uno (da igual mayúsculas, tildes o «Fran 21-15-9»).
+     En el box, los resultados salen de «resultados» (progreso); en el diario, de la colección «benchmarks»,
+     que se rellena sola con lo que se apunta en «Resultado» y no se borra con los entrenos viejos.
+     Por libre y sin Wodia Plus: las 3 primeras veces de cada benchmark se ven; después se guardan, pero con candado. */
+  var BM_G = [['chicas', 'Las chicas'], ['heroes', 'Héroes'], ['open', 'Open']];
+  // [id, nombre, grupo, tipo, wod, ejercicios [nombre, reps, peso], descripción, otros nombres]
+  var BM_LIST = [
+    ['angie', 'Angie', 'chicas', 'fortime', { cap: '30' }, [['Pull-up', '100'], ['Push-up', '100'], ['Sit-up', '100'], ['Air Squat', '100']], '100 Pull-up, 100 Push-up, 100 Sit-up y 100 Air Squat, en ese orden'],
+    ['annie', 'Annie', 'chicas', 'fortime', { cap: '15' }, [['Double Under', '50-40-30-20-10'], ['Sit-up', '50-40-30-20-10']], '50-40-30-20-10 de Double Under y Sit-up'],
+    ['amanda', 'Amanda', 'chicas', 'fortime', { cap: '15' }, [['Ring Muscle-up', '9-7-5'], ['Snatch', '9-7-5', '61/43 kg']], '9-7-5 de Ring Muscle-up y Snatch (61/43 kg)'],
+    ['chelsea', 'Chelsea', 'chicas', 'emom', { dur: '30', cada: '1' }, [['Pull-up', '5'], ['Push-up', '10'], ['Air Squat', '15']], 'Cada minuto: 5 Pull-up, 10 Push-up y 15 Air Squat'],
+    ['cindy', 'Cindy', 'chicas', 'amrap', { dur: '20' }, [['Pull-up', '5'], ['Push-up', '10'], ['Air Squat', '15']], '5 Pull-up, 10 Push-up y 15 Air Squat'],
+    ['diane', 'Diane', 'chicas', 'fortime', { cap: '15' }, [['Deadlift', '21-15-9', '102/70 kg'], ['Handstand Push-up', '21-15-9']], '21-15-9 de Deadlift (102/70 kg) y Handstand Push-up'],
+    ['elizabeth', 'Elizabeth', 'chicas', 'fortime', { cap: '15' }, [['Clean', '21-15-9', '61/43 kg'], ['Ring Dip', '21-15-9']], '21-15-9 de Clean (61/43 kg) y Ring Dip'],
+    ['eva', 'Eva', 'chicas', 'rft', { rondas: '5', cap: '50' }, [['Run', '800 m'], ['Kettlebell Swing', '30', '32/24 kg'], ['Pull-up', '30']], '800 m de Run, 30 Kettlebell Swing (32/24 kg) y 30 Pull-up'],
+    ['fran', 'Fran', 'chicas', 'fortime', { cap: '10' }, [['Thruster', '21-15-9', '43/29 kg'], ['Pull-up', '21-15-9']], '21-15-9 de Thruster (43/29 kg) y Pull-up'],
+    ['grace', 'Grace', 'chicas', 'fortime', { cap: '10' }, [['Clean & Jerk', '30', '61/43 kg']], '30 Clean & Jerk (61/43 kg)'],
+    ['helen', 'Helen', 'chicas', 'rft', { rondas: '3', cap: '20' }, [['Run', '400 m'], ['Kettlebell Swing', '21', '24/16 kg'], ['Pull-up', '12']], '400 m de Run, 21 Kettlebell Swing (24/16 kg) y 12 Pull-up'],
+    ['isabel', 'Isabel', 'chicas', 'fortime', { cap: '10' }, [['Snatch', '30', '61/43 kg']], '30 Snatch (61/43 kg)'],
+    ['jackie', 'Jackie', 'chicas', 'fortime', { cap: '20' }, [['Row', '1000 m'], ['Thruster', '50', '20/15 kg'], ['Pull-up', '30']], '1000 m de Row, 50 Thruster (20/15 kg) y 30 Pull-up'],
+    ['karen', 'Karen', 'chicas', 'fortime', { cap: '15' }, [['Wall Ball', '150', '9/6 kg']], '150 Wall Ball (9/6 kg)'],
+    ['kelly', 'Kelly', 'chicas', 'rft', { rondas: '5', cap: '40' }, [['Run', '400 m'], ['Box Jump', '30', '60/50 cm'], ['Wall Ball', '30', '9/6 kg']], '400 m de Run, 30 Box Jump (60/50 cm) y 30 Wall Ball (9/6 kg)'],
+    ['mary', 'Mary', 'chicas', 'amrap', { dur: '20' }, [['Handstand Push-up', '5'], ['Pistol Squat', '10'], ['Pull-up', '15']], '5 Handstand Push-up, 10 Pistol Squat y 15 Pull-up'],
+    ['nancy', 'Nancy', 'chicas', 'rft', { rondas: '5', cap: '25' }, [['Run', '400 m'], ['Overhead Squat', '15', '43/29 kg']], '400 m de Run y 15 Overhead Squat (43/29 kg)'],
+    ['murph', 'Murph', 'heroes', 'fortime', { cap: '60' }, [['Run', '1600 m', 'Chaleco 9/6 kg'], ['Pull-up', '100'], ['Push-up', '200'], ['Air Squat', '300'], ['Run', '1600 m']], '1600 m de Run, 100 Pull-up, 200 Push-up, 300 Air Squat y otros 1600 m de Run, con chaleco (9/6 kg)'],
+    ['dt', 'DT', 'heroes', 'rft', { rondas: '5', cap: '20' }, [['Deadlift', '12', '70/47 kg'], ['Hang Power Clean', '9', '70/47 kg'], ['Push Jerk', '6', '70/47 kg']], '12 Deadlift, 9 Hang Power Clean y 6 Push Jerk (70/47 kg)'],
+    ['jt', 'JT', 'heroes', 'fortime', { cap: '20' }, [['Handstand Push-up', '21-15-9'], ['Ring Dip', '21-15-9'], ['Push-up', '21-15-9']], '21-15-9 de Handstand Push-up, Ring Dip y Push-up'],
+    ['michael', 'Michael', 'heroes', 'rft', { rondas: '3', cap: '40' }, [['Run', '800 m'], ['GHD Back Extension', '50'], ['Sit-up', '50']], '800 m de Run, 50 GHD Back Extension y 50 Sit-up'],
+    ['nate', 'Nate', 'heroes', 'amrap', { dur: '20' }, [['Ring Muscle-up', '2'], ['Handstand Push-up', '4'], ['Kettlebell Swing', '8', '32/24 kg']], '2 Ring Muscle-up, 4 Handstand Push-up y 8 Kettlebell Swing (32/24 kg)'],
+    ['randy', 'Randy', 'heroes', 'fortime', { cap: '15' }, [['Power Snatch', '75', '34/25 kg']], '75 Power Snatch (34/25 kg)'],
+    ['o12-1', 'Open 12.1', 'open', 'amrap', { dur: '7' }, [['Burpee', '']], 'Todos los Burpee que puedas en 7 minutos', ['12.1']],
+    ['o14-1', 'Open 14.1', 'open', 'amrap', { dur: '10' }, [['Double Under', '30'], ['Power Snatch', '15', '34/25 kg']], '30 Double Under y 15 Power Snatch (34/25 kg). Es el mismo que el 11.1', ['14.1', 'Open 11.1', '11.1']],
+    ['o16-5', 'Open 16.5', 'open', 'fortime', { cap: '25' }, [['Thruster', '21-18-15-12-9-6-3', '43/29 kg'], ['Bar-Facing Burpee', '21-18-15-12-9-6-3']], '21-18-15-12-9-6-3 de Thruster (43/29 kg) y Bar-Facing Burpee. Es el mismo que el 14.5', ['16.5', 'Open 14.5', '14.5']],
+    ['o17-5', 'Open 17.5', 'open', 'rft', { rondas: '10', cap: '40' }, [['Thruster', '9', '43/29 kg'], ['Double Under', '35']], '9 Thruster (43/29 kg) y 35 Double Under', ['17.5']]
+  ].map(function (x) { return { id: x[0], n: x[1], g: x[2], t: x[3], w: x[4], e: x[5], d: x[6], al: x[7] || [] }; });
+  var BM = { docs: null, box: null, boxK: '', flash: {}, t: 0, q: '', g: 'chicas' };
+  var BM_K = null;
+  function bmById(id) { for (var i = 0; i < BM_LIST.length; i++) if (BM_LIST[i].id === id) return BM_LIST[i]; return null; }
+  function bmFind(nombre) {
+    if (!BM_K) { BM_K = []; BM_LIST.forEach(function (B) { [B.n].concat(B.al).forEach(function (a) { BM_K.push([norm(a), B]); }); }); BM_K.sort(function (a, b) { return b[0].length - a[0].length; }); }
+    var k = norm(nombre).replace(/^(?:wod|benchmark|heroe|hero|chica)\s+/, ''); if (!k) return null;
+    for (var i = 0; i < BM_K.length; i++) { var a = BM_K[i][0]; if (k === a || k.indexOf(a + ' ') === 0) return BM_K[i][1]; }
+    return null;
+  }
+  // Solo los bloques de WOD (con ranking): un «Grace» de fuerza no cuenta
+  function bmOf(b) { return b && b.tipo && PUNT_DEF[b.tipo] && !/^(series|rm|emomf)$/.test(b.tipo) ? bmFind(b.nombre) : null; }
+  function bmTag(B) { var w = B.w; return B.t === 'amrap' ? 'AMRAP ' + w.dur + '′' : B.t === 'emom' ? 'EMOM ' + w.dur + '′' : B.t === 'rft' ? w.rondas + ' rondas por tiempo' : 'For Time'; }
+  function bmGrupo(B) { for (var i = 0; i < BM_G.length; i++) if (BM_G[i][0] === B.g) return BM_G[i][1]; return ''; }
+  function bmBlock(B) {
+    var w = Object.assign({}, B.w), b = { nombre: B.n, min: toNum(w.cap || w.dur, 0) || '', tipo: B.t, wod: w, res: '',
+      ejercicios: B.e.map(function (e) { return { nombre: e[0], tiempo: '', series: '', reps: e[1] || '', peso: e[2] || '', descanso: '', minuto: '', notas: '' }; }) };
+    return b;
+  }
+  function bmUd(m) { return { kilos: ' kg', metros: ' m', calorias: ' cal', minutos: ' min', deathby: ' min', reps: ' reps', tabata: ' reps' }[m] || ''; }
+  function bmClean(v) { return String(v || '').replace(/\s*\((?:RX|Escalado)\)\s*$/i, '').trim(); }
+  // Un resultado del box
+  function bmFromRes(r) {
+    var B = r && r.b ? bmOf(r.b) : null; if (!B || !r.valor || !loDia(r.fecha)) return null;
+    var m = puntOf(r.b) || 'reps', k = rankKey(r.b, r); if (k == null) return null;
+    return { B: B, m: m, f: r.fecha, v: bmClean(r.valor), k: k, rx: r.rx == null ? null : !!r.rx, cap: m === 'tiempo' && k < 1e8, src: 'box', w: r.wod_id };
+  }
+  // Uno del diario
+  function bmFromDoc(id, d) {
+    var B = d ? bmById(d.bm) : null; if (!B || !loDia(d.f) || !d.v) return null;
+    var m = PUNT[d.m] ? d.m : 'reps', k = rankKeyText(m, d.v, { tipo: d.tp || B.t, wod: d.w || B.w }); if (k == null) return null;
+    return { B: B, m: m, f: d.f, v: bmClean(d.v), k: k, rx: /\(RX\)/i.test(d.v) ? true : /\(Escalado\)/i.test(d.v) ? false : null, cap: m === 'tiempo' && k < 1e8, src: 'diario', s: d.s, id: id };
+  }
+  // Todos juntos (si el mismo día está en el box y en el diario, cuenta el del box)
+  function bmAll(res, diario, sinSes) {
+    var out = [], seen = {};
+    (res || []).forEach(function (r) { var e = bmFromRes(r); if (e) { out.push(e); seen[e.B.id + '|' + e.m + '|' + e.f] = 1; } });
+    if (diario) { var D = BM.docs || {}; Object.keys(D).forEach(function (id) { var e = bmFromDoc(id, D[id]); if (e && e.s !== sinSes && !seen[e.B.id + '|' + e.m + '|' + e.f]) out.push(e); }); }
+    return out;
+  }
+  function bmGroups(list) {
+    var g = {};
+    list.forEach(function (e) { var k = e.B.id + '|' + e.m; (g[k] = g[k] || { k: k, B: e.B, m: e.m, L: [] }).L.push(e); });
+    return Object.keys(g).map(function (k) {
+      var G = g[k]; G.L.sort(function (a, b) { return a.f.localeCompare(b.f); });
+      G.best = G.L.reduce(function (a, e) { return !a || e.k > a.k ? e : a; }, null); G.last = G.L[G.L.length - 1]; G.first = G.L[0];
+      return G;
+    }).sort(function (a, b) { return b.last.f.localeCompare(a.last.f); });
+  }
+  // Cuánto cambia de b (antes) a a (después). up: 1 mejor, -1 peor
+  function bmDif(m, a, b) {
+    if (!a || !b || a.k === b.k) return { t: 'igual', up: 0 };
+    var up = a.k > b.k ? 1 : -1, t;
+    if (m === 'tiempo' && !a.cap && !b.cap) { var s = Math.abs(a.k - b.k); t = (up > 0 ? '−' : '+') + (s >= 60 ? Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2) : s + ' s'); }
+    else if (m === 'rondas') { var dr = Math.floor(a.k / 10000) - Math.floor(b.k / 10000); t = dr ? (dr > 0 ? '+' : '−') + plural(Math.abs(dr), 'ronda', 'rondas') : (up > 0 ? '+' : '−') + plural(Math.abs(a.k % 10000 - b.k % 10000), 'rep', 'reps'); }
+    else if (m === 'tiempo') t = up > 0 ? 'mejor' : 'peor';
+    else t = (up > 0 ? '+' : '−') + fmtKg(Math.abs(m === 'deathby' ? Math.floor(a.k / 10000) - Math.floor(b.k / 10000) : a.k - b.k)) + bmUd(m);
+    return { t: t, up: up };
+  }
+  function bmDifTxt(m, a, b, rec) {
+    var d = bmDif(m, a, b); if (!d.up) return 'Igual que ' + (rec ? 'tu récord' : 'la última vez') + ' (' + b.v + ')';
+    if (m === 'tiempo' && d.t !== 'mejor' && d.t !== 'peor') return d.t.replace(/^[−+]/, '') + (d.up > 0 ? ' menos que ' : ' más que ') + (rec ? 'tu récord' : 'la última vez') + ' (' + b.v + ')';
+    return d.t + ' que ' + (rec ? 'tu récord' : 'la última vez') + ' (' + b.v + ')';
+  }
+  // Por libre sin Plus: las 3 primeras de cada benchmark, a la vista
+  function bmLock(G) { return plLimit() && G.L.length > 3; }
+  function bmFecha(f) { return dayNum(f) + ' ' + MN[monIdx(f)].slice(0, 3) + (f.slice(0, 4) !== todayStr().slice(0, 4) ? ' ' + f.slice(2, 4) : ''); }
+  // La gráfica: más arriba es mejor (en tiempo, más rápido)
+  function bmY(e) { return e.m === 'tiempo' ? (e.cap ? null : e.k) : e.m === 'rondas' || e.m === 'deathby' ? e.k / 10000 : e.k; }
+  function bmChart(L, W, H, big) {
+    var P = L.filter(function (e) { return bmY(e) != null; }); if (P.length < 2) return '';
+    var pad = big ? [30, 26, 22, 14] : [5, 5, 5, 5], n = P.length;
+    var xs = P.map(function (_, i) { return pad[3] + i * (W - pad[1] - pad[3]) / (n - 1); }), vs = P.map(bmY), mn = Math.min.apply(null, vs), mx = Math.max.apply(null, vs), r = (mx - mn) || 1;
+    var ys = vs.map(function (v) { return pad[0] + (mx - v) / r * (H - pad[0] - pad[2]); }), bi = vs.indexOf(mx);
+    var d = xs.map(function (x, i) { return (i ? 'L' : 'M') + x.toFixed(1) + ' ' + ys[i].toFixed(1); }).join('');
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '"' + (big ? ' class="bmk-svg"' : ' width="' + W + '" height="' + H + '"') + ' aria-hidden="true">';
+    if (big) [0, 0.5, 1].forEach(function (f) { var y = pad[0] + f * (H - pad[0] - pad[2]); s += '<line x1="' + pad[3] + '" x2="' + (W - pad[1]) + '" y1="' + y + '" y2="' + y + '" stroke="var(--line)" stroke-dasharray="3 4"/>'; });
+    s += '<path d="' + d + 'L' + xs[n - 1].toFixed(1) + ' ' + (H - pad[2]) + 'L' + xs[0].toFixed(1) + ' ' + (H - pad[2]) + 'Z" fill="color-mix(in srgb,var(--acc) 13%,transparent)"/>';
+    s += '<path d="' + d + '" fill="none" stroke="var(--acc)" stroke-width="' + (big ? 3 : 2.2) + '" stroke-linejoin="round" stroke-linecap="round"/>';
+    xs.forEach(function (x, i) {
+      var e = P[i], rr = big ? (i === bi ? 6.5 : 5) : (i === n - 1 ? 3.2 : 0);
+      if (rr) s += '<circle cx="' + x.toFixed(1) + '" cy="' + ys[i].toFixed(1) + '" r="' + rr + '" fill="' + (e.rx === false ? 'var(--card)' : 'var(--acc)') + '" stroke="var(--acc)" stroke-width="2.4"/>';
+      if (big && (n <= 8 || i === bi || i === 0 || i === n - 1)) s += '<text x="' + x.toFixed(1) + '" y="' + (ys[i] - 11).toFixed(1) + '" text-anchor="middle" class="bmk-ct">' + rsE(e.v) + (i === bi ? ' ★' : '') + '</text>';
+      if (big && (n <= 6 || i === 0 || i === n - 1 || i === bi)) s += '<text x="' + x.toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle" class="bmk-cx">' + bmFecha(e.f) + '</text>';
+    });
+    return s + '</svg>';
+  }
+  /* --- datos --- */
+  function bmBoxKey() { return CLOUD && nbOn() && BX.cur && !boxCoach() && !cuentaBox() ? BX.cur.id + '|' + nbUser().id : ''; }
+  function bmLoadBox(force) {
+    var k = bmBoxKey(); if (!k) return;
+    if (BM.boxK === k && BM.box && !force) return;
+    if (BM.boxK !== k) BM.box = null;
+    BM.boxK = k; var bid = BX.cur.id, me = nbUser().id;
+    nbRpc('progreso', { p_box: bid, p_user: me }).then(function (r) { if (BM.boxK !== k) return; BM.box = (r && r.res) || []; rerender(false); }, function () { if (BM.boxK === k) { BM.box = BM.box || []; } });
+  }
+  function bmBoxRes() { return BM.boxK && BM.boxK === bmBoxKey() && BM.box ? BM.box : []; }
+  // Lo apuntado en el diario se copia a «benchmarks» (y se quita si se borra el resultado o el bloque deja de ser un benchmark)
+  function bmSyncLater() { clearTimeout(BM.t); BM.t = setTimeout(bmSync, 800); }
+  function bmSame(a, b) { return !!a && !!b && a.bm === b.bm && a.f === b.f && a.v === b.v && a.m === b.m && a.tp === b.tp && a.s === b.s && a.i === b.i && JSON.stringify(a.w || {}) === JSON.stringify(b.w || {}); }
+  function bmSync() {
+    if (!S.loaded || BM.docs === null || admMode() || cuentaBox()) return;
+    var D = BM.docs, want = {}, ses = {}, hoy = todayStr();
+    S.sessions.forEach(function (s) {
+      ses[s.id] = 1;
+      s.bloques.forEach(function (b, bi) {
+        var B = bmOf(b), v = String(b.res || '').trim(); if (!B || !v || !loDia(s.fecha) || s.fecha > hoy) return;
+        var m = puntOf(b) || 'reps', id = s.id + '-' + bi; if (rankKeyText(m, v, b) == null || !okId(id)) return;
+        want[id] = { bm: B.id, f: s.fecha, v: v.slice(0, 40), m: m, tp: b.tipo, w: cleanWod(b.wod), s: s.id, i: bi };
+      });
+    });
+    Object.keys(want).forEach(function (id) { if (!bmSame(D[id], want[id])) { D[id] = want[id]; Store.set('benchmarks', id, want[id]); } });
+    Object.keys(D).forEach(function (id) { var d = D[id]; if (d && ses[d.s] && !want[id]) { delete D[id]; Store.del('benchmarks', id); } });
+  }
+  // Si borra la sesión, se van también sus benchmarks (los que borra Wodia Plus a los 30 días se quedan)
+  function bmQuitarSes(sid) { var D = BM.docs || {}; Object.keys(D).forEach(function (id) { if (D[id] && D[id].s === sid) { delete D[id]; Store.del('benchmarks', id); } }); }
+  /* --- pantallas --- */
+  // Las tarjetas «A batir»: lo último y lo mejor antes de hoy
+  function bmBeatEl(G, B) {
+    var last = G.last, best = G.best;
+    return h('div', { class: 'bmk-beat' }, [
+      h('div', null, [h('span', { class: 'bmk-k', text: 'A batir' }), h('b', { class: 'bmk-v', text: last.v }), h('span', { class: 'bmk-s', text: 'Tu último ' + B.n + ' · ' + bmFecha(last.f) })]),
+      h('div', null, [h('span', { class: 'bmk-k', text: 'Tu mejor' }), h('b', { class: 'bmk-v', text: best.v + ' ★' }), h('span', { class: 'bmk-s', text: bmFecha(best.f) + (best.rx === true ? ' · RX' : best.rx === false ? ' · Escalado' : '') })]),
+      G.L.length > 1 ? h('div', { class: 'bmk-sp', html: bmChart(G.L, 300, 46, false) }) : null
+    ]);
+  }
+  function bmLockEl(B, n) {
+    return h('div', { class: 'bmk-lock' }, [h('span', { class: 'ico', 'aria-hidden': 'true', html: ICON.lock }),
+      h('div', null, [h('b', { text: 'Llevas ' + plural(n, B.n, B.n) + ' apuntados' }), h('span', { text: 'Las 3 primeras veces de cada benchmark son gratis. Con Wodia Plus ves tu último, tu mejor y tu evolución. Todo lo que apuntas se guarda.' }),
+        h('button', { class: 'btn sm pri', type: 'button', text: 'Hazte Plus', onclick: function () { closeModal(); openPlus(); } })])]);
+  }
+  // En el WOD del box, encima de «Tu resultado»
+  function bmBoxEl(w, b, bi) {
+    var B = bmOf(b); if (!B) return null;
+    var key = w.id + '/' + bi, fl = BM.flash[key];
+    if (fl) return bmWinEl(fl);
+    if (BM.boxK !== bmBoxKey() || !BM.box) { bmLoadBox(); return null; }
+    var m = puntOf(b) || 'reps', G = bmGroups(bmAll(BM.box.filter(function (r) { return r.wod_id !== w.id; }), true).filter(function (e) { return e.B === B && e.m === m; }))[0];
+    if (!G) return h('p', { class: 'bmk-first' }, [h('b', { text: '★ Benchmark · ' }), 'Es tu primer ' + B.n + ' en Wodia. ' + (myRes(w)[bi] ? 'La próxima vez verás si mejoras.' : 'Apunta tu resultado y la próxima vez verás si mejoras.')]);
+    return h('div', null, [bmBeatEl(G, B), h('button', { class: 'bmk-link', type: 'button', text: 'Ver mi evolución en ' + B.n + ' ›', onclick: function () { bmDetalle(bmGroups(bmAll(bmBoxRes(), true)).filter(function (x) { return x.k === G.k; })[0] || G); } })]);
+  }
+  // Qué ha pasado con el resultado nuevo comparado con los de antes
+  function bmVeredicto(B, m, e, prev) {
+    var G = prev.length ? bmGroups(prev)[0] : null, all = bmGroups(prev.concat([e]))[0];
+    if (!G) return { B: B, k: all.k, t: '¡Tu primer ' + B.n + '!', p: 'Ya lo tienes guardado: ' + e.v + '. La próxima vez verás si mejoras.', win: 1, e: e };
+    if (e.k > G.best.k) {
+      var p = bmDifTxt(m, e, G.best, true) + '.';
+      if (G.first !== G.best && m === 'tiempo' && !e.cap && !G.first.cap) p += ' Desde tu primer ' + B.n + ' has bajado ' + bmDif(m, e, G.first).t.replace(/^−/, '') + '.';
+      return { B: B, k: all.k, t: '¡Tu mejor ' + B.n + '!', p: p, win: 1, e: e };
+    }
+    if (e.k > G.last.k) return { B: B, k: all.k, t: '¡Mejoras a tu último ' + B.n + '!', p: bmDifTxt(m, e, G.last, false) + '. Tu mejor: ' + G.best.v + '.', win: 1, e: e };
+    return { B: B, k: all.k, t: 'Resultado guardado', p: 'Tu mejor ' + B.n + ' sigue siendo ' + G.best.v + ' (' + bmFecha(G.best.f) + '). ¡A por él la próxima vez!', win: 0, e: e };
+  }
+  function bmWinEl(V) {
+    return h('div', null, [h('div', { class: 'bmk-win' + (V.win ? '' : ' off') }, [h('span', { class: 'bmk-star', 'aria-hidden': 'true', html: ICON.star }), h('div', null, [h('b', { text: V.t }), h('span', { text: V.p })])]),
+      h('div', { class: 'bmk-wa' }, [h('button', { class: 'bmk-link', type: 'button', text: 'Ver mi evolución en ' + V.B.n + ' ›', onclick: function () { var G = bmMisGrupos().filter(function (x) { return x.k === V.k; })[0]; if (G) bmDetalle(G); } }),
+        V.win ? h('button', { class: 'btn sm', type: 'button', text: 'Compartir', onclick: function (ev) { var G = bmMisGrupos().filter(function (x) { return x.k === V.k; })[0]; if (G) bmCompartir(G, V, ev.currentTarget); } }) : null])]);
+  }
+  // Al guardar el resultado en el box
+  function bmTrasBox(w, bi, valor, rx, det) {
+    var b = w.s.bloques[bi], B = bmOf(b), key = w.id + '/' + bi; delete BM.flash[key];
+    if (!B || !valor || !BM.box || BM.boxK !== bmBoxKey()) { if (B) bmLoadBox(true); return; }
+    var m = puntOf(b) || 'reps', e = bmFromRes({ b: b, valor: valor, rx: rx, det: det, fecha: w.fecha || (w.s && w.s.fecha) || todayStr(), wod_id: w.id });
+    var prev = bmAll(BM.box.filter(function (r) { return r.wod_id !== w.id; }), true).filter(function (x) { return x.B === B && x.m === m; });
+    if (e) BM.flash[key] = bmVeredicto(B, m, e, prev);
+    bmLoadBox(true);
+  }
+  // Al guardar un entreno del diario
+  function bmTrasDiario(s) {
+    var hoy = todayStr(); if (!s || s.fecha > hoy || cuentaBox()) return;
+    for (var bi = 0; bi < s.bloques.length; bi++) {
+      var b = s.bloques[bi], B = bmOf(b), v = String(b.res || '').trim(); if (!B || !v) continue;
+      var m = puntOf(b) || 'reps', k = rankKeyText(m, v, b); if (k == null) continue;
+      var e = { B: B, m: m, f: s.fecha, v: bmClean(v), k: k, rx: /\(RX\)/i.test(v) ? true : /\(Escalado\)/i.test(v) ? false : null, cap: m === 'tiempo' && k < 1e8 };
+      var prev = bmAll(bmBoxRes().filter(function (r) { return r.fecha !== s.fecha; }), true, s.id).filter(function (x) { return x.B === B && x.m === m; });
+      if (plLimit() && prev.length + 1 > 3) { openModal(h('div', { class: 'sheet' }, [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }), h('h3', { text: B.n + ' guardado' }), bmLockEl(B, prev.length + 1)])); return; }
+      var V = bmVeredicto(B, m, e, prev); if (!V.win && !prev.length) return;
+      openModal(h('div', { class: 'sheet bmk-cel' }, [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }), bmWinEl(V)]));
+      if (V.win) loConfeti();
+      return;
+    }
+  }
+  // Para el que entrena: los suyos (box + diario)
+  function bmMisGrupos() { return bmGroups(bmAll(bmBoxRes(), true)); }
+  // En el editor, debajo del nombre del bloque
+  function bmEdBadge(s, b) {
+    var B = bmOf(b); if (!B) return null;
+    var head = h('b', { text: 'Benchmark · ' + bmGrupo(B) });
+    if (S.bxEd || boxCoach()) return h('div', { class: 'bmk-badge' }, [h('span', { class: 'bmk-bs', 'aria-hidden': 'true', html: ICON.star }), h('div', null, [head, h('span', { text: 'Al apuntar su resultado, tus alumnos verán su último ' + B.n + ' y su mejor, y cuánto han mejorado.' })])]);
+    var m = puntOf(b) || 'reps', G = bmGroups(bmAll(bmBoxRes(), true, s.id).filter(function (e) { return e.B === B && e.m === m; }))[0];
+    var kids = [head];
+    if (!G) kids.push(h('span', { text: 'Es tu primer ' + B.n + ': apunta tu resultado abajo, en «' + ((TCFG[b.tipo] || {}).res || ['Resultado'])[0] + '», y la próxima vez verás si mejoras.' }));
+    else if (bmLock({ L: G.L.concat([0]) })) kids.push(h('span', { text: 'Tu resultado se guarda. Para ver tu último y tu mejor ' + B.n + ', hazte Plus.' }), h('button', { class: 'bmk-link', type: 'button', text: 'Ver Wodia Plus ›', onclick: function () { openPlus(); } }));
+    else kids.push(h('span', { text: 'A batir: ' + G.last.v + ' (tu último, ' + bmFecha(G.last.f) + ') · Tu mejor: ' + G.best.v + ' ★' }), h('button', { class: 'bmk-link', type: 'button', text: 'Ver mi evolución ›', onclick: function () { bmDetalle(G); } }));
+    return h('div', { class: 'bmk-badge' }, [h('span', { class: 'bmk-bs', 'aria-hidden': 'true', html: ICON.star }), h('div', null, kids)]);
+  }
+  // Elegir un benchmark (coach o quien apunta en su diario)
+  function bmPick(cb) {
+    var list = h('div', { class: 'bmk-list' }), q = h('input', { class: 'i', type: 'search', placeholder: 'Buscar: Fran, Murph…', value: BM.q, 'aria-label': 'Buscar un benchmark', oninput: function () { BM.q = q.value; paint(); } });
+    var seg = h('div', { class: 'seg seg-w bmk-seg', role: 'group', 'aria-label': 'Tipo de benchmark' });
+    function paint() {
+      seg.textContent = ''; BM_G.forEach(function (g) { seg.appendChild(h('button', { type: 'button', 'aria-pressed': BM.g === g[0] && !BM.q.trim() ? 'true' : 'false', text: g[1], onclick: function () { BM.g = g[0]; BM.q = ''; q.value = ''; paint(); } })); });
+      var k = norm(BM.q), L = BM_LIST.filter(function (B) { return k ? norm(B.n + ' ' + B.al.join(' ') + ' ' + B.d).indexOf(k) >= 0 : B.g === BM.g; });
+      list.textContent = '';
+      if (!L.length) list.appendChild(h('p', { class: 'muted', style: 'margin:12px 0', text: 'No hay ningún benchmark con ese nombre.' }));
+      L.forEach(function (B) {
+        list.appendChild(h('button', { class: 'bmk-li', type: 'button', onclick: function () { closeModal(); cb(B); } }, [
+          h('span', { class: 'bmk-mid' }, [h('span', { class: 'bmk-n' }, [h('b', { text: B.n }), h('span', { class: 'ttag', text: bmTag(B) })]), h('span', { class: 'bmk-d', text: B.d })]),
+          h('span', { class: 'cp-go', 'aria-hidden': 'true', text: '›' })]));
+      });
+    }
+    paint();
+    openModal(h('div', { class: 'sheet bmk-pick' }, [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { text: 'Benchmarks' }), h('p', { class: 'muted', style: 'margin:4px 0 12px', text: 'Elige uno y se añade como bloque, con sus ejercicios, repeticiones y pesos. Luego lo puedes cambiar.' + (boxCoach() ? ' Tus alumnos verán su último resultado y cuánto han mejorado.' : ' Cada vez que lo hagas verás si has mejorado.') }),
+      q, seg, list]));
+  }
+  // «Mis benchmarks» en Marcas
+  function bmCard() {
+    if (!S.loaded || esCoach() || cuentaBox()) return null;
+    if (bmBoxKey()) bmLoadBox();
+    var GG = bmMisGrupos(); if (!GG.length) return null;
+    var card = h('div', { class: 'card bmk-card' }, [h('div', { class: 'obj-h' }, [h('h3', { class: 'bx-h3', text: 'Mis benchmarks' })]),
+      h('p', { class: 'muted small', style: 'margin:-2px 0 6px', text: 'Fran, Grace, Murph… Salen solos cuando los haces en tu box o los apuntas en tu diario.' })]);
+    GG.forEach(function (G) {
+      var lock = bmLock(G), d = G.L.length > 1 ? bmDif(G.m, G.best, G.first) : null;
+      card.appendChild(h('button', { class: 'bmk-row', type: 'button', onclick: function () { bmDetalle(G); } }, [
+        h('span', { class: 'bmk-rsp', html: !lock && G.L.length > 1 ? bmChart(G.L, 76, 30, false) : '' }),
+        h('span', { class: 'bmk-mid' }, [h('b', { text: G.B.n }), h('span', { text: lock ? plural(G.L.length, 'vez', 'veces') + ' · Con Wodia Plus ves tu evolución' : 'Tu mejor ' + G.best.v + (G.L.length > 1 ? ' ★' : '') + ' · ' + plural(G.L.length, 'vez', 'veces') })]),
+        lock ? h('span', { class: 'bmk-li-lock', 'aria-hidden': 'true', html: ICON.lock }) : d && d.up > 0 ? h('span', { class: 'chip pg-up', text: (d.t.charAt(0) === '−' ? '↓ ' + d.t.slice(1) : '↑ ' + d.t.replace(/^\+/, '')) }) : null,
+        h('span', { class: 'cp-go', 'aria-hidden': 'true', text: '›' })]));
+    });
+    return card;
+  }
+  // El detalle: la gráfica y todas las veces. quien: nombre del alumno (si lo mira el coach)
+  function bmDetalle(G, quien) {
+    var B = G.B, m = G.m, lock = !quien && bmLock(G);
+    var body = [h('button', { class: 'x', type: 'button', 'aria-label': 'Cerrar', text: '✕', onclick: function () { closeModal(); } }),
+      h('h3', { class: 'lo-dt', text: B.n }), h('div', { class: 'bmk-chips' }, [h('span', { class: 'ttag', text: bmTag(B) }), h('span', { class: 'ttag bmk-tag', text: '★ ' + bmGrupo(B) })]),
+      h('p', { class: 'muted lo-dd', text: B.d + '.' })];
+    if (quien) body.push(h('p', { class: 'muted small', style: 'text-align:center;margin:-4px 0 8px', text: 'Los resultados de ' + quien + ' en el box.' }));
+    if (lock) { body.push(bmLockEl(B, G.L.length)); openModal(h('div', { class: 'sheet lo-sheet' }, body)); return; }
+    var d = G.L.length > 1 ? bmDif(m, G.best, G.first) : null, yo = quien ? '' : 'Tu ';
+    body.push(h('div', { class: 'bmk-stats' }, [
+      h('div', null, [h('b', { text: G.best.v + (G.L.length > 1 ? ' ★' : '') }), h('span', { text: (quien ? 'Su mejor' : 'Tu mejor') + ' · ' + bmFecha(G.best.f) + (G.best.rx === true ? ' · RX' : G.best.rx === false ? ' · Escalado' : '') })]),
+      h('div', null, [h('b', { text: G.first.v }), h('span', { text: 'La primera · ' + bmFecha(G.first.f) })]),
+      h('div', null, d && d.up > 0 ? [h('b', { class: 'bmk-up', text: d.t }), h('span', { text: quien ? 'Ha mejorado' : 'Has mejorado' })] : [h('b', { text: String(G.L.length) }), h('span', { text: G.L.length === 1 ? 'vez' : 'veces' })])
+    ]));
+    var ch = bmChart(G.L, 340, 170, true);
+    if (ch) body.push(h('div', { class: 'bmk-chart', html: ch }));
+    var L = G.L.slice().reverse();
+    body.push(h('div', { class: 'bmk-hist' }, L.map(function (e, i) {
+      var prev = L[i + 1], df = prev ? bmDif(m, e, prev) : null;
+      return h('div', { class: 'bmk-hl' }, [h('span', null, [bmFecha(e.f), e.rx === true ? h('i', { text: ' · RX' }) : e.rx === false ? h('i', { text: ' · Escalado' }) : null]),
+        h('span', null, [df && df.up ? h('span', { class: df.up > 0 ? 'bmk-dn' : 'bmk-upr', text: df.t }) : null, h('b', { text: e.v + (e === G.best && G.L.length > 1 ? ' ★' : '') })])]);
+    })));
+    if (G.L.some(function (e) { return e.rx === false; })) body.push(h('p', { class: 'muted small', style: 'margin:8px 0 0;text-align:center', text: 'En la gráfica, los huecos son en escalado.' }));
+    if (!quien) body.push(h('div', { class: 'bar lo-bar' }, [h('button', { class: 'btn pri grow', type: 'button', text: 'Compartir', onclick: function (ev) { bmCompartir(G, null, ev.currentTarget); } })]));
+    openModal(h('div', { class: 'sheet lo-sheet' }, body));
+  }
+  // En el progreso de un alumno (lo ve él y su coach)
+  function bmProgCard(res, me, quien) {
+    var GG = bmGroups(bmAll(res, false)); if (!GG.length) return null;
+    var card = h('div', { class: 'card pg-c' }, [h('h3', { class: 'bx-h3', text: 'Benchmarks' }), h('p', { class: 'muted small', style: 'margin:0 0 4px', text: 'Fran, Grace, Murph… cada vez que ' + (me ? 'los haces' : 'los hace') + ' en el box. Toca uno para ver su gráfica.' })]);
+    GG.forEach(function (G) {
+      var d = G.L.length > 1 ? bmDif(G.m, G.best, G.first) : null;
+      card.appendChild(h('button', { class: 'bmk-row', type: 'button', onclick: function () { bmDetalle(G, me ? null : quien); } }, [
+        h('span', { class: 'bmk-rsp', html: G.L.length > 1 ? bmChart(G.L, 76, 30, false) : '' }),
+        h('span', { class: 'bmk-mid' }, [h('b', { text: G.B.n }), h('span', { text: 'Mejor ' + G.best.v + ' · último ' + G.last.v + ' · ' + plural(G.L.length, 'vez', 'veces') })]),
+        d && d.up > 0 ? h('span', { class: 'chip pg-up', text: (d.t.charAt(0) === '−' ? '↓ ' + d.t.slice(1) : '↑ ' + d.t.replace(/^\+/, '')) }) : null,
+        h('span', { class: 'cp-go', 'aria-hidden': 'true', text: '›' })]));
+    });
+    return card;
+  }
+  // La imagen para las stories
+  function bmCompartir(G, V, btn) {
+    if (btn) busy(btn, 'Preparando…');
+    var A = loAcc(); if (!/^#[0-9a-f]{6}$/i.test(A)) A = '#e8540f';
+    rsFonts().then(function () { var b = rsBox(); return b ? rsLogoImg({ box: b }).catch(function () { return null; }) : null; }).then(function (logo) {
+      var W = 1080, Hh = 1920, c = document.createElement('canvas'); c.width = W; c.height = Hh;
+      var g = c.getContext('2d'), bx = rsBox(), p = myPerfil(), nom = String(p.nombre || '').trim(), e = V ? V.e : G.best, B = G.B;
+      g.fillStyle = '#f6f1e8'; g.fillRect(0, 0, W, Hh);
+      var gr = g.createRadialGradient(W / 2, 760, 60, W / 2, 760, 620); gr.addColorStop(0, 'rgba(232,84,15,.16)'); gr.addColorStop(1, 'rgba(232,84,15,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, Hh);
+      g.fillStyle = '#1b1c1e'; g.font = '800 64px Archivo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      rsSpaced(g, 'WODIA', W / 2, 170, 10, 'center');
+      g.fillStyle = '#1b1c1e'; rsRR(g, W / 2 - 64, 204, 92, 10, 5); g.fill(); g.fillStyle = A; rsRR(g, W / 2 + 40, 204, 28, 10, 5); g.fill();
+      g.fillStyle = A; g.font = '700 54px "Barlow Condensed", sans-serif'; rsSpaced(g, '★ BENCHMARK · ' + bmGrupo(B).toUpperCase(), W / 2, 380, 6, 'center');
+      g.textAlign = 'center'; g.fillStyle = '#1b1c1e'; g.font = '700 170px "Barlow Condensed", sans-serif'; g.fillText(B.n.toUpperCase(), W / 2, 560);
+      g.font = '700 230px "Barlow Condensed", sans-serif'; g.fillText(e.v, W / 2, 800, 960);
+      var tit = V ? V.t.toUpperCase() : (G.L.length > 1 ? '¡MI MEJOR ' + B.n.toUpperCase() + '!' : '¡MI PRIMER ' + B.n.toUpperCase() + '!');
+      g.fillStyle = A; g.font = '700 80px "Barlow Condensed", sans-serif'; g.fillText(tit, W / 2, 920, 980);
+      // la gráfica
+      var P = G.L.filter(function (x) { return bmY(x) != null; });
+      if (P.length > 1) {
+        var x0 = 140, x1 = W - 140, y0 = 1010, y1 = 1330, vs = P.map(bmY), mn = Math.min.apply(null, vs), mx = Math.max.apply(null, vs), r = (mx - mn) || 1;
+        var pts = P.map(function (q, i) { return [x0 + i * (x1 - x0) / (P.length - 1), y0 + (mx - vs[i]) / r * (y1 - y0)]; });
+        g.beginPath(); pts.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.lineTo(x1, y1 + 20); g.lineTo(x0, y1 + 20); g.closePath(); g.fillStyle = 'rgba(232,84,15,.14)'; g.fill();
+        g.beginPath(); pts.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.strokeStyle = A; g.lineWidth = 10; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke();
+        pts.forEach(function (q, i) { g.beginPath(); g.arc(q[0], q[1], i === vs.indexOf(mx) ? 20 : 14, 0, Math.PI * 2); g.fillStyle = P[i].rx === false ? '#f6f1e8' : A; g.fill(); g.lineWidth = 7; g.strokeStyle = A; g.stroke(); });
+        g.fillStyle = '#6a6a70'; g.font = '600 38px Barlow, sans-serif'; g.textAlign = 'left'; g.fillText(bmFecha(P[0].f), x0 - 20, y1 + 80); g.textAlign = 'right'; g.fillText(bmFecha(P[P.length - 1].f), x1 + 20, y1 + 80); g.textAlign = 'center';
+      }
+      var y = 1500, d = G.L.length > 1 ? bmDif(G.m, G.best, G.first) : null;
+      g.fillStyle = '#1b1c1e'; g.font = '600 48px Barlow, sans-serif';
+      if (d && d.up > 0) { g.fillText(G.m === 'tiempo' && d.t.charAt(0) === '−' ? 'He bajado ' + d.t.slice(1) + ' desde mi primer ' + B.n : 'He mejorado ' + d.t.replace(/^\+/, '') + ' desde mi primer ' + B.n, W / 2, y, 960); y += 70; }
+      g.fillStyle = '#6a6a70'; g.font = '600 44px Barlow, sans-serif';
+      var meta = [nom, bmFecha(e.f)].filter(Boolean).join(' · '); if (meta) { g.fillText(meta, W / 2, y); y += 70; }
+      if (bx) {
+        g.font = '700 50px "Barlow Condensed", sans-serif';
+        var bn = String(bx.nombre).toUpperCase(), tw = Math.min(760, g.measureText(bn).width), lw = logo ? 84 : 0, tot = lw + (logo ? 22 : 0) + tw, xx = W / 2 - tot / 2, yb = Math.max(y + 70, 1760);
+        if (logo) { var k2 = Math.min(84 / logo.width, 84 / logo.height); g.drawImage(logo, xx + (84 - logo.width * k2) / 2, yb - 62 + (84 - logo.height * k2) / 2, logo.width * k2, logo.height * k2); }
+        g.fillStyle = '#1b1c1e'; g.textAlign = 'left'; g.fillText(bn, xx + lw + (logo ? 22 : 0), yb, 760); g.textAlign = 'center';
+      }
+      return rsBlob(c);
+    }).then(function (blob) {
+      if (btn) unbusy(btn);
+      var name = 'wodia-benchmark.png', file = null;
+      try { file = new File([blob], name, { type: 'image/png' }); } catch (er) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: 'Mi ' + G.B.n + ' en Wodia' }).catch(function () {});
+      rsSave(blob, name); toast('Imagen guardada');
+    }, function () { if (btn) unbusy(btn); toast('No se pudo preparar la imagen'); });
+  }
+
   /* ---------- Progreso de un alumno: asistencia, marcas, resultados y WODs que se repiten ---------- */
   var PG = { user: null, data: null, busy: false, ret: 'box', more: false };
   function progOpen(uid) {
@@ -11497,9 +12951,10 @@
     });
     if (res.length > 8) rc.appendChild(h('button', { class: 'btn sm ghost', type: 'button', style: 'margin-top:8px', text: PG.more ? 'Ver menos' : 'Ver todos (' + res.length + ')', onclick: function () { PG.more = !PG.more; render(); } }));
     wrap.appendChild(rc);
-    // WODs que se repiten (benchmarks)
+    var bpc = bmProgCard(res, me, (rsName(uid) || '').split(' ')[0] || 'este alumno'); if (bpc) wrap.appendChild(bpc);
+    // WODs que se repiten (los benchmarks van en su tarjeta)
     var grp = {};
-    res.forEach(function (r) { var nm = progNombre(r); if (!nm) return; var k = norm(nm) + '|' + (puntOf(r.b) || ''); (grp[k] = grp[k] || { nombre: nm, b: r.b, list: [] }).list.push(r); });
+    res.forEach(function (r) { var nm = progNombre(r); if (!nm || bmOf(r.b)) return; var k = norm(nm) + '|' + (puntOf(r.b) || ''); (grp[k] = grp[k] || { nombre: nm, b: r.b, list: [] }).list.push(r); });
     var reps = Object.keys(grp).map(function (k) { return grp[k]; }).filter(function (g) { return g.list.length > 1; });
     var bc = h('div', { class: 'card pg-c' }, [h('h3', { class: 'bx-h3', text: 'WODs que se repiten' }),
       h('p', { class: 'muted small', style: 'margin:0 0 8px', text: 'Cuando el coach repite un WOD con el mismo nombre (por ejemplo «Fran»), aquí se ve si ' + (me ? 'has' : 'ha') + ' mejorado.' })]);
@@ -11716,8 +13171,10 @@
     chTick();
   }
   // Abre una conversación (id vacío = todavía no hay mensajes con ese alumno)
-  function chGo(id, alumno) {
+  // direct: se abrió desde fuera (p. ej. «Llevan tiempo sin venir») y «Volver» regresa allí, no a la lista de mensajes
+  function chGo(id, alumno, direct) {
     if (S.view !== 'chat') S.chatRet = S.view;
+    CH.direct = !!direct;
     S.view = 'chat'; CH.cur = id || null; CH.alumno = alumno || (boxCoach() ? '?' : nbUser().id); CH.msgs = []; CH.last = 0; CH.ts = null; CH.more = false; CH.sel = null; CH.esperando = false;
     CH.loaded = !id;
     render(); chBottom();
@@ -11938,7 +13395,8 @@
   function chConvEl() {
     var coach = boxCoach(), name = coach ? (CH.alumno === '?' ? 'Cargando…' : chName(CH.alumno)) : BX.cur.nombre;
     var wrap = h('div', { class: 'bx cm cm-conv' });
-    var back = coach ? h('button', { class: 'btn sm', type: 'button', text: '‹ Mensajes', onclick: function () { CH.cur = null; CH.alumno = null; CH.sel = null; render(); scrTo(0); chList().then(function () { rerender(false); }, function () {}); chTick(); } })
+    var back = coach && CH.direct ? h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: chBack })
+      : coach ? h('button', { class: 'btn sm', type: 'button', text: '‹ Mensajes', onclick: function () { CH.cur = null; CH.alumno = null; CH.sel = null; render(); scrTo(0); chList().then(function () { rerender(false); }, function () {}); chTick(); } })
       : h('button', { class: 'btn sm', type: 'button', text: '‹ Volver', onclick: chBack });
     wrap.appendChild(h('div', { class: 'cm-hd' }, [back,
       coach && CH.alumno !== '?' ? memAvatar(CH.alumno, 'sm') : !coach ? h('span', { class: 'cm-bx', 'aria-hidden': 'true', html: ICON.box || ICON.chat }) : null,
@@ -12111,7 +13569,7 @@
   window.addEventListener('resize', function () { clearTimeout(chRz); chRz = setTimeout(function () { if (S.view === 'admin') drawAdminCharts(); }, 150); });
   /* ---------- Administración de Wodia: la cuenta de administrador es solo para gestionar ---------- */
   // Pestañas del administrador: Resumen (visitas y altas), Boxes, Cuentas, Ejercicios y Tribu. Nada de entrenos propios.
-  var ADM_VIEWS = { admin: 1, abox: 1, acta: 1, conta: 1, adudas: 1, anuevos: 1, ex: 1, compes: 1, perfil: 1, avisos: 1 };
+  var ADM_VIEWS = { admin: 1, abox: 1, acta: 1, conta: 1, adudas: 1, anuevos: 1, ex: 1, compes: 1, perfil: 1, avisos: 1, aplanes: 1, aplan: 1, planes: 1, plan: 1, edit: 1 };
   var ADM_TABS = { admin: 1, abox: 1, acta: 1, adudas: 1, anuevos: 1 };
   function admCached() { try { var u = nbUser(); return !!u && localStorage.getItem('cf_admin') === u.id; } catch (e) { return false; } }
   function admMode() { if (!CLOUD || !nbOn()) return false; if (!BX.loaded) return admCached(); return !!BX.admin; }
@@ -14070,6 +15528,7 @@
     if (!S.loaded) { wrap.appendChild(h('div', { class: 'empty', text: 'Cargando…' })); return wrap; }
     var oc = obCard(); if (oc) wrap.appendChild(oc);
     var lr = loResumen('rm'); if (lr) wrap.appendChild(lr);
+    var bc = bmCard(); if (bc) wrap.appendChild(bc);
     var ids = Object.keys(S.marcas).filter(function (k) { return S.marcas[k].kg > 0; }).sort(function (x, y) { return rmName(S.marcas[x]).localeCompare(rmName(S.marcas[y]), 'es'); });
     function quick(list) {
       return h('div', { class: 'chips rm-quick' }, list.map(function (id) { var ex = libById(id); return ex ? h('button', { class: 'chipbtn', type: 'button', text: '+ ' + ex.n, onclick: function () { rmEdit(ex.n); } }) : null; }));
@@ -14509,7 +15968,7 @@
       Store.sub('sesiones', function (docs, meta) {
         if (docs === null) { S.slow = true; if (S.view !== 'edit') render(); return; }
         S.sessions = docs.filter(function (d) { return okId(d.id); }).map(function (d) { return normSes(d.id, d); }); S.idx = null;
-        S.loaded = true; plLoad(); plPurge(); loCheck(); if (!(meta && meta.fromCache)) { S.fresh = true; clearTimeout(timer); }
+        S.loaded = true; plLoad(); plPurge(); loCheck(); bmSyncLater(); if (!(meta && meta.fromCache)) { S.fresh = true; clearTimeout(timer); }
         if (S.view !== 'edit') render();
         refreshProj(); pjoSync();
       });
@@ -14524,6 +15983,12 @@
         var m = {}; docs.forEach(function (d) { if (!okId(d.id)) return; var o = Object.assign({}, d); delete o.id; m[d.id] = o; });
         LO.docs = m; loCheck();
         if ((S.view === 'logros' || S.view === 'rm' || S.view === 'perfil') && !modalEl) render();
+      });
+      Store.sub('benchmarks', function (docs) {
+        if (docs === null) return;
+        var m = {}; docs.forEach(function (d) { if (!okId(d.id)) return; var o = Object.assign({}, d); delete o.id; m[d.id] = o; });
+        BM.docs = m; bmSyncLater();
+        if (S.view === 'rm' && !modalEl) render();
       });
       Store.sub('objetivos', function (docs) {
         if (docs === null) return;
