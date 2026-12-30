@@ -2389,7 +2389,31 @@ div.mb-sede{cursor:default}
 .lg-links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px}
 .lg-links .lnk{font-size:14px}
 .lg-sh .lg-body{margin-top:4px}
-.lg-gate .lg-fold .lg-body{max-height:40vh}
+/* Lo primero al entrar: las tres pestañas, la edad y aceptar */
+.lg-gate{max-width:640px;margin-left:auto;margin-right:auto}
+.lg-gt{font:800 28px/1.05 var(--disp);letter-spacing:.02em;text-transform:uppercase;margin:2px 0 0}
+.lg-step{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.lg-sh2{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.lg-n{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--acc);color:var(--accink);font:800 15px/1 var(--disp)}
+.lg-cnt{margin-left:auto;font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap}
+.lg-cnt.ok{color:var(--tf-ok)}
+.seg.lg-tabs{margin-top:12px}
+.lg-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 6px;font-size:14px}
+.lg-tabs .lg-ic{display:inline-flex}
+.lg-tabs .lg-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lg-tabs button.seen .lg-ic svg{stroke:var(--tf-ok)}
+.lg-tabs button.seen .lg-ic svg circle{fill:color-mix(in srgb,var(--tf-ok) 14%,transparent)}
+.lg-tabs button.seen[aria-pressed=true] .lg-ic svg{stroke:currentColor}
+.lg-tabs button.seen[aria-pressed=true] .lg-ic svg circle{fill:none}
+.lg-pan{margin-top:10px;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:2px 14px 12px;max-height:46vh;overflow:auto;scroll-margin:12px}
+.lg-pan .lg-pt{font:700 19px/1.15 var(--disp);letter-spacing:.02em;text-transform:uppercase;margin:12px 0 0}
+.lg-pan .lg-h:first-of-type{margin-top:12px}
+.lg-ph{margin:12px 0 2px;text-align:center}
+.lg-step .lg-chk{margin-top:10px}
+.lg-chk.off{opacity:.45}
+.lg-hint{margin:6px 0 0 32px}
+.btn.off{opacity:.45}
+.lg-out{display:block;margin:16px auto 0;font-size:14px}
 .pf-del{display:block;margin-top:14px;color:var(--danger);font-size:14px}
 .lg-box{border-color:var(--tf-warn)}
 /* ---------- Administrador: Contabilidad (como una hoja de cálculo) ---------- */
@@ -6374,9 +6398,9 @@ div.pln-now{cursor:default}
   ], { ik: ['L', 'L2', 'A'] });
 })(typeof window !== 'undefined' ? window.Fig : require('./engine.js'));
 
-/* Textos legales de Wodia (versión 2026-12-15). Se generan con tools/legal_md2js.py desde el documento «Textos legales». */
+/* Textos legales de Wodia (versión 2026-12-30). Se generan con tools/legal_md2js.py desde el documento «Textos legales». */
 window.WODIA_LEGAL = {
-"ver": "2026-12-15",
+"ver": "2026-12-30",
 "docs": {
 "aviso": {
 "t": "Aviso legal",
@@ -6413,7 +6437,7 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
-"Regula el acceso y el uso de la web y la app de Wodia. Al usar Wodia aceptas este aviso, junto con las condiciones de uso y la política de privacidad."
+"Regula el acceso y el uso de la web y la app de Wodia. Al usar Wodia aceptas este aviso y los términos y condiciones. La política de privacidad te explica qué hacemos con tus datos."
 ],
 [
 "h",
@@ -6425,7 +6449,7 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
-"Lo que suben los usuarios y los boxes (entrenos, fotos, logos, mensajes) sigue siendo suyo. Las condiciones de uso explican cómo lo usa Wodia."
+"Lo que suben los usuarios y los boxes (entrenos, fotos, logos, mensajes) sigue siendo suyo. Los términos y condiciones explican cómo lo usa Wodia."
 ],
 [
 "p",
@@ -6466,147 +6490,337 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
-"Wodia usa tus datos para que la app funcione, para tu box si entrenas en uno y para mejorar la app. No los vende ni los usa para publicidad."
+"Esta política explica qué datos personales trata Wodia, para qué, con qué base legal, cuánto tiempo los guarda, quién los ve y qué derechos tienes. Cumple el Reglamento General de Protección de Datos (Reglamento (UE) 2016/679, «RGPD»), la Ley Orgánica 3/2018, de Protección de Datos Personales y garantía de los derechos digitales («LOPDGDD»), y la Ley 34/2002, de servicios de la sociedad de la información («LSSI»)."
 ],
 [
 "h",
-"Quién es responsable de tus datos"
+"En resumen"
 ],
 [
-"ul",
+"tb",
 [
-"<b>Wodia</b> (Álvaro Portillo López, NIF [NIF], [correo de contacto]) es responsable de los datos de tu cuenta y de tu uso personal de la app: perfil, diario, marcas, avisos, Wodia Plus y lo que nos escribas.",
-"<b>Tu box</b>, si entrenas en uno, es responsable de los datos que usa para llevar sus clases y su relación contigo: reservas, asistencia, ranking, tarifa, pagos, chats y programación. Wodia los trata por encargo del box, con un contrato que lo regula (artículo 28 del RGPD).",
-"Wodia no tiene delegado de protección de datos porque la ley no se lo exige. Para cualquier duda, escribe a [correo de contacto]."
+[
+"Pregunta",
+"En pocas palabras"
+],
+[
+"¿Quién es responsable?",
+"Wodia, de tu cuenta y de tu uso personal de la app. Si entrenas en un box, tu box es responsable de los datos del box, y Wodia los trata por encargo suyo."
+],
+[
+"¿Para qué?",
+"Para que la app funcione, para llevar tu box, para avisarte, para atenderte, para que la app sea segura y para mejorarla."
+],
+[
+"¿Qué no hacemos?",
+"No vendemos tus datos, no los usamos para publicidad y no te pedimos datos de salud."
+],
+[
+"¿Quién los ve?",
+"Quien tú elijas y, si entrenas en un box, tus compañeros y tus coaches, como se explica en el apartado 6. Además, los proveedores que hacen funcionar Wodia."
+],
+[
+"¿Salen de la Unión Europea?",
+"Tus datos se guardan en la Unión Europea. Algunos proveedores están en EE. UU., siempre con las garantías que exige el RGPD."
+],
+[
+"¿Qué derechos tienes?",
+"Ver, corregir, borrar y llevarte tus datos, limitar su uso y oponerte a algunos usos. Muchas cosas las haces tú desde tu perfil."
+]
 ]
 ],
 [
 "h",
-"Qué datos usamos"
+"1. Quién es el responsable de tus datos"
+],
+[
+"p",
+"En Wodia hay dos responsables, según de qué datos se trate:"
+],
+[
+"ul",
+[
+"<b>Wodia</b> es responsable de los datos de tu cuenta y de tu uso personal de la app: perfil, diario, marcas, logros, objetivos, planes, amigos, avisos, Wodia Plus y lo que nos escribas.",
+"<b>Tu box</b>, si entrenas en uno, es responsable de los datos que usa para llevar sus clases y su relación contigo: reservas, asistencia, ranking, retos, tarifa, matrícula, pagos, chats, programación y seguimiento. Wodia los trata solo por encargo del box y con un contrato que lo regula (artículo 28 del RGPD). Sobre esos datos te tiene que informar tu box, y también puedes dirigirte a él."
+]
+],
+[
+"p",
+"Si usas Wodia por libre, sin box, Wodia es el único responsable de tus datos, y lo que esta política dice del box no te afecta."
+],
+[
+"p",
+"Datos de Wodia:"
+],
+[
+"ul",
+[
+"Titular: Álvaro Portillo López [o la sociedad, si se crea]",
+"NIF: [NIF]",
+"Domicilio: [dirección]",
+"Correo para temas de privacidad: [correo de privacidad]"
+]
+],
+[
+"p",
+"Wodia no tiene delegado de protección de datos porque la ley no se lo exige (artículo 37 del RGPD y artículo 34 de la LOPDGDD). Para cualquier duda sobre tus datos, escríbenos al correo de arriba."
+],
+[
+"h",
+"2. Qué datos tratamos, para qué y con qué base legal"
+],
+[
+"p",
+"Cada uso de tus datos tiene un fin concreto y una base legal del artículo 6 del RGPD. Son estos:"
+],
+[
+"p",
+"<b>Finalidad 1 · Crear tu cuenta y que puedas entrar</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> darte de alta, que entres con tu correo y tu contraseña desde cualquier aparato, recuperar la contraseña y mantener tu perfil.",
+"<b>Base legal:</b> el contrato que aceptas antes de empezar a usar la app, es decir, los términos y condiciones (artículo 6.1.b del RGPD).",
+"<b>Datos:</b> correo, contraseña, nombre, apellidos y, si quieres, foto, sexo y fecha de nacimiento. Para crear la cuenta solo hacen falta el correo, el nombre y la contraseña. La contraseña se guarda cifrada: nadie puede leerla, tampoco Wodia.",
+"<b>Por qué el sexo y la fecha de nacimiento:</b> el sexo sirve para separar el ranking, para los kilos de los logros de levantamientos y para el cuerpo de «Músculos que participan» (puedes elegir «Prefiero no decirlo»). La fecha de nacimiento, solo para felicitarte el día de tu cumpleaños.",
+"<b>Lo que aceptaste:</b> guardamos qué versión de los textos legales aceptaste y cuándo, y que confirmaste tener 14 años o más, para poder demostrarlo. Base legal: interés legítimo de Wodia en poder probarlo (artículo 6.1.f del RGPD)."
+]
+],
+[
+"p",
+"<b>Finalidad 2 · Tu diario y tu progreso</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> guardar tus entrenos y enseñarte tu progreso: diario, notas, resultados, marcas, benchmarks, logros, objetivos personales, planes de varias semanas, resumen del año, esfuerzo (del 1 al 10) y carga por semanas. También para que descargues tu copia de seguridad.",
+"<b>Base legal:</b> contrato (artículo 6.1.b del RGPD).",
+"<b>Datos:</b> lo que apuntas y lo que la app calcula con ello, como los logros, la carga o el resumen del año.",
+"<b>Datos de salud:</b> Wodia no te los pide (artículo 9 del RGPD). El esfuerzo y la carga dicen lo duro que ha sido un entreno, no cómo está tu salud. No escribas lesiones ni enfermedades en tus notas ni en los chats. Si aun así lo haces, solo lo verá quien ya puede ver esa nota o ese chat, y lo puedes borrar cuando quieras."
+]
+],
+[
+"p",
+"<b>Finalidad 3 · Seguir a otras personas</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> que busques a otras personas y les pidas seguirlas, que te sigan quienes tú aceptes, que veas sus logros y que os felicitéis.",
+"<b>Base legal:</b> contrato (artículo 6.1.b del RGPD). Son funciones que usas solo si quieres. En «Privacidad» eliges si te pueden encontrar en el buscador y si quien te sigue ve tus marcas.",
+"<b>Datos:</b> en el buscador, tu nombre, tu foto, tu box, cuántos logros tienes y cuánta gente te sigue. Para quien te sigue, además, tu perfil, tus logros, tus retos conseguidos y tus marcas, si no las ocultas. También a quién sigues, quién te sigue, las peticiones y las felicitaciones."
+]
+],
+[
+"p",
+"<b>Finalidad 4 · Tu relación con tu box (por encargo del box)</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> que tu box lleve sus clases con Wodia: horario, reservas y listas de espera, pasar lista, entreno del día, ranking de puntos y de constancia, «¡Bien!» a los compañeros, retos del box, programación individual, anuncios y chats, tarifas, matrícula y pagos que marca el box, cambio de coach de un día, tele del box y tarta del cumpleaños. También el apartado «Llevan tiempo sin venir» y el informe del mes que recibe la cuenta del box por correo.",
+"<b>Quién decide:</b> tu box, que es el responsable. Wodia solo sigue sus instrucciones.",
+"<b>Base legal:</b> la que tenga tu box. Normalmente, el contrato que tienes con él (artículo 6.1.b del RGPD).",
+"<b>Datos:</b> tu nombre, tu foto y si eres alumno o coach. Tus reservas, tu asistencia, tus resultados, tus puntos, tu esfuerzo y tu carga. Los retos que consigues. Tu tarifa, tu matrícula, tus pagos y sus importes. Tus mensajes, tu programación individual y, si pusiste tu fecha de nacimiento, el día de tu cumpleaños (no la fecha). También la fecha en que entraste o saliste del box.",
+"<b>Cálculos sencillos:</b> con reglas sencillas, la app calcula quién lleva dos semanas o más sin venir, quién viene la mitad o menos que el mes anterior («alumnos en riesgo») y a quién le sube mucho la carga. Solo sirven para que tu coach se interese por ti. No deciden nada sobre ti de forma automática (artículo 22 del RGPD).",
+"<b>Retos de kilos:</b> para saber si has conseguido un reto de kilos, Wodia mira tu mejor marca de ese ejercicio. Al box solo le dice si lo has conseguido, no tu marca."
+]
+],
+[
+"p",
+"<b>Finalidad 5 · Avisarte</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> enviarte avisos en la app (la campana), por correo y al móvil. Por ejemplo: reservas y plazas libres, recordatorios de clase, mensajes, logros, avisos de tu box o el aviso antes de borrar entrenos del plan gratis.",
+"<b>Base legal:</b> contrato (artículo 6.1.b del RGPD). Al móvil, solo si das permiso en tu navegador o en tu móvil. Puedes quitarlo cuando quieras.",
+"<b>Datos:</b> tu correo, la suscripción de tu navegador para recibir notificaciones, los avisos que quieres y los que te hemos enviado.",
+"<b>Publicidad:</b> no te enviamos publicidad. Si algún día quisiéramos mandarte novedades o promociones por correo, te pediríamos permiso antes (artículo 21 de la LSSI)."
+]
+],
+[
+"p",
+"<b>Finalidad 6 · Wodia Plus y pagos [cuando se pueda pagar en la app]</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> darte Wodia Plus, cobrarlo y hacer las facturas. Si tu box lo activa, también que pagues sus cuotas desde la app. En ese caso, el responsable de esos pagos es tu box y el dinero va directo a él.",
+"<b>Base legal:</b> contrato (artículo 6.1.b del RGPD) y obligación legal, para las facturas y los impuestos (artículo 6.1.c del RGPD).",
+"<b>Datos:</b> tu plan, sus fechas, los importes y si has pagado. Los datos de tu tarjeta o de tu cuenta del banco los trata directamente el proveedor de pagos. Wodia no los ve ni los guarda."
+]
+],
+[
+"p",
+"<b>Finalidad 7 · Atenderte</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> responder tus dudas, revisar los ejercicios que propones y las peticiones para que tu box use Wodia, y atender los avisos de contenido ilegal o que no cumple las normas.",
+"<b>Base legal:</b> contrato para tus dudas sobre Wodia (artículo 6.1.b del RGPD). Interés legítimo en atender lo que nos propones (artículo 6.1.f del RGPD). Obligación legal para los avisos de contenido ilegal (artículo 6.1.c del RGPD y artículos 16 y 17 del Reglamento (UE) 2022/2065, de Servicios Digitales).",
+"<b>Datos:</b> lo que nos escribes y los datos de tu cuenta. En las peticiones de box, el nombre del box, su ciudad y el contacto que nos des."
+]
+],
+[
+"p",
+"<b>Finalidad 8 · Saber cuánto se usa Wodia y mejorarla</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> contar cuánta gente usa la app y qué interesa en Tribu, para decidir qué mejorar.",
+"<b>Base legal:</b> interés legítimo de Wodia en mejorar la app (artículo 6.1.f del RGPD). Puedes oponerte escribiéndonos.",
+"<b>Datos:</b> solo la fecha de los días en que usas la app (no la hora ni lo que haces) y cuántas veces abres cada tienda o competición de Tribu. No usamos herramientas de análisis de otras empresas."
+]
+],
+[
+"p",
+"<b>Finalidad 9 · Seguridad</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> que la app funcione y sea segura, evitar abusos y entradas sin permiso, y arreglar fallos.",
+"<b>Base legal:</b> interés legítimo de Wodia y de sus usuarios en que la app sea segura (artículo 6.1.f del RGPD), y el deber de proteger los datos (artículo 32 del RGPD).",
+"<b>Datos:</b> dirección IP, datos del navegador y registros técnicos de los servidores."
+]
+],
+[
+"p",
+"<b>Finalidad 10 · Cumplir la ley y defender nuestros derechos</b>"
+],
+[
+"ul",
+[
+"<b>Para qué:</b> cumplir lo que nos pida la ley y responder a reclamaciones o defendernos de ellas.",
+"<b>Base legal:</b> obligación legal (artículo 6.1.c del RGPD) e interés legítimo en defendernos (artículo 6.1.f del RGPD).",
+"<b>Datos:</b> los que hagan falta en cada caso."
+]
+],
+[
+"p",
+"Cuando usamos el interés legítimo, hemos comprobado que no pesa más que tus derechos. Si quieres saber cómo lo hemos valorado, pídenoslo en [correo de privacidad]."
+],
+[
+"h",
+"3. Datos de otras personas"
+],
+[
+"p",
+"Si nos das datos de otra persona, garantizas que puedes hacerlo y que esa persona lo sabe. Por ejemplo, si invitas a alguien a tu box con su correo, si hablas de alguien en un chat o si subes una foto en la que sale otra persona. Tú respondes de que esos datos sean correctos."
+],
+[
+"p",
+"Si eres coach o llevas la cuenta de un box, los datos que apuntas de tus alumnos (asistencia, pagos, programación) los tratas en nombre de tu box, que es su responsable. No des de alta a menores de 14 años."
+],
+[
+"h",
+"4. De dónde salen tus datos"
+],
+[
+"ul",
+[
+"<b>De ti:</b> lo que pones al crear la cuenta y lo que apuntas en la app.",
+"<b>De tu box y de tus coaches:</b> las invitaciones, la asistencia, la tarifa, los pagos, la programación individual, los retos y los cambios de coach.",
+"<b>De otras personas que usan Wodia:</b> las peticiones para seguirte, las felicitaciones, los «¡Bien!» y los mensajes.",
+"<b>De la propia app:</b> lo que calcula con lo que apuntas, como los logros, la carga, el ranking, el resumen del año o los alumnos en riesgo.",
+"<b>Del uso de la app:</b> la dirección IP y los datos del navegador."
+]
+],
+[
+"p",
+"Wodia no compra datos ni los saca de otras fuentes."
+],
+[
+"h",
+"5. Cuánto tiempo guardamos tus datos"
 ],
 [
 "tb",
 [
 [
 "Datos",
-"Qué incluyen"
-],
-[
-"Cuenta",
-"Tu correo y tu contraseña. La contraseña se guarda cifrada: nadie puede leerla, tampoco Wodia."
-],
-[
-"Perfil",
-"Nombre, apellidos, foto o logo y sexo (puedes elegir «Prefiero no decirlo»)."
-],
-[
-"Diario y marcas",
-"Tus entrenos, resultados, marcas y notas."
-],
-[
-"Box",
-"Tu box, si eres alumno o coach, reservas, listas de espera, asistencia, resultados de los entrenos del box, tarifa, pagos que marca tu coach, programación individual y mensajes de los chats del box."
-],
-[
-"Avisos",
-"Qué avisos quieres, por dónde te llegan (correo o móvil) y los avisos que recibes."
-],
-[
-"Uso de la app",
-"Los días en que usas la app (solo la fecha) y cuántas veces abres cada tienda o competición de Tribu."
-],
-[
-"Lo que nos escribes",
-"Dudas, ejercicios que propones y peticiones para que tu box use Wodia (nombre del box, ciudad y el contacto que nos des)."
-],
-[
-"Datos técnicos",
-"La dirección IP y los datos del navegador que llegan a los servidores cuando usas la app."
-]
-]
-],
-[
-"p",
-"Wodia no pide datos de salud. Evita escribir lesiones o enfermedades en tus notas o en los chats."
-],
-[
-"h",
-"Para qué los usamos"
-],
-[
-"tb",
-[
-[
-"Para qué",
-"Base legal",
 "Cuánto tiempo"
 ],
 [
-"Crear tu cuenta y que la app funcione: perfil, diario, marcas y avisos",
-"Contrato (las condiciones de uso)",
+"Cuenta, perfil, diario, marcas, logros, objetivos, planes, amigos y dudas",
+"Mientras tengas la cuenta. Si la borras, los borramos en un máximo de 30 días"
+],
+[
+"Entrenos del plan gratis (por libre y sin Wodia Plus)",
+"Se borran a los 30 días. Te avisamos antes para que los descargues o te pases a Plus. Con Wodia Plus, o si entrenas en un box que usa Wodia, se guardan todos"
+],
+[
+"Datos del box",
+"Mientras sigas en el box y el box use Wodia. Si sales, se quitan tus resultados de su ranking y el box deja de ver tus reservas, tu asistencia, tu programación y tus chats con él. El box guarda el registro de tus pagos, con tu nombre, para sus cuentas: lo puede borrar cuando quiera y se borra si borras tu cuenta. También guarda la fecha en que entraste o saliste, para sus cifras de altas y bajas"
+],
+[
+"Avisos de la campana",
+"60 días"
+],
+[
+"Correos de aviso pendientes de envío",
+"30 días"
+],
+[
+"Borradores de entrenos",
+"Entre 30 y 60 días sin tocarlos"
+],
+[
+"Días en que usas la app",
+"400 días"
+],
+[
+"Visitas a las tiendas y competiciones de Tribu",
 "Mientras tengas la cuenta"
 ],
 [
-"Llevar tu relación con el box, por encargo del box",
-"La que tenga tu box, normalmente su contrato contigo",
-"Mientras sigas en el box y el box use Wodia"
+"Qué textos legales aceptaste y cuándo",
+"Mientras tengas la cuenta. Después se guardan sin nada que te identifique"
 ],
 [
-"Enviarte avisos por correo o al móvil",
-"Contrato. Al móvil, solo si das permiso en el navegador",
-"Hasta que los quites en «Avisos»"
+"Facturas de Wodia Plus",
+"6 años (artículo 30 del Código de Comercio)"
 ],
 [
-"Darte Wodia Plus y cobrarlo",
-"Contrato y obligación legal",
-"Mientras lo tengas. Las facturas, el tiempo que exige la ley (6 años)"
+"Registros técnicos de los servidores",
+"Unos días"
 ],
 [
-"Responder tus dudas y peticiones",
-"Interés legítimo en atenderte",
-"Mientras tengas la cuenta"
-],
-[
-"Saber cuánta gente usa la app y qué interesa en Tribu, para mejorarla",
-"Interés legítimo",
-"Días de uso: 400 días. Visitas a Tribu: mientras tengas la cuenta"
-],
-[
-"Mantener la app segura y evitar abusos",
-"Interés legítimo",
-"Los registros técnicos, unos días"
-],
-[
-"Cumplir la ley y atender reclamaciones",
-"Obligación legal",
-"Lo que marque la ley"
+"Copias de seguridad de los servidores [cuando las haya]",
+"Se sustituyen solas al cabo de [7] días"
 ]
 ]
 ],
 [
 "p",
-"Si usas Wodia por libre y sin Wodia Plus, ves tus entrenos de los últimos 7 días y los de hace más de 30 días se borran. Te avisamos antes. Con Wodia Plus, o si entrenas en un box que usa Wodia, se guarda todo."
-],
-[
-"p",
-"Si borras tu cuenta, borramos tus datos en un máximo de 30 días. Las copias de seguridad de los servidores se borran solas poco después. Si sales de un box, se quitan tus resultados de su ranking y el box deja de ver tus reservas, tu asistencia, tu programación individual y tus chats con él. Lo que sí guarda es el registro de tus pagos, con tu nombre, por si vuelves o lo necesita para sus cuentas. El box puede borrarlo cuando quiera, y se borra si borras tu cuenta."
-],
-[
-"p",
-"Para crear la cuenta necesitamos tu correo y tu nombre; lo demás es opcional. Wodia no toma decisiones automáticas que te afecten de forma importante."
+"Cuando ya no necesitamos unos datos, pero la ley nos obliga a guardarlos o pueden hacer falta para una reclamación, los bloqueamos. Es decir, los apartamos y solo podrían verlos los jueces, la Agencia Española de Protección de Datos u otras autoridades que los pidan, durante el tiempo que marque la ley (artículo 32 de la LOPDGDD). Pasado ese tiempo, los borramos."
 ],
 [
 "h",
-"Quién más ve tus datos"
+"6. Quién ve tus datos dentro de Wodia"
 ],
 [
 "ul",
 [
-"<b>Tus compañeros de box</b> ven tu nombre con la inicial del apellido, tu foto, tus resultados en el ranking, lo que escribes en los chats del box y a qué clases vas. Esto último lo puedes ocultar en «Privacidad».",
-"<b>Tus coaches</b> ven además tus apellidos, tus reservas, tu asistencia, tu progreso, tu tarifa y tus pagos. Pueden recibir un aviso si llevas un tiempo sin venir.",
-"<b>Wodia</b> solo entra en tus datos cuando hace falta para atenderte, resolver un problema técnico o cumplir la ley.",
-"<b>Los proveedores</b> que hacen funcionar Wodia, con contrato y solo para eso:"
+"<b>Tus compañeros de box</b> ven tu nombre con la inicial del apellido, tu foto, tus resultados en el ranking de puntos, lo que escribes en los chats del box, a qué clases vas y tus puntos en el ranking de constancia (cuántas clases, tus semanas seguidas y cuántas marcas nuevas, nunca cuáles ni el peso). Que salgas en las clases y en el ranking de constancia lo puedes quitar en «Privacidad». Tu box puede poner el ranking en la tele del box.",
+"<b>Tus coaches</b> ven además tus apellidos, tus reservas, tu asistencia, tu progreso, tu esfuerzo y tu carga, tu tarifa, tu matrícula y tus pagos, y los retos del box que consigues. El día de tu cumpleaños, si pusiste tu fecha de nacimiento, ven una tarta junto a tu nombre (no ven la fecha). Pueden recibir un aviso si llevas un tiempo sin venir, si tu carga sube mucho o si consigues un reto.",
+"<b>La cuenta del box</b> recibe cada mes un informe por correo con las altas y bajas, la asistencia, los ingresos marcados en la app, las clases más llenas y los alumnos en riesgo.",
+"<b>Quien te sigue</b> (solo si tú aceptas) ve tu perfil, tus logros, tus retos conseguidos y tus marcas personales, y recibe un aviso cuando consigues un logro o un reto. Las marcas las puedes ocultar en «Privacidad». No ve tus entrenos, tus objetivos ni tu esfuerzo.",
+"<b>Cualquiera con cuenta en Wodia</b> puede encontrarte en el buscador para pedirte seguirte. Ve tu nombre, tu foto, tu box, cuántos logros tienes y cuánta gente te sigue. Si no quieres salir, en «Privacidad» elige «No».",
+"<b>Wodia</b> solo entra en tus datos cuando hace falta para atenderte, para resolver un problema técnico o para cumplir la ley."
 ]
+],
+[
+"h",
+"7. A quién damos tus datos"
+],
+[
+"p",
+"<b>Proveedores que hacen funcionar Wodia.</b> Tratan los datos por encargo de Wodia, con un contrato (artículo 28 del RGPD) y solo para dar su servicio:"
 ],
 [
 "tb",
@@ -6617,9 +6831,9 @@ window.WODIA_LEGAL = {
 "Dónde están los datos"
 ],
 [
-"Supabase",
-"Base de datos y cuentas",
-"En la Unión Europea (Irlanda). Si se accede desde EE. UU. o Singapur, es con las cláusulas contractuales tipo de la Comisión Europea"
+"Supabase, Inc.",
+"Base de datos, cuentas y fotos",
+"En la Unión Europea (Irlanda). Su personal puede entrar desde fuera para soporte y mantenimiento, con cláusulas contractuales tipo"
 ],
 [
 "Brevo (Sendinblue SAS, Francia)",
@@ -6627,59 +6841,101 @@ window.WODIA_LEGAL = {
 "En la Unión Europea"
 ],
 [
-"GitHub, Inc.",
-"Alojar los archivos de la app. No guarda tus datos de cuenta, pero ve tu IP al cargar la app",
-"EE. UU., con las garantías que pide el RGPD"
+"GitHub, Inc. (hoy) o Cloudflare, Inc. (cuando la app pase a su dominio propio)",
+"Alojar los archivos de la app. No guardan tus datos de cuenta, pero ven tu dirección IP al cargar la app",
+"EE. UU. GitHub, con cláusulas contractuales tipo. Cloudflare, adherida al Marco de Privacidad de Datos UE-EE. UU. y con cláusulas contractuales tipo"
 ],
 [
 "Google, Apple o Mozilla",
 "Hacer llegar las notificaciones al móvil, solo si las activas",
-"Puede ser fuera de la UE. El contenido del aviso va cifrado"
+"Puede ser fuera de la Unión Europea. El contenido del aviso va cifrado"
 ],
 [
-"[Proveedor de pagos]",
-"Cobrar Wodia Plus, cuando se pueda pagar en la app. Wodia no ve ni guarda tu tarjeta",
-"[por confirmar]"
+"Stripe [cuando se pueda pagar en la app]",
+"Cobrar Wodia Plus y, si tu box lo activa, sus cuotas",
+"Stripe Payments Europe (Irlanda), con posibles envíos a Stripe, Inc. (EE. UU.), adherida al Marco de Privacidad de Datos UE-EE. UU."
 ]
 ]
 ],
 [
 "p",
-"Wodia no vende tus datos ni los cede para publicidad. Solo los da a las autoridades si la ley lo obliga."
-],
-[
-"h",
-"Menores"
+"<b>Tu box</b>, si entrenas en uno, ve los datos que explica el apartado 6. Es responsable de ellos."
 ],
 [
 "p",
-"Wodia es para mayores de 14 años. Si tienes menos, no puedes crear una cuenta. Si sabemos que una cuenta es de un menor de 14 años, la borraremos. Los boxes no deben dar de alta en Wodia a alumnos menores de 14 años."
-],
-[
-"h",
-"Tus derechos"
+"<b>Autoridades.</b> Damos datos a jueces, a la Agencia Española de Protección de Datos o a otras autoridades solo cuando la ley nos obliga."
 ],
 [
 "p",
-"Puedes pedir en cualquier momento:"
+"<b>Si cambia el titular.</b> Si Wodia pasa a una sociedad o a otra empresa que siga dando el servicio, tus datos pasarán a ella para que puedas seguir usando la app. Te avisaremos antes."
+],
+[
+"p",
+"Wodia no vende tus datos ni los cede para publicidad."
+],
+[
+"h",
+"8. Datos fuera de la Unión Europea"
+],
+[
+"p",
+"Tus datos se guardan en la Unión Europea. Algunos proveedores del apartado 7 están en EE. UU. o pueden entrar desde fuera para dar su servicio. En esos casos, se hace siempre con una de estas garantías del RGPD:"
 ],
 [
 "ul",
 [
-"Ver qué datos tuyos tenemos (acceso).",
-"Corregirlos (rectificación).",
-"Borrarlos (supresión).",
-"Que dejemos de usarlos para algo concreto (oposición) o que los guardemos sin usarlos (limitación).",
-"Llevártelos en un archivo (portabilidad)."
+"<b>Una decisión de adecuación</b> de la Comisión Europea (artículo 45 del RGPD). Para EE. UU., la del Marco de Privacidad de Datos UE-EE. UU. (Decisión (UE) 2023/1795), solo con las empresas adheridas.",
+"<b>Cláusulas contractuales tipo</b> aprobadas por la Comisión Europea (Decisión (UE) 2021/914), con las medidas de seguridad que hagan falta (artículo 46 del RGPD)."
 ]
 ],
 [
 "p",
-"Muchas cosas las haces tú desde tu perfil: cambiar tus datos en «Mis datos», ocultar tu nombre en «Privacidad», quitar avisos en «Avisos», descargar tus entrenos en «Copia de seguridad» y borrar tu cuenta en «Cuenta»."
+"Si quieres más información o una copia de estas garantías, escríbenos a [correo de privacidad]."
+],
+[
+"h",
+"9. Menores"
 ],
 [
 "p",
-"Para lo demás, escribe a [correo de contacto] desde el correo de tu cuenta. Te respondemos en menos de un mes. Si son datos de tu box, también puedes pedírselo al box; si nos llega a nosotros, se lo pasamos."
+"Wodia es para mayores de 14 años. Desde esa edad puedes dar tu consentimiento tú solo (artículo 7 de la LOPDGDD). Al crear la cuenta, y otra vez al aceptar los textos legales, confirmas que tienes 14 años o más. Si sabemos que una cuenta es de un menor de 14 años, la borramos. Sus padres o tutores pueden pedírnoslo en [correo de privacidad]. Los boxes no deben dar de alta en Wodia a menores de 14 años."
+],
+[
+"p",
+"Si la ley cambia la edad mínima, adaptaremos Wodia y te avisaremos."
+],
+[
+"h",
+"10. Tus derechos"
+],
+[
+"p",
+"Puedes pedir en cualquier momento, gratis:"
+],
+[
+"ul",
+[
+"<b>Acceso:</b> ver qué datos tuyos tenemos y cómo los usamos.",
+"<b>Rectificación:</b> corregirlos si están mal.",
+"<b>Supresión:</b> que los borremos.",
+"<b>Oposición:</b> que dejemos de usarlos para algo concreto, sobre todo lo que hacemos por interés legítimo.",
+"<b>Limitación:</b> que los guardemos sin usarlos mientras se revisa algo.",
+"<b>Portabilidad:</b> llevártelos en un archivo.",
+"<b>Retirar un permiso</b> que nos hayas dado, como las notificaciones al móvil. Lo que hicimos antes con ese permiso sigue siendo válido.",
+"<b>No ser objeto de decisiones automáticas</b> que te afecten de forma importante. Wodia no toma ninguna decisión así."
+]
+],
+[
+"p",
+"Muchas cosas las haces tú desde tu perfil. En «Mis datos» cambias tus datos. En «Privacidad» eliges si sales en las clases, en el ranking de constancia y en el buscador, y si quien te sigue ve tus marcas. En «Avisos» quitas los avisos. Desde su perfil dejas de seguir a alguien o quitas a un seguidor. En «Copia de seguridad» descargas tus entrenos, y en «Cuenta» la borras."
+],
+[
+"p",
+"Para lo demás, escríbenos a [correo de privacidad] desde el correo de tu cuenta, o por carta a [dirección]. Si no podemos saber que eres tú, te pediremos algún dato para comprobarlo. Te respondemos en un mes como máximo. Si la petición es muy complicada, puede alargarse dos meses más y te avisaremos (artículo 12.3 del RGPD)."
+],
+[
+"p",
+"Si son datos de tu box, puedes pedírselo a tu box. Si nos llega a nosotros, se lo pasamos y le ayudamos a responderte."
 ],
 [
 "p",
@@ -6687,52 +6943,55 @@ window.WODIA_LEGAL = {
 ],
 [
 "h",
-"Seguridad"
+"11. Seguridad"
 ],
 [
 "ul",
 [
 "La conexión con Wodia va cifrada.",
 "Las contraseñas se guardan cifradas.",
-"La base de datos solo deja ver a cada persona lo que le toca: lo suyo y, si es coach, lo de su box."
+"La base de datos solo deja ver a cada persona lo que le toca: lo suyo, lo de su box si es coach y lo que otra persona deja ver a quien la sigue.",
+"Solo el titular de Wodia, y quien trabaje con él con deber de secreto, puede entrar en los datos, y solo cuando hace falta.",
+"Se hacen copias de seguridad de la base de datos [cuando pase al plan de pago de Supabase]."
 ]
 ],
 [
 "p",
-"Si hubiera una brecha de seguridad que te afecte, te avisaremos, y también a la AEPD cuando la ley lo pida."
+"Si hubiera una brecha de seguridad que pusiera en riesgo tus datos, avisaríamos a la Agencia Española de Protección de Datos en 72 horas y, si el riesgo es alto, también a ti (artículos 33 y 34 del RGPD). Si afecta a datos de un box, avisamos también al box."
 ],
 [
 "h",
-"Cookies y datos guardados en tu móvil"
+"12. Cookies y datos guardados en tu aparato"
 ],
 [
 "p",
-"Wodia no usa cookies de publicidad ni de análisis. Solo guarda en tu navegador lo necesario para funcionar:"
+"Wodia no usa cookies de publicidad ni de análisis, ni herramientas de seguimiento de otras empresas. Solo guarda en tu navegador lo necesario para funcionar:"
 ],
 [
 "ul",
 [
 "La sesión iniciada y las cuentas que usas en ese aparato.",
 "Tus preferencias, como el tema claro u oscuro.",
-"Los archivos de la app y una copia de tus datos, para que funcione sin conexión."
+"Los archivos de la app y una copia de tus datos, para que funcione sin conexión y gaste menos datos.",
+"Las fotos de perfil de tus compañeros de box, para no descargarlas cada vez. Se borran al cerrar la sesión."
 ]
 ],
 [
 "p",
-"Son datos técnicos que no necesitan tu permiso (artículo 22.2 de la LSSI). Si los borras desde el navegador, se cerrará tu sesión."
+"Son datos técnicos necesarios para darte el servicio que pides, así que no necesitan tu permiso (artículo 22.2 de la LSSI). Si los borras desde el navegador, se cerrará tu sesión."
 ],
 [
 "h",
-"Cambios en esta política"
+"13. Cambios en esta política"
 ],
 [
 "p",
-"Si cambiamos algo importante, te avisaremos en la app antes de que se aplique."
+"Si cambiamos algo importante, te avisaremos en la app antes de que se aplique. Si el cambio necesita tu permiso, te lo pediremos."
 ]
 ]
 },
 "condiciones": {
-"t": "Condiciones de uso",
+"t": "Términos y condiciones",
 "b": [
 [
 "p",
@@ -6740,125 +6999,332 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
-"Estas condiciones son el acuerdo entre tú y Wodia cuando usas la app. Las aceptas al crear tu cuenta."
+"Estos términos y condiciones son el contrato entre tú y Wodia cuando usas la app. Explican qué te da Wodia, qué puedes y qué no puedes hacer, cuánto cuesta Wodia Plus y qué derechos tienes. Léelos con calma. La primera vez que entras en la app te pedimos que abras estos términos, la política de privacidad y el aviso legal, que confirmes que tienes 14 años o más y que aceptes. Sin aceptarlos no se puede usar Wodia."
 ],
 [
 "h",
-"Qué es Wodia"
+"1. Quién es Wodia"
 ],
 [
 "p",
-"Wodia es una app para apuntar tus entrenos y seguir tus marcas. Si tu box usa Wodia, también sirve para reservar clases, ver el entreno del día y hablar con tu box. Hay tres formas de usarla:"
+"Wodia es una app de entrenamiento para boxes y deportistas. Su titular es Álvaro Portillo López, con NIF [NIF] y domicilio en [dirección]. Puedes escribirnos a [correo de contacto]. La app está en [web de Wodia]."
+],
+[
+"h",
+"2. A quién se aplican"
 ],
 [
 "ul",
 [
-"<b>Alumno de un box</b>: entras con el código de tu box. Las clases, tu tarifa y lo que pagas son cosa tuya y de tu box.",
-"<b>Coach</b>: llevas tu box desde la app. El box firma además su propio contrato con Wodia.",
-"<b>Por libre</b>: usas tu diario sin box, gratis o con Wodia Plus."
+"<b>A todas las personas que usan Wodia</b>: alumnos de un box, coaches y quien entrena por libre.",
+"<b>Si eres un box</b>, además firmas el «Contrato para boxes», que manda sobre estos términos en lo que se refiera a tu box.",
+"<b>La política de privacidad</b> explica qué datos usamos y para qué. Forma parte de estos términos."
+]
+],
+[
+"p",
+"Estos términos están en español. Puedes leerlos cuando quieras en Mi perfil, en «Textos legales», y guardarlos o imprimirlos. Wodia guarda la versión que aceptaste."
+],
+[
+"h",
+"3. Qué es Wodia"
+],
+[
+"p",
+"Wodia sirve para apuntar tus entrenos, seguir tus marcas, ver tu progreso y conseguir logros. Si tu box usa Wodia, también sirve para reservar clases, ver el entreno del día, ver el ranking del box, hacer sus retos y hablar con tu box. Además, puedes seguir a otras personas y ver sus logros."
+],
+[
+"p",
+"Hay tres formas de usar Wodia:"
+],
+[
+"tb",
+[
+[
+"Forma",
+"Qué es",
+"Cuánto cuesta"
+],
+[
+"Alumno de un box",
+"Entras con el código de tu box. Las clases, tu tarifa y lo que pagas son cosa tuya y de tu box",
+"Nada. Tienes Wodia Plus incluido, lo paga tu box"
+],
+[
+"Coach o box",
+"Llevas tu box desde la app. El box puede tener su propia cuenta del box, que es la que cambia sus datos, sus colores y su logo y crea sus retos",
+"Lo que diga el «Contrato para boxes»"
+],
+[
+"Por libre",
+"Usas tu diario sin box",
+"Gratis, con los límites del punto 9, o con Wodia Plus"
+]
+]
+],
+[
+"p",
+"Wodia es una herramienta para organizarte. No es un servicio médico, ni un entrenador personal, ni un gimnasio."
+],
+[
+"h",
+"4. Tu cuenta"
+],
+[
+"ul",
+[
+"<b>Edad.</b> Tienes que tener al menos 14 años. Si tienes menos, no puedes crear una cuenta.",
+"<b>Datos reales.</b> Usa tu nombre real y un correo tuyo. Solo una cuenta por persona, salvo la cuenta del box, que es del box y no de una persona.",
+"<b>Contraseña.</b> Es personal: no la compartas. Lo que se haga con tu cuenta es responsabilidad tuya, salvo que alguien entre por un fallo de Wodia.",
+"<b>Si alguien entra en tu cuenta</b>, cambia la contraseña y avísanos cuanto antes.",
+"<b>Puedes borrar tu cuenta</b> cuando quieras desde tu perfil, en «Cuenta». Borramos tus datos como explica la política de privacidad.",
+"<b>Coaches y cuenta del box.</b> Los coaches tienen acceso a los datos de su box para llevarlo. Cualquier coach del box puede añadir a otro coach. El box responde de a quién da acceso y de quitarlo cuando alguien deja de ser coach."
 ]
 ],
 [
 "h",
-"Tu cuenta"
+"5. Normas de uso"
+],
+[
+"p",
+"En Wodia no se puede:"
 ],
 [
 "ul",
 [
-"Tienes que tener al menos 14 años.",
-"Usa tus datos reales y una sola cuenta por persona.",
-"No compartas tu contraseña. Lo que se haga con tu cuenta es responsabilidad tuya.",
-"Si crees que alguien ha entrado en tu cuenta, cambia la contraseña y avísanos.",
-"Puedes borrar tu cuenta cuando quieras desde tu perfil."
-]
-],
-[
-"h",
-"Qué no se puede hacer"
-],
-[
-"ul",
-[
-"Publicar contenido ilegal u ofensivo, o que acose a otras personas.",
+"Publicar contenido ilegal, violento, sexual, discriminatorio u ofensivo, o que acose o amenace a otras personas.",
 "Subir fotos o datos de otras personas sin su permiso.",
 "Hacerse pasar por otra persona o por un box.",
-"Intentar entrar en cuentas o datos ajenos, o dañar la app.",
-"Enviar publicidad que nadie ha pedido.",
-"Copiar la app o su contenido para otro servicio."
+"Usar el buscador, los perfiles, las peticiones para seguir, los mensajes o las felicitaciones para molestar a otras personas o para enviar publicidad que nadie ha pedido.",
+"Marcar como conseguidos logros, retos u objetivos que no has conseguido para engañar a otros, o apuntar resultados falsos en el ranking del box.",
+"Intentar entrar en cuentas o datos ajenos, saltarse los límites de la app, dañarla o sobrecargarla.",
+"Copiar la app, su biblioteca de ejercicios o su contenido para otro servicio, o sacar datos de forma automática.",
+"Usar Wodia para algo ilegal."
 ]
 ],
 [
 "p",
-"Si alguien no cumple estas normas, Wodia puede quitar ese contenido y suspender o cerrar la cuenta. Siempre explicará el motivo."
+"Si alguien no cumple estas normas, Wodia puede actuar como explica el punto 13."
 ],
 [
 "h",
-"Lo que publicas"
+"6. Lo que publicas"
 ],
 [
 "p",
-"Lo que subes a Wodia (entrenos, fotos, mensajes) sigue siendo tuyo. Nos das permiso para guardarlo y enseñarlo dentro de la app a quien corresponda, solo para darte el servicio. Ese permiso dura mientras el contenido esté en Wodia."
+"Lo que subes a Wodia (entrenos, resultados, fotos, logos, mensajes, retos) sigue siendo tuyo. Nos das permiso para guardarlo, adaptarlo a la pantalla y enseñarlo dentro de la app a quien corresponda, solo para darte el servicio. Ese permiso es gratis, vale en todo el mundo y dura mientras el contenido esté en Wodia."
 ],
 [
 "p",
-"Si ves algo ilegal o que no debería estar, avísanos en [correo de contacto]. Lo revisaremos y te diremos qué hemos hecho."
+"Eres responsable de lo que publicas y de tener permiso para publicarlo."
+],
+[
+"p",
+"Las imágenes que la app hace para compartir (tus logros, tus retos, tu resumen del año) son para ti: puedes compartirlas donde quieras. Si las publicas en otra red social, se rigen por las normas de esa red."
+],
+[
+"p",
+"<b>Avisar de contenido ilegal.</b> Si ves en Wodia algo ilegal o que no cumple estas normas, escríbenos a [correo de contacto] diciendo dónde está y por qué crees que no debe estar. Lo revisaremos con cuidado y sin demora, te diremos qué hemos hecho y, si lo quitamos, se lo explicaremos a quien lo publicó, que podrá contestarnos."
 ],
 [
 "h",
-"Entrena con cabeza"
-],
-[
-"p",
-"Wodia sirve para organizar y apuntar entrenos. No da consejos médicos ni sustituye a tu coach o a un profesional sanitario. Los entrenos que ves en Wodia los programa tu box o tú: entrena según tu nivel y, si tienes dudas sobre tu salud, consulta a un médico."
-],
-[
-"h",
-"Gratis y Wodia Plus"
+"7. Funciones para seguir a otros"
 ],
 [
 "ul",
 [
-"<b>En un box que usa Wodia</b>, la app no te cuesta nada y tienes Wodia Plus incluido: lo paga el box.",
-"<b>Por libre</b>, Wodia es gratis con un límite: ves tus entrenos de los últimos 7 días y los de hace más de 30 días se borran. Te avisamos en la app y por correo antes de borrarlos.",
-"<b>Wodia Plus</b> guarda todo tu historial. Cuesta [precio] al mes o [precio] al año, impuestos incluidos. Vale el precio que veas en la app al contratarlo.",
-"<b>Se renueva solo</b> al final de cada mes o año. Puedes cancelarlo cuando quieras desde la app y lo mantienes hasta el final del periodo pagado.",
-"<b>Si te arrepientes</b>, tienes 14 días desde que lo contratas para desistir, y te devolvemos todo lo pagado.",
-"<b>Si sube el precio</b>, te avisamos 30 días antes y puedes cancelar antes de que se aplique.",
-"<b>Si dejas de tener Plus</b>, vuelves al plan gratis y tus entrenos de hace más de 30 días se borrarán. Te avisamos antes.",
-"El pago se hace con [proveedor de pagos]. Wodia no ve ni guarda los datos de tu tarjeta."
+"Para seguir a alguien se lo tienes que pedir y esa persona aceptar. Puedes dejar de seguir a alguien o quitar a un seguidor cuando quieras.",
+"Quien te sigue ve tu perfil, tus logros, tus retos conseguidos y tus marcas personales, salvo que las ocultes en «Privacidad». No ve tus entrenos, tus objetivos ni tu esfuerzo.",
+"En «Privacidad» eliges si te pueden encontrar en el buscador y si quien te sigue ve tus marcas.",
+"Respeta a los demás: lo que ves en el perfil de otra persona es para verlo en Wodia, no para copiarlo ni difundirlo sin su permiso."
 ]
 ],
 [
 "h",
-"Cambios en Wodia y en estas condiciones"
+"8. Entrena con cabeza"
 ],
 [
 "p",
-"Wodia puede mejorar o cambiar sus funciones. Si cambian estas condiciones en algo importante, te avisaremos en la app al menos 30 días antes. Si no estás de acuerdo, puedes borrar tu cuenta o cancelar Wodia Plus."
+"Wodia no da consejos médicos ni sustituye a tu coach o a un profesional sanitario. Los entrenos que ves en Wodia los programa tu box o los pones tú. El entrenamiento tiene riesgos: entrena según tu nivel, calienta, usa bien el material y, si tienes dudas sobre tu salud, consulta a un médico antes de empezar."
 ],
 [
 "p",
-"Si Wodia deja de funcionar, te avisaremos al menos 30 días antes para que descargues tus entrenos. Si tienes Wodia Plus pagado, te devolveremos la parte que no hayas usado."
+"Los logros, los retos, los objetivos, los rankings y el aviso de carga sirven para animarte. No son un plan de entrenamiento. No subas kilos ni repitas entrenos solo por conseguir un parche o un puesto: escucha a tu cuerpo y a tu coach. Lo que pase en tu box (clases, material, lesiones) es responsabilidad del box."
 ],
 [
 "h",
-"Responsabilidad"
+"9. Gratis y Wodia Plus"
 ],
 [
-"p",
-"Wodia pone cuidado en que todo funcione, pero puede fallar. Te recomendamos descargar de vez en cuando tu copia de seguridad, en tu perfil. Wodia responde de los daños que cause por su culpa, como marca la ley. No responde de lo que hagan otros usuarios, tu box o terceros."
+"ul",
+[
+"<b>En un box que usa Wodia</b>, la app no te cuesta nada y tienes Wodia Plus incluido mientras sigas en el box. Lo paga el box.",
+"<b>Por libre y gratis</b>, ves tus entrenos de los últimos 7 días y los de hace más de 30 días se borran. Te avisamos en la app y por correo antes de borrarlos, para que puedas descargarlos o pasarte a Plus.",
+"<b>Wodia Plus</b> guarda todo tu historial y te da tus objetivos personales. Puede tener más funciones con el tiempo: en la app ves siempre lo que incluye.",
+"<b>Precio.</b> Cuesta [precio] € al mes o [precio] € al año, con impuestos incluidos. Pagas el precio que ves en la app al contratarlo. Antes de pagar ves el precio, la duración y cómo se renueva.",
+"<b>Pago.</b> Se paga con [proveedor de pagos] o, si lo contratas desde la app de Google Play o App Store, con tu cuenta de esa tienda. Wodia no ve ni guarda los datos de tu tarjeta. Te enviamos el justificante o la factura por correo.",
+"<b>Se renueva solo</b> al final de cada mes o de cada año, por el mismo periodo y al precio que tengas en ese momento.",
+"<b>Cancelar.</b> Puedes cancelarlo cuando quieras desde la app (o desde tu cuenta de la tienda, si lo pagaste allí). Sigues teniendo Plus hasta el final del periodo que ya has pagado y no se renueva más.",
+"<b>Si sube el precio</b>, te avisamos al menos 30 días antes. Si no estás de acuerdo, puedes cancelar antes de que se aplique.",
+"<b>Si dejas de tener Plus</b>, vuelves al plan gratis: tus entrenos de hace más de 30 días se borrarán (te avisamos antes) y tus objetivos se guardan, pero no los ves hasta que vuelvas a Plus.",
+"<b>Si sales de tu box</b>, dejas de tener el Plus que te pagaba el box y pasas al plan gratis, salvo que contrates Plus tú."
+]
 ],
 [
 "h",
-"Contacto y ley aplicable"
+"10. Si te arrepientes (derecho de desistimiento)"
 ],
 [
 "p",
-"Para cualquier duda o queja, escribe a [correo de contacto]. Te respondemos en menos de un mes."
+"Si contratas Wodia Plus como consumidor, tienes 14 días naturales desde que lo contratas para echarte atrás sin dar explicaciones. Te devolvemos todo lo que hayas pagado, aunque ya lo hayas usado esos días, en un máximo de 14 días desde que nos avises y por el mismo medio con el que pagaste."
 ],
 [
 "p",
-"Estas condiciones se rigen por la ley española. Si eres consumidor, los conflictos se resuelven en los juzgados de tu domicilio."
+"Para hacerlo, escríbenos a [correo de contacto] diciendo que te echas atrás. Puedes usar el formulario del final, pero no es obligatorio. Si pagaste en Google Play o App Store, también puedes pedir el reembolso a la tienda, con sus normas."
+],
+[
+"h",
+"11. Si Wodia no funciona como debe (garantía)"
+],
+[
+"p",
+"Wodia tiene que funcionar como explican estos términos y la app. Si Wodia Plus no lo hace, avísanos y lo arreglaremos en un plazo razonable y sin coste para ti. Si no podemos arreglarlo, o es un fallo grave, puedes pedir que te bajemos el precio o cancelar y que te devolvamos lo que corresponda. Esto no limita los demás derechos que te da la ley como consumidor."
+],
+[
+"p",
+"Wodia se va actualizando para corregir fallos, mejorar la seguridad y añadir funciones. Las actualizaciones no te cuestan nada."
+],
+[
+"h",
+"12. Cambios en Wodia y en estos términos"
+],
+[
+"ul",
+[
+"Wodia puede mejorar o cambiar sus funciones. Si un cambio te perjudica de forma importante, te avisamos al menos 30 días antes y, si tienes Wodia Plus, puedes cancelarlo y te devolvemos la parte que no hayas usado.",
+"Si cambian estos términos en algo importante, te avisamos en la app al menos 30 días antes. Si no estás de acuerdo, puedes borrar tu cuenta o cancelar Wodia Plus antes de que se apliquen. Cuando se apliquen, la app te pedirá que los aceptes para seguir usándola.",
+"Si Wodia deja de funcionar, te avisamos al menos 30 días antes para que descargues tus entrenos. Si tienes Wodia Plus pagado, te devolvemos la parte que no hayas usado."
+]
+],
+[
+"h",
+"13. Si alguien no cumple las normas"
+],
+[
+"p",
+"Si alguien no cumple estos términos, Wodia puede, según lo grave que sea: quitar el contenido, avisarle, limitar alguna función, suspender su cuenta un tiempo o cerrarla. Siempre explica el motivo y la persona puede contestarnos en [correo de contacto] para que lo revisemos. Si la cuenta se cierra por un incumplimiento grave, no se devuelve el Wodia Plus pagado, salvo que la ley diga otra cosa."
+],
+[
+"p",
+"Si un box deja de pagar, se aplica el «Contrato para boxes»: el box puede quedar pausado, pero no se borra nada mientras tanto."
+],
+[
+"h",
+"14. Disponibilidad y copias"
+],
+[
+"p",
+"Wodia pone cuidado en que la app funcione bien y sea segura, pero puede tener fallos o paradas, por ejemplo para mejorarla o por problemas de los proveedores o de internet. Avisamos con antelación de las paradas previstas. Te recomendamos descargar de vez en cuando tu copia de seguridad, en tu perfil."
+],
+[
+"h",
+"15. Responsabilidad"
+],
+[
+"ul",
+[
+"Wodia responde de los daños que cause por no cumplir estos términos o por su culpa, como marca la ley.",
+"Wodia no responde de lo que hagan o publiquen otros usuarios, tu box o terceros, ni de los daños por usar la app de forma distinta a la prevista o por causas que no puede controlar (fuerza mayor).",
+"Wodia no responde de las lesiones que tengas al entrenar, salvo que las cause un fallo de Wodia.",
+"Nada de estos términos limita los derechos que te da la ley como consumidor ni la responsabilidad de Wodia por dolo, culpa grave o daños a las personas."
+]
+],
+[
+"h",
+"16. Propiedad de Wodia"
+],
+[
+"p",
+"La app, su diseño, su código, el nombre y el logotipo de Wodia, sus textos, sus vídeos, sus dibujos y su biblioteca de ejercicios son del titular o se usan con permiso. Te damos permiso para usar la app para tu entrenamiento, de forma personal, sin poder cederlo a otros, mientras tengas la cuenta. No puedes copiar, modificar, vender ni distribuir la app ni sus contenidos."
+],
+[
+"p",
+"Wodia usa nombres de ejercicios y de entrenamientos conocidos, como CrossFit Total o HYROX, solo para describirlos. Son marcas de sus dueños: Wodia no tiene relación con CrossFit, LLC ni con HYROX."
+],
+[
+"h",
+"17. Otras webs y tiendas de apps"
+],
+[
+"p",
+"Wodia enlaza a webs de otros, como las tiendas y competiciones de Tribu, WhatsApp, Instagram o Google Maps. Wodia no las controla ni responde de ellas: se rigen por sus propias condiciones."
+],
+[
+"p",
+"<b>Si descargas Wodia desde App Store o Google Play:</b>"
+],
+[
+"ul",
+[
+"Estos términos son entre tú y Wodia, no con Apple ni con Google. Wodia, no la tienda, es responsable de la app y de su contenido.",
+"Apple y Google no tienen que darte soporte ni mantenimiento de la app. Para eso, escríbenos a [correo de contacto].",
+"Si la app no cumple su garantía, puedes avisar a la tienda y, si pagaste allí, te devolverá el precio según sus normas. Cualquier otra reclamación sobre la app la atiende Wodia, no la tienda.",
+"Si alguien dice que la app infringe sus derechos de propiedad intelectual, lo resuelve Wodia, no la tienda.",
+"Tienes que cumplir también las normas de uso de la tienda y no usar la app en países o por personas a las que la ley se lo prohíba.",
+"Apple y sus empresas, y Google, pueden exigirte que cumplas estos términos en lo que se refiere a su tienda."
+]
+],
+[
+"h",
+"18. Avisos entre tú y Wodia"
+],
+[
+"p",
+"Te escribimos al correo de tu cuenta o te avisamos en la app. Tú puedes escribirnos a [correo de contacto]. Lo que nos digamos por estos medios vale como comunicación por escrito."
+],
+[
+"h",
+"19. Otras cosas"
+],
+[
+"ul",
+[
+"Wodia puede pasar este contrato a otra persona o a una empresa que siga dando el servicio (por ejemplo, si el titular crea una sociedad), avisándote antes y sin que pierdas ningún derecho. Tú no puedes pasar tu cuenta a otra persona.",
+"Si un punto de estos términos no fuera válido, el resto sigue valiendo.",
+"Que Wodia no exija en un momento algo de estos términos no significa que renuncie a exigirlo."
+]
+],
+[
+"h",
+"20. Reclamaciones y ley aplicable"
+],
+[
+"p",
+"Si tienes una queja, escríbenos a [correo de contacto]. Te respondemos en menos de un mes. Wodia [no está adherida a ningún sistema de arbitraje de consumo / está adherida a la Junta Arbitral de Consumo de ...]."
+],
+[
+"p",
+"Estos términos se rigen por la ley española. Si eres consumidor, los conflictos se resuelven en los juzgados de tu domicilio. Si no lo eres, en los de [ciudad del titular]."
+],
+[
+"h",
+"Formulario de desistimiento"
+],
+[
+"p",
+"Solo tienes que rellenarlo y enviarlo si quieres echarte atrás de Wodia Plus en los 14 días."
+],
+[
+"ul",
+[
+"A la atención de: Álvaro Portillo López (Wodia), [dirección], [correo de contacto].",
+"Por la presente le comunico que desisto de mi contrato de Wodia Plus.",
+"Contratado el: [fecha].",
+"Nombre: [tu nombre].",
+"Correo de tu cuenta en Wodia: [tu correo].",
+"Firma (solo si lo envías en papel).",
+"Fecha: [fecha]."
+]
 ]
 ]
 },
@@ -6890,7 +7356,7 @@ window.WODIA_LEGAL = {
 ],
 [
 "p",
-"<b>1. Qué da Wodia.</b> Acceso a la app para que el box y sus alumnos lleven las clases: horario, reservas y listas de espera, entreno del día, anuncios, chats, seguimiento de alumnos, tarifas y pagos. Los alumnos del box tienen Wodia Plus incluido."
+"<b>1. Qué da Wodia.</b> Acceso a la app para que el box y sus alumnos lleven las clases: horario, reservas y listas de espera, entreno del día, anuncios, chats, seguimiento de alumnos (con su esfuerzo y su carga), ranking, retos del box, proyectar en la tele, tarifas y pagos. El box puede tener una cuenta del box, que es la que cambia sus datos, sus colores y su logo y crea sus retos. Los alumnos del box tienen Wodia Plus incluido."
 ],
 [
 "p",
@@ -6911,9 +7377,10 @@ window.WODIA_LEGAL = {
 [
 "ul",
 [
-"Da de alta en Wodia solo a sus coaches y alumnos, y nunca a menores de 14 años.",
+"Da de alta en Wodia solo a sus coaches y alumnos, y nunca a menores de 14 años. Cualquier coach del box puede añadir a otro coach; el box responde de a quién da acceso.",
 "Informa a sus alumnos de que usa Wodia y tiene una base legal para hacerlo (normalmente, su contrato con ellos).",
-"Responde de lo que publica (entrenos, anuncios, mensajes) y de su relación con sus alumnos: clases, tarifas, cobros y lesiones en el box.",
+"Responde de lo que publica (entrenos, anuncios, mensajes, retos y el mensaje del resumen del año) y de su relación con sus alumnos: clases, tarifas, cobros y lesiones en el box.",
+"Solo proyecta en la tele lo que sus alumnos pueden ver en la app.",
 "Cuida las contraseñas de sus coaches y avisa a Wodia si alguien entra sin permiso."
 ]
 ],
@@ -6954,21 +7421,21 @@ window.WODIA_LEGAL = {
 ],
 [
 "Alumnos y coaches del box",
-"Nombre, apellidos, foto y si son alumno o coach. Altas y bajas, reservas, listas de espera, asistencia, resultados y ranking, progreso, programación individual y avisos de alumnos que no vienen. Tarifa, pagos marcados e importes. Anuncios y mensajes de los chats del box."
+"Nombre, apellidos, foto y si son alumno o coach. Altas y bajas (con su fecha), reservas, listas de espera, asistencia, resultados y ranking (de puntos y de constancia), «¡Bien!» entre compañeros, progreso, esfuerzo en cada clase y carga por semanas, el día del cumpleaños (solo si el alumno puso su fecha de nacimiento), retos del box y quién los consigue, programación individual, cambios de coach de un día y avisos de alumnos que no vienen o que cargan mucho. Tarifa, matrícula, pagos marcados e importes. Anuncios, mensajes de los chats del box y el mensaje del resumen del año. El informe del mes que recibe la cuenta del box (altas y bajas, asistencia, ingresos marcados, clases más llenas y alumnos en riesgo)."
 ],
 [
 "Personas invitadas",
-"El correo al que el box envía la invitación."
+"El correo al que el box o sus coaches envían la invitación, como alumno o como coach."
 ]
 ]
 ],
 [
 "p",
-"No hay datos de salud ni de otras categorías especiales."
+"No hay datos de salud ni de otras categorías especiales. El esfuerzo (del 1 al 10) y la carga dicen lo duro que ha sido una clase, no cómo está la salud del alumno."
 ],
 [
 "p",
-"<b>2. Para qué y cómo.</b> Wodia guarda, ordena y muestra esos datos dentro de la app a quien corresponde, envía los avisos y los borra cuando toca. Las instrucciones del box son el uso que hace de la app. Si una instrucción le parece contraria a la ley, Wodia avisa al box."
+"<b>2. Para qué y cómo.</b> Wodia guarda, ordena y muestra esos datos dentro de la app a quien corresponde, envía los avisos y los borra cuando toca. Para los retos de kilos, Wodia mira la mejor marca del alumno y al box solo le dice si lo ha conseguido. Las instrucciones del box son el uso que hace de la app. Si una instrucción le parece contraria a la ley, Wodia avisa al box."
 ],
 [
 "p",
@@ -6991,9 +7458,9 @@ window.WODIA_LEGAL = {
 "Dónde"
 ],
 [
-"Supabase",
-"Base de datos y cuentas",
-"Unión Europea (Irlanda). Accesos desde EE. UU. o Singapur con cláusulas contractuales tipo"
+"Supabase, Inc.",
+"Base de datos, cuentas y fotos",
+"Unión Europea (Irlanda). Su personal puede entrar desde fuera para soporte y mantenimiento, con cláusulas contractuales tipo"
 ],
 [
 "Brevo (Sendinblue SAS)",
@@ -7001,9 +7468,19 @@ window.WODIA_LEGAL = {
 "Unión Europea"
 ],
 [
+"GitHub, Inc. (hoy) o Cloudflare, Inc. (cuando la app pase a su dominio propio)",
+"Alojar los archivos de la app. Ven la dirección IP al cargarla",
+"EE. UU. GitHub, con cláusulas contractuales tipo. Cloudflare, adherida al Marco de Privacidad de Datos UE-EE. UU. y con cláusulas contractuales tipo"
+],
+[
 "Google, Apple o Mozilla",
 "Notificaciones al móvil, solo si el usuario las activa",
 "Puede ser fuera de la UE; el aviso va cifrado"
+],
+[
+"Stripe [cuando el box cobre desde la app]",
+"Cobrar las cuotas del box",
+"Stripe Payments Europe (Irlanda), con posibles envíos a Stripe, Inc. (EE. UU.), adherida al Marco de Privacidad de Datos UE-EE. UU."
 ]
 ]
 ],
@@ -8744,14 +9221,14 @@ window.WODIA_LEGAL = {
       img.src = src;
     });
   }
-  function topbar() {
+  function topbar(min) {  // min: solo el logo y el modo claro u oscuro (mientras faltan por aceptar los textos legales)
     var dark = themeNow() === 'dark';
-    var me = CLOUD && nbOn() ? myPerfil() : null;
+    var me = CLOUD && nbOn() && !min ? myPerfil() : null;
     var adm = me && admMode();
     var bb = boxThemeBox(), idt = bb && (bb.logo || bb.color1);
     var brand = idt ? h('div', { class: 'brand bxb' }, [boxLogoEl(bb, 'sm', bb.color1), h('div', { class: 'bxb-t' }, [h('span', { class: 'bxb-n', text: bb.nombre }), h('span', { class: 'bxb-s', text: 'con Wodia' })])]) : h('div', { class: 'brand', html: brandHTML() });
-    return h('header', { class: 'top' }, [brand, h('div', { class: 'tops' }, [chip(),
-      adm ? null : h('button', { class: 'thm', type: 'button', 'aria-label': 'Cronómetro', title: 'Cronómetro', onclick: openTimerSetup, html: ICON.timer }),
+    return h('header', { class: 'top' }, [brand, h('div', { class: 'tops' }, [min ? null : chip(),
+      adm || min ? null : h('button', { class: 'thm', type: 'button', 'aria-label': 'Cronómetro', title: 'Cronómetro', onclick: openTimerSetup, html: ICON.timer }),
       h('button', { class: 'thm', type: 'button', 'aria-label': dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', title: dark ? 'Modo claro' : 'Modo oscuro', onclick: toggleTheme, html: dark ? ICON.sun : ICON.moon }),
       me ? chatBtn() : null,
       me ? bellBtn() : null,
@@ -9917,6 +10394,7 @@ window.WODIA_LEGAL = {
   window.addEventListener('orientationchange', function () { setTimeout(function () { vpMax = window.innerHeight; }, 400); });
   var rzT = 0;
   window.addEventListener('resize', function () { clearTimeout(rzT); rzT = setTimeout(markOverflow, 150); });
+  function bootEl() { return h('div', { class: 'boot-load', role: 'status' }, [h('span', { class: 'boot-spin', 'aria-hidden': 'true' }), h('p', { class: 'muted', text: 'Preparando tu Wodia…' })]); }
   function render() {
     if (S.view === 'edit') return;
     boxTheme();
@@ -9927,7 +10405,14 @@ window.WODIA_LEGAL = {
     if (CLOUD && !nbOn()) { app.appendChild(h('main', null, viewLogin())); scrTo(0); return; }
     if (roleUnknown()) {
       if (!BX.loading) boxLoad();
-      app.appendChild(h('main', null, h('div', { class: 'boot-load', role: 'status' }, [h('span', { class: 'boot-spin', 'aria-hidden': 'true' }), h('p', { class: 'muted', text: 'Preparando tu Wodia…' })])));
+      app.appendChild(h('main', null, bootEl()));
+      return;
+    }
+    var lgu = lgUser();  // los textos legales van antes que todo lo demás
+    if (lgu !== 'ok') {
+      app.textContent = ''; app.classList.remove('in-chat', 'in-conta'); app.appendChild(topbar(true));
+      app.appendChild(h('main', null, lgu === 'cargando' ? bootEl() : lgGatePage()));
+      scrTo(sy);
       return;
     }
     var adm = admMode();
@@ -11352,8 +11837,8 @@ window.WODIA_LEGAL = {
     return wrap;
   }
   /* ---------- Textos legales (aviso, privacidad, condiciones y contrato para boxes). Apagados hasta que estén revisados ---------- */
-  var LG = { on: !!(window.WODIA_LEGAL_ON && window.WODIA_LEGAL && window.WODIA_LEGAL.docs), st: null, busy: false, gate: false };
-  var LG_NAMES = { aviso: 'Aviso legal', privacidad: 'Privacidad', condiciones: 'Condiciones de uso', contrato: 'Contrato para boxes' };
+  var LG = { on: !!(window.WODIA_LEGAL_ON && window.WODIA_LEGAL && window.WODIA_LEGAL.docs), st: null, busy: false, wait: false, fallo: null, gp: null };
+  var LG_NAMES = { aviso: 'Aviso legal', privacidad: 'Privacidad', condiciones: 'Términos y condiciones', contrato: 'Contrato para boxes' };
   function lgVer() { return (window.WODIA_LEGAL || {}).ver || ''; }
   function lgDoc(k) { return ((window.WODIA_LEGAL || {}).docs || {})[k] || null; }
   function lgBody(d) {
@@ -11388,49 +11873,99 @@ window.WODIA_LEGAL = {
   function lgKey() { var bid = BX.cur && boxIn() ? BX.cur.id : ''; return nbUser().id + '|' + bid; }
   function lgTick() {
     if (!LG.on || !CLOUD || !nbOn() || admMode()) return;
-    if (!LG.st || LG.st.k !== lgKey()) { lgLoad(); return; }
-    lgCheck();
+    if (!LG.st || LG.st.k !== lgKey()) lgLoad();
   }
   function lgLoad() {
     if (LG.busy) return;
     var k = lgKey(), bid = k.split('|')[1] || null;
     LG.busy = true;
     nbRpc('legal_estado', { p_box: bid }).then(function (j) {
-      LG.busy = false; var had = LG.st && LG.st.k === k;
+      LG.busy = false; LG.fallo = null; var had = LG.st && LG.st.k === k, w = LG.wait; LG.wait = false;
       LG.st = Object.assign({ k: k, box_id: bid }, j || {});
-      if (!had && boxCoach() && S.view === 'box') rerender(true);
-      lgCheck();
-    }, function () { LG.busy = false; });
+      if (w || lgUser() === 'falta') render();
+      else if (!had && boxCoach() && S.view === 'box') rerender(true);
+    }, function () {
+      LG.busy = false; LG.fallo = nbOn() ? nbUser().id : null;
+      if (LG.wait) { LG.wait = false; render(); }
+    });
   }
-  function lgCheck() {
-    if (!LG.st || LG.st.usuario === lgVer() || LG.gate) return;
-    // ¿la aceptó al crear la cuenta en este aparato? Se guarda ahora, sin volver a preguntar
-    var pre = null; try { pre = JSON.parse(localStorage.getItem('cf_legal_alta') || 'null'); } catch (e) {}
-    if (pre && pre.e === (nbUser().email || '').toLowerCase() && pre.v === lgVer()) {
-      LG.gate = true;
-      nbRpc('aceptar_textos', { p_version: lgVer() }).then(function () { LG.gate = false; LG.st.usuario = lgVer(); try { localStorage.removeItem('cf_legal_alta'); } catch (e) {} }, function () { LG.gate = false; });
-      return;
+  /* Lo primero al entrar: abrir los tres textos, confirmar la edad y aceptar. Sin eso no se ve nada más de la app.
+     Lo aceptado se guarda en la cuenta y también en el móvil, para no esperar a internet cada vez que se entra. */
+  function lgLocKey() { return 'cf_legal_ok_' + (CLOUD && nbOn() ? nbUser().id : 'local'); }
+  function lgLocVer() { try { return localStorage.getItem(lgLocKey()) || ''; } catch (e) { return ''; } }
+  function lgLocSet() { try { localStorage.setItem(lgLocKey(), lgVer()); } catch (e) {} }
+  // 'ok': ya los aceptó · 'falta': tiene que aceptarlos para seguir · 'cargando': aún no sabemos si los aceptó
+  function lgUser() {
+    if (!LG.on || (CLOUD && (!nbOn() || admMode()))) return 'ok';
+    if (lgLocVer() === lgVer()) return 'ok';
+    if (!CLOUD) return 'falta';
+    var uid = nbUser().id, st = LG.st && LG.st.k.split('|')[0] === uid ? LG.st : null;
+    if (st) { if (st.usuario === lgVer()) { lgLocSet(); return 'ok'; } return 'falta'; }
+    if (LG.fallo === uid) return 'ok';  // sin internet no se bloquea: se vuelve a mirar al volver
+    lgLoad(); LG.wait = true;
+    return 'cargando';
+  }
+  function lgGatePage() {
+    var uid = CLOUD && nbOn() ? nbUser().id : 'local';
+    if (!LG.gp || LG.gp.u !== uid) LG.gp = { u: uid, vis: {}, tab: '' };
+    var G = LG.gp, keys = ['condiciones', 'privacidad', 'aviso'], short = { condiciones: 'Términos', privacidad: 'Privacidad', aviso: 'Aviso legal' };
+    var upd = CLOUD ? !!(LG.st && LG.st.usuario) : !!lgLocVer();
+    var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.4l3 3 6-6.4"/></svg>';
+    var RING = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/></svg>';
+    function allVis() { return keys.every(function (k) { return G.vis[k]; }); }
+    function num(n) { return h('span', { class: 'lg-n', text: String(n) }); }
+    var cnt = h('span', { class: 'lg-cnt' }), pan = h('div', { class: 'lg-pan' });
+    var tabBtns = keys.map(function (k) {
+      var b = h('button', { type: 'button', 'data-k': k, onclick: function () { G.tab = k; G.vis[k] = 1; paint(); pan.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, [h('span', { class: 'lg-ic' }), h('span', { text: short[k] })]);
+      return b;
+    });
+    var cb = h('input', { type: 'checkbox', 'aria-label': 'Tengo 14 años o más' });
+    cb.onclick = function (ev) { if (!allVis()) { ev.preventDefault(); toast('Antes abre las tres pestañas'); } };
+    cb.onchange = paint;
+    var hint = h('p', { class: 'muted small lg-hint', text: 'Se activa cuando hayas abierto las tres pestañas.' });
+    var ok = h('button', { class: 'btn pri wide', type: 'button', text: 'Aceptar y entrar' });
+    var chk = h('label', { class: 'lg-chk' }, [cb, h('span', { text: 'Tengo 14 años o más' })]);
+    var s2 = h('div', { class: 'lg-step' }, [h('div', { class: 'lg-sh2' }, [num(2), h('span', { text: 'Confirma tu edad' })]), chk, hint]);
+    var s3 = h('div', { class: 'lg-step' }, [h('div', { class: 'lg-sh2' }, [num(3), h('span', { text: 'Acepta' })]),
+      h('p', { class: 'muted small', style: 'margin:6px 0 10px', text: 'Al pulsar, aceptas los términos y condiciones y el aviso legal, y confirmas que has leído la política de privacidad.' }), ok]);
+    function paint() {
+      var n = keys.filter(function (k) { return G.vis[k]; }).length, all = n === keys.length;
+      cnt.textContent = n + ' de 3'; cnt.classList.toggle('ok', all);
+      tabBtns.forEach(function (b) {
+        var k = b.getAttribute('data-k'), seen = !!G.vis[k];
+        b.setAttribute('aria-pressed', G.tab === k ? 'true' : 'false');
+        b.classList.toggle('seen', seen);
+        b.firstChild.innerHTML = seen ? TICK : RING;
+        b.setAttribute('aria-label', short[k] + (seen ? ', abierto' : ', sin abrir'));
+      });
+      var d = G.tab && lgDoc(G.tab);
+      if (pan.getAttribute('data-k') !== G.tab) {
+        pan.setAttribute('data-k', G.tab); pan.textContent = '';
+        if (d) { pan.appendChild(h('h3', { class: 'lg-pt', text: d.t })); pan.appendChild(lgBody(d)); pan.scrollTop = 0; }
+        else pan.appendChild(h('p', { class: 'muted lg-ph', text: 'Toca cada pestaña para abrir su texto.' }));
+      }
+      if (!all && cb.checked) cb.checked = false;
+      chk.classList.toggle('off', !all); hint.hidden = all;
+      ok.classList.toggle('off', !(all && cb.checked)); ok.setAttribute('aria-disabled', all && cb.checked ? 'false' : 'true');
     }
-    if (modalEl) return;  // espera a que se cierre lo que haya abierto
-    lgGate();
-  }
-  function lgGate() {
-    LG.gate = true;
-    var cb = h('input', { type: 'checkbox', 'aria-label': 'Tengo 14 años o más y acepto' }), ok = h('button', { class: 'btn pri wide', type: 'button', text: 'Aceptar y seguir' });
     ok.onclick = function () {
-      if (!cb.checked) { toast('Marca la casilla para aceptar'); return; }
+      if (!allVis()) { toast('Antes abre las tres pestañas'); return; }
+      if (!cb.checked) { toast('Marca que tienes 14 años o más'); return; }
+      function fin() { lgLocSet(); LG.gp = null; toast('Gracias ✓'); render(); scrTo(0); }
+      if (!CLOUD) { fin(); return; }
       busy(ok, 'Guardando…');
-      nbRpc('aceptar_textos', { p_version: lgVer() }).then(function () { LG.st.usuario = lgVer(); LG.gate = false; closeModal(); toast('Gracias ✓'); render(); }, function (e) { unbusy(ok); toast(nbMsg(e)); });
+      nbRpc('aceptar_textos', { p_version: lgVer() }).then(function () { if (LG.st) LG.st.usuario = lgVer(); fin(); }, function (e) { unbusy(ok); toast(nbMsg(e)); });
     };
-    openModal(h('div', { class: 'sheet lg-gate' }, [
-      h('h3', { text: 'Textos legales' }),
-      h('p', { class: 'muted', text: LG.st.usuario ? 'Hemos actualizado los textos legales de Wodia. Para seguir, léelos y acéptalos.' : 'Para seguir usando Wodia, lee y acepta sus textos legales.' }),
-      lgFold('condiciones'), lgFold('privacidad'), lgFold('aviso'),
-      h('label', { class: 'lg-chk' }, [cb, h('span', { text: 'Tengo 14 años o más y acepto las condiciones de uso y la política de privacidad.' })]),
-      h('div', { style: 'margin-top:12px' }, ok),
-      h('button', { class: 'lnk', type: 'button', style: 'margin-top:12px', text: 'Ahora no: cerrar sesión', onclick: function () { LG.gate = false; closeModal(); nbLogout(); } })
-    ]));
-    modalGuard = function () { return true; };  // no se cierra tocando fuera ni con Escape
+    var card = h('div', { class: 'card lg-gate' }, [
+      h('h2', { class: 'lg-gt', text: upd ? 'Textos legales nuevos' : 'Antes de empezar' }),
+      h('p', { class: 'muted', style: 'margin:4px 0 0', text: upd ? 'Hemos cambiado los textos legales de Wodia. Para seguir, ábrelos, confirma tu edad y acéptalos.' : 'Para usar Wodia, abre sus tres textos legales, confirma tu edad y acéptalos.' }),
+      h('div', { class: 'lg-step' }, [h('div', { class: 'lg-sh2' }, [num(1), h('span', { text: 'Abre las tres pestañas' }), cnt]),
+        h('div', { class: 'seg seg-w lg-tabs', role: 'group', 'aria-label': 'Textos legales' }, tabBtns), pan]),
+      s2, s3,
+      CLOUD ? h('button', { class: 'lnk lg-out', type: 'button', text: 'Cerrar sesión', onclick: function () { LG.gp = null; nbLogout(); } }) : null
+    ]);
+    paint();
+    return h('div', { class: 'view' }, card);
   }
   // El box: un coach acepta el contrato con los datos del box. Hasta entonces, a sus coaches les sale el aviso.
   function lgBoxPending() { return LG.on && boxCoach() && BX.cur && LG.st && LG.st.box_id === BX.cur.id && LG.st.box !== lgVer(); }
@@ -11466,7 +12001,7 @@ window.WODIA_LEGAL = {
   }
   function legalCard() {
     return h('div', { class: 'card pf-legal' }, [h('h3', { class: 'bx-h3', text: 'Textos legales' }),
-      h('p', { class: 'muted small', style: 'margin:0 0 6px', text: 'Versión del ' + fmtDate(lgVer()) + (LG.st && LG.st.usuario === lgVer() ? '. Los aceptaste.' : '.') }),
+      h('p', { class: 'muted small', style: 'margin:0 0 6px', text: 'Versión del ' + fmtDate(lgVer()) + (lgLocVer() === lgVer() || (LG.st && LG.st.usuario === lgVer()) ? '. Los aceptaste.' : '.') }),
       lgLinks(['condiciones', 'privacidad', 'aviso'].concat(boxCoach() ? ['contrato'] : []))]);
   }
   // Borrar la propia cuenta: se escribe BORRAR. Quien es el único coach de su box tiene que pasarlo antes a otro coach.
@@ -13412,16 +13947,16 @@ window.WODIA_LEGAL = {
   }
   // La primera vez que alguien entra (o cambia de tipo de cuenta) le sale solo. Las pruebas automáticas no lo ven salvo que lo pidan.
   function tutMaybe() {
-    if (PJ.solo || modalEl || S.view === 'edit' || ltDirty()) return;
+    if (PJ.solo || modalEl || S.view === 'edit' || ltDirty() || lgUser() !== 'ok') return;
     if (cuShow()) return;
     if (esfMaybe()) return;
     if (loMaybe()) return;
     try { if (navigator.webdriver && localStorage.getItem('cf_tut_test') !== '1') return; } catch (e) { return; }
     var r = tutRole();
     if (!r) return;
-    if (!tutSeen(r)) { setTimeout(function () { if (!modalEl && S.view !== 'edit' && tutRole() === r && !tutSeen(r)) openTutorial(r); }, 700); return; }
+    if (!tutSeen(r)) { setTimeout(function () { if (!modalEl && S.view !== 'edit' && lgUser() === 'ok' && tutRole() === r && !tutSeen(r)) openTutorial(r); }, 700); return; }
     // ya vio el tutorial: lo nuevo, una sola vez (el administrador no)
-    if (r !== 'admin' && novCards(r).length) setTimeout(function () { if (!modalEl && S.view !== 'edit' && tutRole() === r && novCards(r).length) openTutorial(r, { cards: novCards(r), fin: '¡Entendido!', nov: 1 }); }, 700);
+    if (r !== 'admin' && novCards(r).length) setTimeout(function () { if (!modalEl && S.view !== 'edit' && lgUser() === 'ok' && tutRole() === r && novCards(r).length) openTutorial(r, { cards: novCards(r), fin: '¡Entendido!', nov: 1 }); }, 700);
   }
   // Con cuenta, la copia de seguridad vive en Mi perfil (no tiene pestaña propia)
   function copiaCard() {
@@ -14347,7 +14882,8 @@ window.WODIA_LEGAL = {
     { g: 'Tu cuenta', q: '¿Wodia me felicita por mi cumpleaños?', a: 'Sí, si pones tu fecha de nacimiento en Mi perfil › «Mis datos». Ese día, al abrir la app, te sale una felicitación de Wodia y de tu box, y te llega un aviso al móvil si tienes los avisos activados. La fecha solo la ves tú: tus coaches solo saben que ese día es tu cumpleaños.' },
     { g: 'Tu cuenta', q: '¿Cómo cambio mi contraseña?', a: 'En Mi perfil, en «Cuenta», pulsa «Cambiar contraseña».' },
     { g: 'Tu cuenta', q: '¿Cómo borro mi cuenta?', a: 'En Mi perfil, en «Cuenta», pulsa «Borrar mi cuenta» y escribe BORRAR. Se borra todo lo tuyo y no se puede deshacer: si quieres guardar tus entrenos, descarga antes tu copia de seguridad. Si eres el único coach de tu box, antes haz coach a otra persona.' },
-    { g: 'Tu cuenta', on: function () { return LG.on; }, q: '¿Dónde están las condiciones de uso y la privacidad?', a: 'En Mi perfil, en «Textos legales». Ahí también ves la versión que aceptaste.' },
+    { g: 'Tu cuenta', on: function () { return LG.on; }, q: '¿Por qué tengo que aceptar los textos legales al entrar?', a: 'Porque es lo primero para usar Wodia. Abre las tres pestañas (términos y condiciones, privacidad y aviso legal), marca que tienes 14 años o más y pulsa «Aceptar y entrar». Hasta que no lo hagas no puedes seguir. Si algún día los cambiamos, te los volvemos a pedir.' },
+    { g: 'Tu cuenta', on: function () { return LG.on; }, q: '¿Dónde están los términos y condiciones y la privacidad?', a: 'En Mi perfil, en «Textos legales». Ahí también ves la versión que aceptaste.' },
     { g: 'Tu cuenta', q: 'He olvidado mi contraseña', a: 'En la pantalla de entrar, pulsa «¿Has olvidado la contraseña?» y te mandamos un correo para poner una nueva.' },
     { g: 'Tu cuenta', r: ['alumno'], q: '¿Dónde está la copia de seguridad?', a: 'En Mi perfil, en «Copia de seguridad». Lo tuyo ya se guarda en tu cuenta de Wodia; la copia es por si quieres tenerlo también en tu móvil.' },
     { g: 'Tu cuenta', q: 'Si cambio de móvil, ¿pierdo mis cosas?', a: 'No. Todo se guarda en tu cuenta: entra con tu correo en el móvil nuevo y lo tendrás igual.' },
@@ -22256,12 +22792,11 @@ window.WODIA_LEGAL = {
       ]));
     } else if (st === 'signup') {
       var m2 = mailInput(), p2 = pwInput('Elige una contraseña', 'new-password'), b2 = h('button', { class: 'btn pri wide', type: 'button', text: 'Crear cuenta' });
-      var lgc = LG.on ? h('input', { type: 'checkbox', 'aria-label': 'Tengo 14 años o más y acepto las condiciones y la privacidad' }) : null;
+      var lgc = LG.on ? h('input', { type: 'checkbox', 'aria-label': 'Tengo 14 años o más' }) : null;  // los textos legales se aceptan después, al entrar
       b2.onclick = function () {
         var e = okMail(m2); if (!e) return;
         if (p2.inp.value.length < 8) { p2.inp.focus(); toast('La contraseña tiene que tener al menos 8 caracteres'); return; }
-        if (lgc && !lgc.checked) { toast('Para crear la cuenta, marca que tienes 14 años o más y aceptas las condiciones'); return; }
-        if (lgc) { try { localStorage.setItem('cf_legal_alta', JSON.stringify({ e: e, v: lgVer() })); } catch (x) {} }
+        if (lgc && !lgc.checked) { toast('Para crear la cuenta, marca que tienes 14 años o más'); return; }
         busy(b2, 'Creando…');
         nbSignUp(e, p2.inp.value).then(function (r) {
           if (r === 'dentro') { toast('¡Cuenta creada! ✓'); render(); return; }
@@ -22272,7 +22807,7 @@ window.WODIA_LEGAL = {
       onEnter(p2.inp, b2);
       card.appendChild(h('label', { class: 'f', style: 'margin-top:12px' }, ['Tu correo', m2]));
       card.appendChild(p2.el);
-      if (lgc) card.appendChild(h('label', { class: 'lg-chk' }, [lgc, h('span', null, ['Tengo 14 años o más y acepto las ', h('button', { class: 'lnk', type: 'button', text: 'condiciones de uso', onclick: function (ev) { ev.preventDefault(); lgOpen('condiciones'); } }), ' y la ', h('button', { class: 'lnk', type: 'button', text: 'política de privacidad', onclick: function (ev) { ev.preventDefault(); lgOpen('privacidad'); } }), '.'])]));
+      if (lgc) card.appendChild(h('label', { class: 'lg-chk' }, [lgc, h('span', { text: 'Tengo 14 años o más' })]));
       card.appendChild(h('div', { style: 'margin-top:12px' }, b2));
       card.appendChild(h('p', { class: 'muted small', style: 'margin-top:8px', text: 'Te mandaremos un correo para confirmar que es tuyo. Puedes abrirlo en cualquier aparato; después ya entras con tu correo y tu contraseña.' }));
     } else if (st === 'forgot') {
