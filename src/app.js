@@ -8953,7 +8953,10 @@
       wrap.appendChild(BX.err ? h('div', { class: 'hoy-empty' }, [h('p', { text: BX.err }), h('button', { class: 'btn', type: 'button', text: 'Reintentar', onclick: function () { BX.err = ''; boxLoad(); render(); } })]) : h('div', { class: 'empty', text: 'Cargando los entrenos de tu box…' }));
       return wrap;
     }
-    if (tab === 'dia') { var pb = perfBan(); if (pb) wrap.appendChild(pb); }
+    if (tab === 'dia') {
+      var pb = perfBan(); if (pb) wrap.appendChild(pb);
+      var rsc = rsHoyCard(); if (rsc) wrap.appendChild(rsc);  // del 1 de diciembre al 15 de enero: «Tu tarjeta del año» también en el Hoy del alumno de un box
+    }
     boxPoll();
     if (tab === 'cal') viewBoxCal(wrap);
     else stuDayEl(wrap);

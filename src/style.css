@@ -2916,7 +2916,7 @@ img.ry-stamp{filter:none}
 .ry-fade{opacity:0;transform:translateY(10px)}
 .cur .ry-fade{opacity:1;transform:none;transition:opacity .6s cubic-bezier(.2,.7,.2,1),transform .6s cubic-bezier(.2,.7,.2,1);transition-delay:var(--dd,.3s)}
 .ry-write{display:inline-block;clip-path:inset(0 100% 0 0)}
-.cur .ry-write{clip-path:inset(0 0 0 0);transition:clip-path .9s cubic-bezier(.5,0,.4,1);transition-delay:var(--dd,1.2s)}
+.cur .ry-write{clip-path:inset(-25% -20% -25% -6%);transition:clip-path .9s cubic-bezier(.5,0,.4,1);transition-delay:var(--dd,1.2s)}
 .ry-wd{display:inline-flex;align-items:center;gap:5px;font:600 11px/1 Barlow;letter-spacing:.02em;color:var(--ink2)}
 .ry-wd img{width:14px;height:14px;border-radius:4px;display:block}
 .ry-chad{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--paper);background-image:var(--noise);box-shadow:0 1px 1.5px rgba(0,0,0,.5);opacity:0}
