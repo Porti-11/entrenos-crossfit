@@ -771,6 +771,9 @@ button.cls-st{border:0;background:transparent;padding:6px 0;cursor:pointer}
 .pf-boxn{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 .pf-boxn b{font-size:16px}
 .pf-code{display:inline-block;font-size:26px;margin:6px 0 10px}
+.pf-boxd{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.pf-boxd p{margin:4px 0 10px}
+.pf-boxx{margin:12px 0 0}
 /* ---------- Reservas de clases ---------- */
 .cls-w{border-top:1px solid var(--line)}
 .cls-w>.cls-r{border-top:0}
