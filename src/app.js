@@ -9323,7 +9323,7 @@
     var info = [h('span', { text: plural(boxMembers().length, 'miembro', 'miembros') })];
     if (boxCoach() && pend.length) info.push(h('button', { class: 'btn pri sm', type: 'button', text: plural(pend.length, 'solicitud nueva', 'solicitudes nuevas'), onclick: function () { if (cuentaBox()) { S.view = 'miem'; render(); scrTo(0); return; } var d = $('.bx-mems'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } } }));
     if (datosBox()) info.push(h('button', { class: 'btn sm bx-colb', type: 'button', onclick: function () { boxColores(BX.cur, function () { return boxLoad(); }); } }, [h('span', { class: 'bx-cold', 'aria-hidden': 'true', style: 'background:' + (BX.cur.color1 || 'var(--acc)') + (BX.cur.color2 ? ';box-shadow:6px 0 0 ' + BX.cur.color2 : '') }), 'Colores del box']));
-    if (boxCoach()) info.push(h('span', { class: 'bx-codew' }, ['Código para tus alumnos: ', h('b', { class: 'bx-code-v', text: BX.cur.codigo })]), h('button', { class: 'btn sm', type: 'button', text: 'Invitar', onclick: shareCode }));
+    if (boxCoach()) info.push(h('span', { class: 'bx-codew' }, [h('span', { class: 'bx-code-l', text: 'Código para tus alumnos:' }), h('b', { class: 'bx-code-v', text: BX.cur.codigo }), h('button', { class: 'btn sm', type: 'button', text: 'Invitar', onclick: shareCode })]));
     if (BX.boxes.length > 1) info.push(h('select', { class: 'i bx-sel', 'aria-label': 'Cambiar de box', onchange: function (ev) {
       try { localStorage.setItem('cf_box', ev.target.value); } catch (e) {}
       BX.loaded = false; BX.wods = {}; BX.res = {}; BX.resv = {}; BX.resvLd = {}; boxLoad(); render();

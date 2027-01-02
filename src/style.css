@@ -592,6 +592,9 @@ nav.tabs button{font-size:11px}
 .bx-mk[open] summary,.bx-mems[open] summary{margin-bottom:8px}
 .bx-info{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;color:var(--mute);font-weight:600;font-size:14px;margin:2px 0 12px}
 .bx-code-v{font:800 20px/1 "Archivo",var(--disp);letter-spacing:.12em;color:var(--ink);background:var(--soft);padding:5px 9px;border-radius:8px;margin-left:4px}
+.bx-codew{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px 10px;max-width:100%}
+.bx-codew .bx-code-v{margin-left:0;max-width:100%;overflow-wrap:anywhere;line-height:1.15}
+@media(max-width:420px){.bx-codew .bx-code-v{font-size:18px;letter-spacing:.08em}}
 .bx-sel{width:auto;min-width:160px;padding:7px 10px}
 .bx-day{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
 .bx-day .thm{font-size:24px;line-height:1}
